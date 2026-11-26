@@ -90,6 +90,19 @@ TestCase {
         compare(model.deviations.map(word => word.key), model.keys.filter(key => ["offline", "batteryNote", "muted"].includes(key)));
     }
 
+    function test_a_nearly_full_disk_is_a_warning_after_the_errors_and_before_the_neutral_words() {
+        const model = make({ muted: true, offline: true, storageFull: true, batteryNote: "akku 64 %" });
+        compare(texts(model), ["offline", "speicher", "akku 64 %", "stumm"]);
+        compare(model.deviations.map(word => word.status), ["error", "warning", "", ""]);
+        compare(model.deviations.map(word => word.key), model.keys.filter(key => ["offline", "storage", "batteryNote", "muted"].includes(key)));
+    }
+
+    function test_the_storage_word_opens_the_remedy_of_the_banner_by_the_name_the_banner_has() {
+        const word = make({ storageFull: true }).deviations[0];
+        compare(word.opens, "storage");
+        compare(word.name, "speicher, öffnet belegung ansehen");
+    }
+
     function test_the_count_of_the_rest_opens_the_controls_at_the_top() {
         const model = make({ muted: true, doNotDisturb: true });
         const more = model.more(model.deviations);

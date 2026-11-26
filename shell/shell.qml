@@ -143,6 +143,8 @@ ShellRoot {
             toastHost: toasts
             startOpen: start.opened
             startLeavesWithKeyboard: start.leavesWithKeyboard
+
+            onCleanUp: notifications.board.cleanUp()
         }
     }
 

@@ -7,15 +7,17 @@ import "Status.js" as Status
 // word stands large and light in a column one tile-unit wide, the time it started under it, so the sentence starts on
 // tile column 2; a remedy may follow. Word, sentence and remedy share a first baseline. A new state fades in 8px once,
 // the place below moving with it, then holds still; a new sentence is written in place. A state that ends is an event:
-// the toaster says so once the banner has gone. The host puts it in flow at the top of its place, full bleed.
+// the toaster says so once the banner has gone. A state marked `hideable` (never a halt) takes a quiet × after the
+// remedy: pressed, the banner leaves as when the state ends, the state stays on and the host's status word keeps saying
+// it until it ends; a new start of it shows the banner again. The host puts it in flow at the top of its place, full bleed.
 // ponytail: the sideways layout only (desktop screens); the compact one from rekta.css:1449–1454 comes with a phone-
 // sized host.
 Item {
     id: banner
 
-    // { name: { word, status, alert, text, action, since, until, on, off } }. `alert: true` only for a halt; `since` is
-    // the word before the time, `until` a known end in its place; `on` and `off` are the toasts for a state that starts
-    // or ends while another holds the banner, or that ends.
+    // { name: { word, status, alert, text, action, since, until, on, off, hideable } }. `alert: true` only for a halt;
+    // `since` is the word before the time, `until` a known end in its place; `on` and `off` are the toasts for a state
+    // that starts or ends while another holds the banner, or that ends; `hideable: true` lets the person hide it.
     property var bannerStates: ({})
     // Most severe first.
     property var order: Object.keys(bannerStates)
@@ -25,6 +27,10 @@ Item {
     // The words around the states, replaceable like the toaster's undoWord (Rekta's strings.de.js: since, bannerStill).
     property string sinceWord: "since"
     property var stillText: (event, word) => `${event}. The banner keeps showing “${word}” until that ends.`
+    // The × is named and tipped with the first (strings.de.js: hide); the second is said politely once the banner has
+    // gone (bannerHidden).
+    property string hideWord: "hide"
+    property var hiddenText: word => `${word} hidden. The status word keeps showing it until it ends.`
     // The width of the place it spans; the word's fluid size follows it.
     property real placeWidth: Window.width
 
@@ -56,6 +62,9 @@ Item {
     property Item setBy: null
     // The state whose end cleared the banner; the toaster reports it once the banner has gone.
     property string ended: ""
+    // The hidden state whose going leaves the banner clear: it is said politely that it was hidden, in place of a toast.
+    property string leftHidden: ""
+    property var hiddenStates: ({})
 
     // Runs from 0 to 1 as a state comes in; leaving runs it back. The curve sits in `entry`, so a leave plays the same
     // curve backwards, as the stylesheet's reversed keyframes do.
@@ -70,21 +79,30 @@ Item {
     // `.rk-banner-live { flex: 1 1 calc(3 × tile-unit + 2 × space-s) }`: below that the remedy takes a line of its own.
     readonly property real liveBasis: 3 * Tokens.tileUnit + 2 * Tokens.spaceS
     readonly property bool hasRemedy: actionLabel !== ""
-    readonly property bool remedyBeside: hasRemedy && width - 2 * padX - Tokens.spaceL - remedyButton.width >= liveBasis
-    readonly property real liveWidth: width - 2 * padX - (remedyBeside ? Tokens.spaceL + remedyButton.width : 0)
+    // Whether the shown state offers the ×: only a state marked hideable, never an alert.
+    property bool hideable: false
+    readonly property bool hasActions: hasRemedy || hideable
+    readonly property real actionsWidth: (hasRemedy ? remedyButton.width : 0) + (hasRemedy && hideable ? Tokens.spaceS : 0) + (hideable ? hideButton.width : 0)
+    readonly property real actionsHeight: Math.max(hasRemedy ? remedyButton.height : 0, hideable ? hideButton.height : 0)
+    readonly property real actionsBaseline: hasRemedy ? remedyButton.baselineOffset : hideButton.baselineOffset
+    readonly property bool remedyBeside: hasActions && width - 2 * padX - Tokens.spaceL - actionsWidth >= liveBasis
+    readonly property real liveWidth: width - 2 * padX - (remedyBeside ? Tokens.spaceL + actionsWidth : 0)
     readonly property real headWidth: Math.max(Tokens.tileUnit, wordText.implicitWidth, timeText.implicitWidth)
     // `.rk-banner-msg { flex: 1 1 calc(2 × tile-unit + space-s); max-width: calc(4 × tile-unit + 3 × space-s) }`
     readonly property real sentenceBasis: 2 * Tokens.tileUnit + Tokens.spaceS
     readonly property real sentenceMax: 4 * Tokens.tileUnit + 3 * Tokens.spaceS
     readonly property bool sentenceBeside: liveWidth - headWidth - Tokens.spaceS >= sentenceBasis
     // The first line's baseline, from the top of the content.
-    readonly property real firstBaseline: Math.max(wordText.baselineOffset, sentenceBeside ? sentenceText.baselineOffset : 0, remedyBeside ? remedyButton.baselineOffset : 0)
+    readonly property real firstBaseline: Math.max(wordText.baselineOffset, sentenceBeside ? sentenceText.baselineOffset : 0, remedyBeside ? actionsBaseline : 0)
     readonly property real headHeight: wordText.height + (timeLine !== "" ? Tokens.spaceXs + timeText.height : 0)
     readonly property real headBottom: firstBaseline - wordText.baselineOffset + headHeight
     readonly property real sentenceTop: sentenceBeside ? firstBaseline - sentenceText.baselineOffset : headBottom + Tokens.spaceS
     readonly property real liveBottom: Math.max(headBottom, sentenceTop + sentenceText.height)
-    readonly property real remedyTop: remedyBeside ? firstBaseline - remedyButton.baselineOffset : liveBottom + Tokens.spaceM
-    readonly property real contentHeight: 2 * padY + Math.max(liveBottom, hasRemedy ? remedyTop + remedyButton.height : 0) + (statusFill ? 0 : Geometry.hairline)
+    readonly property real remedyTop: remedyBeside ? firstBaseline - actionsBaseline : liveBottom + Tokens.spaceM
+    readonly property real contentHeight: 2 * padY + Math.max(liveBottom, hasActions ? remedyTop + actionsHeight : 0) + (statusFill ? 0 : Geometry.hairline)
+
+    // What was said politely when a hidden state's banner had gone.
+    signal hiddenAnnounced(string words)
 
     function set(name: string, on: bool, options: var) {
         const o = Object.assign({ from: null, since: undefined, text: undefined }, options);
@@ -97,6 +115,7 @@ Item {
         if (o.text !== undefined)
             sentences[name] = o.text;
         turnedOn[name] = on;
+        hiddenStates[name] = false;
         if (on)
             started[name] = startOf(o.since);
         sync(name, o.from);
@@ -108,6 +127,18 @@ Item {
 
     function isOn(name: string): bool {
         return !!turnedOn[name];
+    }
+
+    function isHidden(name: string): bool {
+        return !!hiddenStates[name];
+    }
+
+    // The × of the shown state: it stays on, and the banner shows the most severe state that is on and not hidden.
+    function hide() {
+        if (shown === "" || !hideable)
+            return;
+        hiddenStates[shown] = true;
+        sync("", null);
     }
 
     // A state that is on gets a new sentence (a figure that changes) and the reason its remedy cannot act, if it has
@@ -156,10 +187,10 @@ Item {
     }
 
     function sync(changed: string, from: Item) {
-        const name = order.find(n => turnedOn[n]) ?? "";
+        const name = order.find(n => turnedOn[n] && !hiddenStates[n]) ?? "";
         if (name === shown) {
-            if (toaster)
-                toaster.show(stillText(eventOf(changed), wordOf(name)), { key: "state" });
+            if (changed !== "" && toaster)
+                toaster.show(name === "" ? bannerStates[changed].off : stillText(eventOf(changed), wordOf(name)), { key: "state" });
             return;
         }
         const before = shown;
@@ -167,11 +198,11 @@ Item {
         if (from)
             setBy = from;
         if (name === "") {
-            clear(changed);
+            clear(changed, before);
             return;
         }
         showState(name);
-        if (before !== "" && !turnedOn[changed] && toaster)
+        if (before !== "" && changed !== "" && !turnedOn[changed] && toaster)
             toaster.show(bannerStates[changed].off, { key: "state" });
     }
 
@@ -182,8 +213,12 @@ Item {
 
     function showState(name: string) {
         const s = bannerStates[name];
+        const hadHide = hideButton.activeFocus;
         heightFrom = height;
         going.stop();
+        hideable = s.alert !== true && s.hideable === true;
+        if (hadHide && !hideable)
+            setBy?.forceActiveFocus();
         status = s.status ?? "";
         alert = s.alert === true;
         word = wordOf(name);
@@ -195,8 +230,9 @@ Item {
         live.Accessible.announce(spoken, alert ? Accessible.Assertive : Accessible.Polite);
     }
 
-    function clear(changed: string) {
+    function clear(changed: string, before: string) {
         ended = changed;
+        leftHidden = turnedOn[before] && hiddenStates[before] ? before : "";
         if (holdsFocus())
             setBy?.forceActiveFocus();
         heightFrom = 0;
@@ -207,7 +243,12 @@ Item {
     // The banner has gone: an ending state is reported now.
     function cleared() {
         status = "";
-        if (toaster && ended !== "")
+        if (leftHidden !== "") {
+            const words = hiddenText(wordOf(leftHidden));
+            leftHidden = "";
+            live.Accessible.announce(words, Accessible.Polite);
+            hiddenAnnounced(words);
+        } else if (toaster && ended !== "")
             toaster.show(bannerStates[ended].off, { key: "state" });
     }
 
@@ -328,12 +369,25 @@ Item {
             id: remedyButton
 
             objectName: "remedy"
-            x: banner.remedyBeside ? banner.width - banner.padX - width : banner.padX
+            x: banner.remedyBeside ? banner.width - banner.padX - banner.actionsWidth : banner.padX
             y: banner.padY + banner.remedyTop
             visible: banner.hasRemedy
             text: banner.actionLabel
             disabledReason: banner.actionReason
             onClicked: banner.runRemedy()
+        }
+
+        IconButton {
+            id: hideButton
+
+            objectName: "hide"
+            x: remedyButton.x + (banner.hasRemedy ? remedyButton.width + Tokens.spaceS : 0)
+            y: banner.padY + banner.remedyTop
+            visible: banner.hideable
+            icon: "close"
+            label: banner.hideWord
+            variant: "quiet"
+            onClicked: banner.hide()
         }
     }
 }

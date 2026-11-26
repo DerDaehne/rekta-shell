@@ -281,6 +281,192 @@ TestCase {
         verify(!model.mayShow(banner.word, true), "offline waits again");
     }
 
+    function hideButton() {
+        return findChild(banner, "hide");
+    }
+
+    function pressHide() {
+        const hide = hideButton();
+        verify(hide.visible, "the × stands");
+        mouseClick(hide);
+    }
+
+    function test_offline_and_storage_have_a_quiet_hide_button_named_ausblenden_after_the_remedy() {
+        const remedy = findChild(banner, "remedy");
+        for (const changes of [{ offline: true }, { offline: false, storageFull: true }]) {
+            turn(changes);
+            const hide = hideButton();
+            verify(hide.visible, banner.shown);
+            compare([hide.variant, hide.icon, hide.label, hide.Accessible.name, hide.tip], ["quiet", "close", "ausblenden", "ausblenden", "ausblenden"]);
+            compare(hide.x, remedy.x + remedy.width + Tokens.spaceS, "right after the remedy");
+            verify(hide.x + hide.width <= banner.width - banner.padX + 0.5);
+        }
+    }
+
+    function test_the_critical_battery_is_never_hideable() {
+        turn({ batteryCritical: true });
+        verify(!hideButton().visible);
+        banner.hide();
+        compare(banner.shown, "battery");
+        verify(!banner.isHidden("battery"));
+    }
+
+    function test_the_hide_button_stands_beside_the_remedy_on_a_narrow_banner_too() {
+        banner.width = 400;
+        turn({ offline: true });
+        const remedy = findChild(banner, "remedy");
+        compare(hideButton().x, remedy.x + remedy.width + Tokens.spaceS);
+        compare(hideButton().y, remedy.y);
+    }
+
+    function test_hiding_folds_the_banner_and_gives_its_room_back_while_the_state_stays_on() {
+        turn({ offline: true });
+        verify(model.zone(banner, false) > 0);
+        pressHide();
+        compare(banner.shown, "");
+        compare(model.zone(banner, false), 0);
+        verify(banner.isOn("offline"));
+        verify(banner.isHidden("offline"));
+        tryVerify(() => !banner.visible, 2000);
+    }
+
+    function test_the_banner_leaves_with_its_own_motion_when_hidden() {
+        Prefs.motion = "system";
+        turn({ offline: true });
+        tryVerify(() => !findChild(banner, "coming").running);
+        pressHide();
+        verify(banner.leaving, "the leave runs");
+        verify(banner.visible);
+        compare(model.zone(banner, false), 0, "the room goes at once");
+        verify(model.shows(banner, false), "the window stays mapped until it has gone");
+        tryVerify(() => !banner.leaving, 2000);
+        verify(!model.shows(banner, false));
+    }
+
+    function test_the_status_word_keeps_saying_a_hidden_state() {
+        const words = createTemporaryObject(statusWordsComponent, testCase, { offline: true, storageFull: true });
+        turn({ offline: true });
+        pressHide();
+        compare(words.deviations.map(word => word.word), ["offline", "speicher"]);
+        verify(banner.isOn("offline"), "it keeps stopping what a state stops");
+    }
+
+    function test_a_hidden_state_that_ends_is_told_by_a_toast_and_starts_again_with_its_banner() {
+        turn({ offline: true });
+        pressHide();
+        turn({ offline: false });
+        compare(toaster.open.text, "Wieder verbunden.");
+        verify(!banner.isHidden("offline"));
+        turn({ offline: true });
+        compare(banner.shown, "offline");
+        verify(hideButton().visible);
+        verify(model.zone(banner, false) > 0);
+    }
+
+    function test_a_new_shell_shows_the_banner_again() {
+        turn({ offline: true });
+        pressHide();
+        scene.destroy();
+        scene = createTemporaryObject(sceneComponent, testCase);
+        banner = findChild(scene, "banner");
+        model = findChild(scene, "model");
+        turn({ offline: true });
+        compare(banner.shown, "offline");
+    }
+
+    function test_the_banner_shows_the_most_severe_state_that_is_not_hidden() {
+        turn({ offline: true, storageFull: true });
+        const told = toaster.open?.text;
+        pressHide();
+        compare(banner.shown, "storage", "the lighter state takes the banner");
+        compare(toaster.open?.text, told, "nothing new to report: no state ended");
+        turn({ batteryCritical: true });
+        compare(banner.shown, "battery", "a heavier state that starts takes it");
+        turn({ batteryCritical: false });
+        compare(banner.shown, "storage");
+        pressHide();
+        compare(banner.shown, "");
+        verify(banner.isOn("offline") && banner.isOn("storage"));
+    }
+
+    function test_a_state_that_starts_under_a_hidden_one_takes_the_banner() {
+        turn({ offline: true });
+        pressHide();
+        turn({ storageFull: true });
+        compare(banner.shown, "storage");
+        turn({ storageFull: false });
+        compare(banner.shown, "");
+        verify(banner.isHidden("offline"), "offline stays hidden");
+    }
+
+    function test_a_critical_battery_over_a_hidden_state_leaves_it_hidden_when_it_ends() {
+        turn({ offline: true });
+        pressHide();
+        turn({ batteryCritical: true });
+        turn({ batteryCritical: false });
+        compare(banner.shown, "");
+        compare(toaster.open.text, "Akku nicht mehr kritisch.");
+    }
+
+    function test_hiding_is_said_politely_in_rektas_words_once_the_banner_has_gone() {
+        const said = createTemporaryObject(spyComponent, testCase, { target: banner, signalName: "hiddenAnnounced" });
+        turn({ offline: true });
+        pressHide();
+        compare(said.count, 1);
+        compare(said.signalArguments[0][0], "offline ausgeblendet. Die App-Leiste zeigt es weiter, bis es endet.");
+        turn({ storageFull: true });
+        pressHide();
+        compare(said.signalArguments[1][0], "speicher ausgeblendet. Die App-Leiste zeigt es weiter, bis es endet.");
+    }
+
+    function test_the_end_of_a_state_is_not_said_as_hidden() {
+        const said = createTemporaryObject(spyComponent, testCase, { target: banner, signalName: "hiddenAnnounced" });
+        turn({ offline: true });
+        turn({ offline: false });
+        compare(said.count, 0);
+    }
+
+    function test_hiding_returns_the_focus_to_the_control_that_raised_the_state() {
+        const opener = createTemporaryObject(openerComponent, scene);
+        banner.set("offline", true, { from: opener });
+        hideButton().forceActiveFocus();
+        verify(hideButton().activeFocus);
+        banner.hide();
+        verify(opener.activeFocus, "the opener has the focus");
+    }
+
+    function test_another_state_taking_the_banner_returns_the_focus_from_the_hide_button_that_goes() {
+        const opener = createTemporaryObject(openerComponent, scene);
+        banner.set("offline", true, { from: opener });
+        hideButton().forceActiveFocus();
+        verify(hideButton().activeFocus);
+        banner.set("battery", true, { from: opener });
+        compare(banner.shown, "battery");
+        verify(opener.activeFocus);
+    }
+
+    function test_a_hidden_state_leaves_the_full_screen_rule_alone() {
+        turn({ offline: true, batteryCritical: true });
+        verify(model.mayShow("akku", true));
+        verify(!model.mayShow("offline", true));
+    }
+
+    Component {
+        id: openerComponent
+
+        FocusScope {
+            width: 10
+            height: 10
+            activeFocusOnTab: true
+        }
+    }
+
+    Component {
+        id: spyComponent
+
+        SignalSpy {}
+    }
+
     function test_contact_sheet() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");

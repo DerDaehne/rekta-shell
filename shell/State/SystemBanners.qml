@@ -1,7 +1,8 @@
 import QtQuick
 
 // The lasting system states the banner at the top shows, most severe first, in the shape Rekta's Banner takes. The
-// sources feed the flags; `apply` hands them on to a banner. The status words in the app bar say the same states and stay.
+// sources feed the flags; `apply` hands them on to a banner. The status words in the app bar say the same states and stay;
+// offline and storage may be hidden from the banner, as the one that stays says them (states.md, "A lasting state").
 QtObject {
     id: banners
 
@@ -17,8 +18,8 @@ QtObject {
     readonly property var order: ["battery", "offline", "storage"]
     readonly property var states: ({
             battery: { word: "akku", status: "error", text: "", action: "akku", on: "Akku kritisch", off: "Akku nicht mehr kritisch." },
-            offline: { word: "offline", status: "error", text: "Keine Verbindung zum Netz.", action: "netz", on: "Verbindung verloren", off: "Wieder verbunden." },
-            storage: { word: "speicher", status: "warning", text: "", action: "belegung ansehen", reason: storageRemedy ? "" : "Die Meldung dazu ist geschlossen.", on: "Speicher fast voll", off: "Wieder genug Speicher frei." }
+            offline: { word: "offline", status: "error", text: "Keine Verbindung zum Netz.", action: "netz", on: "Verbindung verloren", off: "Wieder verbunden.", hideable: true },
+            storage: { word: "speicher", status: "warning", text: "", action: "belegung ansehen", reason: storageRemedy ? "" : "Die Meldung dazu ist geschlossen.", on: "Speicher fast voll", off: "Wieder genug Speicher frei.", hideable: true }
         })
     // Where the remedy goes in the controls panel; a state without a place has its own remedy.
     readonly property var places: ({ battery: "battery", offline: "connections" })
@@ -31,9 +32,11 @@ QtObject {
             storage: storageText
         })
 
-    // Rekta's words around the states (strings.de.js: since, bannerStill).
+    // Rekta's words around the states (strings.de.js: since, bannerStill, hide, bannerHidden).
     readonly property string sinceWord: "seit"
     readonly property var stillText: (event, word) => `${event}. Das Banner zeigt weiter „${word}“, bis das endet.`
+    readonly property string hideWord: "ausblenden"
+    readonly property var hiddenText: word => `${word} ausgeblendet. Die App-Leiste zeigt es weiter, bis es endet.`
 
     // Over a full-screen window only the urgent state shows; `word` is the one on the banner.
     function mayShow(word: string, fullScreen: bool): bool {
@@ -56,6 +59,8 @@ QtObject {
     function apply(banner: var) {
         banner.sinceWord = sinceWord;
         banner.stillText = stillText;
+        banner.hideWord = hideWord;
+        banner.hiddenText = hiddenText;
         for (const name of order)
             banner.set(name, active[name], { text: sentences[name] });
     }

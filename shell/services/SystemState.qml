@@ -98,6 +98,7 @@ Scope {
         batteryPercent: stand.percent
         batteryNote: stand.note
         offline: system.offline
+        storageFull: system.storageFull
     }
 
     SystemBanners {

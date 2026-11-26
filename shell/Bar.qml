@@ -80,10 +80,15 @@ PanelWindow {
         behind: panel.away || bar.sliding ? null : bar
     }
 
+    // The storage word runs the banner's remedy: the free space has no place in the controls.
+    signal cleanUp
+
     // A status word opens its place in the controls; the background word opens the menu of the background apps instead.
     // ponytail: without a background app (a capture without a tray entry) the press does nothing.
     function openWord(word: var, byPointer: bool) {
-        if (word.opens !== "background")
+        if (word.opens === "storage")
+            cleanUp();
+        else if (word.opens !== "background")
             controlPanel.openAt(modelData, word.opens, byPointer);
         else if (background.present)
             background.menu.openAt(0);

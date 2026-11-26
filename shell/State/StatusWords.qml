@@ -2,8 +2,8 @@ import QtQuick
 
 // What deviates from normal, as the words the app bar shows: a choice the user made (muted, do not disturb) is neutral,
 // a privacy matter or a real problem (microphone in use, screen shared, battery low, offline) takes the error colour and
-// comes first. The bar decides how many of them it has room for and counts the rest in a "+N"; the sources feed the
-// flags, this only orders and names.
+// comes first, a warning (storage nearly full) after them. The bar decides how many of them it has room for and counts
+// the rest in a "+N"; the sources feed the flags, this only orders and names.
 QtObject {
     id: state
 
@@ -14,11 +14,13 @@ QtObject {
     property bool batteryLow: false
     property int batteryPercent: 0
     property bool offline: false
+    // The free space is low (the notice of the system stands).
+    property bool storageFull: false
     // The neutral word for a battery that is not low ("akku 64 %", Battery.note), or "".
     property string batteryNote: ""
 
     // Every word there can be, in the order they stand.
-    readonly property var keys: ["microphone", "screen", "battery", "offline", "batteryNote", "muted", "doNotDisturb", "more"]
+    readonly property var keys: ["microphone", "screen", "battery", "offline", "storage", "batteryNote", "muted", "doNotDisturb", "more"]
     // The deviations in order of weight: errors, then what the system tells, then choices; each names the place it opens,
     // a part of the controls panel or the bar's menu of the background apps.
     readonly property var deviations: [
@@ -26,6 +28,7 @@ QtObject {
         screenShared ? word("screen", "bildschirm geteilt", "error", "background", "im hintergrund") : null,
         batteryLow ? word("battery", `akku ${batteryPercent} % · knapp`, "error", "battery", "akku") : null,
         offline ? word("offline", "offline", "error", "connections", "netz") : null,
+        storageFull ? word("storage", "speicher", "warning", "storage", "belegung ansehen") : null,
         batteryNote !== "" ? word("batteryNote", batteryNote, "", "battery", "akku") : null,
         muted ? word("muted", "stumm", "", "sound", "ton") : null,
         doNotDisturb ? word("doNotDisturb", "nicht stören", "", "doNotDisturb", "steuerung") : null
