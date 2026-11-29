@@ -356,6 +356,49 @@ TestCase {
         }
     }
 
+    function ringHost(): var {
+        let host = view.Window.activeFocusItem;
+        while (host && RingCut.rings(host).length === 0)
+            host = host.parent;
+        return host;
+    }
+
+    function ringIsWholeVertically(tag: string) {
+        const host = ringHost();
+        verify(host, `${tag}: a ring shows`);
+        const cutBy = RingCut.cut(host);
+        verify(cutBy.top <= 1 && cutBy.bottom <= 1, `${tag}: top ${cutBy.top}, bottom ${cutBy.bottom}`);
+    }
+
+    // A short window, so that most of a page lies beyond the view and a focus must scroll it in.
+    function test_tab_and_shift_tab_scroll_the_focus_with_its_ring_into_the_view_data() {
+        return [
+            { tag: "aussehen, sideways", place: 0, width: 1000 },
+            { tag: "start, sideways", place: 1, width: 1000 },
+            { tag: "aussehen, stacked", place: 0, width: 500 },
+            { tag: "start, stacked", place: 1, width: 500 }
+        ];
+    }
+
+    function test_tab_and_shift_tab_scroll_the_focus_with_its_ring_into_the_view(data) {
+        view.parent.width = data.width;
+        view.parent.height = 260;
+        pivot().select(data.place);
+        tryVerify(() => page(data.place).visible && !turner().running);
+        pivot().forceActiveFocus();
+        let scrolled = false;
+        for (let tab = 0; tab < 30; tab++) {
+            keyClick(Qt.Key_Tab);
+            ringIsWholeVertically(`${data.tag}, tab ${tab}`);
+            scrolled = scrolled || findChild(view, `scroll-${data.place}`).contentY > 0;
+        }
+        verify(scrolled, "the page scrolled");
+        for (let back = 0; back < 30; back++) {
+            keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+            ringIsWholeVertically(`${data.tag}, shift-tab ${back}`);
+        }
+    }
+
     function test_sideways_the_pivot_and_the_pages_stand_space_xl_in() {
         compare(pivot().x, Tokens.spaceXl);
         compare(pivot().width, view.width - 2 * Tokens.spaceXl);

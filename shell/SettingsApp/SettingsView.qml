@@ -157,6 +157,18 @@ FocusScope {
         return event.key === Qt.Key_Back || (event.key === Qt.Key_Left && (event.modifiers & Qt.AltModifier) !== 0);
     }
 
+    // Focus that lands in the shown page brings its control whole into view, ring included (accessibility.md: a container that
+    // scrolls a focus into view brings its ring with it).
+    function revealFocus(item: Item) {
+        const page = pages.itemAt(shownPlace);
+        for (let at = item; at; at = at.parent) {
+            if (at === page) {
+                Reveal.intoView(item, item.height, Geometry.focusRingReach);
+                return;
+            }
+        }
+    }
+
     function showPlace(index: int) {
         if (index === shownPlace)
             return;
@@ -377,6 +389,16 @@ FocusScope {
 
         function onResolvedThemeChanged() {
             view.chosenStep = -1;
+        }
+    }
+
+    Connections {
+        target: view.Window.window
+
+        function onActiveFocusItemChanged() {
+            const now = view.Window.window.activeFocusItem;
+            if (now)
+                view.revealFocus(now);
         }
     }
 
