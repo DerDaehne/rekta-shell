@@ -399,6 +399,81 @@ TestCase {
         }
     }
 
+    Component {
+        id: otherWindow
+
+        Window {
+            width: 100
+            height: 100
+            visible: true
+        }
+    }
+
+    SignalSpy {
+        id: focusSpy
+
+        signalName: "activeFocusItemChanged"
+    }
+
+    // A browser hands the focus back when its window comes back and scrolls nothing.
+    function test_coming_back_to_the_window_leaves_the_page_where_it_was_scrolled() {
+        view.parent.width = 500;
+        view.parent.height = 260;
+        pivot().select(1);
+        tryVerify(() => page(1).visible && !turner().running);
+        pivot().forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        const focused = view.Window.activeFocusItem;
+        verify(focused !== pivot(), "a control in the page has the focus");
+        const scroll = findChild(view, "scroll-1");
+        scroll.contentY = scroll.contentHeight - scroll.height;
+        const scrolled = scroll.contentY;
+        verify(scrolled > 0, "the page scrolls");
+        const other = createTemporaryObject(otherWindow, testCase);
+        other.requestActivate();
+        tryVerify(() => other.active, 5000, "the other window is active");
+        focusSpy.target = view.Window.window;
+        focusSpy.clear();
+        view.Window.window.requestActivate();
+        tryVerify(() => focusSpy.count > 0 && view.Window.activeFocusItem === focused, 5000, "the window hands the focus back");
+        compare(scroll.contentY, scrolled);
+    }
+
+    function test_a_control_scrolled_in_stands_the_rings_reach_from_the_edge_it_came_in_at_data() {
+        return test_tab_and_shift_tab_scroll_the_focus_with_its_ring_into_the_view_data();
+    }
+
+    // scroll-padding-block: the ring's reach (rekta.css:1547), and no more scroll than that needs.
+    function test_a_control_scrolled_in_stands_the_rings_reach_from_the_edge_it_came_in_at(data) {
+        Prefs.motion = "off";
+        view.parent.width = data.width;
+        view.parent.height = 260;
+        pivot().select(data.place);
+        tryVerify(() => page(data.place).visible && !turner().running);
+        pivot().forceActiveFocus();
+        const scroll = findChild(view, `scroll-${data.place}`);
+        let downs = 0;
+        let ups = 0;
+        for (let step = 0; step < 60; step++) {
+            const before = scroll.contentY;
+            const viewHeight = scroll.height;
+            keyClick(Qt.Key_Tab, step < 30 ? Qt.NoModifier : Qt.ShiftModifier);
+            const focused = view.Window.activeFocusItem;
+            // The pivot takes its new height a moment after the resize; a step that moved the page under it proves nothing.
+            if (focused === pivot() || scroll.height !== viewHeight)
+                continue;
+            const top = focused.mapToItem(scroll.contentItem, 0, 0).y;
+            if (scroll.contentY > before) {
+                downs++;
+                fuzzyCompare(scroll.contentY + scroll.height, top + focused.height + Geometry.focusRingReach, 0.5, `step ${step}, down`);
+            } else if (scroll.contentY < before) {
+                ups++;
+                fuzzyCompare(scroll.contentY, top - Geometry.focusRingReach, 0.5, `step ${step}, up`);
+            }
+        }
+        verify(downs > 0 && ups > 0, `scrolled down ${downs} and up ${ups} times`);
+    }
+
     function test_sideways_the_pivot_and_the_pages_stand_space_xl_in() {
         compare(pivot().x, Tokens.spaceXl);
         compare(pivot().width, view.width - 2 * Tokens.spaceXl);

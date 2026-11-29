@@ -83,6 +83,9 @@ FocusScope {
     // The place whose page shows (or turns in), and the places left behind it, newest last.
     property int shownPlace: 0
     property var trail: []
+    // The control that held the focus last: a window coming back hands it the focus again and, as in a browser, that
+    // scrolls nothing.
+    property Item lastFocus: null
 
     // What the host runs: Plasma's tool for the colour scheme, a list of words.
     signal run(var command)
@@ -397,8 +400,10 @@ FocusScope {
 
         function onActiveFocusItemChanged() {
             const now = view.Window.window.activeFocusItem;
-            if (now)
-                view.revealFocus(now);
+            if (!now || now === view.lastFocus)
+                return;
+            view.lastFocus = now;
+            view.revealFocus(now);
         }
     }
 
