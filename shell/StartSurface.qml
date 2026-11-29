@@ -82,26 +82,6 @@ PanelWindow {
         });
     }
 
-    // The apps pinned in start.json, or Plasma's own; those installed, as their desktop entries say.
-    function pinnedApps(entries: list<DesktopEntry>, listed: var): var {
-        const byId = id => entries.find(entry => entry.id === id) ?? null;
-        return Rules.pinnedTiles(listed, id => byId(id) !== null).map(tile => {
-            const entry = byId(tile.id);
-            return {
-                id: entry.id,
-                name: entry.name,
-                icon: Quickshell.iconPath(entry.icon, true),
-                columns: tile.columns,
-                rows: tile.rows,
-                index: tile.index,
-                launch: () => {
-                    surface.launcher.launch(entry);
-                    usage.count(entry.id);
-                }
-            };
-        });
-    }
-
     screen: primaryScreen
     anchors.left: true
     anchors.right: true
@@ -140,13 +120,13 @@ PanelWindow {
         anchors.topMargin: surface.topInset
         windows: Array.from(surface.windows.all)
         windowHasKeyboard: surface.windows.active !== null
-        pinned: surface.pinnedApps(Array.from(DesktopEntries.applications.values), surface.listedPins)
+        pinned: Rules.pinnedApps(installed.list, surface.listedPins)
         pinFile: startFile
         toaster: surface.toaster
         apps: installed.list
         settings: installed.settings
         commands: surface.commands
-        webSearch: webSearch.query
+        webSearch: webSearchProvider.query
         openUrl: url => surface.launcher.open(url)
         copy: text => {
             Quickshell.clipboardText = text;
@@ -154,7 +134,7 @@ PanelWindow {
         searchEscape: surface.searchEscape
         showRecent: surface.showRecent
         screenHeight: surface.height
-        starts: usage.starts
+        starts: appStarts.starts
         unseen: surface.notices.unseenByApp
         lines: Rules.playingLines(surface.media.player, surface.media.appId)
         board: surface.notices
@@ -205,18 +185,18 @@ PanelWindow {
     }
 
     Usage {
-        id: usage
+        id: appStarts
     }
 
     Apps {
         id: installed
 
         launcher: surface.launcher
-        usage: usage
+        usage: appStarts
     }
 
     WebSearch {
-        id: webSearch
+        id: webSearchProvider
     }
 
     // Meta opens and closes it; in Plasma's own session Meta stays with Kickoff, as there this shortcut is not present.

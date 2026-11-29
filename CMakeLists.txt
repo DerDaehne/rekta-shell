@@ -36,6 +36,7 @@ if(REKTA_DEFAULTS_FILE)
     set(REKTA_DEFAULTS_EXPORT "\nexport REKTA_DEFAULTS=\"${REKTA_DEFAULTS_FILE}\"")
 endif()
 
+add_subdirectory(plugins/apps)
 add_subdirectory(plugins/dbus)
 add_subdirectory(kwin/fadeback)
 add_subdirectory(kwin/metahold)

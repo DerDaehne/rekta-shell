@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import RektaShell.Apps
 import Rekta
 import Session
 import Settings
@@ -79,8 +80,8 @@ PanelWindow {
         launcher: surface.launcher
         toaster: surface.toaster
         seatPath: Quickshell.env("XDG_SEAT_PATH") ?? ""
-        // From the list rather than byId(), so it follows the entries as they are read and change.
-        systemMonitor: Array.from(DesktopEntries.applications.values).find(entry => entry.id === "org.kde.plasma-systemmonitor") ?? null
+        // Through `ready`, so it follows the entries as they are read and change.
+        systemMonitor: AppEntries.ready ? AppEntries.byId("org.kde.plasma-systemmonitor") : null
         reportFile: report.text()
 
         onLaunched: surface.launched()

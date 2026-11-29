@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
+import RektaShell.Apps
 import State
 
 // What plays, for every surface that shows it: one choice among the MPRIS players for the bar's middle, "läuft gerade"
@@ -16,8 +17,13 @@ Scope {
     readonly property MprisPlayer player: choice.playingPlayer
     readonly property string title: player?.trackTitle ?? ""
     readonly property string artist: player?.trackArtist ?? ""
-    // The desktop file ID of the player's app: the entry it names, else the one its name fits, as for a notification.
-    readonly property string appId: player ? DesktopEntries.heuristicLookup(player.desktopEntry || player.identity)?.id ?? player.desktopEntry : ""
+    // The desktop file ID of the player's app: the entry whose ID its desktop entry (else its name) is, or whose
+    // StartupWMClass it is, as for a notification; its desktop entry where none is.
+    readonly property string appId: {
+        const name = player ? player.desktopEntry || player.identity : "";
+        const entry = AppEntries.ready ? AppEntries.byId(name) ?? AppEntries.byWindowClass(name) : null;
+        return entry?.id ?? player?.desktopEntry ?? "";
+    }
     // In seconds; MPRIS sends no change of position while a track plays, so it is asked once a second.
     readonly property real position: player?.positionSupported ? player.position : 0
     readonly property real length: player?.lengthSupported ? player.length : 0

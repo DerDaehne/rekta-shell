@@ -45,8 +45,8 @@ function scopeCommand(id, command, stamp) {
 
 // What Quickshell.execDetached() takes to start `command` for a desktop entry, the entry's own or one of its desktop
 // actions': in a scope of the entry's own (scopeCommand), in the entry's working directory if it names one.
-// ponytail: Quickshell drops %i, %c and %k from Exec, so an app starts without them (only KMail uses %c today); an own
-// Exec parser over execString would expand them, if an app needs it (%k would still need the file path).
+// ponytail: AppEntries drops %i, %c and %k from Exec as Quickshell did, so an app starts without them (only KMail uses %c
+// today); DesktopFile::splitExec could expand them from the entry's Icon, Name and path, if an app needs it.
 function launchContext(entry, command, stamp) {
     const context = { command: scopeCommand(entry.id, command, stamp) };
     if (entry.workingDirectory !== "")
@@ -54,13 +54,13 @@ function launchContext(entry, command, stamp) {
     return context;
 }
 
-// The bus name of an app that runs over D-Bus, "" for any other: its file (desktopFileKeys) says DBusActivatable=true,
-// and the file's name without ".desktop", not its desktop file ID, is a well-known bus name, which the running app owns
-// (desktop-entry spec, "D-Bus Activation"). Otherwise GLib starts it by Exec, and so does the shell.
-function busName(file) {
-    const name = String(file?.path ?? "").split("/").pop().replace(/\.desktop$/, "");
+// The bus name of an app that runs over D-Bus, "" for any other: its entry (an AppEntries record) says
+// DBusActivatable=true, and its file's name without ".desktop", not its desktop file ID, is a well-known bus name, which
+// the running app owns (desktop-entry spec, "D-Bus Activation"). Otherwise GLib starts it by Exec, and so does the shell.
+function busName(entry) {
+    const name = String(entry?.path ?? "").split("/").pop().replace(/\.desktop$/, "");
     const valid = name.length <= 255 && /^[A-Za-z_-][\w-]*(\.[A-Za-z_-][\w-]*)+$/.test(name);
-    return file?.DBusActivatable === true && valid ? name : "";
+    return entry?.dbusActivatable === true && valid ? name : "";
 }
 
 // The object path of an app that runs over D-Bus: "/" and its bus name with "." as "/" and "-" as "_" (desktop-entry
@@ -224,6 +224,25 @@ function pinnedTiles(pinned, installed) {
     })).filter(tile => tile.id !== "" && installed(tile.id));
 }
 
+// The pinned tiles of pinnedTiles() as the Start shows them: those of `apps` (as Apps.list has them, null before the
+// first read), each with its app's name and icon. A pin starts its app as the app's item does then, which follows its
+// entry.
+function pinnedApps(apps, pinned) {
+    const byId = id => (apps ?? []).find(app => app.id === id);
+    return pinnedTiles(pinned, id => byId(id) !== undefined).map(tile => {
+        const app = byId(tile.id);
+        return {
+            id: app.id,
+            name: app.name,
+            icon: app.icon,
+            columns: tile.columns,
+            rows: tile.rows,
+            index: tile.index,
+            launch: () => app.launch()
+        };
+    });
+}
+
 // The same app as `id`, written with or without ".desktop".
 function sameApp(id, other) {
     return Settings.Pins.bareId(id) === Settings.Pins.bareId(other);
@@ -236,48 +255,17 @@ function dataDirs(dataHome, home, systemDirs) {
     return [first, ...rest].filter(dir => dir !== "");
 }
 
-// Where desktop entries live, in order of precedence, as Quickshell looks for them (desktopentry.cpp, desktopPaths).
-function applicationDirs(dataHome, home, systemDirs) {
-    return dataDirs(dataHome, home, systemDirs).map(dir => `${dir}/applications`);
-}
-
-// The desktop file ID of a file below an applications directory: its path there with "/" as "-", without ".desktop"
-// (desktop-entry spec, "Desktop File ID").
-function desktopId(relativePath) {
-    return relativePath.replace(/\.desktop$/, "").replace(/\//g, "-");
-}
-
-// What Quickshell does not give QML, by desktop file ID: the OnlyShowIn, NotShowIn and Implements lists and whether DBusActivatable
-// is true, from what `grep -R --null -E '^(Type|OnlyShowIn|NotShowIn|DBusActivatable|Implements) *='` prints over `dirs`: a file, a
-// NUL, a line. Each ID keeps the file of the first directory that has one, as the entry Quickshell shows is that one;
-// every entry has a Type, so a file without any of the others still claims its ID.
-function desktopFileKeys(text, dirs) {
-    const files = Object.create(null);
-    for (const line of text.split("\n")) {
-        const [path, entry] = line.split("\0");
-        const dir = dirs.find(candidate => path.startsWith(`${candidate}/`));
-        const pair = /^(\w+) *= *(.*)$/.exec(entry ?? "");
-        if (dir === undefined || pair === null)
-            continue;
-        const id = desktopId(path.slice(dir.length + 1));
-        files[id] = files[id] ?? { path: path };
-        if (files[id].path !== path || pair[1] === "Type")
-            continue;
-        files[id][pair[1]] = pair[1] === "DBusActivatable" ? pair[2].trim() === "true" : pair[2].split(";").filter(name => name !== "");
-    }
-    return files;
-}
-
 // Whether an entry shows on this desktop: the first of `desktops` (XDG_CURRENT_DESKTOP, in order) that it names in
 // OnlyShowIn shows it, in NotShowIn hides it; naming none, it shows unless it has an OnlyShowIn (desktop-entry spec).
-function shown(file, desktops) {
+// `entry` is an AppEntries record, whose lists are null where its file has no such key.
+function shown(entry, desktops) {
     for (const desktop of desktops) {
-        if (file.OnlyShowIn?.includes(desktop))
+        if (entry.onlyShowIn?.includes(desktop))
             return true;
-        if (file.NotShowIn?.includes(desktop))
+        if (entry.notShowIn?.includes(desktop))
             return false;
     }
-    return file.OnlyShowIn === undefined;
+    return !entry.onlyShowIn;
 }
 
 // A–Z whatever the case, in the locale's order.
@@ -285,10 +273,10 @@ function byName(a, b) {
     return a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.name.localeCompare(b.name);
 }
 
-// The entries this desktop shows, A–Z by name; `files` is what desktopFileKeys() read, `currentDesktop` XDG_CURRENT_DESKTOP.
-function listedApps(entries, files, currentDesktop) {
+// The entries this desktop shows, A–Z by name; `currentDesktop` is XDG_CURRENT_DESKTOP.
+function listedApps(entries, currentDesktop) {
     const desktops = String(currentDesktop ?? "").split(":").filter(name => name !== "");
-    return entries.filter(entry => shown(files[entry.id] ?? {}, desktops)).sort(byName);
+    return entries.filter(entry => shown(entry, desktops)).sort(byName);
 }
 
 // What a read makes of a desktop entry, {item, json}: `item` as described, or the item of `last` (the last read's, or

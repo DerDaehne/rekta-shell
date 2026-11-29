@@ -134,19 +134,6 @@ TestCase {
             compare(counted[other] ?? 0, 0, `${other} is no start of ${data.name}`);
     }
 
-    function test_the_desktop_files_read_have_no_entry_for_an_id_named_like_an_object_member_but_the_ones_they_do_name_data() {
-        return namesData();
-    }
-
-    function test_the_desktop_files_read_have_no_entry_for_an_id_named_like_an_object_member_but_the_ones_they_do_name(data) {
-        const dirs = ["/usr/share/applications"];
-        const files = Rules.desktopFileKeys("/usr/share/applications/org.example.chat.desktop\0OnlyShowIn=GNOME;", dirs);
-        compare(files[data.name], undefined);
-        const named = Rules.desktopFileKeys([`/usr/share/applications/${data.name}.desktop\0Type=Application`, `/usr/share/applications/${data.name}.desktop\0OnlyShowIn=GNOME;`, ""].join("\n"), dirs);
-        compare(named[data.name].OnlyShowIn, ["GNOME"]);
-        compare(Object.keys(named), [data.name]);
-    }
-
     function test_the_line_a_player_plays_is_kept_for_its_app_and_for_none_named_like_an_object_member_data() {
         return namesData();
     }

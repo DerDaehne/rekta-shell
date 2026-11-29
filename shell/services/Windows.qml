@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import RektaShell.Apps
 import org.kde.taskmanager as TaskManager
 import State
 
@@ -29,6 +30,13 @@ Scope {
                 found.push(entry);
         }
         return found;
+    }
+
+    // An image URL for the icon of the app Plasma's task manager names by `appId`: by its desktop file ID where it knows
+    // the app, else by the window's class; empty without an entry. In a binding it follows the entries as they change.
+    function iconOf(appId: string): string {
+        const entry = AppEntries.ready ? AppEntries.byId(appId) ?? AppEntries.byWindowClass(appId) : null;
+        return entry ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
     // Whether the window in front on this screen fills it: the bar and the toasts give way to it, the display stands
@@ -65,10 +73,7 @@ Scope {
         // KWin draws it. KWin announces a window before it maps it, and can stream it only from then on.
         readonly property bool mapped: model.IsMapped === true
         // An image URL for its app's icon from the app's desktop entry, empty without one.
-        readonly property string icon: {
-            const entry = DesktopEntries.heuristicLookup(model.AppId ?? "");
-            return entry ? Quickshell.iconPath(entry.icon, true) : "";
-        }
+        readonly property string icon: windows.iconOf(appId)
 
         function isOn(shellScreen: ShellScreen): bool {
             return shellScreen !== null && screen.x === shellScreen.x && screen.y === shellScreen.y;

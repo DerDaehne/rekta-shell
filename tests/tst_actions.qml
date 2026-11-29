@@ -170,12 +170,17 @@ TestCase {
         }
     }
 
+    // A record as AppEntries makes one, with what the registry reads of it.
     function desktopEntry(id: string, name: string, icon: string, actions: var): var {
         return {
             id,
+            path: `/usr/share/applications/${id}.desktop`,
             name,
             icon,
             workingDirectory: "",
+            onlyShowIn: null,
+            notShowIn: null,
+            dbusActivatable: false,
             actions
         };
     }
@@ -189,7 +194,7 @@ TestCase {
         };
     }
 
-    // The desktop entries as Quickshell reads them: three apps with desktop actions, Dolphin's with one without Exec (it
+    // The desktop entries as AppEntries reads them: three apps with desktop actions, Dolphin's with one without Exec (it
     // would run over D-Bus) and one without a name, Notes without any icon; an app without actions; one only GNOME shows.
     function desktopEntries(): var {
         const firefox = desktopEntry("firefox", "Firefox", "firefox", [
@@ -205,6 +210,7 @@ TestCase {
         const notes = desktopEntry("org.example.notes", "Notes", "", [desktopAction("new-note", "New Note", "", ["notes", "--new"])]);
         const kate = desktopEntry("org.kde.kate", "Kate", "kate", []);
         const tweaks = desktopEntry("org.gnome.tweaks", "Tweaks", "tweaks", [desktopAction("reset", "Reset", "", ["gnome-tweaks", "--reset"])]);
+        tweaks.onlyShowIn = ["GNOME"];
         return [firefox, dolphin, notes, kate, tweaks];
     }
 
@@ -213,32 +219,21 @@ TestCase {
     function dbusEntries(): var {
         const textEditor = desktopEntry("org.gnome.TextEditor", "Text Editor", "org.gnome.TextEditor", [desktopAction("new-window", "New Window", "", ["gnome-text-editor", "--new-window"])]);
         const fonts = desktopEntry("gnome-org.gnome.font-viewer", "Fonts", "org.gnome.font-viewer", [desktopAction("install-font", "Install Font", "font-x-generic", [])]);
+        fonts.path = "/usr/share/applications/gnome/org.gnome.font-viewer.desktop";
+        for (const entry of [textEditor, fonts])
+            entry.dbusActivatable = true;
         return [textEditor, fonts];
     }
 
     // The apps as the Start lists them under KDE (Apps.read), with only what the registry reads of them.
     function listedApps(entries: var): var {
-        const files = {
-            "org.gnome.tweaks": {
-                OnlyShowIn: ["GNOME"]
-            },
-            "org.gnome.TextEditor": {
-                path: "/usr/share/applications/org.gnome.TextEditor.desktop",
-                DBusActivatable: true
-            },
-            "gnome-org.gnome.font-viewer": {
-                path: "/usr/share/applications/gnome/org.gnome.font-viewer.desktop",
-                DBusActivatable: true
-            }
-        };
-        return Rules.listedApps(entries, files, "KDE").map(entry => ({
+        return Rules.listedApps(entries, "KDE").map(entry => ({
                     id: entry.id,
                     name: entry.name,
                     implements: [],
-                    actions: Rules.desktopActions(entry, Rules.busName(files[entry.id]), testCase.launcher)
+                    actions: Rules.desktopActions(entry, Rules.busName(entry), testCase.launcher)
                 }));
     }
-
 
     function initTestCase() {
         verify(counterpart.listen(iface, "ActionsChanged"));

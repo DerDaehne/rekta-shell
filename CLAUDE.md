@@ -119,7 +119,7 @@ People should understand intent and behaviour by reading the code.
   refuses any Quickshell other than 0.3.x.
 - Rekta Design is a flake input pinned to one commit (source only).
 - The build is one CMake project at the repository root (ECM `KDEInstallDirs`): it
-  builds the DBus module and the KWin effects `rekta-fadeback` and `rekta-metahold` (only
+  builds the DBus and Apps modules and the KWin effects `rekta-fadeback` and `rekta-metahold` (only
   against KWin 6.8.x) and installs
   the shell, KWin parts, session files and the two starters, filling the `@…@`
   placeholders with `configure_file(@ONLY)`; other programs' paths are cache
@@ -159,7 +159,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   the gate skips a test that only renders a sheet; `generator-tests` makes sure the
   generator stops on tokens it cannot map instead of dropping them.
 - `rekta-qmllint -I shell <files>` in the dev shell lints exactly like the flake check
-  (Qt, Quickshell, the DBus module and plasma-workspace on the import path, warnings fail).
+  (Qt, Quickshell, the shell's modules and plasma-workspace on the import path, warnings fail).
 - `plugins/dbus/` is the shell's DBus module `RektaShell.DBus` (C++, QtDBus and QtQml only):
   one type, `DBusConnection`, with a bus connection of its own per instance, listens to
   signals, calls methods typed by a full D-Bus signature, owns names and sends signals. The root
@@ -168,6 +168,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   the nested session and `rekta-qmllint` put it on the import path.
   The QML tests run on a private bus (`dbus-run-session`) with `tests/counterpart/` (QtDBus
   alone) as the other end.
+- `plugins/apps/` is the module `RektaShell.Apps` (C++, QtCore and QtQml only), built and put on the
+  import path like the DBus module: the singleton `AppEntries`, the desktop entries of the applications
+  directories, read off the GUI thread and again only for files that changed, watched with inotify only
+  in those directories and at the links on their way. Every place that lists, starts or names apps reads
+  it, never Quickshell's `DesktopEntries`, whose watcher rescans on any file in a parent directory up to
+  `/` (`apps-come-from-app-entries` guards it). Quickshell's notification server still starts that
+  watcher of its own once a notification names a desktop entry and brings no icon.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into

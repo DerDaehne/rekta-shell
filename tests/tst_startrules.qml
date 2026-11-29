@@ -94,42 +94,20 @@ TestCase {
         ], "each keeps its index in the file's list");
     }
 
-    function test_desktop_entries_are_looked_for_in_the_data_home_then_the_data_dirs_as_quickshell_does() {
-        compare(Rules.applicationDirs("/h/data", "/h", "/a:/b"), ["/h/data/applications", "/a/applications", "/b/applications"]);
-        compare(Rules.applicationDirs("", "/h", ""), ["/h/.local/share/applications", "/usr/local/share/applications", "/usr/share/applications"]);
+    function test_a_pinned_app_is_one_the_start_lists_with_its_name_and_icon_and_starts_as_its_item_does_then() {
+        const started = [];
+        const kate = { id: "org.kde.kate", name: "Kate", icon: "image://icon/kate", launch: () => started.push("first") };
+        const pinned = Rules.pinnedApps([kate], [{ id: "org.kde.kate", columns: 2 }, { id: "org.kde.konsole" }]);
+        compare(pinned.map(tile => [tile.id, tile.name, tile.icon, tile.columns, tile.rows, tile.index]), [["org.kde.kate", "Kate", "image://icon/kate", 2, 1, 0]]);
+        kate.launch = () => started.push("taken over");
+        pinned[0].launch();
+        compare(started, ["taken over"], "the item's launch as it is when the tile is pressed");
+        compare(Rules.pinnedApps(null, [{ id: "org.kde.kate" }]), [], "before the apps are read");
     }
 
-    // What grep prints over two directories: a file, a NUL, a line.
-    readonly property var dirs: ["/u/.local/share/applications", "/usr/share/applications"]
-    readonly property string grepped: [
-        "/u/.local/share/applications/org.kde.kate.desktop\0Type=Application",
-        "/usr/share/applications/org.kde.kate.desktop\0Type=Application",
-        "/usr/share/applications/org.kde.kate.desktop\0OnlyShowIn=GNOME;",
-        "/usr/share/applications/kde/gnome-only.desktop\0Type=Application",
-        "/usr/share/applications/kde/gnome-only.desktop\0OnlyShowIn = GNOME;Unity;",
-        "/usr/share/applications/not-kde.desktop\0Type=Application",
-        "/usr/share/applications/not-kde.desktop\0NotShowIn=KDE;",
-        "/usr/share/applications/kde-only.desktop\0OnlyShowIn=KDE;",
-        ""
-    ].join("\n")
-
-    function test_the_show_in_lists_are_read_per_desktop_file_id_from_the_first_directory_that_has_the_file() {
-        const files = Rules.desktopFileKeys(grepped, dirs);
-        verify(files["org.kde.kate"].OnlyShowIn === undefined, "the user's own copy without the list wins");
-        compare(files["kde-gnome-only"].OnlyShowIn, ["GNOME", "Unity"], "a subdirectory joins the ID with a dash");
-        compare(files["not-kde"].NotShowIn, ["KDE"]);
-        compare(files["kde-only"].OnlyShowIn, ["KDE"]);
-    }
-
-    function test_the_interfaces_an_entry_implements_are_read_per_desktop_file_id_as_a_list() {
-        const files = Rules.desktopFileKeys([
-            "/usr/share/applications/org.example.Prober.desktop\0Type=Application",
-            "/usr/share/applications/org.example.Prober.desktop\0Implements=rekta.Actions1;org.example.Other;",
-            "/usr/share/applications/org.example.Plain.desktop\0Type=Application",
-            ""
-        ].join("\n"), dirs);
-        compare(files["org.example.Prober"].Implements, ["rekta.Actions1", "org.example.Other"]);
-        compare(files["org.example.Plain"].Implements, undefined);
+    function test_data_directories_are_the_data_home_then_the_data_dirs_as_xdg_has_them() {
+        compare(Rules.dataDirs("/h/data", "/h", "/a:/b"), ["/h/data", "/a", "/b"]);
+        compare(Rules.dataDirs("", "/h", ""), ["/h/.local/share", "/usr/local/share", "/usr/share"]);
     }
 
     function test_a_provider_s_listed_rows_become_registry_entries_without_destructive_or_unusable_ones() {
@@ -157,50 +135,28 @@ TestCase {
         compare(invoked, [["open", { path: "/x" }]]);
     }
 
-    function test_an_entry_runs_over_dbus_under_its_file_name_only_if_its_first_file_says_true_and_that_name_is_a_bus_name() {
-        const files = Rules.desktopFileKeys([
-            "/u/.local/share/applications/org.gnome.Nautilus.desktop\0Type=Application",
-            "/usr/share/applications/org.gnome.Nautilus.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.gnome.TextEditor.desktop\0Type=Application",
-            "/usr/share/applications/org.gnome.TextEditor.desktop\0DBusActivatable = true ",
-            "/usr/share/applications/org.gnome.font-viewer.desktop\0DBusActivatable=true",
-            "/usr/share/applications/io.github.some_user.App2.desktop\0DBusActivatable=true",
-            "/usr/share/applications/-x._y.-z.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.example.Off.desktop\0DBusActivatable=false",
-            "/usr/share/applications/org.example.Yes.desktop\0DBusActivatable=yes",
-            "/usr/share/applications/org.example.Capital.desktop\0DBusActivatable=True",
-            "/usr/share/applications/gnome-mines.desktop\0DBusActivatable=true",
-            "/usr/share/applications/gnome/org.example.Sub.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.example.2d.desktop\0DBusActivatable=true",
-            "/usr/share/applications/3d.example.Viewer.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.example.c++.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.example.a@b.desktop\0DBusActivatable=true",
-            "/usr/share/applications/org.example.dot..desktop\0DBusActivatable=true",
-            ""
-        ].join("\n"), dirs);
-        const busNameOf = id => Rules.busName(files[id]);
-        compare(files["org.gnome.TextEditor"].DBusActivatable, true);
-        compare(files["org.example.Off"].DBusActivatable, false);
-        compare(busNameOf("org.gnome.TextEditor"), "org.gnome.TextEditor", "space around the value does not count");
+    function test_an_entry_runs_over_dbus_under_its_file_name_only_if_it_says_true_and_that_name_is_a_bus_name() {
+        const entryNamed = (name, dbusActivatable) => ({
+            path: `/usr/share/applications/${name}.desktop`,
+            dbusActivatable: dbusActivatable ?? true
+        });
+        const busNameOf = name => Rules.busName(entryNamed(name));
+        compare(busNameOf("org.gnome.TextEditor"), "org.gnome.TextEditor");
         compare(busNameOf("org.gnome.font-viewer"), "org.gnome.font-viewer", "a dash is allowed in a bus name");
         compare(busNameOf("io.github.some_user.App2"), "io.github.some_user.App2", "so are a digit and _ inside an element");
         compare(busNameOf("-x._y.-z"), "-x._y.-z", "an element, the first too, may begin with - or _");
-        compare(busNameOf("gnome-org.example.Sub"), "org.example.Sub", "a file in a subdirectory: its name, not its desktop file ID");
-        compare(Rules.applicationPath(busNameOf("gnome-org.example.Sub")), "/org/example/Sub");
-        compare(busNameOf("org.gnome.Nautilus"), "", "the user's own copy without the key wins");
-        compare(busNameOf("org.example.Off"), "");
-        compare(busNameOf("org.example.Yes"), "", "only true is true");
-        compare(busNameOf("org.example.Capital"), "", "true is written in lower case");
+        compare(busNameOf("gnome/org.example.Sub"), "org.example.Sub", "a file in a subdirectory: its name, not its desktop file ID");
+        compare(Rules.applicationPath(busNameOf("gnome/org.example.Sub")), "/org/example/Sub");
+        compare(Rules.busName(entryNamed("org.example.Off", false)), "");
         compare(busNameOf("gnome-mines"), "", "a bus name has two elements at least");
         compare(busNameOf("org.example.2d"), "", "an element of a bus name does not begin with a digit");
         compare(busNameOf("3d.example.Viewer"), "", "nor does the first");
         compare(busNameOf("org.example.c++"), "", "a bus name holds only letters, digits, _ and -");
         compare(busNameOf("org.example.a@b"), "");
         compare(busNameOf("org.example.dot."), "", "no element is empty");
-        compare(busNameOf("org.example.unread"), "", "an ID grep found nothing for");
-        const fileNamed = name => ({ path: `/usr/share/applications/${name}.desktop`, DBusActivatable: true });
-        compare(Rules.busName(fileNamed(`org.${"x".repeat(252)}`)), "", "a bus name has 255 characters at most");
-        compare(Rules.busName(fileNamed(`org.${"x".repeat(251)}`)), `org.${"x".repeat(251)}`);
+        compare(Rules.busName(null), "", "no entry");
+        compare(busNameOf(`org.${"x".repeat(252)}`), "", "a bus name has 255 characters at most");
+        compare(busNameOf(`org.${"x".repeat(251)}`), `org.${"x".repeat(251)}`);
     }
 
     function test_an_app_that_runs_over_dbus_has_its_bus_name_as_object_path_with_dots_as_slashes_and_dashes_as_underscores() {
@@ -213,18 +169,22 @@ TestCase {
         return { id: id, name: name };
     }
 
+    // AppEntries' records: a show-in list is null where the file has no such key.
+    function shownEntry(id: string, name: string, onlyShowIn: var, notShowIn: var): var {
+        return { id: id, name: name, onlyShowIn: onlyShowIn, notShowIn: notShowIn };
+    }
+
     function test_under_kde_an_app_only_for_gnome_or_not_for_kde_is_left_out() {
-        const entries = [fakeEntry("org.kde.kate", "Kate"), fakeEntry("kde-gnome-only", "Tweaks"), fakeEntry("not-kde", "Files"), fakeEntry("kde-only", "Discover"), fakeEntry("unread", "Zed")];
-        const files = Rules.desktopFileKeys(grepped, dirs);
-        compare(Rules.listedApps(entries, files, "KDE").map(app => app.name), ["Discover", "Kate", "Zed"]);
-        compare(Rules.listedApps(entries, files, "GNOME").map(app => app.name), ["Files", "Kate", "Tweaks", "Zed"]);
-        compare(Rules.listedApps(entries, files, "").map(app => app.name), ["Files", "Kate", "Zed"], "no desktop: only apps without OnlyShowIn");
+        const entries = [shownEntry("org.kde.kate", "Kate", null, null), shownEntry("kde-gnome-only", "Tweaks", ["GNOME", "Unity"], null), shownEntry("not-kde", "Files", null, ["KDE"]), shownEntry("kde-only", "Discover", ["KDE"], null), shownEntry("nowhere", "Zed", [], null)];
+        compare(Rules.listedApps(entries, "KDE").map(app => app.name), ["Discover", "Kate"]);
+        compare(Rules.listedApps(entries, "GNOME").map(app => app.name), ["Files", "Kate", "Tweaks"]);
+        compare(Rules.listedApps(entries, "").map(app => app.name), ["Files", "Kate"], "no desktop: only apps without OnlyShowIn");
     }
 
     function test_the_first_desktop_of_xdg_current_desktop_that_an_entry_names_decides() {
-        const file = { OnlyShowIn: ["GNOME"], NotShowIn: ["KDE"] };
-        verify(Rules.shown(file, ["GNOME", "KDE"]));
-        verify(!Rules.shown(file, ["KDE", "GNOME"]));
+        const entry = shownEntry("both", "Both", ["GNOME"], ["KDE"]);
+        verify(Rules.shown(entry, ["GNOME", "KDE"]));
+        verify(!Rules.shown(entry, ["KDE", "GNOME"]));
     }
 
     function test_lists_are_the_same_only_with_the_very_same_items_in_the_same_order() {

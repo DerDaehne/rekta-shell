@@ -7,7 +7,7 @@ qt_standard_project_setup(REQUIRES 6.8)
 qt_add_qml_module(dbuscounterpart
     URI DBusCounterpart
     PLUGIN_TARGET dbuscounterpart
-    SOURCES counterpart.cpp counterpart.h
+    SOURCES counterpart.cpp counterpart.h filefixture.cpp filefixture.h
 )
 target_link_libraries(dbuscounterpart PRIVATE Qt6::DBus)
 

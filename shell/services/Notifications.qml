@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
+import RektaShell.Apps
 import Notices
 import Rekta
 
@@ -24,16 +25,16 @@ Scope {
     // ponytail: counted when the notifications change; a change of the desktop entries alone recounts at the next one.
     // The desktop file ID of the app a notification comes from: the entry its hint names, else the one its name fits.
     function appIdOf(desktopEntry: string, appName: string): string {
-        const entry = Lookup.entry(DesktopEntries, desktopEntry, appName);
+        const entry = Lookup.entry(AppEntries, desktopEntry, appName);
         return entry?.id ?? desktopEntry.replace(/\.desktop$/, "");
     }
 
     function senderOf(desktopEntry: string, appName: string): string {
-        return Lookup.sender(DesktopEntries, desktopEntry, appName);
+        return Lookup.sender(AppEntries, desktopEntry, appName);
     }
 
     function bringForward(desktopEntry: string, appName: string) {
-        const entry = Lookup.entry(DesktopEntries, desktopEntry, appName);
+        const entry = Lookup.entry(AppEntries, desktopEntry, appName);
         const id = entry?.id ?? desktopEntry;
         const window = Array.from(windows.all).find(other => other.appId === id);
         if (window)

@@ -60,7 +60,7 @@ in
 {
   package = rekta-shell;
 
-  # Quickshell loads the DBus module into its own process; a Quickshell linking another Qt must stop the build.
+  # Quickshell loads the shell's modules into its own process; a Quickshell linking another Qt must stop the build.
   package-refuses-foreign-qt =
     let
       foreignQuickshell = rekta-shell.quickshell.overrideAttrs { buildInputs = [ ]; };
@@ -73,7 +73,7 @@ in
 
   # A system or home profile links share/ and etc/xdg of its packages into every session's XDG dirs and lib/qt-6/plugins
   # into its plugin path, Plasma's too: the package may bring no KWin effects, config defaults, plugins or shell
-  # packages (a lock screen) there. Its DBus module is a QML module in the namespace RektaShell, which nothing of Plasma
+  # packages (a lock screen) there. Its QML modules lie in the namespace RektaShell, which nothing of Plasma
   # imports, so lib/qt-6/qml may hold that alone.
   profile-leaves-plasma-alone =
     let
@@ -286,6 +286,25 @@ in
       echo "a surface blurs past BlurRegion, so less transparency would keep its blur" >&2
       exit 1
     fi
+    touch $out
+  '';
+
+  # Touching Quickshell's DesktopEntries starts its watcher on every parent directory up to /, which reads all entries
+  # again on any file there; the shell reads them through AppEntries alone. The session bar's and the Start's windows no
+  # unit test can instantiate: their system monitor and pins follow the entries only as written here.
+  apps-come-from-app-entries = pkgs.runCommand "rekta-shell-apps-come-from-app-entries" { } ''
+    if grep -rnE --include='*.qml' --include='*.js' '\bDesktopEntries\b|heuristicLookup' ${../shell} ${../settings} ${../lockscreen}; then
+      echo "the shell reads desktop entries through Quickshell's DesktopEntries instead of AppEntries" >&2
+      exit 1
+    fi
+    grep -qF 'systemMonitor: AppEntries.ready ? AppEntries.byId("org.kde.plasma-systemmonitor") : null' ${../shell/SessionSurface.qml} || {
+      echo "SessionSurface.qml: the system monitor must be looked up through AppEntries.ready, or it never follows the entries" >&2
+      exit 1
+    }
+    grep -qF 'pinned: Rules.pinnedApps(installed.list, surface.listedPins)' ${../shell/StartSurface.qml} || {
+      echo "StartSurface.qml: the pins must come from the Start's own app list, or they start apps the Start does not list" >&2
+      exit 1
+    }
     touch $out
   '';
 

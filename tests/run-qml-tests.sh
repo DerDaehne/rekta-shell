@@ -49,6 +49,8 @@ list_jobs() {
 		tst_pictureicon.qml) echo "tst_pictureicon.qml scaled QT_SCALE_FACTOR=2" ;;
 		# Without the shell's D-Bus module the lock screen shows no count of notifications and still unlocks.
 		tst_lockscreen.qml) echo "tst_lockscreen.qml without-dbus QML_IMPORT_PATH=$(without_rekta_dbus)" ;;
+		# Desktop entries read in German, for their translations.
+		tst_appentries.qml) echo "tst_appentries.qml german LC_MESSAGES=de_DE.UTF-8@euro" ;;
 		*) echo "${file##*/}" ;;
 		esac
 	done

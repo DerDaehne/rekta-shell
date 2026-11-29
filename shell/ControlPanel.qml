@@ -8,6 +8,7 @@ import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import RektaShell.Apps
 import org.kde.plasma.workspace.dbus as DBus
 import Notices
 import State
@@ -209,7 +210,7 @@ PanelWindow {
             onDisconnectAsked: network => surface.actOnSystemBus(`leave ${network.name}`, () => network.disconnect())
             onPairingAsked: {
                 panel.close();
-                const settings = DesktopEntries.byId("kcm_bluetooth");
+                const settings = AppEntries.byId("kcm_bluetooth");
                 if (settings)
                     surface.launcher.launch(settings);
                 else

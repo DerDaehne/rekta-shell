@@ -200,9 +200,11 @@ TestCase {
         compare(board.rows[0].sender, "Browser");
     }
 
-    // Quickshell's heuristicLookup("") answers with an arbitrary entry.
+    // Entries that know the calendar by its ID and Thunderbird by its window class, and answer any other name, the empty
+    // one too, with an arbitrary entry by its window class, as a lookup that guesses would.
     readonly property var lookingUpAnything: ({
-        heuristicLookup: name => ({ id: "org.example.any", name: name === "org.example.calendar" ? "Calendar" : "Anything" })
+        byId: name => name === "org.example.calendar" ? { id: name, name: "Calendar" } : null,
+        byWindowClass: name => name === "thunderbird" ? { id: "org.mozilla.thunderbird", name: "Thunderbird" } : { id: "org.example.any", name: "Anything" }
     })
 
     function test_a_notification_with_neither_a_desktop_entry_nor_an_app_name_is_never_looked_up() {
@@ -212,9 +214,14 @@ TestCase {
 
     function test_the_entry_comes_from_the_hint_else_from_the_app_name_and_the_sender_from_the_name_else_from_the_entry() {
         compare(Lookup.entry(lookingUpAnything, "org.example.calendar", "Mail").name, "Calendar");
-        compare(Lookup.entry(lookingUpAnything, "", "Mail").name, "Anything");
         compare(Lookup.sender(lookingUpAnything, "org.example.calendar", ""), "Calendar");
         compare(Lookup.sender(lookingUpAnything, "org.example.calendar", "Mail"), "Mail");
+    }
+
+    function test_a_name_no_desktop_file_id_has_finds_the_entry_whose_window_class_it_is() {
+        compare(Lookup.entry(lookingUpAnything, "", "thunderbird").id, "org.mozilla.thunderbird");
+        compare(Lookup.entry(lookingUpAnything, "thunderbird", "Mail").id, "org.mozilla.thunderbird", "the hint first");
+        compare(Lookup.sender(lookingUpAnything, "thunderbird", ""), "Thunderbird");
     }
 
     function test_without_an_app_name_the_desktop_entry_names_the_sender_and_without_either_the_toast_names_none() {

@@ -1,0 +1,32 @@
+#pragma once
+
+#include <QObject>
+#include <QTemporaryDir>
+#include <QtQml/qqmlregistration.h>
+
+// Files a test writes, links, moves and removes, all below a directory of its own that goes with the object. Each path
+// is taken below that directory; each call answers whether it did what it says.
+class FileFixture : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+
+public:
+    explicit FileFixture(QObject *parent = nullptr);
+
+    // The full path of `relative` below the fixture's directory.
+    Q_INVOKABLE QString path(const QString &relative) const;
+    // Writes the file over in place, as an editor that does not rename does; makes the directories on its way.
+    Q_INVOKABLE bool write(const QString &relative, const QString &text);
+    Q_INVOKABLE bool makeDir(const QString &relative);
+    // A symbolic link at `relative` to `target`, which is taken as it is written: relative to the link's directory or
+    // absolute.
+    Q_INVOKABLE bool link(const QString &target, const QString &relative);
+    // rename(2): what `to` named before is replaced in one step, as a NixOS rebuild swaps a profile's link.
+    Q_INVOKABLE bool move(const QString &from, const QString &to);
+    // A file, a link or a whole directory.
+    Q_INVOKABLE bool remove(const QString &relative);
+
+private:
+    QTemporaryDir m_root;
+};

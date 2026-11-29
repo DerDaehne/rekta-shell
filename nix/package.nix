@@ -18,7 +18,7 @@ assert lib.assertMsg (
 
 let
   plasma-workspace = kdePackages.plasma-workspace;
-  # Quickshell loads the DBus module into its own process, so both must link the same Qt.
+  # Quickshell loads the shell's modules into its own process, so they must link the same Qt.
   qtLibraries = [
     kdePackages.qtbase
     kdePackages.qtdeclarative
@@ -27,7 +27,7 @@ let
   defaultsFile = "${placeholder "out"}/share/rekta-shell/defaults.json";
 in
 assert lib.assertMsg sameQt
-  "rekta-shell's DBus module is built against another Qt than Quickshell ${quickshell.version}";
+  "rekta-shell's modules are built against another Qt than Quickshell ${quickshell.version}";
 stdenv.mkDerivation {
   pname = "rekta-shell";
   version = (import ./version.nix { inherit lib; }).tag;
@@ -43,6 +43,7 @@ stdenv.mkDerivation {
       ../settings
       ../kwin
       ../lockscreen
+      ../plugins/apps
       ../plugins/dbus
     ];
   };

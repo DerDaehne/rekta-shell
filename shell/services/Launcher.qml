@@ -18,15 +18,16 @@ Scope {
         bus: DBusConnection.System
     }
 
-    function launch(entry: DesktopEntry) {
+    // `entry` is an AppEntries record, `action` one of its actions.
+    function launch(entry: var) {
         start(entry, entry.command);
     }
 
-    function launchAction(entry: DesktopEntry, action: DesktopAction) {
+    function launchAction(entry: var, action: var) {
         start(entry, action.command);
     }
 
-    function start(entry: DesktopEntry, command: var) {
+    function start(entry: var, command: var) {
         const context = Rules.launchContext(entry, command, Date.now());
         if (!starts) {
             console.info(`Launcher: would start ${JSON.stringify(context.command)}`);
