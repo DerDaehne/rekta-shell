@@ -349,7 +349,7 @@ TestCase {
         compare(board.actionsOf(board.rows[0]), [{ identifier: "accept", text: "annehmen" }]);
         verify(board.rows[0].unseen);
         compare(board.unseen, 1);
-        compare(board.unseenByApp, { "org.example.chat": 1 });
+        compare(Object.assign({}, board.unseenByApp), { "org.example.chat": 1 });
         board.invokeAction(board.rows[0], "accept");
         compare(calls, ["anna invoked accept", "anna closed 2"]);
     }

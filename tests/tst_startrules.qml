@@ -438,8 +438,8 @@ TestCase {
 
     function test_a_start_counts_one_more_without_changing_the_counts_before() {
         const before = { kate: 1 };
-        compare(Rules.counted(before, "kate"), { kate: 2 });
-        compare(Rules.counted(before, "konsole"), { kate: 1, konsole: 1 });
+        compare(Object.assign({}, Rules.counted(before, "kate")), { kate: 2 });
+        compare(Object.assign({}, Rules.counted(before, "konsole")), { kate: 1, konsole: 1 });
         compare(before, { kate: 1 });
     }
 
@@ -447,20 +447,20 @@ TestCase {
         const parsed = Rules.parseStarts('{"__proto__": 3, "constructor": 2, "prototype": "x", "kate": 1}');
         compare(Object.keys(parsed).sort(), ["constructor", "kate"]);
         compare(parsed.constructor, 2);
-        compare(Rules.counted({}, "constructor"), { constructor: 1 });
-        compare(Rules.counted({}, "toString"), { toString: 1 });
-        compare(Rules.counted({ kate: 1 }, "__proto__"), { kate: 1 }, "an app of that name is not counted");
+        compare(Object.assign({}, Rules.counted({}, "constructor")), { constructor: 1 });
+        compare(Object.assign({}, Rules.counted({}, "toString")), { toString: 1 });
+        compare(Object.assign({}, Rules.counted({ kate: 1 }, "__proto__")), { kate: 1 }, "an app of that name is not counted");
         compare(Object.keys(Rules.parseStarts('{"kate": 1}')), ["kate"]);
     }
 
     function test_counts_survive_a_round_trip_through_the_usage_file_and_a_broken_file_gives_none() {
         const counts = Rules.counted(Rules.counted({}, "kate"), "kate");
-        compare(Rules.parseStarts(JSON.stringify(counts)), { kate: 2 });
-        compare(Rules.parseStarts(""), {}, "no file");
-        compare(Rules.parseStarts("{ not json"), {});
-        compare(Rules.parseStarts("[1, 2]"), {});
-        compare(Rules.parseStarts("null"), {});
-        compare(Rules.parseStarts('{"kate": 2, "a": "x", "b": -1, "c": 1.5, "d": 0}'), { kate: 2 }, "only whole numbers from 1");
+        compare(Object.assign({}, Rules.parseStarts(JSON.stringify(counts))), { kate: 2 });
+        compare(Object.assign({}, Rules.parseStarts("")), {}, "no file");
+        compare(Object.assign({}, Rules.parseStarts("{ not json")), {});
+        compare(Object.assign({}, Rules.parseStarts("[1, 2]")), {});
+        compare(Object.assign({}, Rules.parseStarts("null")), {});
+        compare(Object.assign({}, Rules.parseStarts('{"kate": 2, "a": "x", "b": -1, "c": 1.5, "d": 0}')), { kate: 2 }, "only whole numbers from 1");
     }
 
     function test_the_usage_file_lives_in_the_state_directory_or_below_the_home() {

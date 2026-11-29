@@ -104,7 +104,8 @@ Item {
     // rows that jump under the pointer cannot be pressed. The cause of a failed connection by network name, until the
     // next attempt.
     property var ranked: []
-    property var failures: ({})
+    // By network name, which any network may choose freely: no prototype, so "constructor" is a name like another.
+    property var failures: Object.create(null)
     readonly property int inlineNetworkLimit: 5
     readonly property var networksInline: ranked.slice(0, inlineNetworkLimit)
     // The networks show while the level of netz stands with wireless on; the system scans only meanwhile.
@@ -322,11 +323,15 @@ Item {
     }
 
     function failed(network: var, reason: int) {
-        failures = Object.assign({}, failures, { [network.name]: failureWord(reason) });
+        failures = Object.assign(Object.create(null), failures, { [network.name]: failureWord(reason) });
+    }
+
+    function forgetFailures() {
+        failures = Object.create(null);
     }
 
     function forgetFailure(network: var) {
-        const rest = Object.assign({}, failures);
+        const rest = Object.assign(Object.create(null), failures);
         delete rest[network.name];
         failures = rest;
     }
@@ -896,7 +901,7 @@ Item {
         function onListingChanged() {
             if (controls.listing) {
                 controls.ranked = [];
-                controls.failures = ({});
+                controls.forgetFailures();
                 controls.rank();
             }
             controls.scanWanted(controls.listing);

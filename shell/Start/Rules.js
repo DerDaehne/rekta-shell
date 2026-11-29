@@ -252,7 +252,7 @@ function desktopId(relativePath) {
 // NUL, a line. Each ID keeps the file of the first directory that has one, as the entry Quickshell shows is that one;
 // every entry has a Type, so a file without any of the others still claims its ID.
 function desktopFileKeys(text, dirs) {
-    const files = {};
+    const files = Object.create(null);
     for (const line of text.split("\n")) {
         const [path, entry] = line.split("\0");
         const dir = dirs.find(candidate => path.startsWith(`${candidate}/`));
@@ -345,7 +345,7 @@ function wordLineOf(app) {
 function hits(apps, text, starts) {
     const typed = text.trim();
     const ranked = Rekta.Match.ranked(apps, app => Rekta.Match.scoreLine(app.name, wordLineOf(app), typed));
-    const startsOf = app => (starts ?? {})[app.id] ?? 0;
+    const startsOf = app => starts?.[app.id] ?? 0;
     // Decorated with the rank, as QML's sort does not keep equals in order.
     return ranked.map((app, at) => ({ app: app, at: at })).sort((a, b) => (startsOf(b.app) - startsOf(a.app)) || (a.at - b.at)).map(entry => entry.app);
 }
@@ -376,12 +376,12 @@ function parseStarts(text) {
     try {
         parsed = JSON.parse(text);
     } catch (error) {
-        return {};
+        return Object.create(null);
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
-        return {};
+        return Object.create(null);
     // "__proto__" is skipped: assigning it would set the prototype, and no app is named so.
-    const starts = {};
+    const starts = Object.create(null);
     for (const id of Object.keys(parsed)) {
         if (id !== "__proto__" && Number.isInteger(parsed[id]) && parsed[id] >= 1)
             starts[id] = parsed[id];
@@ -394,7 +394,7 @@ function counted(starts, id) {
     if (id === "__proto__")
         return starts;
     const before = Object.prototype.hasOwnProperty.call(starts, id) ? starts[id] : 0;
-    return Object.assign({}, starts, { [id]: before + 1 });
+    return Object.assign(Object.create(null), starts, { [id]: before + 1 });
 }
 
 // Where the shell keeps what it learns of its user (XDG base directories: the state directory, else ~/.local/state).
@@ -685,5 +685,8 @@ function keyText(values) {
 // Calm, side B"). `player` is an MPRIS player as Quickshell has it, or null; `appId` its app, "" for none known.
 function playingLines(player, appId) {
     const track = [player?.trackTitle ?? "", player?.trackArtist ?? ""].filter(part => part !== "").join(" · ");
-    return appId !== "" && track !== "" ? { [appId]: `Läuft gerade: ${track}` } : {};
+    const lines = Object.create(null);
+    if (appId !== "" && track !== "")
+        lines[appId] = `Läuft gerade: ${track}`;
+    return lines;
 }

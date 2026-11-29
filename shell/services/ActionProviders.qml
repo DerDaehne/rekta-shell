@@ -14,9 +14,9 @@ QtObject {
     // As Apps.list has them; null until the apps have been read.
     property var apps: null
     // The unique bus name that owns each provider's desktop file ID, "" while nobody does; only those looked up.
-    property var owners: ({})
+    property var owners: Object.create(null)
     // The rows its owner's last ListActions gave, by desktop file ID.
-    property var rows: ({})
+    property var rows: Object.create(null)
     property bool listening: false
     property int invokeTimeout: Rules.appAnswerWait
 
@@ -73,19 +73,19 @@ QtObject {
     }
 
     function own(id: string, owner: string) {
-        owners = Object.assign({}, owners, {
+        owners = Object.assign(Object.create(null), owners, {
             [id]: owner
         });
         if (owner !== "")
             return read(id);
-        rows = Object.assign({}, rows, {
+        rows = Object.assign(Object.create(null), rows, {
             [id]: []
         });
     }
 
     // Asking the bus who owns a name never starts its program.
     function lookUp(id: string) {
-        owners = Object.assign({}, owners, {
+        owners = Object.assign(Object.create(null), owners, {
             [id]: ""
         });
         bus.call("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner", [id], "s", (error, values) => {
@@ -102,7 +102,7 @@ QtObject {
                 return;
             if (error)
                 return console.warn(`ActionProviders: ${id}: ListActions: ${error}`);
-            rows = Object.assign({}, rows, {
+            rows = Object.assign(Object.create(null), rows, {
                 [id]: Rules.providedRows(values[0])
             });
         });

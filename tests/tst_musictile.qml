@@ -282,26 +282,26 @@ TestCase {
 
     function test_a_playing_player_gives_its_app_the_line_of_title_and_artist() {
         choice.players = [player()];
-        compare(Rules.playingLines(choice.playingPlayer, "org.kde.elisa"), { "org.kde.elisa": teardrop });
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "org.kde.elisa")), { "org.kde.elisa": teardrop });
     }
 
     function test_a_track_without_an_artist_is_its_title_alone() {
         choice.players = [player({ trackArtist: "" })];
-        compare(Rules.playingLines(choice.playingPlayer, "org.kde.elisa"), { "org.kde.elisa": "Läuft gerade: Teardrop" });
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "org.kde.elisa")), { "org.kde.elisa": "Läuft gerade: Teardrop" });
     }
 
     function test_no_line_without_a_track_title_or_without_a_known_app() {
         choice.players = [player({ trackTitle: "", trackArtist: "" })];
-        compare(Rules.playingLines(choice.playingPlayer, "org.kde.elisa"), {});
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "org.kde.elisa")), {});
         choice.players = [player()];
-        compare(Rules.playingLines(choice.playingPlayer, ""), {});
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "")), {});
     }
 
     function test_a_paused_player_or_none_gives_no_line() {
         choice.players = [player({ playbackState: PlayerChoice.Paused })];
-        compare(Rules.playingLines(choice.playingPlayer, "org.kde.elisa"), {});
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "org.kde.elisa")), {});
         choice.players = [];
-        compare(Rules.playingLines(choice.playingPlayer, ""), {});
+        compare(Object.assign({}, Rules.playingLines(choice.playingPlayer, "")), {});
     }
 
     // The Start open at once, as after its turn.

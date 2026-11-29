@@ -45,9 +45,9 @@ QtObject {
     property var senderOf: (desktopEntry, appName) => appName
     // The id of the app a notification belongs to, from its desktop-entry hint and its app name.
     property var appOf: (desktopEntry, appName) => desktopEntry || appName
-    // The unseen ones by app: { appId: count }.
+    // The unseen ones by app: { appId: count }. An app names itself, so the map has no prototype: "constructor" is a name.
     readonly property var unseenByApp: {
-        const counts = {};
+        const counts = Object.create(null);
         for (const row of rows.filter(row => row.unseen)) {
             const app = appOf(row.desktopEntry, row.appName);
             if (app)

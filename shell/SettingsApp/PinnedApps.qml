@@ -55,7 +55,7 @@ Column {
 
     // One key per entry: its app, and how often that app came before, for a list written by hand.
     function wanted(): var {
-        const seen = {};
+        const seen = Object.create(null);
         return entries.map(entry => {
             const id = Pins.bareId(entry?.id);
             seen[id] = (seen[id] ?? 0) + 1;

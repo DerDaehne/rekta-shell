@@ -1694,7 +1694,7 @@ TestCase {
         apps = appsWithProvider();
         startProvider();
         settle();
-        compare(providers.owners, {});
+        compare(Object.assign({}, providers.owners), {});
         compare(providers.list, []);
         compare(counterpart.callsTo("ListActions"), 0);
         stopProvider();

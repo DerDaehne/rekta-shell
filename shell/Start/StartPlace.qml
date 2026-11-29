@@ -59,11 +59,11 @@ FocusScope {
     // The installed apps, A–Z: {id, name, genericName, keywords, exec, icon, launch()}; null until they are known.
     property var apps: null
     // How often each app was started from the Start, by id: {id: count}; the more often, the nearer the front of the hits.
-    property var starts: ({})
+    property var starts: Object.create(null)
     // The unseen notifications by app id: {id: count}.
-    property var unseen: ({})
+    property var unseen: Object.create(null)
     // The newest line by app id, such as what its player plays: {id: text}.
-    property var lines: ({})
+    property var lines: Object.create(null)
     // The System Settings pages, shaped as `apps` are; they are found, not listed.
     property var settings: []
     // The shell's commands: {text, keywords, run}, or {word, at(n)} for one that takes an amount (Rules.commandHits).
