@@ -10,6 +10,10 @@ QtObject {
     // `.rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px }` (rekta.css:44)
     readonly property real focusRingWidth: 2
     readonly property real focusRingOffset: 2
+    // `.rk-errors:focus-visible { outline-offset: 4px }` (rekta.css:436), `.rk-chart-svg:focus-visible` (:694): the largest offset a control gives its ring
+    readonly property real focusRingOffsetFar: 4
+    // `.rk-sec { --_rk-ring-reach: calc(2px + 4px) }` (rekta.css:1547): a clipping container leaves this much free at an edge
+    readonly property real focusRingReach: focusRingWidth + focusRingOffsetFar
     // `.rk-tile:focus-visible { outline: 2px solid currentColor; outline-offset: -5px }` (rekta.css:124)
     readonly property real focusRingInsetOnFill: 5
     // `.rk-kicker { letter-spacing: 0.02em }` (rekta.css:56), in em of the kicker's own size

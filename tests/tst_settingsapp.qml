@@ -6,6 +6,7 @@ import Rekta
 import Settings
 import SettingsApp
 import "ContactSheets.js" as ContactSheets
+import "RingCut.js" as RingCut
 
 TestCase {
     id: testCase
@@ -318,8 +319,8 @@ TestCase {
     }
 
     function test_the_page_starts_at_its_first_group_and_sideways_groups_stand_space_xl_apart() {
-        compare(page(0).topMargin, 0);
-        compare(page(0).bottomMargin, 0);
+        compare(findChild(view, "scroll-0").topMargin, 0);
+        compare(findChild(view, "scroll-0").bottomMargin, 0);
         compare(groupAt("farben").y, 0);
         tryVerify(() => groupAt("fläche").x > 0);
         compare(groupAt("fläche").x - (groupAt("farben").x + groupAt("farben").width), Tokens.spaceXl);
@@ -327,6 +328,28 @@ TestCase {
 
     function test_sideways_columns_share_the_width_less_one_space_xl() {
         compare(groupAt("farben").width, (page(0).width - Tokens.spaceXl) / 2);
+    }
+
+    // The controls of a page stand flush with its edges, so a ring standing outside them needs the page's scroller to reach past.
+    function test_every_focus_ring_on_a_page_is_whole_at_its_leading_and_trailing_edges_data() {
+        return [
+            { tag: "aussehen, sideways", place: 0, width: 1000 },
+            { tag: "start, sideways", place: 1, width: 1000 },
+            { tag: "aussehen, stacked", place: 0, width: 500 },
+            { tag: "start, stacked", place: 1, width: 500 }
+        ];
+    }
+
+    function test_every_focus_ring_on_a_page_is_whole_at_its_leading_and_trailing_edges(data) {
+        view.parent.width = data.width;
+        pivot().select(data.place);
+        tryVerify(() => page(data.place).visible && !turner().running);
+        pivot().forceActiveFocus();
+        for (let tab = 0; tab < 30; tab++) {
+            keyClick(Qt.Key_Tab);
+            const cutBy = RingCut.cut(view.Window.activeFocusItem);
+            verify(cutBy.left <= 1 && cutBy.right <= 1, `: left , right `);
+        }
     }
 
     function test_sideways_the_pivot_and_the_pages_stand_space_xl_in() {

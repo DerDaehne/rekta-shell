@@ -1458,9 +1458,14 @@ FocusScope {
         if (!view)
             return;
         const at = item.mapToItem(view.contentItem, 0, 0);
-        const room = view === results ? results.ringRoom : 0;
+        const room = ringRoomOf(view);
         view.contentY = shownFrom(view.contentY, view.height, view.contentHeight, at.y - room, item.height + 2 * room);
         view.contentX = shownFrom(view.contentX, view.width, view.contentWidth, at.x, item.width);
+    }
+
+    // What a scroller keeps clear for a ring beyond a focus it scrolls in (the hits and a sideways section have some).
+    function ringRoomOf(view: var): real {
+        return view.ringRoom ?? 0;
     }
 
     // The nearest scroller around `item`; a stacked section does not scroll, its panorama does.

@@ -488,6 +488,9 @@ Item {
     Flickable {
         id: flick
 
+        // The scroll padding of a focus a stacked panorama brings into view (rekta.css:1547 `scroll-padding-block`).
+        readonly property real ringRoom: Geometry.focusRingReach
+
         objectName: "scroller"
         anchors.fill: parent
         clip: true

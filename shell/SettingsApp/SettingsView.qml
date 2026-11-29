@@ -420,7 +420,7 @@ FocusScope {
 
         model: view.places
 
-        delegate: Flickable {
+        delegate: Item {
             id: page
 
             required property var modelData
@@ -433,53 +433,63 @@ FocusScope {
             width: view.width - 2 * view.inset
             height: view.height - y
             visible: index === 0
-            clip: true
-            contentHeight: grid.height
-            flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.StopAtBounds
 
-            Grid {
-                id: grid
+            // The scroller clips, so it reaches a ring's reach past the page on both sides and the groups stand where the page does.
+            Flickable {
+                objectName: `scroll-${page.index}`
+                x: -Geometry.focusRingReach
+                width: page.width + 2 * Geometry.focusRingReach
+                height: page.height
+                clip: true
+                contentWidth: width
+                contentHeight: grid.height
+                flickableDirection: Flickable.VerticalFlick
+                boundsBehavior: Flickable.StopAtBounds
 
-                columns: view.columns
-                // Each group carries its own space-xl above and below (rekta.css:1170); sideways they stand space-xl apart (layout.md:92).
-                columnSpacing: Tokens.spaceXl
-                rowSpacing: 0
+                Grid {
+                    id: grid
 
-                Repeater {
-                    model: page.modelData.groups
+                    x: Geometry.focusRingReach
+                    columns: view.columns
+                    // Each group carries its own space-xl above and below (rekta.css:1170); sideways they stand space-xl apart (layout.md:92).
+                    columnSpacing: Tokens.spaceXl
+                    rowSpacing: 0
 
-                    delegate: Column {
-                        id: group
+                    Repeater {
+                        model: page.modelData.groups
 
-                        required property string modelData
-                        required property int index
+                        delegate: Column {
+                            id: group
 
-                        objectName: `group-${modelData}`
-                        width: page.columnWidth
-                        // A section: space-xl above and below, its title space-l above what follows (layout.md:76–96; rekta.css:1170, :1173).
-                        topPadding: Tokens.spaceXl
-                        bottomPadding: Tokens.spaceXl
-                        spacing: Tokens.spaceL
+                            required property string modelData
+                            required property int index
 
-                        GroupHeading {
-                            width: group.width
-                            placeWidth: view.width
-                            text: group.modelData
-                        }
-                        Loader {
-                            width: group.width
-                            sourceComponent: view.contents[group.modelData] ?? comingSoon
-                        }
+                            objectName: `group-${modelData}`
+                            width: page.columnWidth
+                            // A section: space-xl above and below, its title space-l above what follows (layout.md:76–96; rekta.css:1170, :1173).
+                            topPadding: Tokens.spaceXl
+                            bottomPadding: Tokens.spaceXl
+                            spacing: Tokens.spaceL
 
-                        // Compact, a hairline parts a stacked section from the one above (layout.md:92; rekta.css:1171, :1548); it stands outside the column's flow.
-                        Hairline {
-                            objectName: `hairline-${group.modelData}`
-                            parent: grid.parent
-                            visible: view.columns === 1 && group.index > 0
-                            x: grid.x + group.x
-                            y: grid.y + group.y
-                            width: group.width
+                            GroupHeading {
+                                width: group.width
+                                placeWidth: view.width
+                                text: group.modelData
+                            }
+                            Loader {
+                                width: group.width
+                                sourceComponent: view.contents[group.modelData] ?? comingSoon
+                            }
+
+                            // Compact, a hairline parts a stacked section from the one above (layout.md:92; rekta.css:1171, :1548); it stands outside the column's flow.
+                            Hairline {
+                                objectName: `hairline-${group.modelData}`
+                                parent: grid.parent
+                                visible: view.columns === 1 && group.index > 0
+                                x: grid.x + group.x
+                                y: grid.y + group.y
+                                width: group.width
+                            }
                         }
                     }
                 }

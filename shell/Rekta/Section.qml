@@ -4,7 +4,9 @@ import QtQuick
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
 // its content's height and a hairline separates it from the section above (rekta.css:1171).
-Flickable {
+// Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
+// where the section stands (rekta.css:1543–1547); stacked nothing clips.
+Item {
     id: section
 
     property string title
@@ -17,6 +19,14 @@ Flickable {
     property bool stacked: false
     property bool separated: false
     readonly property bool headingFocused: headline.activeFocus
+    // What the scroller keeps free of a ring at its leading edge, and scrolls a focus in with at its ends.
+    readonly property real ringReach: stacked ? 0 : Geometry.focusRingReach
+    readonly property alias scroller: scroller
+    // Where the section's content stands, in the section's own coordinates.
+    readonly property alias contentItem: slot
+    property alias contentY: scroller.contentY
+    property alias contentHeight: scroller.contentHeight
+    readonly property alias moving: scroller.moving
     default property alias content: blocks.data
 
     // The section's heading takes the focus when a jump asks for it (rekta.js focusHeading(), :222–228).
@@ -25,52 +35,71 @@ Flickable {
     }
 
     implicitHeight: column.height + 2 * Tokens.spaceXl
-    contentWidth: width
-    contentHeight: implicitHeight
-    interactive: !stacked
-    flickableDirection: Flickable.VerticalFlick
-    boundsBehavior: Flickable.StopAtBounds
-    clip: true
 
-    Hairline {
-        visible: section.stacked && section.separated
-        width: section.width
-    }
+    Flickable {
+        id: scroller
 
-    Column {
-        id: column
+        // The scroll padding of a focus brought into view (rekta.css:1547 `scroll-padding-block`).
+        readonly property real ringRoom: section.ringReach
 
-        y: Tokens.spaceXl
-        // Sideways a section keeps space-s clear on the right for its scrollbar (rekta.css:1547).
-        width: section.width - (section.stacked ? 0 : Tokens.spaceS)
-        spacing: Tokens.spaceL
+        x: -section.ringReach
+        width: section.width + section.ringReach
+        height: section.height
+        contentWidth: width
+        contentHeight: section.implicitHeight
+        interactive: !section.stacked
+        flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.StopAtBounds
+        clip: !section.stacked
 
-        GroupHeading {
-            id: headline
+        Item {
+            id: slot
 
-            objectName: "heading"
-            width: parent.width
-            sizeToken: section.headingToken
-            placeWidth: section.placeWidth
-            text: section.title
-            visible: text !== ""
-            // No tab stop of its own (rekta.js:222–228 gives it tabindex -1); once a jump has put the focus on it, Tab goes
-            // on into the section.
-            activeFocusOnTab: activeFocus
-            Accessible.role: Accessible.Heading
-            Accessible.name: text
+            x: section.ringReach
+            width: section.width
+            height: section.implicitHeight
 
-            FocusRing {
-                shown: headline.activeFocus
+            Hairline {
+                visible: section.stacked && section.separated
+                width: section.width
             }
-        }
 
-        Column {
-            id: blocks
+            Column {
+                id: column
 
-            objectName: "blocks"
-            width: parent.width
-            spacing: Tokens.spaceM
+                y: Tokens.spaceXl
+                // Sideways a section keeps space-s clear on the right for its scrollbar (rekta.css:1547).
+                width: section.width - (section.stacked ? 0 : Tokens.spaceS)
+                spacing: Tokens.spaceL
+
+                GroupHeading {
+                    id: headline
+
+                    objectName: "heading"
+                    width: parent.width
+                    sizeToken: section.headingToken
+                    placeWidth: section.placeWidth
+                    text: section.title
+                    visible: text !== ""
+                    // No tab stop of its own (rekta.js:222–228 gives it tabindex -1); once a jump has put the focus on it, Tab
+                    // goes on into the section.
+                    activeFocusOnTab: activeFocus
+                    Accessible.role: Accessible.Heading
+                    Accessible.name: text
+
+                    FocusRing {
+                        shown: headline.activeFocus
+                    }
+                }
+
+                Column {
+                    id: blocks
+
+                    objectName: "blocks"
+                    width: parent.width
+                    spacing: Tokens.spaceM
+                }
+            }
         }
     }
 }
