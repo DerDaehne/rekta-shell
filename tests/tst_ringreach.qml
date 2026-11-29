@@ -9,12 +9,10 @@ import Start
 import State
 import "RingCut.js" as RingCut
 
-// "heute" in the start place: what plays and the newest three notifications, as rows that only show them; live changes,
-// holding still, the empty state, the keys and the turn.
+// A focus ring flush with a section's leading edge, or brought in at its ends, stays whole: a section keeps the ring's
+// reach free where its scroller clips, and the wheel in that reach belongs to the section.
 TestCase {
     id: testCase
-
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
 
     name: "RingReach"
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
@@ -24,14 +22,11 @@ TestCase {
     height: 1080
 
     readonly property string pinkIcon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAAGklEQVR4nGN4aTWLbMQwqnlU86jmUc0DqxkAreu3b+7dCC4AAAAASUVORK5CYII="
-    // What the fakes were asked to do, oldest first.
-    property var calls: []
     // Untyped: qmllint stops without a word on members an Item-typed value lacks.
     property var start
     property var today
     property NoticeBoard board
     property PlayerChoice choice
-    property SignalSpy wanted
 
     // An MPRIS player as Quickshell has it, as far as "heute" reads it.
     component FakePlayer: QtObject {
@@ -44,9 +39,7 @@ TestCase {
         property string trackArtUrl: ""
         property bool canRaise: true
 
-        function raise() {
-            testCase.calls = [...testCase.calls, `${identity} raised`];
-        }
+        function raise() {}
     }
 
     Component {
@@ -94,32 +87,6 @@ TestCase {
         }
     }
 
-    // A light and a dark window behind the glass.
-    Component {
-        id: backdropComponent
-
-        Item {
-            Rectangle {
-                width: parent.width / 2
-                height: parent.height
-                color: "white"
-            }
-
-            Rectangle {
-                x: parent.width / 2
-                width: parent.width / 2
-                height: parent.height
-                color: "black"
-            }
-        }
-    }
-
-    Component {
-        id: spyComponent
-
-        SignalSpy {}
-    }
-
     function fakeApp(name: string, columns: int): var {
         return {
             id: name,
@@ -141,16 +108,13 @@ TestCase {
             stackingOrder: 0,
             active: false,
             minimized: false,
-            activate: () => {
-                testCase.calls = [...testCase.calls, `${appId} activated`];
-            }
+            activate: () => {}
         };
     }
 
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "system";
-        calls = [];
         makeScene(testCase, testCase.width, testCase.height);
     }
 
@@ -170,10 +134,6 @@ TestCase {
         today = findChild(start, "heute");
         board = scene.board;
         choice = scene.choice;
-        wanted = createTemporaryObject(spyComponent, testCase, {
-            target: board,
-            signalName: "appWanted"
-        });
         return scene;
     }
 
@@ -205,8 +165,8 @@ TestCase {
         };
     }
 
-    // A notification as the server hands it over; `actions` are [identifier, text] pairs.
-    function notify(properties, actions) {
+    // A notification as the server hands it over.
+    function notify(properties) {
         const fake = Object.assign({
             lastGeneration: false,
             appName: "chat",
@@ -226,21 +186,14 @@ TestCase {
         fake.close = reason => fake.closed.emit(reason);
         fake.expire = () => fake.close(NoticeBoard.Expired);
         fake.dismiss = () => fake.close(NoticeBoard.Dismissed);
-        fake.actions = (actions ?? []).map(([identifier, text]) => ({
-            identifier,
-            text,
-            invoke: () => {
-                testCase.calls = [...testCase.calls, `${fake.summary} invoked ${identifier}`];
-                fake.dismiss();
-            }
-        }));
+        fake.actions = [];
         board.arrive(fake);
         return fake;
     }
 
     // Three notifications, the newest first: cleo, ben, anna.
     function three() {
-        notify({ summary: "anna", body: "lunch at noon?" }, [["default", "open"], ["reply", "reply"]]);
+        notify({ summary: "anna", body: "lunch at noon?" });
         notify({ summary: "ben" });
         notify({ summary: "cleo" });
     }
@@ -248,10 +201,6 @@ TestCase {
     // The rows in "heute", from the top, leaving ones too.
     function rows(): var {
         return findChild(today, "todayRows").children.filter(child => child instanceof MessageRow);
-    }
-
-    function inPlace(): var {
-        return rows().filter(row => !row.going).map(row => row.summary);
     }
 
     function music(): var {
@@ -286,6 +235,7 @@ TestCase {
     }
 
     function ringCut(item: var): string {
+        verify(RingCut.rings(item).length > 0, `a ring shows on ${item}`);
         return RingCut.side(RingCut.cut(item));
     }
 
@@ -372,5 +322,41 @@ TestCase {
         compare(named("sectionStrip").currentIndex, 1);
         compare(panorama.gap, Tokens.spaceXl);
         compare(pinned.width, 4 * (Tokens.tileUnit + Tokens.spaceS));
+    }
+
+    // The ring's reach before a section is the section's own (its scroller starts there), the rest of the gap the
+    // panorama's: a vertical wheel anywhere from the reach's first pixel to the section's last scrolls the section by the
+    // panorama's step, as inside it, whether or not the panorama could still pan; just before the reach the panorama pans
+    // as in any gap (rekta.js wheel(), :1028–1031).
+    function test_a_wheel_in_the_reach_before_a_section_scrolls_it_by_the_step_inside_it_data() {
+        const reach = Geometry.focusRingReach;
+        return [
+            { tag: "the panorama can pan", atEnd: false, dx: -reach / 2, scrolls: true },
+            { tag: "the panorama at its end", atEnd: true, dx: -reach / 2, scrolls: true },
+            { tag: "the reach's first pixel, can pan", atEnd: false, dx: -reach, scrolls: true },
+            { tag: "the reach's first pixel, at its end", atEnd: true, dx: -reach, scrolls: true },
+            { tag: "just before the reach, can pan", atEnd: false, dx: -reach - 1, scrolls: false },
+            { tag: "just before the reach, at its end", atEnd: true, dx: -reach - 1, scrolls: false },
+            { tag: "reference: inside, can pan", atEnd: false, dx: Tokens.spaceL, scrolls: true },
+            { tag: "reference: inside, at its end", atEnd: true, dx: Tokens.spaceL, scrolls: true },
+            { tag: "its last pixel, can pan", atEnd: false, fromEnd: 1, scrolls: true },
+            { tag: "its last pixel, at its end", atEnd: true, fromEnd: 1, scrolls: true }
+        ];
+    }
+
+    function test_a_wheel_in_the_reach_before_a_section_scrolls_it_by_the_step_inside_it(data) {
+        openAt(Qt.size(900, 500), false);
+        const panorama = named("panorama");
+        const section = named("today");
+        const step = Application.styleHints.wheelScrollLines * Geometry.wheelLinePixels;
+        // Short of its end by less than a step for the last pixel, which is out of sight at the start.
+        const room = data.fromEnd ? step / 2 : panorama.mostScroll();
+        panorama.scroller.contentX = panorama.mostScroll() - (data.atEnd ? 0 : room);
+        const along = panorama.scroller.contentX;
+        const at = section.mapToItem(testCase, data.fromEnd ? section.width - data.fromEnd : data.dx, section.height / 2);
+        verify(at.x >= 0 && at.x < start.width, `${at.x} is in sight`);
+        mouseWheel(testCase, at.x, at.y, 0, -120);
+        compare(section.contentY, data.scrolls ? step : 0, "the section");
+        compare(panorama.scroller.contentX, data.scrolls || data.atEnd ? along : Math.min(along + step, panorama.mostScroll()), "the panorama");
     }
 }

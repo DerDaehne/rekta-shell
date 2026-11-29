@@ -347,8 +347,12 @@ TestCase {
         pivot().forceActiveFocus();
         for (let tab = 0; tab < 30; tab++) {
             keyClick(Qt.Key_Tab);
-            const cutBy = RingCut.cut(view.Window.activeFocusItem);
-            verify(cutBy.left <= 1 && cutBy.right <= 1, `: left , right `);
+            let host = view.Window.activeFocusItem;
+            while (host && RingCut.rings(host).length === 0)
+                host = host.parent;
+            verify(host, `a ring shows at tab ${tab}`);
+            const cutBy = RingCut.cut(host);
+            verify(cutBy.left <= 1 && cutBy.right <= 1, `${data.tag}, tab ${tab}: left ${cutBy.left}, right ${cutBy.right}`);
         }
     }
 

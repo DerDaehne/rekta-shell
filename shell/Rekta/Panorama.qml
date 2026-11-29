@@ -229,11 +229,19 @@ Item {
         return item.contentHeight > item.height + 1 && host.room(item, down);
     }
 
+    // The reach before a section is the section's own: its scroller starts there (rekta.css:1547, `.rk-sec` padding).
+    function childAtReach(item: Item, at: point): var {
+        const child = item.childAt(at.x, at.y);
+        if (child || item !== row)
+            return child;
+        return item.childAt(at.x + Geometry.focusRingReach, at.y);
+    }
+
     // The nearest flick at the pointer with room in the wheel's direction (rekta.js:1029–1032).
     function innerScrollerAt(down: bool): var {
         let at = row.mapFromItem(panorama, reading.pointer.x, reading.pointer.y);
         let leaf = row;
-        for (let child = leaf.childAt(at.x, at.y); child; child = leaf.childAt(at.x, at.y)) {
+        for (let child = childAtReach(leaf, at); child; child = childAtReach(leaf, at)) {
             at = Qt.point(at.x - child.x, at.y - child.y);
             leaf = child;
         }
