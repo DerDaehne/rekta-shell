@@ -9,12 +9,13 @@ function scrollerOf(item) {
 }
 
 // Brings an item of the given height whole into the scroller it stands in, its top first, as focus does on the web,
-// with `padding` clear of the view's edges.
+// with `padding` clear of the view's edges. Where the item is laid out counts, not a transform it shows for a moment
+// (a tile pressed, or growing back out of a level).
 function intoView(item, height, padding = 0) {
     const view = scrollerOf(item);
     if (!view)
         return;
-    const top = item.mapToItem(view.contentItem, 0, 0).y - padding;
+    const top = item.parent.mapToItem(view.contentItem, item.x, item.y).y - padding;
     view.contentY = Math.max(0, Math.min(top, Math.max(view.contentY, top + height + 2 * padding - view.height)));
 }
 

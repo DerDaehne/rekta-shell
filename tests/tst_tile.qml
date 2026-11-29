@@ -126,6 +126,26 @@ TestCase {
         }
     }
 
+    // Qt turns a colour in whole steps of 1/255 per channel, so the last step comes a little before the time is up and
+    // the curve cannot be read from the steps exactly.
+    function test_a_new_status_turns_the_fill_over_duration_short() {
+        const tile = createTemporaryObject(tileComponent, testCase);
+        const fill = findChild(tile, "fill");
+        const from = Tokens.color.surface;
+        const to = Tokens.color.statusErrorTile;
+        compare(fill.color, from);
+        const share = () => (fill.color.g - from.g) / (to.g - from.g);
+        const shares = [];
+        fill.colorChanged.connect(() => shares.push(share()));
+        const since = Date.now();
+        tile.status = "error";
+        compare(share(), 0, "not at once");
+        tryVerify(() => Qt.colorEqual(fill.color, to), Tokens.durationShort * 3, "it ends in the status colour");
+        const took = Date.now() - since;
+        verify(shares.filter(step => step > 0 && step < 1).length >= 3, `it turns through the colours between: ${shares}`);
+        verify(took >= 0.7 * Tokens.durationShort, `over duration-short, not ${took} ms`);
+    }
+
     function test_on_a_status_fill_secondary_text_takes_the_primary_colour() {
         const tile = createTemporaryObject(tileComponent, testCase);
         const facts = findChild(tile, "facts");

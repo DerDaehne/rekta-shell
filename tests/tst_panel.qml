@@ -51,6 +51,7 @@ TestCase {
     property var controls
     property NoticeBoard board
     property Toaster toaster
+    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
 
     // What lies behind the panel: a place with a title, a line and the control that opened it.
     component Behind: Rectangle {
@@ -427,6 +428,45 @@ TestCase {
             ShellPanel {
                 objectName: "panel"
                 anchors.fill: parent
+            }
+        }
+    }
+
+    // Ten panels over a place in two rows of five, one frame of a growing in each.
+    Component {
+        id: growSheetComponent
+
+        Rectangle {
+            width: frames.width + 2 * Tokens.spaceM
+            height: frames.height + 2 * Tokens.spaceM
+            color: Tokens.color.textContrastLow
+
+            Grid {
+                id: frames
+
+                x: Tokens.spaceM
+                y: Tokens.spaceM
+                columns: 5
+                spacing: Tokens.spaceM
+
+                Repeater {
+                    model: 10
+
+                    Item {
+                        objectName: "frame"
+                        width: 520
+                        height: 760
+
+                        Behind {
+                            anchors.fill: parent
+                        }
+
+                        ShellPanel {
+                            objectName: "panel"
+                            anchors.fill: parent
+                        }
+                    }
+                }
             }
         }
     }
@@ -4234,7 +4274,10 @@ TestCase {
         compare(levels.mapToItem(ground, 0, levels.height).y, ground.height, "to the floor");
         compare(levels.x, 0);
         compare(levels.width, ground.width, "across the ground");
-        compare(levels.color, Tokens.color.bg, "on the panel's ground");
+        verify(!(levels instanceof Rectangle), "the room paints nothing of its own");
+        const levelGround = findChild(level, "ground");
+        compare(levelGround.color, Tokens.color.bg, "the level on the panel's ground, its own");
+        compare(levelGround.mapToItem(level, 0, 0, levelGround.width, levelGround.height), Qt.rect(0, 0, level.width, level.height), "all over it");
         compare(level.mapToItem(levels, 0, 0), Qt.point(0, 0));
         compare(level.height, levels.height);
         const back = findChild(level, "back");
@@ -4360,6 +4403,7 @@ TestCase {
         inSound("inputVolume").forceActiveFocus(Qt.TabFocusReason);
         verify(level.contentY > 0, "the focus brings its control into view");
         verify(shownWhole(inSound("inputVolume"), level));
+        compare(findChild(level, "ground").mapToItem(level, 0, 0), Qt.point(0, 0), "its ground does not scroll");
         compare(named("scroller").contentY, 0, "the facet under it stays");
     }
 
@@ -4389,6 +4433,7 @@ TestCase {
         side.reveal(controls.places.sound);
         verify(findChild(side, "comingIn").running, "the panel comes in");
         verify(level.open, "with the level standing");
+        verify(!growthOf(level).running, "not growing");
         verify(inSound("outputDevice").activeFocus);
         tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4);
         side.reveal(findChild(controls, "display"));
@@ -4397,6 +4442,7 @@ TestCase {
         side.show(0, true);
         side.reveal(controls.places.sound);
         verify(level.open, "the open panel opens it");
+        verify(growthOf(level).running && growthOf(level).item === level, "growing out of its tile");
         verify(!findChild(controls, "display").open, "in place of another level");
         verify(inSound("outputDevice").activeFocus);
     }
@@ -4449,6 +4495,530 @@ TestCase {
             verify(!side.open, `Escape on the ${name} closes the panel`);
             verify(!level.open, `${name}: and the level with it`);
         }
+    }
+
+    // What moves a level out of its tile, or the tile back out of the level's box (Grow).
+    function growthOf(level: var): var {
+        return findChild(level, "growth");
+    }
+
+    // The box an item shows in `frame`, its transforms included.
+    function shownBox(item: var, frame: var): rect {
+        return item.mapToItem(frame, 0, 0, item.width, item.height);
+    }
+
+    // How far two boxes lie apart at their farthest edge, in px.
+    function boxesApart(one: rect, other: rect): real {
+        return Math.max(Math.abs(one.x - other.x), Math.abs(one.y - other.y), Math.abs(one.x + one.width - other.x - other.width), Math.abs(one.y + one.height - other.y - other.height));
+    }
+
+    function boxBetween(from: rect, to: rect, share: real): rect {
+        const at = (start, end) => start + (end - start) * share;
+        return Qt.rect(at(from.x, to.x), at(from.y, to.y), at(from.width, to.width), at(from.height, to.height));
+    }
+
+    // How far two colours lie apart in their farthest channel, from 0 to 1.
+    function coloursApart(one: color, other: color): real {
+        return Math.max(Math.abs(one.r - other.r), Math.abs(one.g - other.g), Math.abs(one.b - other.b));
+    }
+
+    function colourBetween(from: color, to: color, share: real): color {
+        const at = (start, end) => start + (end - start) * share;
+        return Qt.rgba(at(from.r, to.r), at(from.g, to.g), at(from.b, to.b), 1);
+    }
+
+    // The colour an item shows now, kept: a colour read from a property follows it.
+    function colourOf(item: var): color {
+        const now = item.color;
+        return Qt.rgba(now.r, now.g, now.b, now.a);
+    }
+
+    // Every frame of a growth: the share of its time, its share of the way, the box `item` shows in `frame`, the colour
+    // of `fill` and how much of `content` shows.
+    function recordGrowth(growth: var, item: var, frame: var, fill: var, content: var): var {
+        const frames = [];
+        growth.elapsedChanged.connect(() => frames.push({ elapsed: growth.elapsed, progress: growth.progress, box: shownBox(item, frame), fill: colourOf(fill), content: content.opacity }));
+        return frames;
+    }
+
+    // The growth started on `box` in `fill`, and the item shows the box of the share it has reached: one frame may
+    // already have gone by.
+    function verifyStart(growth: var, item: var, frame: var, box: rect, fill: color, what: string) {
+        verify(boxesApart(growth.from, box) < 0.01, `${what}: it starts on ${box}, not ${growth.from}`);
+        verify(coloursApart(growth.fill, fill) < 1 / 255, `${what}: in ${fill}, not ${growth.fill}`);
+        verify(growth.elapsed < 0.1, `${what}: only just begun`);
+        verify(boxesApart(shownBox(item, frame), boxBetween(box, growth.to, growth.progress)) < 0.5, `${what}: shown there`);
+    }
+
+    // The frames on the way follow ease-base from `from` to `to` and from `fillFrom` to `fillTo`, with the content hidden
+    // until resize-content-from of the time and then fading in evenly; a frame falls into each quarter of the time.
+    function verifyGrowth(frames: var, from: rect, to: rect, fillFrom: color, fillTo: color, what: string) {
+        const onTheWay = frames.filter(frame => frame.elapsed > 0 && frame.elapsed < 1);
+        for (const quarter of [0, 0.25, 0.5, 0.75])
+            verify(onTheWay.some(frame => frame.elapsed >= quarter && frame.elapsed < quarter + 0.25), `${what}: a frame from ${quarter * 100} % of the time on`);
+        for (const frame of onTheWay) {
+            const share = easeBase.valueForProgress(frame.elapsed);
+            const at = `${what} at ${Math.round(frame.elapsed * 100)} % of the time`;
+            verify(Math.abs(frame.progress - share) < 1e-3, `${at}: on ease-base, ${frame.progress} for ${share}`);
+            verify(boxesApart(frame.box, boxBetween(from, to, share)) < 0.5, `${at}: the box between the two, ${frame.box}`);
+            verify(coloursApart(frame.fill, colourBetween(fillFrom, fillTo, share)) < 1.5 / 255, `${at}: the fill between the two, ${frame.fill}`);
+            const shows = Math.max(0, frame.elapsed - Geometry.resizeContentFrom) / (1 - Geometry.resizeContentFrom);
+            verify(Math.abs(frame.content - shows) < 1e-3, `${at}: the content at ${frame.content}, ${shows} wanted`);
+        }
+    }
+
+    // motion.md, "Growing into a level"; rekta.js go() and grow() (:1985–2016): the box and the fill the tile shows as it
+    // is let go, its press on it, scaled to the level's own over duration-moderate on ease-base.
+    function test_a_level_grows_from_the_box_its_tile_shows_to_its_own_on_ease_base_its_fill_turning_from_the_tiles_to_the_ground() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const levels = findChild(side, "levels");
+        const growth = growthOf(level);
+        const dark = control("dark");
+        const scroller = named("scroller");
+        scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height);
+        waitForFrame(side);
+        const darkAt = shownBox(dark, scene);
+        const ticks = Glide.ticks(testCase);
+        mousePress(ton, ton.width * 0.75, ton.height * 0.25);
+        tryVerify(() => ton.sink === 1, 1000, "the tile sinks while it is held");
+        verify(!level.open, "and opens nothing yet");
+        const pressed = shownBox(ton, levels);
+        verify(pressed.width < ton.width - 1 && pressed.height < ton.height - 1, `it shows smaller, sunk: ${pressed}`);
+        const since = Date.now();
+        mouseRelease(ton, ton.width * 0.75, ton.height * 0.25);
+        verify(level.open, "let go, it opens");
+        verify(growth.running && growth.item === level, "growing");
+        const ground = findChild(level, "ground");
+        const content = findChild(level, "content");
+        verifyStart(growth, level, levels, pressed, Tokens.color.surface, "on the box and in the fill the tile shows, its press on it");
+        compare(content.opacity, 0, "its rows hidden");
+        const scales = Glide.record(growth.size, "xScale");
+        const frames = recordGrowth(growth, level, levels, ground, content);
+        const covered = [];
+        growth.elapsedChanged.connect(() => covered.push(shownBox(dark, scene)));
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        const own = Qt.rect(0, 0, levels.width, levels.height);
+        verifyGrowth(frames, pressed, own, Tokens.color.surface, Tokens.color.bg, "growing");
+        const stray = Glide.strayOf([{ steps: scales, from: pressed.width / level.width, to: 1 }], Tokens.durationModerate, easeBase, since, ticks);
+        verify(stray < 0.03, `over duration-moderate: strays ${stray}`);
+        verify(covered.every(at => boxesApart(at, darkAt) < 0.01), "what it grows over stays where it was");
+        compare(shownBox(level, levels), own, "on its own box at the end");
+        compare(level.transform.length, 0, "with nothing left on it");
+        compare(level.z, 0);
+        compare(ground.color, Tokens.color.bg);
+        compare(content.opacity, 1);
+    }
+
+    // rekta.js out() (:2017–2025): the level is gone at once; the tile starts on the level's box in the ground and scales
+    // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
+    function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
+        giveSound(controls);
+        scene.height = 500;
+        showSettled(0);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const scroller = named("scroller");
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        verify(scroller.contentY > 0, "the facet scrolled to the tile");
+        keyClick(Qt.Key_Return);
+        verify(level.open);
+        Prefs.motion = "on";
+        const growth = growthOf(level);
+        const grid = ton.parent;
+        const rest = Qt.rect(ton.x, ton.y, ton.width, ton.height);
+        const levelBox = shownBox(level, grid);
+        const dark = control("dark");
+        const darkAt = shownBox(dark, scene);
+        const contentY = scroller.contentY;
+        const ticks = Glide.ticks(testCase);
+        const since = Date.now();
+        keyClick(Qt.Key_Escape);
+        verify(!level.open && !level.visible, "the level is gone at once");
+        verify(ton.activeFocus, "the focus on the tile at once");
+        verify(growth.running && growth.item === ton, "the tile grows back");
+        const fill = findChild(ton, "fill");
+        const glyph = findChild(ton, "glyph");
+        verifyStart(growth, ton, grid, levelBox, Tokens.color.bg, "on the level's box, in the ground");
+        verify(glyph.opacity === 0 && ton.contentOpacity === 0, "its icon and words hidden");
+        verify(Array.from(grid.children).every(tile => tile === ton || tile.z < ton.z), "over the other tiles");
+        verify(ton.transform.length === 2 && ton.transform[0] === growth.size && ton.transform[1] === growth.shift, "its press aside while it grows");
+        const scales = Glide.record(growth.size, "yScale");
+        const frames = recordGrowth(growth, ton, grid, fill, glyph);
+        const covered = [];
+        growth.elapsedChanged.connect(() => covered.push({ at: shownBox(dark, scene), contentY: scroller.contentY }));
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        verifyGrowth(frames, levelBox, rest, Tokens.color.bg, Tokens.color.surface, "growing back");
+        const stray = Glide.strayOf([{ steps: scales, from: levelBox.height / ton.height, to: 1 }], Tokens.durationModerate, easeBase, since, ticks);
+        verify(stray < 0.03, `over duration-moderate: strays ${stray}`);
+        verify(covered.length > 0 && covered.every(frame => boxesApart(frame.at, darkAt) < 0.01 && Math.abs(frame.contentY - contentY) < 0.01), "what it covered stood still all along");
+        verify(boxesApart(shownBox(ton, grid), rest) < 0.01, "at rest on its own box");
+        compare(ton.transform.length, 1, "its own press back on it");
+        compare(ton.z, 0);
+        compare(fill.color, Tokens.color.surface);
+        compare(ton.contentOpacity, 1);
+        compare(ton.fillFrom, Qt.rgba(0, 0, 0, 0));
+    }
+
+    // A newer change starts from what shows (rekta.js:1993, :2010, :2020): Escape mid-growth, and a press while the tile
+    // grows back; the keys never wait for the motion (states.md:307–309).
+    function test_escape_mid_growth_shrinks_from_the_box_and_fill_that_show_and_a_press_mid_way_back_grows_from_the_tiles() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const levels = findChild(side, "levels");
+        const grid = ton.parent;
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        verify(growth.running);
+        verify(inSound("outputDevice").activeFocus, "the focus in the level at once");
+        keyClick(Qt.Key_Tab);
+        verify(inSound("outputMute").activeFocus, "and the keys act at once");
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(inSound("outputDevice").activeFocus);
+        tryVerify(() => growth.elapsed >= 0.4, Tokens.durationModerate * 4);
+        growth.run.pause();
+        const levelShows = shownBox(level, grid);
+        const levelFill = colourOf(findChild(level, "ground"));
+        verify(levelShows.width < levels.width - 10 && coloursApart(levelFill, Tokens.color.bg) > 1 / 255, "still growing");
+        keyClick(Qt.Key_Escape);
+        verify(!level.open, "Escape mid-way");
+        verify(ton.activeFocus, "the focus on the tile at once");
+        verify(growth.running && growth.item === ton, "the tile grows back");
+        verifyStart(growth, ton, grid, levelShows, levelFill, "from the box and the fill the level showed, without a jump");
+        tryVerify(() => growth.elapsed >= 0.3, Tokens.durationModerate * 4);
+        growth.run.pause();
+        const tileShows = shownBox(ton, levels);
+        const tileFill = colourOf(findChild(ton, "fill"));
+        verify(tileShows.width > ton.width + 10 && coloursApart(tileFill, Tokens.color.surface) > 1 / 255, "still growing back");
+        keyClick(Qt.Key_Return);
+        verify(level.open, "a press mid-way back opens it again");
+        verify(inSound("outputDevice").activeFocus);
+        verify(growth.running && growth.item === level);
+        verifyStart(growth, level, levels, tileShows, tileFill, "from the box and the fill the tile showed");
+        compare(ton.transform.length, 1, "the tile at rest under it");
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+    }
+
+    // motion.md:36 and states.md:310–311: the level stands at once, and so does the tile on the way back.
+    function test_under_reduced_motion_the_level_stands_at_once_and_so_does_its_tile_on_the_way_back() {
+        const sound = giveSound(controls);
+        showSettled(0);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const levels = findChild(side, "levels");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        verify(level.open && !growth.running, "it stands at once");
+        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+        compare(findChild(level, "ground").color, Tokens.color.bg);
+        compare(findChild(level, "content").opacity, 1);
+        verify(inSound("outputDevice").activeFocus, "with the focus in it");
+        sound.speakers.audio.muted = true;
+        keyClick(Qt.Key_Escape);
+        verify(!level.open && !growth.running, "and the tile at once on the way back");
+        compare(ton.transform.length, 1);
+        compare(findChild(ton, "fill").color, Tokens.color.surface);
+        compare(ton.contentOpacity, 1);
+        verify(ton.activeFocus, "with the focus");
+        compare(stateOf("soundTile"), "stumm", "and the word the level set");
+    }
+
+    // tiles.md:184–188 and motion.md:12: a tile that opens sinks while it is held; it grows when it is let go, a finger
+    // and the space bar too, Enter as it goes down.
+    function test_the_tile_sinks_while_held_and_grows_into_its_level_only_as_a_pointer_a_finger_or_space_lets_go_and_at_once_on_enter() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        const scroller = named("scroller");
+        scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height);
+        waitForFrame(side);
+        const again = () => {
+            level.close();
+            ton.forceActiveFocus(Qt.TabFocusReason);
+            tryVerify(() => ton.sink === 0, 1000);
+        };
+        mousePress(ton);
+        tryVerify(() => ton.sink === 1, 1000, "a pointer sinks it");
+        verify(!level.open, "held, it opens nothing");
+        mouseRelease(ton);
+        verify(level.open && growth.running, "let go, it grows");
+        again();
+        const at = ton.mapToItem(scene, ton.width / 2, ton.height / 2);
+        const touch = touchEvent(scene);
+        touch.press(0, scene, at.x, at.y).commit();
+        tryVerify(() => ton.sink === 1, 1000, "a finger sinks it");
+        verify(!level.open);
+        touch.release(0, scene, at.x, at.y).commit();
+        verify(level.open && growth.running, "lifted, it grows");
+        again();
+        keyPress(Qt.Key_Space);
+        tryVerify(() => ton.sink === 1, 1000, "the space bar sinks it");
+        verify(!level.open);
+        keyRelease(Qt.Key_Space);
+        verify(level.open && growth.running, "released, it grows");
+        again();
+        keyPress(Qt.Key_Return);
+        verify(level.open && growth.running, "Enter grows it as it goes down");
+        keyRelease(Qt.Key_Return);
+    }
+
+    // The room below the head cuts the level off (rekta.css:1100, :1135): growing from a tile that shows only in part
+    // under the head, nothing of it reaches the hairline or the pivot, and the close button over it takes a press.
+    function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_hairline_or_the_pivot_and_the_close_button_takes_a_press() {
+        giveSound(controls);
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        giveBattery(controls);
+        scene.height = 420;
+        showSettled(0);
+        const scroller = named("scroller");
+        const ton = control("soundTile");
+        const levels = findChild(side, "levels");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        scroller.contentY = ton.mapToItem(scroller.contentItem, 0, 0).y + Tokens.spaceL;
+        waitForFrame(side);
+        verify(ton.mapToItem(levels, 0, 0).y < 0, "the tile's top lies under the head");
+        const ground = findChild(side, "ground");
+        const head = ground.mapToItem(side, 0, 0, ground.width, levels.y);
+        const before = grabImage(side);
+        Prefs.motion = "on";
+        mouseClick(ton, ton.width / 2, ton.height - Tokens.spaceM);
+        verify(growth.running, "it grows");
+        growth.run.pause();
+        verify(shownBox(level, levels).y < 0, "from a box that starts above the room");
+        waitForFrame(side);
+        const during = grabImage(side);
+        let changed = 0;
+        for (let y = Math.ceil(head.y); y < Math.floor(head.y + head.height); y++) {
+            for (let x = Math.ceil(head.x); x < Math.floor(head.x + head.width); x++)
+                changed += Qt.colorEqual(before.pixel(x, y), during.pixel(x, y)) ? 0 : 1;
+        }
+        compare(changed, 0, "the head, hairline included, as it was");
+        growth.run.resume();
+        mouseClick(findChild(side, "close"));
+        verify(findChild(side, "goingOut").running, "the close button takes the press mid-growth");
+    }
+
+    // Another facet mid-way ends the motion at once; the panel going lets it run on and has it at rest once gone, so the
+    // grid stands without a trace when the panel comes back.
+    function test_another_facet_ends_the_growing_at_once_and_the_panel_going_has_it_at_rest_once_it_has_gone() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        const pivot = findChild(side, "pivot");
+        const atRest = () => !growth.running && growth.item === null && ton.transform.length === 1 && ton.z === 0 && level.transform.length === 0 && ton.contentOpacity === 1 && level.contentOpacity === 1 && ton.fillFrom.a === 0 && level.fillFrom.a === 0;
+        const growTon = () => {
+            ton.forceActiveFocus(Qt.TabFocusReason);
+            keyClick(Qt.Key_Return);
+            verify(growth.running && growth.item === level);
+        };
+        const back = () => {
+            Prefs.motion = "off";
+            pivot.select(0);
+            Prefs.motion = "on";
+        };
+        growTon();
+        pivot.select(1);
+        verify(!level.open && atRest(), "another facet mid-growth: at rest at once");
+        back();
+        growTon();
+        keyClick(Qt.Key_Escape);
+        verify(growth.running && growth.item === ton);
+        pivot.select(1);
+        verify(atRest(), "and mid-way back");
+        back();
+        growTon();
+        side.close();
+        verify(findChild(side, "goingOut").running && growth.running, "the growing goes on while the panel goes");
+        tryVerify(() => !side.open, Tokens.durationModerate * 4);
+        verify(!level.open && atRest(), "at rest once it has gone");
+        showSettled(0);
+        growTon();
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        keyClick(Qt.Key_Escape);
+        verify(growth.item === ton);
+        keyClick(Qt.Key_Escape);
+        verify(findChild(side, "goingOut").running, "Escape on the tile mid-way back closes the panel");
+        tryVerify(() => !side.open, Tokens.durationModerate * 4);
+        verify(atRest(), "the tile at rest once it has gone");
+        showSettled(0);
+        verify(atRest() && !level.open, "the grid as it was when the panel comes back");
+        compare(findChild(ton, "fill").color, Tokens.color.surface);
+    }
+
+    function test_a_level_asked_to_stand_while_its_tile_grows_back_stands_over_the_tile_at_rest() {
+        giveSound(controls);
+        showSettled(0);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        Prefs.motion = "on";
+        keyClick(Qt.Key_Escape);
+        verify(growth.running && growth.item === ton, "the tile grows back");
+        level.stand();
+        verify(level.open && !growth.running, "the level stands");
+        compare(ton.transform.length, 1, "the tile at rest under it");
+        compare(ton.fillFrom, Qt.rgba(0, 0, 0, 0));
+        compare(ton.contentOpacity, 1);
+        verify(inSound("outputDevice").activeFocus, "with the focus in it");
+    }
+
+    function test_every_area_grows_out_of_its_tile_and_back_with_the_focus_and_names_as_before_data() {
+        return [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["batteryTile", "battery"], ["displayTile", "display"]].map(([tile, level]) => ({ tag: level, tile, level }));
+    }
+
+    function test_every_area_grows_out_of_its_tile_and_back_with_the_focus_and_names_as_before(data) {
+        giveSound(controls);
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        giveBattery(controls);
+        giveDisplays(controls);
+        scene.height = 1000;
+        showSettled(0);
+        Prefs.motion = "on";
+        const tile = control(data.tile);
+        const level = findChild(controls, data.level);
+        const levels = findChild(side, "levels");
+        const grid = tile.parent;
+        const growth = growthOf(level);
+        tile.forceActiveFocus(Qt.TabFocusReason);
+        const name = tile.Accessible.name;
+        const levelName = level.Accessible.name;
+        const shows = shownBox(tile, levels);
+        const rest = Qt.rect(tile.x, tile.y, tile.width, tile.height);
+        keyClick(Qt.Key_Return);
+        verify(level.open && growth.running && growth.item === level, "it grows");
+        verifyStart(growth, level, levels, shows, tile.fillColor, "out of its tile");
+        verify(level.isMine(level.Window.activeFocusItem), "with the focus in it at once");
+        compare(level.Accessible.name, levelName, "named as before");
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+        const levelBox = shownBox(level, grid);
+        keyClick(Qt.Key_Escape);
+        verify(!level.open && growth.running && growth.item === tile, "the tile grows back");
+        verifyStart(growth, tile, grid, levelBox, Tokens.color.bg, "from the level's box");
+        verify(tile.activeFocus, "with the focus at once");
+        compare(tile.Accessible.name, name, "read as before");
+        tryVerify(() => !growth.running, Tokens.durationModerate * 4);
+        verify(boxesApart(shownBox(tile, grid), rest) < 0.01, "at rest");
+    }
+
+    // Where a tile growing back is laid out counts for the focus, not the box it shows for a moment.
+    function test_the_focus_coming_back_to_a_tile_while_it_grows_back_leaves_the_facet_where_it_was() {
+        giveSound(controls);
+        scene.height = 500;
+        showSettled(0);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const scroller = named("scroller");
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        Prefs.motion = "on";
+        const contentY = scroller.contentY;
+        keyClick(Qt.Key_Escape);
+        const growth = growthOf(level);
+        verify(growth.running && growth.item === ton, "the tile grows back");
+        keyClick(Qt.Key_Tab);
+        verify(!ton.activeFocus, "Tab leaves the grid");
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(ton.activeFocus && growth.running, "and Shift+Tab comes back while the tile still grows");
+        verify(Math.abs(scroller.contentY - contentY) < 0.01, `the facet stays: ${scroller.contentY} for ${contentY}`);
+    }
+
+    // The growing as a person sees it, in both themes: the level out of its tile at 0, 25, 50, 75 and 100 % of the time,
+    // and below the tile back out of the level at the same steps.
+    function test_contact_sheet_of_a_level_growing_out_of_its_tile_and_back_in_both_themes() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        const steps = [0, 0.25, 0.5, 0.75, 1];
+        for (const theme of ["light", "dark"]) {
+            Prefs.theme = theme;
+            Prefs.motion = "off";
+            const sheet = createTemporaryObject(growSheetComponent, testCase);
+            testCase.width = sheet.width;
+            testCase.height = sheet.height;
+            const frames = Array.from(sheet.children[0].children).filter(child => child.objectName === "frame");
+            compare(frames.length, 10);
+            const levels = frames.map(frame => {
+                const panel = findChild(frame, "panel");
+                giveSound(panel.controls);
+                panel.show(0, true);
+                verify(!findChild(panel, "scroller").interactive, "all of it in sight");
+                return findChild(panel.controls, "sound");
+            });
+            levels.slice(5).forEach(level => level.stand());
+            waitForRendering(sheet);
+            Prefs.motion = "on";
+            levels.forEach((level, k) => {
+                if (k < 5)
+                    level.show();
+                else
+                    level.leave();
+                const growth = growthOf(level);
+                growth.run.pause();
+                growth.elapsed = steps[k % 5];
+                growth.progress = easeBase.valueForProgress(steps[k % 5]);
+            });
+            waitForFrame(sheet);
+            grabImage(sheet).save(`panel-grow-sheet-${theme}.png`);
+            levels.forEach(level => growthOf(level).complete());
+            Prefs.motion = "off";
+            sheet.destroy();
+        }
+    }
+
+    // rekta.css:1155, motion.md:36: what the level grows over stays where it was and shows unchanged beside its box.
+    function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
+        giveSound(controls);
+        showSettled(0);
+        const scroller = named("scroller");
+        scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height);
+        waitForFrame(side);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const levels = findChild(side, "levels");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        waitForFrame(side);
+        const before = grabImage(side);
+        Prefs.motion = "on";
+        keyClick(Qt.Key_Return);
+        tryVerify(() => growth.elapsed >= 0.25, Tokens.durationModerate * 4);
+        growth.run.pause();
+        waitForFrame(side);
+        const during = grabImage(side);
+        const room = levels.mapToItem(side, 0, 0, levels.width, levels.height);
+        const box = level.mapToItem(side, 0, 0, level.width, level.height);
+        verify(box.y - room.y > 100, `the box has room above it: ${box}`);
+        let compared = 0;
+        let changed = 0;
+        for (let y = Math.ceil(room.y); y < Math.floor(box.y) - 2; y++) {
+            for (let x = Math.ceil(room.x); x < Math.floor(room.x + room.width); x++) {
+                compared++;
+                changed += Qt.colorEqual(before.pixel(x, y), during.pixel(x, y)) ? 0 : 1;
+            }
+        }
+        verify(compared > 10000);
+        compare(changed, 0, "the facet above the growing box as it was");
+        growth.run.resume();
     }
 
     // The dense case of ton: its level with three streams between the output and the input, so the eye finds where the input

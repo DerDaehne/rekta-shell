@@ -13,9 +13,10 @@ import Rekta
 // of the facet in sight, Tab and ↑ ↓ move through the controls, and once the panel has gone the focus goes back. A sheet
 // a facet opens lies over the panel's ground (`sheets`); while one is open the panel keeps still. A press anywhere in
 // it hides a tip, as scrolling does.
-// An area's level, which its opener tile in a facet opens, covers the panel below its head on the ground (`levels`): the
-// facet under it keeps its place and its scroll and takes no focus, press, hover or wheel. The back row, Escape and ←
-// from inside it, a change of facet and the panel going close it (states.md:298–313).
+// An area's level, which its opener tile in a facet opens, grows out of the tile over the panel below its head
+// (`levels`), on a ground of its own: the facet under it keeps its place and its scroll and takes no focus, press, hover
+// or wheel. The back row, Escape and ← from inside it shrink it back into the tile; a change of facet and the panel
+// having gone close it at once (states.md:298–313).
 FocusScope {
     id: sidePanel
 
@@ -71,18 +72,23 @@ FocusScope {
         focusFirst();
     }
 
-    // Opens the level of an area, which stands as the panel comes in with it, as a first display does (motion.md:17); or
-    // scrolls the facet so an item of it stands at the top, or to the top without one, and puts the focus on the item's
-    // first control. The facet lays itself out when it first shows, which moves the item and grows the content: the item
-    // is kept at the top through the frames that change the content, and let go after two frames without a change or when
-    // a hand moves the view. An item that does not show leaves the view at the top. A level that stood gives way first, as
-    // the facet under it takes no focus; the focus it held goes to the item, else to the facet's first control, since Qt
-    // leaves the focus on a hidden item.
+    // Opens the level of an area, which grows out of its tile in the open panel (states.md:298–306) and stands as the
+    // panel comes in with it, as a first display does (motion.md:17); or scrolls the facet so an item of it stands at the
+    // top, or to the top without one, and puts the focus on the item's first control. The facet lays itself out when it
+    // first shows, which moves the item and grows the content: the item is kept at the top through the frames that change
+    // the content, and let go after two frames without a change or when a hand moves the view. An item that does not show
+    // leaves the view at the top. A level that stood gives way first, as the facet under it takes no focus; the focus it
+    // held goes to the item, else to the facet's first control, since Qt leaves the focus on a hidden item.
     function reveal(item: Item) {
         const fromLevel = within(levelHolder, Window.activeFocusItem);
         closeLevels();
-        if (within(levelHolder, item)) {
-            (item as AreaLevel).show();
+        const level = item as AreaLevel;
+        if (level && comingIn.running) {
+            level.stand();
+            return;
+        }
+        if (level) {
+            level.show();
             return;
         }
         const shown = item?.visible ?? false;
@@ -262,13 +268,11 @@ FocusScope {
         closed();
     }
 
-    // Where the panel goes or the facet changes: the level is gone at once and leaves the focus where it is.
+    // Where the panel has gone or the facet changes: the level is gone at once, a tile growing back stands, and the focus
+    // stays where it is.
     function closeLevels() {
-        for (const child of levelHolder.children) {
-            const level = child as AreaLevel;
-            if (level)
-                level.open = false;
-        }
+        for (const child of levelHolder.children)
+            (child as AreaLevel)?.close();
     }
 
     function holds(item: Item): bool {
@@ -473,8 +477,9 @@ FocusScope {
                 }
             }
 
-            // Over the facet's scroll, on the ground (`.rk-levels > * { background-color: bg }`, rekta.css:1155).
-            Rectangle {
+            // Over the facet's scroll (`.rk-levels`, rekta.css:1154): each level on its own ground, and none past the
+            // hairline under the head while it grows out of a tile that shows only in part.
+            Item {
                 id: levelHolder
 
                 objectName: "levels"
@@ -485,7 +490,7 @@ FocusScope {
                 // Under a sheet the level takes no press: Qt hands the pointer handlers under the sheet's shading the
                 // press all the same, and a row or the back row would act on it.
                 enabled: !sidePanel.sheetOpen
-                color: Tokens.color.bg
+                clip: true
 
                 // The facet under it is disabled, but Qt still hands a disabled item's hover handlers the pointer.
                 HoverHandler {

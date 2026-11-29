@@ -57,6 +57,23 @@ Item {
     // How much of its content shows, its fill aside: Presence hides it while a resized tile scales. Parts a tile places
     // itself take it too.
     property real contentOpacity: 1
+    // Its fill, the colour of its status, turning to a new one over duration-short.
+    property color fillColor: {
+        switch (status) {
+        case "info":
+            return Tokens.color.statusInfoTile;
+        case "success":
+            return Tokens.color.statusSuccessTile;
+        case "warning":
+            return Tokens.color.statusWarningTile;
+        case "error":
+            return Tokens.color.statusErrorTile;
+        default:
+            return Tokens.color.surface;
+        }
+    }
+    // A fill laid over its own while that one turns into it: the level's ground as an opener tile grows back (Grow).
+    property color fillFrom: "transparent"
     // The content patterns it shows, the status word among them (tiles.md, "Tile content patterns").
     readonly property int patterns: {
         let count = word !== "" ? 1 : 0;
@@ -158,32 +175,20 @@ Item {
         }
     }
 
+    // A status change glides; a fill laid over it follows its own curve, frame by frame.
+    Behavior on fillColor {
+        ColorAnimation {
+            duration: Tokens.durationShort
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Tokens.easeBase
+        }
+    }
+
     Rectangle {
         objectName: "fill"
         anchors.fill: parent
         radius: Tokens.radiusTile
-        color: {
-            switch (tile.status) {
-            case "info":
-                return Tokens.color.statusInfoTile;
-            case "success":
-                return Tokens.color.statusSuccessTile;
-            case "warning":
-                return Tokens.color.statusWarningTile;
-            case "error":
-                return Tokens.color.statusErrorTile;
-            default:
-                return Tokens.color.surface;
-            }
-        }
-
-        Behavior on color {
-            ColorAnimation {
-                duration: Tokens.durationShort
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Tokens.easeBase
-            }
-        }
+        color: Qt.tint(tile.fillColor, tile.fillFrom)
 
         // Hover tints a tile that opens (rekta.css:1377); it is an image in the stylesheet, so it changes at once.
         Rectangle {
