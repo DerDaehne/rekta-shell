@@ -375,6 +375,18 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the storage word follows the notice, its press and the banner's remedy both run
+  # the notice's action, and the banner's keyboard route and its list of the bar's words come from the shell's own parts.
+  storage-word = pkgs.runCommand "rekta-shell-storage-word" { } ''
+    [ "$(grep -c '^        storageFull: system.storageFull$' ${../shell/services/SystemState.qml})" = 2 ]
+    [ "$(grep -c '^        storageRemedy: system.storageRemedy$' ${../shell/services/SystemState.qml})" = 2 ]
+    [ "$(grep -c 'onCleanUp: notifications.board.cleanUp()$' ${../shell/shell.qml})" = 2 ]
+    grep -qF 'if (word.opens === "storage")' ${../shell/Bar.qml}
+    grep -qF 'banner: systemBanner' ${../shell/shell.qml}
+    grep -qF 'barWords: bars.instances.find(bar => bar.modelData === primary.screen)?.saidWords ?? []' ${../shell/shell.qml}
+    touch $out
+  '';
+
   # The bar's window no unit test can instantiate either: its middle shows MiddleLine's line for the window on its own
   # screen, which holds that window's title to once a second (tst_middleline.qml holds the throttle).
   middle-is-throttled = pkgs.runCommand "rekta-shell-middle-is-throttled" { } ''

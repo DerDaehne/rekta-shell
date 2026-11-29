@@ -100,7 +100,21 @@ TestCase {
     function test_the_storage_word_opens_the_remedy_of_the_banner_by_the_name_the_banner_has() {
         const word = make({ storageFull: true }).deviations[0];
         compare(word.opens, "storage");
-        compare(word.name, "speicher, öffnet belegung ansehen");
+        compare(word.name, "speicher, öffnet belegung");
+    }
+
+    function test_the_storage_word_says_why_it_cannot_act_once_the_notice_is_closed() {
+        compare(make({ storageFull: true, storageRemedy: true }).deviations[0].reason, "");
+        compare(make({ storageFull: true, storageRemedy: false }).deviations[0].reason, "Die Meldung dazu ist geschlossen.");
+        compare(make({ offline: true }).deviations[0].reason, undefined, "a word without a remedy to lose has no reason");
+    }
+
+    function test_the_count_has_the_warning_square_when_only_warnings_are_in_it() {
+        const model = make({ storageFull: true, muted: true });
+        compare(model.more(model.deviations).status, "warning");
+        compare(model.more(model.deviations.slice(1)).status, "", "the rest are choices");
+        const mixed = make({ offline: true, storageFull: true });
+        compare(mixed.more(mixed.deviations).status, "error", "an error outranks a warning");
     }
 
     function test_the_count_of_the_rest_opens_the_controls_at_the_top() {

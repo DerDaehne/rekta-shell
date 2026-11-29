@@ -99,6 +99,7 @@ Scope {
         batteryNote: stand.note
         offline: system.offline
         storageFull: system.storageFull
+        storageRemedy: system.storageRemedy
     }
 
     SystemBanners {

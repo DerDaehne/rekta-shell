@@ -16,11 +16,12 @@ TestCase {
     width: 1800
     height: 300
 
-    readonly property var keys: ["microphone", "screen", "battery", "offline", "batteryNote", "muted", "doNotDisturb", "more"]
+    readonly property var keys: ["microphone", "screen", "battery", "offline", "storage", "batteryNote", "muted", "doNotDisturb", "more"]
     readonly property var microphone: ({ key: "microphone", word: "mikrofon an", status: "error", opens: "sound", name: "mikrofon an, öffnet ton" })
     readonly property var screen: ({ key: "screen", word: "bildschirm geteilt", status: "error", opens: "background", name: "bildschirm geteilt, öffnet im hintergrund" })
     readonly property var battery: ({ key: "battery", word: "akku 12 % · knapp", status: "error", opens: "battery", name: "akku 12 % · knapp, öffnet akku" })
     readonly property var offline: ({ key: "offline", word: "offline", status: "error", opens: "connections", name: "offline, öffnet netz" })
+    readonly property var storageClosed: ({ key: "storage", word: "speicher", status: "warning", opens: "storage", name: "speicher, öffnet belegung", reason: "Die Meldung dazu ist geschlossen." })
     readonly property var muted: ({ key: "muted", word: "stumm", status: "", opens: "sound", name: "stumm, öffnet ton" })
     readonly property var quiet: ({ key: "doNotDisturb", word: "nicht stören", status: "", opens: "doNotDisturb", name: "nicht stören, öffnet steuerung" })
     readonly property var everything: [microphone, battery, offline, muted, quiet]
@@ -263,6 +264,23 @@ TestCase {
         mouseClick(word("more"), 10, 10);
         compare(spy.signalArguments[1][0].opens, "");
         compare(standing(), ["offline", "muted", "more"], "a press switches nothing");
+    }
+
+    function test_a_word_with_a_reason_cannot_act_stays_focusable_and_says_why() {
+        makeScene({ shown: [offline, storageClosed] });
+        const spy = createTemporaryObject(pressSpy, testCase, { target: scene.status });
+        tryVerify(() => standing().length === 2);
+        const control = word("storage");
+        verify(control.disabled);
+        compare(control.Accessible.description, "Die Meldung dazu ist geschlossen.");
+        mouseClick(control, 10, 10);
+        control.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        compare(spy.count, 0, "a press that cannot act opens nothing");
+        verify(control.activeFocus, "it stays focusable");
+        verify(!word("offline").disabled, "a word without a reason acts");
+        mouseClick(word("offline"), 10, 10);
+        compare(spy.count, 1);
     }
 
     function test_a_pointer_press_on_a_word_says_a_pointer_did_it_and_enter_on_the_focused_word_says_the_keyboard_did() {

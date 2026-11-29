@@ -16,6 +16,8 @@ QtObject {
     property bool offline: false
     // The free space is low (the notice of the system stands).
     property bool storageFull: false
+    // Whether the notice of the system still stands: without it the storage word has nothing to open, and says why.
+    property bool storageRemedy: false
     // The neutral word for a battery that is not low ("akku 64 %", Battery.note), or "".
     property string batteryNote: ""
 
@@ -28,7 +30,7 @@ QtObject {
         screenShared ? word("screen", "bildschirm geteilt", "error", "background", "im hintergrund") : null,
         batteryLow ? word("battery", `akku ${batteryPercent} % · knapp`, "error", "battery", "akku") : null,
         offline ? word("offline", "offline", "error", "connections", "netz") : null,
-        storageFull ? word("storage", "speicher", "warning", "storage", "belegung ansehen") : null,
+        storageFull ? Object.assign(word("storage", "speicher", "warning", "storage", "belegung"), { reason: storageRemedy ? "" : "Die Meldung dazu ist geschlossen." }) : null,
         batteryNote !== "" ? word("batteryNote", batteryNote, "", "battery", "akku") : null,
         muted ? word("muted", "stumm", "", "sound", "ton") : null,
         doNotDisturb ? word("doNotDisturb", "nicht stören", "", "doNotDisturb", "steuerung") : null
@@ -38,7 +40,7 @@ QtObject {
     // one of them is an error.
     function more(hidden: var): var {
         const text = `+${hidden.length}`;
-        const status = hidden.some(deviation => deviation.status === "error") ? "error" : "";
+        const status = ["error", "warning"].find(kind => hidden.some(deviation => deviation.status === kind)) ?? "";
         return word("more", text, status, "", "steuerung");
     }
 

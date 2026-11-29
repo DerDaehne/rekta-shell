@@ -16,7 +16,7 @@ import QtQuick
 Item {
     id: status
 
-    // All the deviations, in order: { key, word, status ("error" or ""), name }; `name` is what assistive technology says.
+    // All the deviations, in order: { key, word, status ("error", "warning" or ""), name, reason }; `name` is what assistive technology says.
     property var words: []
     // The word for the deviations beyond the limit, as a function of those: { key, word, status, name }.
     property var more: hidden => null
@@ -132,6 +132,8 @@ Item {
         text: shown?.name ?? ""
         present: current !== undefined
         opens: status.surfaces[shown?.opens] ?? null
+        // A word that cannot act now stays focusable and says why in its tip (forms.md, "Disabled controls say why").
+        disabledReason: shown?.reason ?? ""
         // What a word opens is another control's surface, standing at that control, which holds the open state.
         expandable: false
         face: StatusTag {
