@@ -20,6 +20,7 @@ constexpr qsizetype maxSignatureLength = 255;
 constexpr int maxArrayNesting = 32;
 constexpr int maxBracketNesting = 32;
 const QString basicTypes = u"ybnqiuxtdsog"_s;
+const QString forbiddenKey = u"__proto__"_s;
 
 // The arrays and the brackets (structs and dictionary entries) around a type.
 struct Nesting {
@@ -277,49 +278,52 @@ private:
     }
 };
 
-QVariant decodeValue(const QVariant &value);
+QVariant decodeValue(const QVariant &value, bool &refused);
 
-QVariantList decodeElements(const QDBusArgument &argument)
+QVariantList decodeElements(const QDBusArgument &argument, bool &refused)
 {
     QVariantList elements;
     while (!argument.atEnd())
-        elements.append(decodeValue(argument.asVariant()));
+        elements.append(decodeValue(argument.asVariant(), refused));
     return elements;
 }
 
-QVariantMap decodeMap(const QDBusArgument &argument)
+// A map with the key "__proto__" is refused: JavaScript makes that key the prototype of the object it becomes, where Object.keys
+// cannot see it but every read of a name can.
+QVariantMap decodeMap(const QDBusArgument &argument, bool &refused)
 {
     QVariantMap map;
     argument.beginMap();
     while (!argument.atEnd()) {
         argument.beginMapEntry();
-        const QString key = decodeValue(argument.asVariant()).toString();
-        map.insert(key, decodeValue(argument.asVariant()));
+        const QString key = decodeValue(argument.asVariant(), refused).toString();
+        refused = refused || key == forbiddenKey;
+        map.insert(key, decodeValue(argument.asVariant(), refused));
         argument.endMapEntry();
     }
     argument.endMap();
     return map;
 }
 
-QVariant decodeArgument(const QDBusArgument &argument)
+QVariant decodeArgument(const QDBusArgument &argument, bool &refused)
 {
     switch (argument.currentType()) {
     case QDBusArgument::MapType:
-        return decodeMap(argument);
+        return decodeMap(argument, refused);
     case QDBusArgument::ArrayType: {
         argument.beginArray();
-        const QVariantList elements = decodeElements(argument);
+        const QVariantList elements = decodeElements(argument, refused);
         argument.endArray();
         return elements;
     }
     case QDBusArgument::StructureType: {
         argument.beginStructure();
-        const QVariantList members = decodeElements(argument);
+        const QVariantList members = decodeElements(argument, refused);
         argument.endStructure();
         return members;
     }
     default:
-        return decodeValue(argument.asVariant());
+        return decodeValue(argument.asVariant(), refused);
     }
 }
 
@@ -331,13 +335,13 @@ QVariantList decodeBytes(const QByteArray &bytes)
     return numbers;
 }
 
-QVariant decodeValue(const QVariant &value)
+QVariant decodeValue(const QVariant &value, bool &refused)
 {
     const QMetaType type = value.metaType();
     if (type == QMetaType::fromType<QDBusArgument>())
-        return decodeArgument(value.value<QDBusArgument>());
+        return decodeArgument(value.value<QDBusArgument>(), refused);
     if (type == QMetaType::fromType<QDBusVariant>())
-        return decodeValue(value.value<QDBusVariant>().variant());
+        return decodeValue(value.value<QDBusVariant>().variant(), refused);
     if (type == QMetaType::fromType<QDBusObjectPath>())
         return value.value<QDBusObjectPath>().path();
     if (type == QMetaType::fromType<QDBusSignature>())
@@ -386,12 +390,15 @@ Encoded encode(const QVariantList &values, const QString &signature)
     return {arguments, {}};
 }
 
-QVariantList decode(const QVariantList &arguments)
+Decoded decode(const QVariantList &arguments)
 {
     QVariantList values;
+    bool refused = false;
     for (const QVariant &argument : arguments)
-        values.append(decodeValue(argument));
-    return values;
+        values.append(decodeValue(argument, refused));
+    if (refused)
+        return {{}, u"a map must not have the key __proto__"_s};
+    return {values, {}};
 }
 
 }

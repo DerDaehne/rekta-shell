@@ -443,6 +443,16 @@ TestCase {
         compare(before, { kate: 1 });
     }
 
+    function test_the_keys_proto_constructor_and_prototype_of_the_usage_file_count_as_no_app_unless_they_are_whole_numbers_and_never_reach_another_app() {
+        const parsed = Rules.parseStarts('{"__proto__": 3, "constructor": 2, "prototype": "x", "kate": 1}');
+        compare(Object.keys(parsed).sort(), ["constructor", "kate"]);
+        compare(parsed.constructor, 2);
+        compare(Rules.counted({}, "constructor"), { constructor: 1 });
+        compare(Rules.counted({}, "toString"), { toString: 1 });
+        compare(Rules.counted({ kate: 1 }, "__proto__"), { kate: 1 }, "an app of that name is not counted");
+        compare(Object.keys(Rules.parseStarts('{"kate": 1}')), ["kate"]);
+    }
+
     function test_counts_survive_a_round_trip_through_the_usage_file_and_a_broken_file_gives_none() {
         const counts = Rules.counted(Rules.counted({}, "kate"), "kate");
         compare(Rules.parseStarts(JSON.stringify(counts)), { kate: 2 });

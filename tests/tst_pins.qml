@@ -51,6 +51,18 @@ TestCase {
         compare(Pins.insert(broken, 0, { id: "org.kde.kate" }), null);
     }
 
+    function test_the_keys_proto_constructor_and_prototype_of_start_json_are_no_list_and_a_write_keeps_them() {
+        const marked = '{"__proto__":{"pinned":[{"id":"forged"}]},"constructor":{"pinned":[{"id":"forged"}]},"prototype":1}';
+        compare(Pins.read(marked).list, null, "no list of its own: the defaults apply");
+        const written = Pins.pin(content(marked), "org.example.new");
+        const keys = Object.keys(JSON.parse(written));
+        compare(keys.sort(), ["__proto__", "constructor", "pinned", "prototype"]);
+        compare(JSON.parse(written).pinned.filter(entry => entry.id === "forged"), []);
+        compare(JSON.parse(written).__proto__, {
+            pinned: [{ id: "forged" }]
+        });
+    }
+
     function test_pin_appends_the_app_as_one_unit_and_keeps_every_other_entry_as_written() {
         const written = JSON.parse(Pins.pin(content(userFile), "org.kde.dolphin"));
         compare(written.pinned, [

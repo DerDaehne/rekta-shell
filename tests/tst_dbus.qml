@@ -273,6 +273,106 @@ TestCase {
                 }]);
     }
 
+    // A map as a caller on the bus sends it, with `name` as an own key that decoding would make the prototype of an object.
+    function withKey(name, value) {
+        const map = {
+            kept: 1
+        };
+        Object.defineProperty(map, name, {
+            value,
+            enumerable: true
+        });
+        return map;
+    }
+
+    function test_a_map_with_the_key_proto_is_refused_whatever_it_holds_and_wherever_it_lies() {
+        const bus = connection();
+        for (const value of [{
+                    percent: 30
+                }, {}, [1], 5, "x"]) {
+            compare(echo([withKey("__proto__", value)], "a{sv}", bus).error, "a map must not have the key __proto__", JSON.stringify(value));
+        }
+        const marked = withKey("__proto__", {
+            percent: 30
+        });
+        for (const [args, signature] of [[[[marked]], "aa{sv}"], [[{
+                        inner: marked
+                    }], "a{sv}"], [[[marked]], "av"], [[{
+                        entry: marked
+                    }], "a{sa{sv}}"]]) {
+            const answer = echo(args, signature, bus);
+            compare(answer.error, "a map must not have the key __proto__", signature);
+            compare(answer.values, [], signature);
+        }
+        compare(echo([withKey("kept", 2)], "a{sv}", bus).values, [{
+                    kept: 2
+                }], "the connection and its other maps are unharmed");
+    }
+
+    function test_the_keys_constructor_and_prototype_arrive_as_the_ordinary_keys_they_are() {
+        for (const name of ["constructor", "prototype"]) {
+            const map = withKey(name, {
+                percent: 30
+            });
+            const answer = echo([map], "a{sv}");
+            compare(answer.error, null, name);
+            compare(Object.keys(answer.values[0]).sort(), ["kept", name].sort(), name);
+            compare(answer.values[0][name], {
+                percent: 30
+            }, name);
+        }
+    }
+
+    function test_a_signal_with_a_map_holding_the_key_proto_is_dropped_and_the_next_one_arrives() {
+        const bus = connection();
+        const heard = heardBy(bus);
+        verify(bus.listen("org.rekta.Events", "Changed"));
+        settle(bus);
+        ignoreWarning(/dropped a signal Changed from .* a map must not have the key __proto__/);
+        counterpart.emitSignal("/events", "org.rekta.Events", "Changed", [withKey("__proto__", {
+                    percent: 30
+                })]);
+        counterpart.emitSignal("/events", "org.rekta.Events", "Changed", [withKey("constructor", {
+                    percent: 30
+                })]);
+        tryVerify(() => heard.length > 0);
+        settle(bus);
+        compare(heard.length, 1);
+        compare(Object.keys(heard[0].args[0]).sort(), ["constructor", "kept"]);
+    }
+
+    function test_a_call_with_a_map_holding_the_key_proto_is_answered_with_an_error_and_never_reaches_the_handler() {
+        const name = "org.rekta.Test.Proto";
+        const reached = [];
+        const bus = connection({
+            handler: (path, iface, member, args) => {
+                reached.push(args[0]);
+                return "reached";
+            }
+        });
+        verify(bus.own(name, "/take", `
+            <interface name="org.rekta.Take">
+              <method name="take">
+                <arg name="map" type="a{sv}" direction="in"/>
+                <arg type="s" direction="out"/>
+              </method>
+            </interface>`));
+        for (const map of [withKey("__proto__", {
+                    percent: 30
+                }), {
+                inner: withKey("__proto__", [1])
+            }]) {
+            const refused = callFromCounterpart(name, "/take", "org.rekta.Take", "take", [map]);
+            compare(refused.error, "org.freedesktop.DBus.Error.Failed");
+            compare(refused.values, ["a map must not have the key __proto__"]);
+        }
+        compare(reached, []);
+        compare(callFromCounterpart(name, "/take", "org.rekta.Take", "take", [withKey("constructor", {
+                        percent: 30
+                    })]).values, ["reached"]);
+        compare(Object.keys(reached[0]).sort(), ["constructor", "kept"]);
+    }
+
     function test_a_missing_service_an_error_reply_and_a_wrong_signature_come_back_as_the_error() {
         const bus = connection();
         const missing = callThrough(bus, "org.rekta.Missing", "/", "org.rekta.Missing", "Anything", [], "");

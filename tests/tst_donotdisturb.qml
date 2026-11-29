@@ -158,6 +158,14 @@ TestCase {
         compare(after.endsAt, 0);
     }
 
+    function test_the_keys_proto_constructor_and_prototype_of_the_file_say_nothing_of_its_choice() {
+        const quiet = make();
+        quiet.restore('{"__proto__":{"choice":"open","until":9999999999999},"constructor":{"choice":"open"},"prototype":{"choice":"open"}}');
+        verify(!quiet.on);
+        compare(quiet.choice, "");
+        compare(quiet.until, 0);
+    }
+
     function test_a_file_that_is_not_its_own_leaves_it_off() {
         const quiet = make();
         quiet.choose("open");

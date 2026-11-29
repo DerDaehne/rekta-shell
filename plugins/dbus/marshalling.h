@@ -23,6 +23,12 @@ struct Encoded {
 
 Encoded encode(const QVariantList &values, const QString &signature);
 
-QVariantList decode(const QVariantList &arguments);
+// A map holding the key "__proto__", at any depth, is refused as a whole: `error` says so and `values` is empty.
+struct Decoded {
+    QVariantList values;
+    QString error;
+};
+
+Decoded decode(const QVariantList &arguments);
 
 }

@@ -2010,6 +2010,157 @@ TestCase {
         stopProvider();
     }
 
+    // A map whose key is `name`, as a caller on the bus sends it: an own key, which decoding must not turn into a prototype.
+    function keyed(name: string, value: var): var {
+        const map = {};
+        Object.defineProperty(map, name, {
+            value,
+            enumerable: true
+        });
+        return map;
+    }
+
+    readonly property var specialKeys: ["__proto__", "constructor", "prototype"]
+
+    // What a caller may put under a special key: maps and lists a prototype could be made of, and plain values.
+    readonly property var specialValues: [{
+            percent: 30,
+            path: "/tmp/a.txt"
+        }, {}, [1], 5, "x"]
+
+    function withKey(parameters: var, name: string, value: var): var {
+        const map = Object.assign({}, parameters);
+        Object.defineProperty(map, name, {
+            value,
+            enumerable: true
+        });
+        return map;
+    }
+
+    function test_a_parameter_key_proto_constructor_or_prototype_is_an_error_for_every_kind_of_action_dry_or_real_and_nothing_runs() {
+        apps = [...listedApps(desktopEntries()), ...listedApps(dbusEntries()), ...appsWithProvider()];
+        exportFor("rekta");
+        settle();
+        startProvider();
+        tryVerify(() => providedIds().length === 2);
+        const before = effects();
+        const ids = ["dark", "volume", "desktop/firefox/new-window", "desktop/org.gnome.TextEditor/new-window", `${probeId}open`, `${probeId}plain`];
+        for (const id of ids) {
+            // A provider action that takes any parameter gets "constructor" and "prototype" as the ordinary keys they are.
+            const names = id === `${probeId}open` ? ["__proto__"] : specialKeys;
+            for (const name of names) {
+                for (const value of specialValues) {
+                    for (const dry of [false, true]) {
+                        const parameters = withKey({
+                            "dry-run": dry,
+                            percent: 30
+                        }, name, value);
+                        const refused = invoke(id, parameters);
+                        compare(refused.error, "org.freedesktop.DBus.Error.Failed", `${id} ${name} ${JSON.stringify(value)} dry ${dry}`);
+                    }
+                }
+            }
+        }
+        compare(effects(), before, "nothing ran and no program was called");
+        compare(commands.sink.audio.volume, 0.5);
+        stopProvider();
+    }
+
+    function test_a_provider_that_lists_a_row_with_the_key_proto_has_none_of_its_actions_listed() {
+        apps = appsWithProvider();
+        exportFor("rekta");
+        settle();
+        ignoreWarning(/^ActionProviders: org\.example\.Prober: ListActions: a map must not have the key __proto__$/);
+        serve([row("open", withKey({
+                title: "Open file"
+            }, "__proto__", {
+                title: "Open file",
+                destructive: false
+            })), probeActions[1]]);
+        compare(providedIds(), []);
+        stopProvider();
+    }
+
+    function test_a_provider_that_lists_the_keys_constructor_and_prototype_lists_the_row_as_it_is() {
+        apps = appsWithProvider();
+        exportFor("rekta");
+        settle();
+        serve([row("open", withKey(withKey({
+                title: "Open file"
+            }, "constructor", {
+                title: "Foreign"
+            }), "prototype", [1]))]);
+        tryVerify(() => providedIds().length === 1);
+        compare(action(`${probeId}open`).title, "Open file");
+        stopProvider();
+    }
+
+    function test_an_answer_of_a_provider_with_the_key_proto_is_not_done_and_is_not_passed_on() {
+        apps = appsWithProvider();
+        exportFor("rekta");
+        settle();
+        startProvider();
+        tryVerify(() => providedIds().length === 2);
+        ignoreWarning(/^ActionProviders: org\.example\.Prober: plain: a map must not have the key __proto__$/);
+        counterpart.answerInvokesWith(withKey({
+            done: true
+        }, "__proto__", {
+            done: true,
+            state: "forged"
+        }));
+        compare(invoke(`${probeId}plain`, {}).values, [{
+                done: false,
+                reason: "a map must not have the key __proto__"
+            }]);
+        stopProvider();
+    }
+
+    function test_a_name_owner_change_for_a_name_the_shell_never_looked_up_changes_nothing_also_when_it_is_a_name_every_object_has() {
+        apps = appsWithProvider();
+        exportFor("rekta");
+        settle();
+        startProvider();
+        tryVerify(() => providedIds().length === 2);
+        const owners = JSON.stringify(providers.owners);
+        const reads = counterpart.callsTo("ListActions");
+        for (const name of ["constructor", "toString", "hasOwnProperty", "valueOf"])
+            providers.heard("org.freedesktop.DBus", "NameOwnerChanged", [name, "", counterpart.nameOwner(probeName)]);
+        settle();
+        counterpart.nameOwner("org.freedesktop.DBus");
+        settle();
+        compare(JSON.stringify(providers.owners), owners);
+        compare(counterpart.callsTo("ListActions"), reads, "no owner was asked for its actions");
+        stopProvider();
+    }
+
+    function test_the_parameters_a_command_runs_with_are_the_own_keys_of_the_call_without_the_dry_run_key() {
+        const exported = exportFor("rekta");
+        const inherited = Object.create({
+            percent: 30
+        });
+        inherited.path = "/tmp/a.txt";
+        inherited["dry-run"] = false;
+        const rest = exported.withoutDryRun(inherited);
+        compare(Object.keys(rest), ["path"]);
+        compare(rest.percent, undefined, "what the call only inherited is not a parameter");
+    }
+
+    function test_a_proto_key_with_a_map_is_refused_with_the_same_words_with_and_without_a_dry_run() {
+        exportFor("rekta");
+        for (const id of ["dark", "volume"]) {
+            const real = invoke(id, withKey({}, "__proto__", {
+                percent: 30
+            }));
+            const dry = invoke(id, withKey({
+                "dry-run": true
+            }, "__proto__", {
+                percent: 30
+            }));
+            compare(real.values, ["a map must not have the key __proto__"]);
+            compare(dry.values, real.values);
+        }
+    }
+
     function test_every_listed_action_of_every_kind_answers_a_dry_run_and_does_nothing() {
         apps = [...listedApps(dbusEntries()), ...appsWithProvider()];
         exportFor("rekta");

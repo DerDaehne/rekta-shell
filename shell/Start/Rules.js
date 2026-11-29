@@ -380,17 +380,21 @@ function parseStarts(text) {
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
         return {};
+    // "__proto__" is skipped: assigning it would set the prototype, and no app is named so.
     const starts = {};
     for (const id of Object.keys(parsed)) {
-        if (Number.isInteger(parsed[id]) && parsed[id] >= 1)
+        if (id !== "__proto__" && Number.isInteger(parsed[id]) && parsed[id] >= 1)
             starts[id] = parsed[id];
     }
     return starts;
 }
 
-// `starts` with one start more for `id`.
+// `starts` with one start more for `id`; an app named "__proto__" is not counted, as parseStarts would not read it back.
 function counted(starts, id) {
-    return Object.assign({}, starts, { [id]: (starts[id] ?? 0) + 1 });
+    if (id === "__proto__")
+        return starts;
+    const before = Object.prototype.hasOwnProperty.call(starts, id) ? starts[id] : 0;
+    return Object.assign({}, starts, { [id]: before + 1 });
 }
 
 // Where the shell keeps what it learns of its user (XDG base directories: the state directory, else ~/.local/state).

@@ -148,12 +148,15 @@ private:
         if (message.signature() != method->in)
             return message.createErrorReply(QDBusError::InvalidArgs,
                                             u"%1 takes (%2), not (%3)"_s.arg(message.member(), method->in, message.signature()));
+        const Marshalling::Decoded decoded = Marshalling::decode(message.arguments());
+        if (!decoded.error.isEmpty())
+            return message.createErrorReply(QDBusError::Failed, decoded.error);
         const auto later = [message, connection](const Marshalling::Encoded &encoded) {
             connection.send(encoded.error.isEmpty() ? message.createReply(encoded.arguments)
                                                     : message.createErrorReply(QDBusError::Failed, encoded.error));
         };
         const Marshalling::Encoded encoded = m_owner->ask(message.path(), message.interface(), message.member(),
-                                                          Marshalling::decode(message.arguments()), method->out, later);
+                                                          decoded.values, method->out, later);
         if (encoded.deferred)
             return std::nullopt;
         if (!encoded.error.isEmpty())
@@ -273,7 +276,12 @@ bool DBusConnection::listen(const QString &interfaceName, const QString &member,
 
 void DBusConnection::deliver(const QDBusMessage &message)
 {
-    Q_EMIT received(message.service(), message.path(), message.interface(), message.member(), Marshalling::decode(message.arguments()));
+    const Marshalling::Decoded decoded = Marshalling::decode(message.arguments());
+    if (!decoded.error.isEmpty()) {
+        qWarning().noquote() << "DBusConnection: dropped a signal" << message.member() << "from" << message.service() << "-" << decoded.error;
+        return;
+    }
+    Q_EMIT received(message.service(), message.path(), message.interface(), message.member(), decoded.values);
 }
 
 void DBusConnection::call(const QString &service,
@@ -303,8 +311,10 @@ void DBusConnection::call(const QString &service,
         const QDBusMessage reply = finished->reply();
         if (reply.type() == QDBusMessage::ErrorMessage)
             respond(callback, errorText(QDBusError(reply)), {});
-        else
-            respond(callback, {}, Marshalling::decode(reply.arguments()));
+        else {
+            const Marshalling::Decoded decoded = Marshalling::decode(reply.arguments());
+            respond(callback, decoded.error, decoded.values);
+        }
     });
 }
 

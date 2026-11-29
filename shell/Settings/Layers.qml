@@ -78,11 +78,9 @@ QtObject {
     function set(key: string, newValue: var): bool {
         if (!(writable || writableKeys.includes(key)) || fault !== "" || !fits(key, newValue))
             return false;
-        const next = Object.assign({
-            version: version
-        }, userValues, {
-            version: version
-        });
+        // Through JSON, so that a "__proto__" key of the file stays data, where Object.assign would make it the prototype.
+        const next = JSON.parse(JSON.stringify(userValues));
+        next.version = version;
         next[key] = newValue;
         writeRequested(JSON.stringify(next, null, 2) + "\n");
         return true;

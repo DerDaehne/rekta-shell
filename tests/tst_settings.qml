@@ -139,6 +139,19 @@ TestCase {
         });
     }
 
+    function test_the_keys_proto_constructor_and_prototype_of_a_settings_file_are_no_setting_and_a_write_keeps_them() {
+        layers.writable = true;
+        layers.userText = '{"version":1,"__proto__":{"background":"rekta"},"constructor":{"background":"rekta"},"prototype":{"background":"rekta"}}';
+        compare(layers.value("background"), "solid");
+        verify(layers.set("density", "compact"));
+        const text = writes.signalArguments[writes.count - 1][0];
+        const keys = Object.keys(JSON.parse(text));
+        compare(keys.sort(), ["__proto__", "constructor", "density", "prototype", "version"]);
+        compare(JSON.parse(text).__proto__, {
+            background: "rekta"
+        });
+    }
+
     function test_a_write_keeps_every_key_it_does_not_know() {
         layers.writable = true;
         layers.userText = '{"version":1,"later":{"tiles":[1,2]},"background":"rekta"}';

@@ -59,8 +59,13 @@ QtObject {
         return reply;
     }
 
+    // Own keys only: a name such as "constructor" is no key of `owners` until it is looked up.
+    function isLookedUp(id: string): bool {
+        return Object.prototype.hasOwnProperty.call(owners, id);
+    }
+
     function heard(sender: string, member: string, args: var) {
-        if (member === "NameOwnerChanged" && args[0] in owners)
+        if (member === "NameOwnerChanged" && isLookedUp(args[0]))
             own(args[0], args[2]);
         if (member !== "ActionsChanged")
             return;
@@ -105,7 +110,7 @@ QtObject {
 
     function lookUpNew() {
         if (listening)
-            providing.filter(app => !(app.id in owners)).forEach(app => lookUp(app.id));
+            providing.filter(app => !isLookedUp(app.id)).forEach(app => lookUp(app.id));
     }
 
     onProvidingChanged: lookUpNew()
