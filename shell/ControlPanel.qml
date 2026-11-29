@@ -49,6 +49,9 @@ PanelWindow {
     // "nicht stören" and how long it lasts.
     readonly property alias quiet: controls.quiet
     readonly property alias dark: controls.dark
+    // The facet it shows until it has gone (0 "steuerung", 1 "meldungen"), -1 while it is away.
+    readonly property int shownFacet: visible ? panel.currentIndex : -1
+    readonly property bool hasKeyboard: panel.Window.active
     // Untyped, as qmllint sees Pipewire's own opaque copy of the model type, which lacks `values`.
     readonly property var nodes: Pipewire.nodes
     // The sound cards and other audio devices, not the programs playing or recording.

@@ -21,6 +21,7 @@ PanelWindow {
     required property ShellScreen primaryScreen
     readonly property alias toaster: region
     property bool stepsBack: false
+    readonly property bool hasKeyboard: region.Window.active
 
     screen: primaryScreen
     visible: primaryScreen !== null && (region.open !== null || region.leaving > 0)

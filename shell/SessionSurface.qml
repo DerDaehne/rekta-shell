@@ -32,6 +32,7 @@ PanelWindow {
     // As the session is left for another user, see SessionActions.
     readonly property alias leaving: session.leaving
     readonly property alias windowsBack: session.windowsBack
+    readonly property bool hasKeyboard: banner.Window.active
 
     // The banner has gone, and with it the surface.
     signal gone

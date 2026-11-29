@@ -58,6 +58,12 @@ PanelWindow {
     readonly property bool panelOpenHere: controlPanel.visible && controlPanel.screen === modelData
     // The status words that stand, not those counted in "+N".
     readonly property var saidWords: statusWords.shown.filter(word => word.key !== "more").map(word => word.word)
+    // Its floating surfaces as ShellState reads them: [{name, open, keyboard}].
+    readonly property var floats: [menuPopup, backgroundPopup, calendarPopup].map(popup => ({
+                name: popup.objectName,
+                open: popup.surface.showing,
+                keyboard: popup.hasKeyboard
+            }))
 
     screen: modelData
     anchors.left: true
@@ -330,6 +336,7 @@ PanelWindow {
         readonly property point origin: Qt.point(span.x, span.y)
         // Opened while this holds, it waits unseen.
         required property bool held
+        readonly property bool hasKeyboard: surface.Window.active
 
         // The linter cannot see PopupAnchor's members: Quickshell and its window module depend on each other.
         anchor.window: barWindow // qmllint disable missing-property

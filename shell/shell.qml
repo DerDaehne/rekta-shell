@@ -291,10 +291,31 @@ ShellRoot {
         provided: actionProviders.list
     }
 
+    // What other programs may read of the shell, beside its actions.
+    ShellState {
+        id: readableState
+
+        dark: sidePanel.dark
+        doNotDisturb: sidePanel.doNotDisturb
+        doNotDisturbEnds: sidePanel.quiet.endsAt
+        unseen: notifications.board.unseen
+        toast: toasts.toaster.open
+        toastHasKeyboard: toasts.hasKeyboard
+        surfaces: [
+            { name: "start", open: start.shown, keyboard: start.hasKeyboard },
+            { name: "controls", open: sidePanel.shownFacet === 0, keyboard: sidePanel.shownFacet === 0 && sidePanel.hasKeyboard },
+            { name: "notifications", open: sidePanel.shownFacet === 1, keyboard: sidePanel.shownFacet === 1 && sidePanel.hasKeyboard },
+            { name: "session", open: sessionBanner.visible, keyboard: sessionBanner.hasKeyboard },
+            { name: "key-map", open: shortcutList.visible, keyboard: shortcutList.hasKeyboard },
+            ...[].concat(...bars.instances.map(bar => (bar as Bar).floats))
+        ]
+    }
+
     ActionsInterface {
         shellVersion: shell.version
         sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
         entries: actionRegistry.list
+        shellState: readableState
     }
 
     FreeSpace {

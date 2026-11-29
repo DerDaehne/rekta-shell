@@ -39,6 +39,9 @@ PanelWindow {
     property bool showRecent: true
     // From the moment it opens until it starts to close.
     readonly property alias opened: place.wanted
+    // From the moment it opens until it has closed.
+    readonly property alias shown: place.shown
+    readonly property alias hasKeyboard: place.hasKeyboard
     // It leaves, and KWin has not yet taken the keyboard from it.
     readonly property alias leavesWithKeyboard: place.leavesWithKeyboard
     // Another program took the keyboard from it as it left, before it handed it back (StartPlace.keyboardTaken).

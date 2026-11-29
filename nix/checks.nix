@@ -387,6 +387,19 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: rekta.State1 reads the open surfaces and the keyboard from the shell's own parts,
+  # each bar's floating surfaces included (tst_shellstate.qml holds what ShellState makes of them).
+  readable-state-wiring = pkgs.runCommand "rekta-shell-readable-state-wiring" { } ''
+    shell=${../shell/shell.qml}
+    grep -qF "shellState: readableState" $shell
+    for name in start controls notifications session key-map; do
+      grep -qF "{ name: \"$name\", open: " $shell || { echo "shell.qml: ShellState must read the surface $name" >&2; exit 1; }
+    done
+    grep -qF "...[].concat(...bars.instances.map(bar => (bar as Bar).floats))" $shell
+    grep -qF "readonly property var floats: [menuPopup, backgroundPopup, calendarPopup].map(" ${../shell/Bar.qml}
+    touch $out
+  '';
+
   # The bar's window no unit test can instantiate either: its middle shows MiddleLine's line for the window on its own
   # screen, which holds that window's title to once a second (tst_middleline.qml holds the throttle).
   middle-is-throttled = pkgs.runCommand "rekta-shell-middle-is-throttled" { } ''

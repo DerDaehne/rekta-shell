@@ -9,6 +9,7 @@ import RektaShell.DBus
 // session it owns nothing.
 // A call with "dry-run": true among its parameters (the property DryRunKey names it) does nothing and answers what the
 // real one would: {done: false, would: whether it would be done, state?, reason?}.
+// The same object offers the shell's readable state as a second interface (ShellState), read apart from the actions.
 // ponytail: any program on the bus may invoke; a portal with permissions per client is to guard it.
 QtObject {
     id: actions
@@ -19,6 +20,8 @@ QtObject {
     required property var entries
     // The shell's version as its starter was built with it.
     property string shellVersion: ""
+    // Offered as its own interface at the same path; none without it.
+    property ShellState shellState: null
     property bool exported: false
     // What ListActions answered when ActionsChanged was last sent, as JSON.
     property string announced: ""
@@ -42,7 +45,16 @@ QtObject {
     })
 
     readonly property DBusConnection bus: DBusConnection {
-        handler: (path, iface, member, args, reply) => actions.answer(member, args, reply)
+        handler: (path, iface, member, args, reply) => iface === actions.shellState?.interfaceName ? actions.shellState.answer(member) : actions.answer(member, args, reply)
+    }
+
+    readonly property Connections stateChanges: Connections {
+        target: actions.shellState
+
+        function onPropertiesChanged(names: list<string>) {
+            if (actions.exported)
+                actions.bus.emitSignal(actions.path, "org.freedesktop.DBus.Properties", "PropertiesChanged", [actions.shellState.interfaceName, {}, names], "sa{sv}as");
+        }
     }
 
     // What an action is to a caller that cannot see the screen: none for one that only shows, irreversible for one that
@@ -248,6 +260,6 @@ QtObject {
               <property name="DryRunKey" type="s" access="read">
                 <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="const"/>
               </property>
-            </interface>`);
+            </interface>${shellState?.interfaceXml ?? ""}`);
     }
 }
