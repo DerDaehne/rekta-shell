@@ -103,6 +103,7 @@ ShellRoot {
         session: sessionBanner
         keyMap: shortcutList
         sink: keys.sink
+        banner: systemBanner
     }
 
     Notifications {
@@ -310,6 +311,7 @@ ShellRoot {
         fullScreen: running.fullScreenOn(primary.screen)
         controlPanel: sidePanel
         toaster: toasts.toaster
+        barWords: bars.instances.find(bar => bar.modelData === primary.screen)?.saidWords ?? []
 
         onCleanUp: notifications.board.cleanUp()
     }

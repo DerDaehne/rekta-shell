@@ -17,6 +17,8 @@ QtObject {
     required property var keyMap
     // The default output as PipeWire has it, or null.
     required property var sink
+    // The banner of the lasting states: mayHide, shownWord, hide().
+    required property var banner
 
     // The keys of the session's own actions, by command: "Meta+L". The session registers them with kglobalaccel under
     // the component ksmserver (kscreenlocker's "Lock Session", plasma-workspace's logout actions).
@@ -144,6 +146,15 @@ QtObject {
             readOnly: true,
             key: "?",
             run: () => commands.keyMap.show()
+        },
+        {
+            id: "hide-banner",
+            text: `${banner.shownWord || "banner"} ausblenden`,
+            keywords: ["hide", "banner"],
+            description: "Hides the banner of a lasting state the user knows (offline, storage); the app bar keeps saying the state until it ends.",
+            available: banner.mayHide,
+            reason: "no banner that may be hidden stands",
+            run: () => commands.banner.hide()
         },
         ...soundCommands
     ]

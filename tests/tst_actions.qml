@@ -98,6 +98,14 @@ TestCase {
                     property bool muted: false
                 }
             }
+            banner: QtObject {
+                property bool mayHide: false
+                property string shownWord: "offline"
+
+                function hide() {
+                    testCase.calls = [...testCase.calls, "hide banner"];
+                }
+            }
         }
     }
 
@@ -343,6 +351,9 @@ TestCase {
                     key: "?",
                     readOnly: true,
                     consequence: "none"
+                })], ["hide-banner", described("offline ausblenden", ["hide", "banner"], "Hides the banner of a lasting state the user knows (offline, storage); the app bar keeps saying the state until it ends.", {
+                    available: false,
+                    reason: "no banner that may be hidden stands"
                 })], ["mute", described("stumm an", ["mute", "ton"], "Mutes the default audio output, or unmutes it. The state is true while it is muted.", {
                     state: false
                 })], ["volume", {
@@ -380,6 +391,16 @@ TestCase {
         }
         compare(action("lock").available, true);
         compare(action("lock").reason, undefined, "an action that can run gives no reason");
+    }
+
+    function test_ausblenden_is_listed_with_its_reason_and_runs_only_while_a_banner_that_may_be_hidden_stands() {
+        exportFor("rekta");
+        compare(invoke("hide-banner", {}).values[0], { done: false, reason: "no banner that may be hidden stands" });
+        compare(calls, []);
+        commands.banner.mayHide = true;
+        compare(action("hide-banner").available, true);
+        compare(invoke("hide-banner", {}).values[0].done, true);
+        compare(calls, ["hide banner"]);
     }
 
     function test_invoking_a_command_that_is_not_available_answers_not_done_with_the_reason_and_runs_nothing() {
@@ -494,7 +515,7 @@ TestCase {
         compare(callShell(iface, "Invoke", ["dark"]).error, "org.freedesktop.DBus.Error.InvalidArgs", "no parameters");
         compare(commands.sink.audio.volume, 0.5);
         compare(calls, []);
-        compare(listActions().length, 10, "the interface answers on");
+        compare(listActions().length, 11, "the interface answers on");
     }
 
     // What the registry holds for each desktop action, without its run().

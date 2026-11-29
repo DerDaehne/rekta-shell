@@ -445,6 +445,37 @@ TestCase {
         verify(opener.activeFocus);
     }
 
+    function test_a_state_counted_in_the_bars_rest_offers_no_hide_button_until_the_bar_says_its_word() {
+        const opener = createTemporaryObject(openerComponent, scene);
+        banner.barWords = ["offline"];
+        banner.set("offline", true, { from: opener });
+        verify(hideButton().visible);
+        hideButton().forceActiveFocus();
+        banner.barWords = ["mikrofon an", "bildschirm geteilt"];
+        verify(!hideButton().visible, "offline sits in +N: no ×");
+        verify(opener.activeFocus, "the × that goes sends the focus back");
+        banner.hide();
+        compare(banner.shown, "offline", "not hidden while the bar does not say it");
+        banner.barWords = ["mikrofon an", "offline"];
+        verify(hideButton().visible);
+        pressHide();
+        compare(banner.shown, "");
+    }
+
+    function test_hiding_is_offered_only_where_the_banner_shows_and_the_bar_says_the_word() {
+        verify(!model.mayHide(banner, false), "no state");
+        banner.barWords = ["offline"];
+        turn({ offline: true });
+        verify(model.mayHide(banner, false));
+        verify(!model.mayHide(banner, true), "not over a full-screen window");
+        banner.barWords = ["mikrofon an", "bildschirm geteilt"];
+        verify(!model.mayHide(banner, false), "the word sits in +N");
+        banner.barWords = ["offline"];
+        turn({ batteryCritical: true });
+        verify(!model.mayHide(banner, false), "the battery is never hidden");
+        verify(!model.mayHide(banner, true));
+    }
+
     function test_a_hidden_state_leaves_the_full_screen_rule_alone() {
         turn({ offline: true, batteryCritical: true });
         verify(model.mayShow("akku", true));

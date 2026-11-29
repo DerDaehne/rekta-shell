@@ -63,6 +63,14 @@ TestCase {
                     property bool muted: false
                 }
             }
+            banner: QtObject {
+                property bool mayHide: false
+                property string shownWord: "offline"
+
+                function hide() {
+                    testCase.calls = [...testCase.calls, "hide banner"];
+                }
+            }
         }
     }
 
@@ -145,6 +153,18 @@ TestCase {
 
     function test_nothing_is_found_for_text_that_names_no_command() {
         compare(texts("xyz"), []);
+    }
+
+    function test_ausblenden_is_found_only_while_a_banner_that_may_be_hidden_stands_and_names_its_word() {
+        compare(texts("ausbl"), [], "no banner stands");
+        commands.banner.mayHide = true;
+        compare(texts("ausbl"), ["offline ausblenden"]);
+        commands.banner.shownWord = "speicher";
+        compare(texts("speicher"), ["speicher ausblenden"]);
+        Rules.commandHits(commands.list, "speicher ausblenden")[0].run();
+        compare(calls, ["hide banner"]);
+        commands.banner.mayHide = false;
+        compare(texts("ausbl"), []);
     }
 
     function test_without_an_audio_output_there_is_no_stumm_and_no_ton_and_the_rest_stays() {

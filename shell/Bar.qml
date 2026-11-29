@@ -56,6 +56,8 @@ PanelWindow {
     }
     readonly property bool floatOpen: bar.menu.open || background.menu.open || clock.calendar.open || tip.open
     readonly property bool panelOpenHere: controlPanel.visible && controlPanel.screen === modelData
+    // The status words that stand, not those counted in "+N".
+    readonly property var saidWords: statusWords.shown.filter(word => word.key !== "more").map(word => word.word)
 
     screen: modelData
     anchors.left: true
@@ -111,6 +113,8 @@ PanelWindow {
         away: panel.away
 
         AppBarStatus {
+            id: statusWords
+
             keys: panel.status.keys
             words: panel.status.deviations
             surfaces: ({ background: background.menu })

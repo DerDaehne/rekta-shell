@@ -79,8 +79,12 @@ Item {
     // `.rk-banner-live { flex: 1 1 calc(3 × tile-unit + 2 × space-s) }`: below that the remedy takes a line of its own.
     readonly property real liveBasis: 3 * Tokens.tileUnit + 2 * Tokens.spaceS
     readonly property bool hasRemedy: actionLabel !== ""
-    // Whether the shown state offers the ×: only a state marked hideable, never an alert.
-    property bool hideable: false
+    // The words the app bar says now, or null where the host keeps no such list: a state can be hidden only while the bar
+    // says its word (states.md, "A lasting state"), so a word counted in "+N" offers no ×.
+    property var barWords: null
+    // Whether the shown state may be hidden at all: only a state marked hideable, never an alert.
+    property bool hideOffered: false
+    readonly property bool hideable: hideOffered && (barWords === null || barWords.includes(word))
     readonly property bool hasActions: hasRemedy || hideable
     readonly property real actionsWidth: (hasRemedy ? remedyButton.width : 0) + (hasRemedy && hideable ? Tokens.spaceS : 0) + (hideable ? hideButton.width : 0)
     readonly property real actionsHeight: Math.max(hasRemedy ? remedyButton.height : 0, hideable ? hideButton.height : 0)
@@ -213,12 +217,9 @@ Item {
 
     function showState(name: string) {
         const s = bannerStates[name];
-        const hadHide = hideButton.activeFocus;
         heightFrom = height;
         going.stop();
-        hideable = s.alert !== true && s.hideable === true;
-        if (hadHide && !hideable)
-            setBy?.forceActiveFocus();
+        hideOffered = s.alert !== true && s.hideable === true;
         status = s.status ?? "";
         alert = s.alert === true;
         word = wordOf(name);
@@ -265,6 +266,13 @@ Item {
             remedy(shown);
         else
             set(shown, false, {});
+    }
+
+    // The × that goes from under the focus while the banner stays (another state took it, or the bar stopped saying the
+    // word) sends the focus back as the banner's going does.
+    onHideableChanged: {
+        if (!hideable && hideButton.activeFocus)
+            setBy?.forceActiveFocus();
     }
 
     implicitHeight: heightFrom + (contentHeight - heightFrom) * entry

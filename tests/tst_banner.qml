@@ -71,6 +71,15 @@ TestCase {
         Prefs.theme = "system";
     }
 
+    function test_an_alert_is_never_hidden_even_when_its_state_is_marked_hideable() {
+        banner.bannerStates = Object.assign({}, banner.bannerStates, { halted: Object.assign({ hideable: true }, banner.bannerStates.halted) });
+        banner.set("halted", true, {});
+        verify(!findChild(banner, "hide").visible, "no × on an alert");
+        banner.hide();
+        compare(banner.shown, "halted");
+        verify(!banner.isHidden("halted"));
+    }
+
     function test_the_most_severe_state_that_is_on_holds_the_banner() {
         verify(!banner.visible);
         compare(banner.height, 0, "no state, no height");

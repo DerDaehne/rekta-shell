@@ -49,6 +49,12 @@ QtObject {
         return (banner.shown !== "" || banner.leaving) && mayShow(banner.word, fullScreen);
     }
 
+    // Whether a state that may be hidden stands on the banner, where the banner shows at all: not over a full-screen
+    // window, and not when the app bar does not say the state's word.
+    function mayHide(banner: var, fullScreen: bool): bool {
+        return banner.shown !== "" && mayShow(banner.word, fullScreen) && banner.hideable;
+    }
+
     // The room the banner keeps clear at the top while a state stands; the Start and the windows begin below it. Over a
     // full-screen window there is none.
     function zone(banner: var, fullScreen: bool): real {

@@ -18,8 +18,18 @@ PanelWindow {
     required property bool fullScreen
     required property ControlPanel controlPanel
     required property Toaster toaster
+    // The status words the primary screen's app bar says now: only a state among them may be hidden.
+    property var barWords: []
     // The room kept clear at the top, for the Start to begin below.
     readonly property real zone: states.zone(banner, fullScreen)
+
+    // The keyboard's way to the ×: the command "<word> ausblenden" hides what stands with it.
+    readonly property bool mayHide: states.mayHide(banner, fullScreen)
+    readonly property string shownWord: banner.word
+
+    function hide() {
+        banner.hide();
+    }
 
     function runRemedy(name: string) {
         if (name === "storage")
@@ -49,6 +59,7 @@ PanelWindow {
         toaster: host.toaster
         order: host.states.order
         bannerStates: host.states.states
+        barWords: host.barWords
         remedy: name => host.runRemedy(name)
     }
 
