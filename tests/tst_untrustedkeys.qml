@@ -5,7 +5,7 @@ import QtTest
 import Notices
 import Panel
 import Rekta
-import Settings
+import Readout
 import SettingsApp
 import Start
 import "../shell/services"
@@ -129,7 +129,7 @@ TestCase {
         for (const text of ["", "[]", "{}", `{"org.example.chat": 2}`])
             compare(Rules.parseStarts(text)[data.name] ?? 0, 0, JSON.stringify(text));
         const counted = Rules.counted(Rules.parseStarts("{}"), data.name);
-        compare(counted[data.name] ?? 0, data.name === "__proto__" ? 0 : 1);
+        compare(counted[data.name] ?? 0, 1);
         for (const other of testCase.names.filter(name => name !== data.name))
             compare(counted[other] ?? 0, 0, `${other} is no start of ${data.name}`);
     }
@@ -193,5 +193,50 @@ TestCase {
         tryCompare(providers.owners, data.name, "");
         compare(Object.keys(providers.owners), [data.name]);
         compare(providers.list, []);
+    }
+
+    Component {
+        id: readoutComponent
+
+        KeyReadout {}
+    }
+
+    Component {
+        id: exporterComponent
+
+        ActionsInterface {
+            sessionDesktop: ""
+            entries: []
+        }
+    }
+
+    SignalSpy {
+        id: pressed
+
+        signalName: "pressed"
+    }
+
+    function test_a_kmix_shortcut_named_like_an_object_member_is_no_volume_key_data() {
+        return namesData();
+    }
+
+    function test_a_kmix_shortcut_named_like_an_object_member_is_no_volume_key(data) {
+        const readout = createTemporaryObject(readoutComponent, testCase);
+        pressed.target = readout;
+        pressed.clear();
+        readout.shortcutPressed("kmix", data.name);
+        compare(pressed.count, 0);
+        readout.shortcutPressed("kmix", "mute");
+        compare(pressed.count, 1, "a volume key still shows");
+    }
+
+    function test_a_parameter_type_named_like_an_object_member_is_not_checked_data() {
+        return namesData();
+    }
+
+    function test_a_parameter_type_named_like_an_object_member_is_not_checked(data) {
+        const actions = createTemporaryObject(exporterComponent, testCase);
+        compare(actions.fits(data.name, 1), true);
+        compare(actions.fits("integer", "1"), false, "a listed type is still checked");
     }
 }

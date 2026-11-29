@@ -380,19 +380,16 @@ function parseStarts(text) {
     }
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
         return Object.create(null);
-    // "__proto__" is skipped: assigning it would set the prototype, and no app is named so.
     const starts = Object.create(null);
     for (const id of Object.keys(parsed)) {
-        if (id !== "__proto__" && Number.isInteger(parsed[id]) && parsed[id] >= 1)
+        if (Number.isInteger(parsed[id]) && parsed[id] >= 1)
             starts[id] = parsed[id];
     }
     return starts;
 }
 
-// `starts` with one start more for `id`; an app named "__proto__" is not counted, as parseStarts would not read it back.
+// `starts` with one start more for `id`.
 function counted(starts, id) {
-    if (id === "__proto__")
-        return starts;
     const before = Object.prototype.hasOwnProperty.call(starts, id) ? starts[id] : 0;
     return Object.assign(Object.create(null), starts, { [id]: before + 1 });
 }

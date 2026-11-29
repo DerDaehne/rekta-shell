@@ -37,7 +37,7 @@ QtObject {
     signal news(string words)
 
     // The kind each key shows, and which way it moves the volume.
-    readonly property var kmixKeys: ({
+    readonly property var kmixKeys: Object.assign(Object.create(null), {
             increase_volume: { kind: "volume", way: 1 },
             decrease_volume: { kind: "volume", way: -1 },
             increase_volume_small: { kind: "volume", way: 1 },

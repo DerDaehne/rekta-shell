@@ -90,7 +90,7 @@ QtObject {
     }
 
     // What a JSON Schema type names, for a value that came over D-Bus; a type not listed here is not checked.
-    readonly property var typeChecks: ({
+    readonly property var typeChecks: Object.assign(Object.create(null), {
             string: value => typeof value === "string",
             boolean: value => typeof value === "boolean",
             integer: value => Number.isInteger(value),

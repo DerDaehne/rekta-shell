@@ -443,13 +443,17 @@ TestCase {
         compare(before, { kate: 1 });
     }
 
-    function test_the_keys_proto_constructor_and_prototype_of_the_usage_file_count_as_no_app_unless_they_are_whole_numbers_and_never_reach_another_app() {
+    function test_the_keys_proto_constructor_and_prototype_of_the_usage_file_count_as_apps_when_they_are_whole_numbers_and_never_reach_another_app() {
         const parsed = Rules.parseStarts('{"__proto__": 3, "constructor": 2, "prototype": "x", "kate": 1}');
-        compare(Object.keys(parsed).sort(), ["constructor", "kate"]);
+        compare(Object.keys(parsed).sort(), ["__proto__", "constructor", "kate"]);
+        compare(parsed["__proto__"], 3);
         compare(parsed.constructor, 2);
         compare(Object.assign({}, Rules.counted({}, "constructor")), { constructor: 1 });
         compare(Object.assign({}, Rules.counted({}, "toString")), { toString: 1 });
-        compare(Object.assign({}, Rules.counted({ kate: 1 }, "__proto__")), { kate: 1 }, "an app of that name is not counted");
+        const proto = Rules.counted({ kate: 1 }, "__proto__");
+        compare(Object.keys(proto).sort(), ["__proto__", "kate"]);
+        compare(proto["__proto__"], 1);
+        compare(Rules.parseStarts(JSON.stringify(proto))["__proto__"], 1, "and it reads back");
         compare(Object.keys(Rules.parseStarts('{"kate": 1}')), ["kate"]);
     }
 
