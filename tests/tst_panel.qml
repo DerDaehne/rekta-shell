@@ -4447,6 +4447,67 @@ TestCase {
         verify(inSound("outputDevice").activeFocus);
     }
 
+    // "stumm" in the bar once more while the level of ton stands, or grows: it stays as it shows, nothing jumps.
+    function test_the_bar_asking_for_the_open_level_again_leaves_it_as_it_shows() {
+        giveSound(controls);
+        showSettled(0);
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const levels = findChild(side, "levels");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        verify(level.open && !growth.running);
+        Prefs.motion = "on";
+        side.show(0, true);
+        side.reveal(controls.places.sound);
+        verify(level.open, "it stays open");
+        verify(!growth.running, "and does not grow out of its tile again");
+        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height), "on its own box");
+        verify(inSound("outputDevice").activeFocus, "with the focus on its first control");
+        level.close();
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        tryVerify(() => growth.elapsed >= 0.4, Tokens.durationModerate * 4);
+        growth.run.pause();
+        const shows = shownBox(level, levels);
+        side.reveal(controls.places.sound);
+        verify(boxesApart(shownBox(level, levels), shows) < 0.01, `mid-growth it stays on the box it shows: ${shownBox(level, levels)} for ${shows}`);
+        growth.run.resume();
+    }
+
+    // rekta.css:1155: a level's ground lies under its rows, as the panel's ground did.
+    function test_a_standing_level_shows_its_rows_on_its_ground() {
+        giveSound(controls);
+        const level = showLevel("sound");
+        const back = findChild(level, "back");
+        const image = grabImage(side);
+        const box = back.mapToItem(side, 0, 0, back.width, back.height);
+        let ink = 0;
+        for (let y = Math.ceil(box.y); y < Math.floor(box.y + box.height); y++) {
+            for (let x = Math.ceil(box.x); x < Math.floor(box.x + box.width); x++)
+                ink += Qt.colorEqual(image.pixel(x, y), Tokens.color.bg) ? 0 : 1;
+        }
+        verify(ink > 50, `the back row's words show on the ground: ${ink} px`);
+    }
+
+    // rekta.js grow() (:1988–1989): without a box to start on, or with nothing that shows to grow, it stands at once.
+    function test_a_level_whose_tile_does_not_show_stands_at_once_and_a_tile_that_does_not_show_does_not_grow_back() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        ton.visible = false;
+        level.show();
+        verify(level.open && !growth.running, "no box to start on: it stands");
+        compare(level.transform.length, 0);
+        level.leave();
+        verify(!level.open && !growth.running, "a tile that does not show does not grow back");
+        compare(ton.transform.length, 1);
+    }
+
     // As the host's openAt does for "nicht stören", "offline" or a banner's remedy while a level stands.
     function test_a_word_that_leads_to_a_place_of_the_facet_while_a_level_stands_closes_the_level_and_puts_the_focus_on_the_place() {
         giveSound(controls);

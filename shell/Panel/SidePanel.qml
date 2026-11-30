@@ -80,9 +80,14 @@ FocusScope {
     // leaves the view at the top. A level that stood gives way first, as the facet under it takes no focus; the focus it
     // held goes to the item, else to the facet's first control, since Qt leaves the focus on a hidden item.
     function reveal(item: Item) {
+        const level = item as AreaLevel;
+        // Asked for again, an open level stays as it shows.
+        if (level?.open) {
+            level.focusFirst();
+            return;
+        }
         const fromLevel = within(levelHolder, Window.activeFocusItem);
         closeLevels();
-        const level = item as AreaLevel;
         if (level && comingIn.running) {
             level.stand();
             return;

@@ -137,6 +137,10 @@ TestCase {
         const share = () => (fill.color.g - from.g) / (to.g - from.g);
         const shares = [];
         fill.colorChanged.connect(() => shares.push(share()));
+        const turned = createTemporaryQmlObject("import QtQuick; QtObject { property real share }", testCase);
+        fill.colorChanged.connect(() => turned.share = share());
+        const steps = Glide.record(turned, "share");
+        const ticks = Glide.ticks(testCase);
         const since = Date.now();
         tile.status = "error";
         compare(share(), 0, "not at once");
@@ -144,6 +148,10 @@ TestCase {
         const took = Date.now() - since;
         verify(shares.filter(step => step > 0 && step < 1).length >= 3, `it turns through the colours between: ${shares}`);
         verify(took >= 0.7 * Tokens.durationShort, `over duration-short, not ${took} ms`);
+        // On the animation timer's clock, however busy the machine: a step still on the way comes before the time is up.
+        const after = ticks.filter(tick => tick.at > since);
+        const onTheWay = steps.filter(step => step.value < 1).map(step => Glide.onTheClock(step, ticks).at);
+        verify(after.length >= 2 && onTheWay.length >= 3 && onTheWay.every(at => at < after[1].time + Tokens.durationShort), `on the way no later than duration-short: ${onTheWay.map(at => at - after[0].time)}`);
     }
 
     function test_on_a_status_fill_secondary_text_takes_the_primary_colour() {
