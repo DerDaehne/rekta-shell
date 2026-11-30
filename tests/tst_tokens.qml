@@ -5,6 +5,8 @@ import Rekta
 TestCase {
     name: "Tokens"
 
+    readonly property var colourSets: ["light", "dark", "lightContrast", "darkContrast", "black", "blackContrast", "duskLight", "duskDark", "duskLightContrast", "duskDarkContrast", "duskBlack", "duskBlackContrast"]
+
     function cleanup() {
         Tokens.theme = "light";
         Tokens.moreContrast = false;
@@ -74,7 +76,7 @@ TestCase {
         const names = Object.keys(Tokens.accents);
         verify(names.includes("ink"));
         for (const name of names) {
-            for (const set of ["light", "dark", "lightContrast", "darkContrast", "black", "blackContrast"]) {
+            for (const set of colourSets) {
                 const pair = Tokens.accents[name][set];
                 verify(/^#[0-9a-f]{6}$/.test(pair.accent) && /^#[0-9a-f]{6}$/.test(pair.textOnAccent), `${name} ${set}`);
             }
@@ -97,7 +99,7 @@ TestCase {
     }
 
     function test_the_focus_ring_is_the_accent_of_its_theme_and_follows_one_the_product_sets() {
-        for (const set of ["light", "dark", "lightContrast", "darkContrast", "black", "blackContrast"])
+        for (const set of colourSets)
             verify(Qt.colorEqual(Tokens[set].focus, Tokens[set].accent), set);
         Tokens.light.accent = "#1f5fd1";
         verify(Qt.colorEqual(Tokens.light.focus, "#1f5fd1"));

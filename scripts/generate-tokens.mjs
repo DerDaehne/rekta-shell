@@ -121,8 +121,10 @@ function expectModes(group, modes, names) {
 }
 
 const KNOWN_GROUPS = ['themes', 'accents', 'densities', 'typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint'];
-// black and black-contrast: the dark ones on the black ground (colour.md, "The black ground").
-const THEMES = ['light', 'dark', 'light-contrast', 'dark-contrast', 'black', 'black-contrast'];
+// black and black-contrast: the dark ones on the black ground (colour.md, "The black ground"); the dusk-* sets: dusk, a
+// theme the person picks, over light, dark and the black ground (colour.md, "Dusk").
+const DUSK = ['dusk-light', 'dusk-dark', 'dusk-light-contrast', 'dusk-dark-contrast', 'dusk-black', 'dusk-black-contrast'];
+const THEMES = ['light', 'dark', 'light-contrast', 'dark-contrast', 'black', 'black-contrast', ...DUSK];
 
 function expectKnownGroups(tokens) {
 	const unknown = Object.keys(tokens).filter((g) => !SKIPPED_GROUPS.has(g) && !KNOWN_GROUPS.includes(g));
@@ -163,6 +165,7 @@ function modes(tokens) {
 	return [
 		...modeComponent('Colours', 'color', tokens.themes),
 		...Object.entries(tokens.themes).flatMap(([theme, colours]) => modeInstance('Colours', theme, colours, colour)),
+		// ponytail: the colours in use never pick dusk; an input for the theme dusk adds its sets to this binding.
 		'    readonly property Colours color: theme !== "dark" ? (moreContrast ? lightContrast : light) : ground === "black" ? (moreContrast ? blackContrast : black) : (moreContrast ? darkContrast : dark)',
 		...accents(tokens.accents),
 		'',

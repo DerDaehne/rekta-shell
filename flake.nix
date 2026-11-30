@@ -5,7 +5,7 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # main after v0.6.0; only its source is used, not its flake outputs.
     rekta-design = {
-      url = "github:DerDaehne/rekta-design/301d3156fbc672143023f354372d8f95d9f20b22";
+      url = "github:DerDaehne/rekta-design/5d4b6908c45e0877696b40e4140a74785d8f99ea";
       flake = false;
     };
   };

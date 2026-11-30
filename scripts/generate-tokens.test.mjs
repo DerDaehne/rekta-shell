@@ -38,6 +38,9 @@ function qtColour(hex) {
 	return hex.length === 9 ? `#${hex.slice(7)}${hex.slice(1, 7)}` : hex;
 }
 
+const THEMES = ['light', 'dark', 'light-contrast', 'dark-contrast', 'black', 'black-contrast', 'dusk-light', 'dusk-dark', 'dusk-light-contrast', 'dusk-dark-contrast', 'dusk-black', 'dusk-black-contrast'];
+const THEME_LIST = THEMES.join(', ');
+
 function assertRefused(change, message) {
 	const { status, stderr } = generate(change);
 	assert.equal(status, 1);
@@ -59,20 +62,21 @@ test('a new kind of typography token stops the generator', () => {
 	assertRefused((t) => (t.typography['letter-spacing-kicker'] = 0.02), /typography: no mapping for letter-spacing-kicker/);
 });
 
-test('a theme beyond light, dark, black and their contrast sets stops the generator', () => {
-	assertRefused((t) => (t.themes.sepia = t.themes.light), /themes: expected light, dark, light-contrast, dark-contrast, black, black-contrast, got/);
+test('a theme beyond light, dark, black, dusk and their contrast sets stops the generator', () => {
+	assertRefused((t) => (t.themes.sepia = t.themes.light), new RegExp(`themes: expected ${THEME_LIST}, got`));
 });
 
 test('a named accent without a pair for every theme stops the generator', () => {
-	assertRefused((t) => delete t.accents.teal['dark-contrast'], /accents\.teal: expected light, dark, light-contrast, dark-contrast, black, black-contrast, got/);
+	assertRefused((t) => delete t.accents.teal['dark-contrast'], new RegExp(`accents\\.teal: expected ${THEME_LIST}, got`));
+	assertRefused((t) => delete t.accents.teal['dusk-black'], new RegExp(`accents\\.teal: expected ${THEME_LIST}, got`));
 });
 
 test('a named accent reaches the module with its pair for each theme', () => {
 	const pair = { accent: '#123456', 'on-accent': '#ffffff' };
 	const { tokens } = generate((t) => {
-		t.accents.probe = { description: 'A probe.', light: pair, dark: pair, 'light-contrast': pair, 'dark-contrast': pair, black: pair, 'black-contrast': pair };
+		t.accents.probe = { description: 'A probe.', ...Object.fromEntries(THEMES.map((theme) => [theme, pair])) };
 	});
-	assert.match(tokens, /"probe": \{ light: \{ accent: "#123456", textOnAccent: "#ffffff" \}, dark: .*, blackContrast: \{ accent: "#123456", textOnAccent: "#ffffff" \} \}/);
+	assert.match(tokens, /"probe": \{ light: \{ accent: "#123456", textOnAccent: "#ffffff" \}, dark: .*, duskBlackContrast: \{ accent: "#123456", textOnAccent: "#ffffff" \} \}/);
 });
 
 test('the black ground takes the dark theme onto its own colours, with or without more contrast', () => {
@@ -86,9 +90,19 @@ test('the black ground takes the dark theme onto its own colours, with or withou
 	}
 });
 
+test('dusk reaches the module as sets of its own over light, dark and the black ground, and the colours in use never pick it', () => {
+	const { tokens } = generate(() => {});
+	for (const [name, theme] of [['duskLight', 'dusk-light'], ['duskDark', 'dusk-dark'], ['duskLightContrast', 'dusk-light-contrast'], ['duskDarkContrast', 'dusk-dark-contrast'], ['duskBlack', 'dusk-black'], ['duskBlackContrast', 'dusk-black-contrast']]) {
+		const block = tokens.match(new RegExp(`^    readonly property Colours ${name}: Colours \\{\\n([^}]*)\\n    \\}`, 'm'));
+		assert.ok(block, name);
+		assert.match(block[1], new RegExp(`^        textContrastHigh: "${originalTokens.themes[theme]['text-contrast-high']}"$`, 'm'), name);
+	}
+	assert.doesNotMatch(tokens.match(/^    readonly property Colours color: .*$/m)[0], /dusk/);
+});
+
 test('the focus ring is the accent of its theme, so it follows an accent the product sets', () => {
 	const { tokens } = generate(() => {});
-	assert.equal([...tokens.matchAll(/^        focus: accent$/gm)].length, 6);
+	assert.equal([...tokens.matchAll(/^        focus: accent$/gm)].length, 12);
 });
 
 test('a focus ring that is no longer the accent stops the generator', () => {
@@ -117,7 +131,7 @@ test('under reduced transparency glass takes the ground of every theme, and only
 	const reduced = [...tokens.matchAll(/^        (\w+): tokens\.reducedTransparency \? (\w+) : "(#\w+)"$/gm)];
 	assert.deepEqual(
 		reduced.map(([, name, taken, colour]) => [name, taken, colour]),
-		['light', 'dark', 'light-contrast', 'dark-contrast', 'black', 'black-contrast'].map((theme) => ['glass', 'bg', qtColour(originalTokens.themes[theme].glass)]),
+		THEMES.map((theme) => ['glass', 'bg', qtColour(originalTokens.themes[theme].glass)]),
 	);
 	assert.match(tokens, /^    property bool reducedTransparency: false$/m);
 });
