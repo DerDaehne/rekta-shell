@@ -311,6 +311,21 @@ in
     touch $out
   '';
 
+  # The ground's window no unit test can instantiate: it maps once its picture stands and stays mapped, and its backdrop
+  # takes the screen's ratio until the window exists. Otherwise a fractional scale unmaps and maps it without end, or the
+  # map reads the picture again inside the change of its own status (a binding loop).
+  ground-maps-once = pkgs.runCommand "rekta-shell-ground-maps-once" { } ''
+    grep -qF 'restoreMode: Binding.RestoreNone' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the window must stay mapped once its picture stands" >&2
+      exit 1
+    }
+    grep -qF 'devicePixelRatio: panel.visible ? panel.devicePixelRatio : panel.modelData?.devicePixelRatio ?? 1' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the backdrop must take the screen's ratio until the window exists" >&2
+      exit 1
+    }
+    touch $out
+  '';
+
   # The lock screen stays dark whatever the ground is: its process never reads the settings, so nothing there may.
   lockscreen-ignores-the-ground = pkgs.runCommand "rekta-shell-lockscreen-ignores-the-ground" { } ''
     if grep -rnE --include='*.qml' 'Prefs\.ground|Tokens\.ground|property: "ground"|SettingsFiles' ${../lockscreen}; then

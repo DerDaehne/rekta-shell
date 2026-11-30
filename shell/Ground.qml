@@ -44,10 +44,11 @@ PanelWindow {
     Backdrop {
         id: backdrop
 
-        // The screen's size, which the window has only once it is mapped.
-        width: panel.modelData.width
-        height: panel.modelData.height
-        devicePixelRatio: panel.devicePixelRatio
+        // The screen's size and ratio, which the window has only once it is mapped: Quickshell says when the window's
+        // ratio changes, not when its screen's arrives before that. An unplugged screen is gone before its ground.
+        width: panel.modelData?.width ?? 0
+        height: panel.modelData?.height ?? 0
+        devicePixelRatio: panel.visible ? panel.devicePixelRatio : panel.modelData?.devicePixelRatio ?? 1
         solid: panel.ground !== "rekta"
         picture: panel.ground === "sky" ? panel.sky.url : ""
         pictureSize: panel.sky.size
