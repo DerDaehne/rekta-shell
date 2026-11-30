@@ -94,6 +94,19 @@ TestCase {
         compare(backdrop.pictureStatus, Image.Ready);
     }
 
+    function test_a_picture_read_again_for_another_scale_stays_drawn_until_the_new_read_stands() {
+        const backdrop = skyBackdrop(320, 180, 1);
+        const picture = pictureOf(backdrop);
+        tryCompare(picture, "status", Image.Ready);
+        const drawn = grabImage(backdrop).pixel(160, 90);
+        verify(!Qt.colorEqual(drawn, Tokens.color.bg), "the picture is drawn");
+        backdrop.devicePixelRatio = 1.5;
+        compare(picture.status, Image.Loading, "read again at 480x270");
+        verify(Qt.colorEqual(grabImage(backdrop).pixel(160, 90), drawn), "the first read stays drawn, never bg");
+        tryCompare(picture, "status", Image.Ready);
+        compare(picture.implicitWidth, 480);
+    }
+
     function test_two_screens_of_one_size_share_one_read_picture_and_another_size_reads_its_own() {
         const first = skyBackdrop(1234, 694, 1);
         tryCompare(pictureOf(first), "status", Image.Ready);

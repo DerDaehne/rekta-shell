@@ -53,6 +53,9 @@ Rectangle {
             sourceSize: backdrop.decodeSize
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            // Read again for another scale or size (Qt does so on every change of the window's scale), it stays drawn
+            // until the new read stands.
+            retainWhileLoading: true
         }
     }
 }

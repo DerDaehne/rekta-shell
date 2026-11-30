@@ -17,8 +17,16 @@ PanelWindow {
     readonly property string ground: settings.value("background")
 
     screen: modelData
-    // Mapped once its picture is read or has failed, so the first frame the splash fades onto holds it (motion.md:124).
-    visible: backdrop.settled || drawn
+    visible: false
+
+    // Mapped once its picture first stands or has failed, so the first frame the splash fades onto holds it
+    // (motion.md:124), and from then on: unmapped, Qt Wayland falls back to the screen's whole-number scale, and the
+    // picture would be read and the window unmapped again on every map.
+    Binding on visible {
+        when: backdrop.settled
+        value: true
+        restoreMode: Binding.RestoreNone
+    }
     anchors {
         left: true
         right: true

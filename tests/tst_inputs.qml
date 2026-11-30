@@ -488,6 +488,19 @@ TestCase {
         compare(slide.color, Tokens.color.textPrimary);
     }
 
+    function test_a_disabled_option_s_reason_stands_beside_while_it_fits_and_below_within_the_width_else() {
+        const reason = "the picture for this option is missing from the system, so it cannot be chosen now";
+        const wide = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [2], disabledOptionsReason: reason });
+        const why = findChild(wide, "why");
+        verify(why.x >= findChild(wide, "options").width, "wide: the reason stands beside the options");
+        compare(wide.implicitWidth, why.x + why.width, "wide: the control is as wide as both");
+
+        const narrow = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [2], disabledOptionsReason: reason, width: findChild(wide, "options").width + 40 });
+        const below = findChild(narrow, "why");
+        verify(below.y >= findChild(narrow, "options").height, "narrow: the reason stands below the options");
+        compare(narrow.implicitHeight, below.y + below.height, "narrow: the control takes the room of the reason");
+    }
+
     function test_more_than_five_segments_warn() {
         ignoreWarning(/Segments: 6 options; more than five belong in a select/);
         createTemporaryObject(segmentsComponent, testCase, { options: ["a", "b", "c", "d", "e", "f"] });

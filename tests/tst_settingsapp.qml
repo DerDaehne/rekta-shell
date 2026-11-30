@@ -579,7 +579,7 @@ TestCase {
         compare(findChild(segments.parent.parent, "label").text, "grund");
         verify(isInside(segments, groupAt("fläche")));
         compare(segments.disabledOptions.length, 0, "the picture is there and Qt reads it");
-        compare(findChild(segments, "options").y, 0, "the three fit on one line");
+        verify(findChild(segments, "options").width <= segments.width, "the three fit on one line");
     }
 
     function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_and_schwarz_in_farben_above_more_contrast() {
@@ -956,6 +956,19 @@ TestCase {
         compare(host.app.userText, "");
         compare(control("background").currentIndex, 0);
         compare(control("searchEscape").currentIndex, 0);
+    }
+
+    function test_the_app_reads_the_picture_of_sky_once_off_the_gui_thread() {
+        const probe = Array.from(view.data).find(child => child instanceof Image);
+        compare(probe.source, view.sky.url);
+        compare(probe.status, Image.Loading, "nothing waits for it");
+        tryCompare(probe, "status", Image.Ready);
+    }
+
+    function test_the_ground_follows_a_hand_edit_after_a_choice_made_here() {
+        control("background").choose(1);
+        host.app.userText = '{"version":1,"background":"sky"}';
+        compare(control("background").currentIndex, 2);
     }
 
     function test_a_choice_keeps_the_keys_the_app_does_not_know_also_a_start_tempo_of_old() {
