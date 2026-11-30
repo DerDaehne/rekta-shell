@@ -385,6 +385,8 @@ TestCase {
         view.parent.height = 260;
         pivot().select(data.place);
         tryVerify(() => page(data.place).visible && !turner().running);
+        // The pivot takes its height from the new size a frame later, which moves the scroller under a ring revealed before.
+        waitForRendering(view);
         pivot().forceActiveFocus();
         let scrolled = false;
         for (let tab = 0; tab < 30; tab++) {
