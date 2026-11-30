@@ -456,13 +456,12 @@ TestCase {
         const scroll = findChild(view, `scroll-${data.place}`);
         let downs = 0;
         let ups = 0;
+        waitForRendering(view);
         for (let step = 0; step < 60; step++) {
             const before = scroll.contentY;
-            const viewHeight = scroll.height;
             keyClick(Qt.Key_Tab, step < 30 ? Qt.NoModifier : Qt.ShiftModifier);
             const focused = view.Window.activeFocusItem;
-            // The pivot takes its new height a moment after the resize; a step that moved the page under it proves nothing.
-            if (focused === pivot() || scroll.height !== viewHeight)
+            if (focused === pivot())
                 continue;
             const top = focused.mapToItem(scroll.contentItem, 0, 0).y;
             if (scroll.contentY > before) {
