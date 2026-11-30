@@ -24,6 +24,8 @@ public:
     Q_INVOKABLE bool link(const QString &target, const QString &relative);
     // rename(2): what `to` named before is replaced in one step, as a NixOS rebuild swaps a profile's link.
     Q_INVOKABLE bool move(const QString &from, const QString &to);
+    // Sets the file's access and modification time to `seconds` after the epoch; the Nix store gives every file 1.
+    Q_INVOKABLE bool setModified(const QString &relative, qint64 seconds);
     // A file, a link or a whole directory.
     Q_INVOKABLE bool remove(const QString &relative);
 

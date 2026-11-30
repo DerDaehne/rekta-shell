@@ -5,6 +5,8 @@
 #include <QFileInfo>
 
 #include <cstdio>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 FileFixture::FileFixture(QObject *parent)
@@ -40,6 +42,12 @@ bool FileFixture::link(const QString &target, const QString &relative)
 bool FileFixture::move(const QString &from, const QString &to)
 {
     return ::rename(QFile::encodeName(path(from)).constData(), QFile::encodeName(path(to)).constData()) == 0;
+}
+
+bool FileFixture::setModified(const QString &relative, qint64 seconds)
+{
+    const timespec times[2] = {{seconds, 0}, {seconds, 0}};
+    return ::utimensat(AT_FDCWD, QFile::encodeName(path(relative)).constData(), times, 0) == 0;
 }
 
 bool FileFixture::remove(const QString &relative)

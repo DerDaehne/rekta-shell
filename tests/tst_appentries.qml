@@ -13,7 +13,7 @@ TestCase {
 
     // AppEntries waits this long for a burst of changes to settle before it reads them.
     readonly property int settle: 100
-    // Whether this run reads in German; the first read of the run tells.
+    // Whether this run reads in German, as Qt's locale says.
     property bool german
     property var files
 
@@ -79,7 +79,10 @@ TestCase {
         files = createTemporaryObject(fixtureComponent, testCase);
         files.write("probe/apps/probe.desktop", app("C", ["Name[de]=de"]));
         readFrom(["probe/apps"]);
-        german = AppEntries.byId("probe").name === "de";
+        // Qt takes its language from LC_MESSAGES, else LANG, as AppEntries must (the runner passes no LC_ALL), so a run
+        // that reads the wrong variable fails here instead of skipping the tests of the other language.
+        german = Qt.locale().name.startsWith("de");
+        compare(AppEntries.byId("probe").name, german ? "de" : "C", "the probe in the language LC_MESSAGES names");
         letGo();
     }
 
@@ -170,7 +173,9 @@ TestCase {
             [String.raw`app --title=%c 100%%`, ["app", "--title=", "100%"]],
             [String.raw`sh -c "echo \\"hi\\" \\$HOME"`, ["sh", "-c", `echo "hi" $HOME`]],
             [String.raw`tool "a\\\\b"`, ["tool", String.raw`a\b`]],
-            [String.raw`tool 'one two' ""`, ["tool", "one two"]]
+            [String.raw`tool 'one two' ""`, ["tool", "one two"]],
+            [String.raw`sh -c 'echo "two words"'`, ["sh", "-c", `echo "two words"`]],
+            [String.raw`say "it's here"`, ["say", "it's here"]]
         ];
         cases.forEach(([exec], k) => files.write(`apps/exec${k}.desktop`, app(`Exec ${k}`, [`Exec=${exec}`])));
         readFrom(["apps"]);
@@ -221,6 +226,13 @@ TestCase {
         compare(AppEntries.byId("kde-org.kde.konsole").path, files.path("apps/kde/org.kde.konsole.desktop"));
     }
 
+    function test_a_link_back_up_the_tree_is_read_once() {
+        files.write("apps/one.desktop", app("One"));
+        files.link(".", "apps/again");
+        readFrom(["apps"]);
+        compare(ids(), ["one"]);
+    }
+
     function test_the_first_directory_s_file_wins_and_its_hidden_one_masks_the_others_but_a_nameless_one_does_not() {
         files.write("home/apps/both.desktop", app("Home"));
         files.write("system/apps/both.desktop", app("System"));
@@ -240,8 +252,8 @@ TestCase {
         files.write("apps/one.desktop", app("One"));
         files.write("other/two.desktop", app("Two"));
         const scans = AppEntries.scans;
-        // The relative one would name a real directory if it were read from /.
-        AppEntries.dirs = [files.path("apps"), files.path("apps"), files.path("other").slice(1)];
+        // The relative one names a real directory, read from / or from the working directory ("../" stops at /).
+        AppEntries.dirs = [files.path("apps"), files.path("apps"), "../".repeat(64) + files.path("other").slice(1)];
         tryVerify(() => AppEntries.scans >= scans + 2, 5000);
         compare(ids(), ["one"]);
     }
@@ -302,6 +314,7 @@ TestCase {
     }
 
     function test_a_file_in_a_new_subdirectory_shows_with_one_update_and_goes_with_it() {
+        files.makeDir("apps");
         readFrom(["apps"]);
         expectOneUpdate(() => files.write("apps/kde/org.kde.dolphin.desktop", app("Dolphin")));
         compare(ids(), ["kde-org.kde.dolphin"]);
@@ -359,6 +372,17 @@ TestCase {
         compare(ids(), ["moved"]);
     }
 
+    // Their nearest common ancestor watches first for the missing one's name, then for both names.
+    function test_an_applications_directory_removed_beside_a_missing_one_is_read_again_once_it_returns() {
+        files.write("second/apps/back.desktop", app("Back"));
+        readFrom(["first/apps", "second/apps"]);
+        compare(ids(), ["back"]);
+        expectOneUpdate(() => files.remove("second"));
+        compare(ids(), []);
+        expectOneUpdate(() => files.write("second/apps/back.desktop", app("Back")));
+        compare(ids(), ["back"]);
+    }
+
     function test_a_hidden_file_put_into_the_first_directory_later_takes_the_entry_away() {
         files.write("system/apps/masked.desktop", app("Masked"));
         files.makeDir("home/apps");
@@ -387,6 +411,20 @@ TestCase {
         compare(AppEntries.byId("old").path, files.path("profile/share/applications/old.desktop"));
         expectOneUpdate(() => files.link(files.path("store/gen2"), "profile.next") && files.move("profile.next", "profile"));
         compare(ids(), ["new"]);
+    }
+
+    // The Nix store gives every file the same modification time, so a rebuild can bring a file of the same path and size
+    // that only its inode tells apart.
+    function test_a_file_swapped_in_under_the_same_path_size_and_time_is_read_anew() {
+        files.write("store/gen1/share/applications/app.desktop", app("Old"));
+        files.write("store/gen2/share/applications/app.desktop", app("New"));
+        verify(files.setModified("store/gen1/share/applications/app.desktop", 1));
+        verify(files.setModified("store/gen2/share/applications/app.desktop", 1));
+        files.link(files.path("store/gen1"), "profile");
+        readFrom(["profile/share/applications"]);
+        compare(AppEntries.byId("app").name, "Old");
+        expectOneUpdate(() => files.link(files.path("store/gen2"), "profile.next") && files.move("profile.next", "profile"));
+        compare(AppEntries.byId("app").name, "New");
     }
 
     // As /etc/profiles/per-user/<user> goes through /etc/static, which a rebuild swaps.
