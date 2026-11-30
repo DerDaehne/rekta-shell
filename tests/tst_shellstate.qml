@@ -181,7 +181,7 @@ TestCase {
         const state = stateXml(xml);
         compare(state.match(/<property name="[^"]*" type="[^"]*"/g), [`<property name="Version" type="u"`, `<property name="Dark" type="b"`, `<property name="DoNotDisturb" type="b"`, `<property name="DoNotDisturbEnds" type="x"`, `<property name="Open" type="as"`, `<property name="Focus" type="s"`, `<property name="Toast" type="s"`, `<property name="UnseenNotifications" type="u"`]);
         compare(state.match(/<(method|signal) /g), null, "the state has no methods and no signals of its own");
-        compare(state.match(/EmitsChangedSignal" value="[a-z]*"/g), [`EmitsChangedSignal" value="invalidates"`, `EmitsChangedSignal" value="const"`]);
+        compare(state.match(/EmitsChangedSignal" value="[a-z]*"/g), [`EmitsChangedSignal" value="const"`, ...Array(7).fill(`EmitsChangedSignal" value="invalidates"`)], "each property says how it changes, as busctl reads only a property's own annotation");
         const actionsVersion = callShell(properties, "Get", ["rekta.Actions1", "Version"]);
         compare(actionsVersion.values, [1], "a property of the actions is still the actions' own");
         compare(callShell("rekta.Actions1", "ListActions", []).values, [[]]);
@@ -266,6 +266,15 @@ TestCase {
             undo: () => {}
         });
         compare(read("Toast"), "shell");
+        toaster.show("Backup finished", {
+            notification: true
+        });
+        compare(read("Toast"), "notification", "a notification without sender or title");
+        toaster.show("neu anmelden", {
+            title: "rekta",
+            sender: "rekta"
+        });
+        compare(read("Toast"), "shell", "a toast of the shell with a title and a sender");
         toaster.dismiss();
         compare(read("Toast"), "");
     }

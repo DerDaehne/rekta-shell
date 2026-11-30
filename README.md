@@ -188,6 +188,16 @@ act on their own.
 busctl --user call rekta.Actions /rekta/Actions rekta.Actions1 ListActions
 ```
 
+Beside its actions the shell offers its state as `rekta.State1` on the same object: the look,
+do not disturb and its end, the surfaces that show, the one that holds the keyboard, the kind
+of toast that stands and the count of unseen notifications. Only states, never content: no
+notification text or sender, no window title, no app. `PropertiesChanged` names what changed;
+`GetAll` reads it all at once.
+
+```sh
+busctl --user call rekta.Actions /rekta/Actions org.freedesktop.DBus.Properties GetAll s rekta.State1
+```
+
 ## Try it
 
 **For a first look, without installing anything** (Nix with flakes, inside a Wayland

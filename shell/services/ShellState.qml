@@ -33,22 +33,36 @@ QtObject {
         })
     // What the last change named, or what there was at the start.
     property var announced: null
-    // Properties.GetAll reads them as typed here; PropertiesChanged only names them (invalidates).
+    // Properties.GetAll reads them as typed here; PropertiesChanged only names them (invalidates). Each property says so
+    // itself, as busctl reads no annotation of the interface.
     // ponytail: a reader asks again after each change; a call of the D-Bus module that types the changed values as
     // GetAll does would send them along.
     readonly property string interfaceXml: `
         <interface name="${interfaceName}">
-          <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
           <property name="Version" type="u" access="read">
             <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="const"/>
           </property>
-          <property name="Dark" type="b" access="read"/>
-          <property name="DoNotDisturb" type="b" access="read"/>
-          <property name="DoNotDisturbEnds" type="x" access="read"/>
-          <property name="Open" type="as" access="read"/>
-          <property name="Focus" type="s" access="read"/>
-          <property name="Toast" type="s" access="read"/>
-          <property name="UnseenNotifications" type="u" access="read"/>
+          <property name="Dark" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="DoNotDisturb" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="DoNotDisturbEnds" type="x" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="Open" type="as" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="Focus" type="s" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="Toast" type="s" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="UnseenNotifications" type="u" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
         </interface>`
 
     signal propertiesChanged(list<string> names)
