@@ -133,6 +133,8 @@ void AppEntries::apply(const Scan::Result &result)
     const bool watchedAnew = watch(result.watches);
     ++m_scans;
     emit scanned();
+    if (result.dirs != m_dirs) // a handler set them anew: its own read is under way
+        return;
     if (result.changed || !m_ready) {
         m_entries = result.entries;
         m_lowercase = result.lowercase;

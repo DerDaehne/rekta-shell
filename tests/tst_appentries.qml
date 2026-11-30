@@ -272,6 +272,28 @@ TestCase {
         compare(seen, [["new"]]);
     }
 
+    function test_directories_set_anew_from_the_scanned_signal_never_show_the_entries_of_the_ones_before() {
+        files.write("old/old.desktop", app("Old"));
+        files.write("new/new.desktop", app("New"));
+        const seen = [];
+        let switched = false;
+        const switchOnce = () => {
+            if (switched)
+                return;
+            switched = true;
+            AppEntries.dirs = [files.path("new")];
+        };
+        const record = () => seen.push(ids());
+        AppEntries.scanned.connect(switchOnce);
+        AppEntries.entriesChanged.connect(record);
+        const scans = AppEntries.scans;
+        AppEntries.dirs = [files.path("old")];
+        tryVerify(() => AppEntries.scans >= scans + 2, 5000, "read twice");
+        AppEntries.scanned.disconnect(switchOnce);
+        AppEntries.entriesChanged.disconnect(record);
+        compare(seen, [["new"]]);
+    }
+
     function test_an_entry_is_found_by_its_id_else_by_one_differing_in_case_and_never_by_an_empty_name() {
         files.write("apps/org.kde.konsole.desktop", app("Konsole"));
         files.write("apps/kcm_kscreen.desktop", app("Anzeige", ["NoDisplay=true"]));
