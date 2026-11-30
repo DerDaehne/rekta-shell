@@ -109,13 +109,14 @@ void AppEntries::scan()
     m_again = false;
     const Scan::Input input{m_dirs, m_locale, m_cache, m_entries};
     auto promise = std::make_shared<QPromise<Scan::Result>>();
+    // Attached before the read starts: on a future already finished Qt calls the continuation at once, inside setDirs().
+    promise->future().then(this, [this](const Scan::Result &result) {
+        apply(result);
+    });
     QThreadPool::globalInstance()->start([promise, input] {
         promise->start();
         promise->addResult(Scan::run(input));
         promise->finish();
-    });
-    promise->future().then(this, [this](const Scan::Result &result) {
-        apply(result);
     });
 }
 
