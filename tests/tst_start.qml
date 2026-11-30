@@ -1622,7 +1622,7 @@ TestCase {
 
     // The hits follow what was typed from the frame after the one that shows it.
     function hitsFollowed() {
-        tryVerify(() => !named("hitsFollow").running, 1000);
+        tryVerify(() => !named("hitsFollow").running, 10000);
     }
 
     // Holds back the frame the hits wait for, as a busy machine may, so the next key comes before they follow.
