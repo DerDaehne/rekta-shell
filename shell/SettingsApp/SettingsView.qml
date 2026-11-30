@@ -61,6 +61,23 @@ FocusScope {
             text: "leert die suche, zurück zum ort davor"
         }
     ]
+    readonly property var groundChoices: [
+        {
+            value: "solid",
+            text: "ruhig"
+        },
+        {
+            value: "rekta",
+            text: "kachel-echo"
+        },
+        {
+            value: "sky",
+            text: "sky"
+        }
+    ]
+    readonly property Sky sky: Sky {}
+    // Why sky cannot be chosen: its picture is missing, or Qt cannot read it, as without its WebP plugin.
+    readonly property string skyReason: !sky.found ? "bild für sky fehlt" : skyProbe.status === Image.Error ? "bild für sky nicht lesbar" : ""
     // The fields of the groups that have any, by group; a group without one says its fields are still to come.
     readonly property var contents: ({
             "farben": colourFields,
@@ -148,8 +165,9 @@ FocusScope {
         settings.set("ground", step === 2 ? "black" : "normal");
     }
 
-    function echoOn(): bool {
-        return settings.value("background") === "rekta";
+    // The shell shows a ground it does not know as plain bg, so the choice says so too.
+    function groundIndex(): int {
+        return Math.max(0, choiceIndex("background", groundChoices));
     }
 
     // Escape goes back only when nothing nearer wants it, not from a text field (navigation.md, "Places, history and
@@ -302,21 +320,22 @@ FocusScope {
 
             Setting {
                 width: parent.width
-                hint: "ein blasser abdruck der kacheln unten rechts im hintergrund."
+                label: "grund"
+                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel."
                 problem: view.problem
-                presetWord: view.settings.differs("background") ? (view.settings.preset("background") === "rekta" ? "an" : "aus") : ""
+                presetWord: view.presetWord("background", view.groundChoices)
 
-                Toggle {
-                    objectName: "echo"
+                Segments {
+                    objectName: "background"
                     width: parent.width
                     disabledReason: view.disabledReason
-                    label: "kachel-echo"
-                    onWord: "an"
-                    offWord: "aus"
-                    checked: view.echoOn()
-                    onToggled: {
-                        view.settings.set("background", checked ? "rekta" : "solid");
-                        checked = Qt.binding(() => view.echoOn());
+                    disabledOptions: view.skyReason !== "" ? [view.groundChoices.length - 1] : []
+                    disabledOptionsReason: view.skyReason
+                    options: view.groundChoices.map(choice => choice.text)
+                    currentIndex: view.groundIndex()
+                    onActivated: index => {
+                        view.settings.set("background", view.groundChoices[index].value);
+                        currentIndex = Qt.binding(() => view.groundIndex());
                     }
                 }
             }
@@ -384,6 +403,17 @@ FocusScope {
         Hint {
             text: "kommt"
         }
+    }
+
+    // Reads the picture once, off the GUI thread, and keeps a single pixel of it.
+    Image {
+        id: skyProbe
+
+        visible: false
+        source: view.sky.url
+        sourceSize: Qt.size(1, 1)
+        asynchronous: true
+        cache: false
     }
 
     // The step stands until Plasma has switched, or for as long as a switch may take.

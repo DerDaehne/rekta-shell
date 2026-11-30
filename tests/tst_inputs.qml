@@ -412,6 +412,82 @@ TestCase {
         compare(segments.currentIndex, 0);
     }
 
+    function test_a_disabled_option_greys_its_frame_and_word_and_says_why_while_the_others_stay_ink() {
+        useColourfulAccent();
+        const segments = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [1], disabledOptionsReason: "dark needs a second screen" });
+        const options = optionsOf(segments);
+        const wordOf = option => Array.from(option.children).find(child => child.text !== undefined);
+        compare(options[1].border.color, Tokens.color.disabled);
+        compare(wordOf(options[1]).color, Tokens.color.disabled);
+        compare(options[2].border.color, Tokens.color.textPrimary);
+        compare(wordOf(options[2]).color, Tokens.color.textPrimary);
+        compare(findChild(segments, "slide").color, Tokens.color.textPrimary, "the chosen option is still ink");
+        verify(!options[1].enabled, "disabled to assistive technology");
+        verify(options[0].enabled && options[2].enabled);
+        verify(!segments.disabled, "the control itself still acts");
+        const why = findChild(segments, "why");
+        verify(why.visible);
+        compare(why.text, "dark needs a second screen");
+        compare(segments.Accessible.description, "dark needs a second screen");
+        segments.disabledOptions = [];
+        verify(!why.visible, "no reason without a disabled option");
+        compare(segments.implicitWidth, findChild(segments, "options").width);
+    }
+
+    function test_the_keys_pass_over_a_disabled_option_and_stop_before_one_at_the_end() {
+        const segments = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [1], disabledOptionsReason: "not now" });
+        segments.forceActiveFocus();
+        keyClick(Qt.Key_Right);
+        compare(segments.currentIndex, 2);
+        keyClick(Qt.Key_Left);
+        compare(segments.currentIndex, 0);
+        keyClick(Qt.Key_End);
+        compare(segments.currentIndex, 2);
+        keyClick(Qt.Key_Home);
+        compare(segments.currentIndex, 0);
+        segments.disabledOptions = [2];
+        keyClick(Qt.Key_End);
+        compare(segments.currentIndex, 1);
+        keyClick(Qt.Key_Right);
+        compare(segments.currentIndex, 1, "nothing to choose beyond");
+        segments.disabledOptions = [0];
+        keyClick(Qt.Key_Home);
+        compare(segments.currentIndex, 1, "nothing to choose before");
+    }
+
+    function test_a_press_on_a_disabled_option_chooses_nothing_and_shows_not_allowed_over_it_alone() {
+        const segments = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [2], disabledOptionsReason: "not now" });
+        waitForRendering(segments);
+        const options = optionsOf(segments);
+        let activations = 0;
+        segments.activated.connect(() => activations++);
+        mouseMove(options[2]);
+        tryCompare(findChild(segments, "options").parent.data.find(child => child instanceof HoverHandler), "cursorShape", Qt.ForbiddenCursor);
+        mouseClick(options[2]);
+        compare(segments.currentIndex, 0);
+        compare(activations, 0);
+        segments.choose(2);
+        compare(segments.currentIndex, 0, "not from code either");
+        mouseMove(options[1]);
+        tryCompare(findChild(segments, "options").parent.data.find(child => child instanceof HoverHandler), "cursorShape", Qt.PointingHandCursor);
+        mouseClick(options[1]);
+        compare(segments.currentIndex, 1);
+    }
+
+    function test_a_chosen_option_that_is_disabled_keeps_its_place_as_a_grey_block_with_bg_words() {
+        const segments = createTemporaryObject(segmentsComponent, testCase, { currentIndex: 2, disabledOptions: [2], disabledOptionsReason: "not now" });
+        const options = optionsOf(segments);
+        const wordOf = option => Array.from(option.children).find(child => child.text !== undefined);
+        const slide = findChild(segments, "slide");
+        compare(slide.x, options[2].x);
+        compare(slide.color, Tokens.color.disabled);
+        compare(wordOf(options[2]).color, Tokens.color.bg);
+        segments.forceActiveFocus();
+        keyClick(Qt.Key_Left);
+        compare(segments.currentIndex, 1, "the others can still be chosen");
+        compare(slide.color, Tokens.color.textPrimary);
+    }
+
     function test_more_than_five_segments_warn() {
         ignoreWarning(/Segments: 6 options; more than five belong in a select/);
         createTemporaryObject(segmentsComponent, testCase, { options: ["a", "b", "c", "d", "e", "f"] });

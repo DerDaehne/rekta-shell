@@ -40,7 +40,12 @@ in
 
     services.displayManager.sessionPackages = [ cfg.package ];
     systemd.packages = [ cfg.package ];
-    # On the system's XDG data path, so the desktop entries the package brings are found.
-    environment.systemPackages = [ cfg.package ];
+    # On the system's XDG data path, so the desktop entries the package brings are found, and the picture of the ground
+    # "sky" with them, which Plasma's wallpaper picker lists too.
+    environment.systemPackages = [
+      cfg.package
+      (pkgs.callPackage ./backgrounds.nix { })
+    ];
+    environment.pathsToLink = [ "/share/wallpapers" ];
   };
 }

@@ -34,6 +34,8 @@ BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  dbus-daemon
 BuildRequires:  dbus-tools
 BuildRequires:  atkinson-hyperlegible-next-fonts
+# The QML tests read the picture of the ground "sky", a WebP
+BuildRequires:  qt6-qtimageformats
 
 # Quickshell 0.3 comes from the COPR errornointernet/quickshell until Fedora has it
 Requires:       (quickshell >= 0.3 with quickshell < 0.4)
@@ -52,6 +54,8 @@ Requires:       kf6-kirigami
 Requires:       kf6-qqc2-desktop-style
 Requires:       atkinson-hyperlegible-next-fonts
 Requires:       qt6-qtdeclarative
+# The ground "sky" is offered in every install: its picture, and with it the WebP reader
+Requires:       %{name}-backgrounds = %{version}-%{release}
 # The session answers network secrets and Bluetooth pairing through these agents (kded modules);
 # without them rekta runs, but a saved network cannot ask for a password and no pairing is answered.
 # Plasma's desktop group installs both; next to GNOME, whose agents belong to its own shell, they are missing.
@@ -77,7 +81,7 @@ Requires:       qt6-qtimageformats
 %description backgrounds
 The background images of rekta-shell, generated with Claude and placed in the
 public domain (CC0). They are in the format of KDE's wallpapers, so Plasma's
-picker finds them too. Nothing needs this package to run the shell.
+picker finds them too. rekta-shell takes its ground "sky" from here.
 
 %prep
 %autosetup -n rekta-shell-%{safe_version}
@@ -145,6 +149,8 @@ cat > fonts.conf <<FONTS
 FONTS
 export FONTCONFIG_FILE=$PWD/fonts.conf
 export QML_IMPORT_PATH=%{buildroot}%{_qt6_qmldir}:$src/qml-tests/counterpart-root/lib/qt-6/qml
+# The picture of the ground "sky", where the package puts it
+export XDG_DATA_DIRS=%{buildroot}%{_datadir}
 QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 
 %files

@@ -6,7 +6,9 @@ import QtQuick
 // whatever the accent (colour.md:235–242). On a choice made here the ink block slides over from the old one and the
 // chosen label turns light halfway (motion.md, segments). Disabled, the frames and words grey and the chosen one is a
 // grey block with `bg` words, and the reason stands beside it on the words' line while it fits the width, else below,
-// wrapped within the width (the hint is inline after the control, forms.md, "Disabled controls say why").
+// wrapped within the width (the hint is inline after the control, forms.md, "Disabled controls say why"). One option
+// alone can be disabled too: it greys the same way, the keys pass over it, and its reason stands beside
+// (rekta.css:572–575).
 Item {
     id: segments
 
@@ -14,13 +16,40 @@ Item {
     property int currentIndex: 0
     property string disabledReason
     readonly property bool disabled: disabledReason !== ""
+    // The options that cannot be chosen now, by index, and why.
+    property list<int> disabledOptions
+    property string disabledOptionsReason
+    // The reason beside the options: the whole control's first.
+    readonly property string reason: disabled ? disabledReason : disabledOptions.length > 0 ? disabledOptionsReason : ""
     // True while a choice made here slides; the first drawing and a choice set from outside stand still.
     property bool sliding: false
 
     signal activated(int index)
 
+    function choosable(index: int): bool {
+        return !disabled && index >= 0 && index < options.length && !disabledOptions.includes(index);
+    }
+
+    // The nearest option that can be chosen from `from` on in steps of `by`, or the current one at the end.
+    function nextChoosable(from: int, by: int): int {
+        for (let index = from + by; index >= 0 && index < options.length; index += by) {
+            if (choosable(index))
+                return index;
+        }
+        return currentIndex;
+    }
+
+    function optionAt(x: real): int {
+        for (let index = 0; index < repeater.count; index++) {
+            const option = repeater.itemAt(index);
+            if (x >= option.x && x < option.x + option.width)
+                return index;
+        }
+        return -1;
+    }
+
     function choose(index: int) {
-        if (disabled || index < 0 || index >= options.length || index === currentIndex)
+        if (!choosable(index) || index === currentIndex)
             return;
         sliding = true;
         slideEnd.restart();
@@ -31,12 +60,12 @@ Item {
     // Beside the options as wide as the reason runs; the width it is given decides where the reason stands.
     readonly property bool whyBeside: group.width + Tokens.spaceS + why.implicitWidth <= width
 
-    implicitWidth: group.width + (disabled ? Tokens.spaceS + why.implicitWidth : 0)
-    implicitHeight: disabled && !whyBeside ? why.y + why.height : group.height
+    implicitWidth: group.width + (reason !== "" ? Tokens.spaceS + why.implicitWidth : 0)
+    implicitHeight: reason !== "" && !whyBeside ? why.y + why.height : group.height
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
     Accessible.name: options[currentIndex] ?? ""
-    Accessible.description: disabledReason
+    Accessible.description: reason
     Accessible.checkable: true
     Accessible.checked: true
 
@@ -47,12 +76,12 @@ Item {
 
     Keys.onPressed: event => {
         const moves = {
-            [Qt.Key_Left]: currentIndex - 1,
-            [Qt.Key_Up]: currentIndex - 1,
-            [Qt.Key_Right]: currentIndex + 1,
-            [Qt.Key_Down]: currentIndex + 1,
-            [Qt.Key_Home]: 0,
-            [Qt.Key_End]: options.length - 1
+            [Qt.Key_Left]: nextChoosable(currentIndex, -1),
+            [Qt.Key_Up]: nextChoosable(currentIndex, -1),
+            [Qt.Key_Right]: nextChoosable(currentIndex, 1),
+            [Qt.Key_Down]: nextChoosable(currentIndex, 1),
+            [Qt.Key_Home]: nextChoosable(-1, 1),
+            [Qt.Key_End]: nextChoosable(options.length, -1)
         };
         if (!(event.key in moves))
             return;
@@ -89,7 +118,7 @@ Item {
             bottomLeftRadius: chosen ? chosen.bottomLeftRadius : 0
             topRightRadius: chosen ? chosen.topRightRadius : 0
             bottomRightRadius: chosen ? chosen.bottomRightRadius : 0
-            color: segments.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
+            color: segments.disabled || segments.disabledOptions.includes(segments.currentIndex) ? Tokens.color.disabled : Tokens.color.textPrimary
 
             Behavior on x {
                 enabled: segments.sliding
@@ -131,6 +160,7 @@ Item {
                     readonly property bool chosen: index === segments.currentIndex
                     readonly property bool first: index === 0
                     readonly property bool last: index === segments.options.length - 1
+                    readonly property bool greyed: segments.disabled || segments.disabledOptions.includes(index)
                     // The chosen label waits for the sliding block and turns light halfway; the one left turns dark at once.
                     property bool lit: false
 
@@ -146,7 +176,7 @@ Item {
                     height: Tokens.controlHeight
                     color: "transparent"
                     border.width: Geometry.segmentBorder
-                    border.color: segments.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
+                    border.color: greyed ? Tokens.color.disabled : Tokens.color.textPrimary
                     topLeftRadius: first ? Tokens.radiusS : 0
                     bottomLeftRadius: first ? Tokens.radiusS : 0
                     topRightRadius: last ? Tokens.radiusS : 0
@@ -155,6 +185,8 @@ Item {
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData
                     Accessible.checked: chosen
+                    // Disabled to assistive technology; the whole control stays one focus stop and says why.
+                    enabled: !segments.disabledOptions.includes(index)
 
                     Text {
                         id: word
@@ -164,7 +196,7 @@ Item {
                         font.family: Tokens.fontSans
                         font.pixelSize: Tokens.fontSizeS
                         font.weight: Tokens.fontWeightSemibold
-                        color: segments.disabled ? (option.chosen ? Tokens.color.bg : Tokens.color.disabled) : option.lit ? Tokens.color.bg : Tokens.color.textPrimary
+                        color: option.greyed ? (option.chosen ? Tokens.color.bg : Tokens.color.disabled) : option.lit ? Tokens.color.bg : Tokens.color.textPrimary
                     }
 
                     Timer {
@@ -187,7 +219,9 @@ Item {
         }
 
         HoverHandler {
-            cursorShape: segments.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+            id: hover
+
+            cursorShape: segments.disabled || segments.disabledOptions.includes(segments.optionAt(hover.point.position.x)) ? Qt.ForbiddenCursor : Qt.PointingHandCursor
         }
     }
 
@@ -198,7 +232,7 @@ Item {
         x: segments.whyBeside ? group.width + Tokens.spaceS : 0
         y: segments.whyBeside ? group.baselineOffset - baselineOffset : group.height + Tokens.spaceXs
         width: segments.whyBeside ? implicitWidth : segments.width
-        visible: segments.disabled
-        text: segments.disabledReason
+        visible: segments.reason !== ""
+        text: segments.reason
     }
 }

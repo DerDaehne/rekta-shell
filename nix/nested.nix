@@ -14,6 +14,7 @@
   pipewire,
   wireplumber,
   rekta-shell,
+  rekta-backgrounds,
 }:
 
 let
@@ -72,7 +73,7 @@ writeShellApplication {
   ];
   text = ''
     usage() {
-      echo "usage: rekta-nested [--window] [--outputs N] [--size WIDTHxHEIGHT] [--background solid|rekta] [--touch-edges]" >&2
+      echo "usage: rekta-nested [--window] [--outputs N] [--size WIDTHxHEIGHT] [--background solid|rekta|sky] [--touch-edges]" >&2
       echo "                    [--state FILE [--wait-ready] [--timeout SECONDS]] [--a11y]" >&2
       echo "  --touch-edges  let KWin take touch screen edges (it then also runs global shortcuts, on the session's own bus)" >&2
       echo "  --state FILE   keep the session's state as JSON in FILE while the session runs (not directly in /tmp or \$TMPDIR)" >&2
@@ -109,7 +110,7 @@ writeShellApplication {
     done
     [[ "$outputs" =~ ^[1-9]$ ]] || usage
     [[ "$size" =~ ^[0-9]+x[0-9]+$ ]] || usage
-    [[ "$background" =~ ^(rekta|solid)$ ]] || usage
+    [[ "$background" =~ ^(rekta|solid|sky)$ ]] || usage
     [[ "$timeout" =~ ^[1-9][0-9]*$ ]] || usage
     [ "$wait_ready" = false ] || [ -n "$state" ] || usage
     # The shell watches its HOME's parent directories (here TMPDIR), so a state file written there would make it rescan; use a subdirectory.
@@ -199,7 +200,8 @@ writeShellApplication {
       XDG_CACHE_HOME="$home/.cache"
       XDG_RUNTIME_DIR="$home/runtime"
       XDG_CONFIG_DIRS="$home/rekta-kwin/kwin"
-      XDG_DATA_DIRS="$home/rekta-kwin:${kdePackages.kwin}/share:${rekta-shell}/share"
+      # The backgrounds as the modules install them, so the ground "sky" is there.
+      XDG_DATA_DIRS="$home/rekta-kwin:${kdePackages.kwin}/share:${rekta-shell}/share:${rekta-backgrounds}/share"
       LANG="''${LANG:-C.UTF-8}"
       # The rekta session's name, which the shell checks before it takes over names of Plasma's.
       XDG_SESSION_DESKTOP=rekta
@@ -329,7 +331,8 @@ writeShellApplication {
 
     # kwin_wayland starts its program without passing on any arguments, so the shell path goes into a launcher.
     launcher="$home/rekta-shell"
-    printf '#!/bin/sh\nexport QML_IMPORT_PATH=%q REKTA_DEFAULTS=%q\nexec %q --path %q --no-detailed-logs\n' "$shell_dir:${rekta-shell}/lib/qt-6/qml:${kdePackages.plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" "$home/defaults.json" "${rekta-shell.quickshell}/bin/quickshell" "$shell_dir" >"$launcher"
+    # Qt reads the WebP of the ground "sky" only through the plugin of qtimageformats, as the package's wrapper adds it.
+    printf '#!/bin/sh\nexport QML_IMPORT_PATH=%q REKTA_DEFAULTS=%q QT_PLUGIN_PATH=%q\nexec %q --path %q --no-detailed-logs\n' "$shell_dir:${rekta-shell}/lib/qt-6/qml:${kdePackages.plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" "$home/defaults.json" "${kdePackages.qtimageformats}/lib/qt-6/plugins" "${rekta-shell.quickshell}/bin/quickshell" "$shell_dir" >"$launcher"
     chmod +x "$launcher"
 
     socket="rekta-nested"

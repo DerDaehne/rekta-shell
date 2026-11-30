@@ -158,7 +158,10 @@ in
   # it is told not to: every starter that runs a configuration tells it (an `ipc` call runs none).
   starters-skip-detailed-logs =
     let
-      nested = pkgs.callPackage ./nested.nix { inherit rekta-shell; };
+      nested = pkgs.callPackage ./nested.nix {
+        inherit rekta-shell;
+        inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rekta-backgrounds;
+      };
     in
     pkgs.runCommand "rekta-shell-starters-skip-detailed-logs" { } ''
       for starter in ${rekta-shell}/bin/.rekta-shell-wrapped ${rekta-shell}/bin/.rekta-settings-wrapped ${lib.getExe nested}; do
@@ -358,6 +361,14 @@ in
         grep -F "CC0" ${backgrounds}/share/licenses/rekta-backgrounds/LICENSE
         # The shell's own package holds none of it, so its cache is unaffected by the images.
         test ! -e ${rekta-shell}/share/wallpapers
+        # Its programs read the WebP through Qt's plugin of qtimageformats, which Quickshell does not bring.
+        test -e ${qt.qtimageformats}/lib/qt-6/plugins/imageformats/libqwebp.so
+        for program in rekta-shell rekta-settings; do
+          grep -qF "QT_PLUGIN_PATH='${qt.qtimageformats}/lib/qt-6/plugins'" ${rekta-shell}/bin/$program || {
+            echo "$program leaves Qt's WebP plugin off its plugin path, so the ground sky cannot be read" >&2
+            exit 1
+          }
+        done
         touch $out
       '';
 
@@ -486,7 +497,10 @@ in
         touch $out
       '';
 
-  qml-tests = pkgs.callPackage ./qml-tests.nix { inherit rekta-shell qml; };
+  qml-tests = pkgs.callPackage ./qml-tests.nix {
+    inherit rekta-shell qml;
+    inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rekta-backgrounds;
+  };
 
   start-file =
     pkgs.runCommand "rekta-shell-start-file"
@@ -572,7 +586,7 @@ in
       toplevel [ plasma ] == toplevel [
         plasma
         module
-        { programs.rekta-shell.background = "rekta"; }
+        { programs.rekta-shell.background = "sky"; }
       ]
     ) "the background option changed a system that does not enable the module";
     assert lib.assertMsg (
@@ -621,6 +635,10 @@ in
     assert lib.assertMsg
       (lib.elem enabled.programs.rekta-shell.package enabled.environment.systemPackages)
       "the enabled NixOS module leaves its package out of the system's packages";
+    assert lib.assertMsg (
+      lib.any (package: lib.getName package == "rekta-backgrounds") enabled.environment.systemPackages
+      && lib.elem "/share/wallpapers" enabled.environment.pathsToLink
+    ) "the enabled NixOS module leaves the picture of the ground sky off the system's data path";
     assert lib.assertMsg (lib.any (
       a: !a.assertion && lib.hasInfix "plasma6" a.message
     ) withoutPlasma.assertions) "the NixOS module accepts a system without Plasma 6";
@@ -641,6 +659,7 @@ in
       done
       names_defaults ${(enabled.programs.rekta-shell.package).unversioned} solid
       names_defaults ${((withBackground "rekta").programs.rekta-shell.package).unversioned} rekta
+      names_defaults ${((withBackground "sky").programs.rekta-shell.package).unversioned} sky
       if grep -q density ${enabled.programs.rekta-shell.package}/share/rekta-shell/defaults.json; then
         echo "the module names a density without being asked to" >&2
         exit 1
@@ -696,6 +715,9 @@ in
     ) "the home-manager module adds packages with its defaults";
     assert lib.assertMsg (lib.elem enabled.programs.rekta-shell.package enabled.home.packages)
       "the enabled home-manager module leaves its package out of home.packages";
+    assert lib.assertMsg (lib.any (package: lib.getName package == "rekta-backgrounds")
+      enabled.home.packages
+    ) "the enabled home-manager module leaves the picture of the ground sky out of home.packages";
     assert lib.assertMsg (
       lib.elem pkgs.atkinson-hyperlegible-next enabled.home.packages && enabled.fonts.fontconfig.enable
     ) "the enabled home-manager module does not install the typeface";

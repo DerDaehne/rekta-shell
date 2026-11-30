@@ -116,6 +116,12 @@ ShellRoot {
         quiet: running.fullScreenOn(primary.screen) || sidePanel.doNotDisturb
     }
 
+    Sky {
+        id: skyPicture
+
+        chosen: settingsFiles.value("background") === "sky"
+    }
+
     Variants {
         id: grounds
 
@@ -123,6 +129,7 @@ ShellRoot {
 
         Ground {
             settings: settingsFiles
+            sky: skyPicture
         }
     }
 

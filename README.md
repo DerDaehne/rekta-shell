@@ -168,8 +168,8 @@ what you see on screen.
 
 - "rekta einstellungen", the settings app: the theme (light, dark or black; light and dark
   switch Plasma's colour scheme like the panel's "dunkel"), more contrast, less transparency,
-  the tile echo on the background, what Escape does in the search, the pinned apps and
-  whether "zuletzt" shows.
+  the ground behind the windows (plain, the tile echo or the picture "sky"), what Escape does
+  in the search, the pinned apps and whether "zuletzt" shows.
 - More contrast makes every text pair 7:1 and the glass opaque; less transparency turns
   the glass solid and blurs nothing behind it.
 - Your system's configuration sets the defaults; each user's own settings file wins over
@@ -305,7 +305,7 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `background` | `"rekta"` (Rekta's tile echo in a corner) or `"solid"` (the plain ground colour) | `"solid"` |
+| `background` | `"rekta"` (Rekta's tile echo in a corner), `"sky"` (the picture of an evening sky, covering each screen) or `"solid"` (the plain ground colour) | `"solid"` |
 | `contrast` | `"more"` (every text pair 7:1, opaque glass, framed status tiles) or `"normal"` | follow the system |
 | `transparency` | `"reduce"` (glass turns solid, nothing behind it blurs) or `"normal"` | `"normal"` |
 | `ground` | `"black"` (the dark theme on black for OLED screens, glass is the ground and the app bar does not blur; the lock screen stays dark) or `"normal"` | `"normal"` |
@@ -413,7 +413,7 @@ until a rekta-shell RPM built against the new KWin is installed.
 ### Defaults, update, removal
 
 - **Defaults:** `/etc/rekta-shell/defaults.json` holds the system-wide defaults.
-  It is a JSON object with the keys `background` (`"solid"` or `"rekta"`) and
+  It is a JSON object with the keys `background` (`"solid"`, `"rekta"` or `"sky"`) and
   `density`, and ships as `{ "background": "solid" }`. A user's own
   `~/.config/rekta-shell/settings.json` wins over it. The shell reads the
   defaults at start, so a change takes effect after
@@ -465,8 +465,10 @@ rekta ships its background images as a separate data package in KDE's wallpaper 
 (`share/wallpapers/rekta-<name>/`), so Plasma's picker finds them too: the flake package
 `rekta-backgrounds` and the RPM `rekta-shell-backgrounds` (noarch). The first one is "sky", a
 softly blurred evening sky (1920x1080, lossless WebP, 0.9 MB). The images were generated with
-Claude and are CC0 ([backgrounds/LICENSE](backgrounds/LICENSE)). The shell does not show them
-yet. WebP needs Qt's `qtimageformats`: Plasma's NixOS module installs it, and the RPM requires it.
+Claude and are CC0 ([backgrounds/LICENSE](backgrounds/LICENSE)). "sky" is also one of the shell's
+grounds: the shell finds it on the XDG data path, where the enabled modules put the package and
+the RPM requires it. WebP needs Qt's `qtimageformats`: the shell's wrappers bring it, and the RPM
+requires it.
 
 ## A link for "problem melden"
 

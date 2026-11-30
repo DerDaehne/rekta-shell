@@ -37,3 +37,5 @@ test -f /usr/share/wallpapers/rekta-sky/contents/images/1920x1080.webp
 rpm -q --requires rekta-shell-backgrounds | grep -Fx kde-filesystem
 rpm -q --requires rekta-shell-backgrounds | grep -Fx qt6-qtimageformats
 test -e /usr/lib64/qt6/plugins/imageformats/libqwebp.so
+# The shell brings both: its ground "sky" is offered in every install.
+rpm -q --requires rekta-shell | grep -Fx "rekta-shell-backgrounds = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"

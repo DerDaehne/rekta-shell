@@ -7,6 +7,7 @@
   atkinson-hyperlegible-next,
   tzdata,
   rekta-shell,
+  rekta-backgrounds,
   # The shell's and the tests' QML, side by side.
   qml,
   # Also render the contact sheets, pictures for people, and keep them as the result.
@@ -24,7 +25,9 @@ runCommand (if contactSheets then "rekta-shell-contact-sheets" else "rekta-shell
     ];
     QT_QUICK_BACKEND = "software";
     FONTCONFIG_FILE = makeFontsConf { fontDirectories = [ atkinson-hyperlegible-next ]; };
-    QT_PLUGIN_PATH = "${kdePackages.qtbase}/lib/qt-6/plugins";
+    # The WebP plugin reads the picture of the ground "sky", which lies on the data path as the modules install it.
+    QT_PLUGIN_PATH = "${kdePackages.qtbase}/lib/qt-6/plugins:${kdePackages.qtimageformats}/lib/qt-6/plugins";
+    XDG_DATA_DIRS = "${rekta-backgrounds}/share";
     QML_IMPORT_PATH = "${kdePackages.qtdeclarative}/lib/qt-6/qml:${rekta-shell}/lib/qt-6/qml:${counterpart}/lib/qt-6/qml";
     DBUS_SESSION_CONFIG = "${dbus}/share/dbus-1/session.conf";
     TZDIR = "${tzdata}/share/zoneinfo";

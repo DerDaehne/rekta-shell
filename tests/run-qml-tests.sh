@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the QML tests in the working directory, each file in a runner and on a bus of its own, at most six files at once.
-# Given test file names, it runs only those. The caller sets QML_IMPORT_PATH, QT_PLUGIN_PATH, FONTCONFIG_FILE,
+# Given test file names, it runs only those. The caller sets QML_IMPORT_PATH, QT_PLUGIN_PATH, XDG_DATA_DIRS, FONTCONFIG_FILE,
 # QT_QUICK_BACKEND, HOME and LANG, and puts dbus-run-session and dbus-send on PATH; no other variable reaches the tests, so neither the
 # desktop's bus, display nor QML modules can; they run offscreen and find no system bus. QMLTESTRUNNER names the runner
 # (default: qmltestrunner on PATH), DBUS_SESSION_CONFIG the config each private bus is made from (default /usr/share/dbus-1/session.conf), TZDIR the zone files for the
@@ -64,7 +64,7 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 		shift 2
 		status=0
 		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} \
-			${QML_IMPORT_PATH+"QML_IMPORT_PATH=$QML_IMPORT_PATH"} ${QT_PLUGIN_PATH+"QT_PLUGIN_PATH=$QT_PLUGIN_PATH"} \
+			${QML_IMPORT_PATH+"QML_IMPORT_PATH=$QML_IMPORT_PATH"} ${QT_PLUGIN_PATH+"QT_PLUGIN_PATH=$QT_PLUGIN_PATH"} ${XDG_DATA_DIRS+"XDG_DATA_DIRS=$XDG_DATA_DIRS"} \
 			${FONTCONFIG_FILE+"FONTCONFIG_FILE=$FONTCONFIG_FILE"} ${QT_QUICK_BACKEND+"QT_QUICK_BACKEND=$QT_QUICK_BACKEND"} \
 			QT_QPA_PLATFORM=offscreen DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent/system_bus_socket "$@" \
 			dbus-run-session --config-file="$conf" -- timeout "$limit" \

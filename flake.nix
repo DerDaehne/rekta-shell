@@ -52,7 +52,7 @@
         };
         default = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-shell;
         rekta-design-dist = pkgs.callPackage ./nix/rekta-design-dist.nix { src = rekta-design; };
-        # Data only: the wallpapers in KDE's format; the shell package does not contain them.
+        # Data only: the wallpapers in KDE's format; the shell package does not contain them, the modules install them.
         rekta-backgrounds = pkgs.callPackage ./nix/backgrounds.nix { };
         # The QML tests once more, keeping the contact sheets they render; never part of the flake check.
         contact-sheets = self.checks.${pkgs.stdenv.hostPlatform.system}.qml-tests.override {
@@ -78,6 +78,7 @@
           nested = app (
             pkgs.callPackage ./nix/nested.nix {
               inherit rekta-shell;
+              inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rekta-backgrounds;
             }
           );
           nested-shot = app (pkgs.callPackage ./nix/nested-shot.nix { });

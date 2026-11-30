@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Rekta
+import Settings
 
 TestCase {
     id: testCase
@@ -22,8 +23,124 @@ TestCase {
         }
     }
 
+    Component {
+        id: skyComponent
+
+        Sky {}
+    }
+
+    // The picture as the modules install it: the backgrounds lie on XDG_DATA_DIRS.
+    Sky {
+        id: sky
+    }
+
     function cleanup() {
         Prefs.theme = "system";
+    }
+
+    function pictureOf(backdrop: Item): Image {
+        return findChild(backdrop, "picture");
+    }
+
+    function skyBackdrop(width: real, height: real, ratio: real): Backdrop {
+        return createTemporaryObject(backdropComponent, testCase, {
+            width: width,
+            height: height,
+            devicePixelRatio: ratio,
+            picture: sky.url,
+            pictureSize: sky.size
+        });
+    }
+
+    function test_sky_lies_on_the_data_path_and_its_name_gives_its_size() {
+        verify(sky.found, `no ${sky.path} on the data path`);
+        verify(sky.url.toString().endsWith("/share/wallpapers/rekta-sky/contents/images/1920x1080.webp"));
+        compare(sky.size, Qt.size(1920, 1080));
+    }
+
+    function test_qt_reads_the_webp_of_sky() {
+        const backdrop = skyBackdrop(1920, 1080, 1);
+        tryCompare(pictureOf(backdrop), "status", Image.Ready);
+    }
+
+    function test_the_picture_is_read_as_large_as_it_covers_the_screen_in_device_pixels_never_larger_than_the_file() {
+        const screens = [[1366, 768, 1, 1366, 768], [1920, 1080, 1, 1920, 1080], [3840, 2160, 1, 1920, 1080], [1080, 1920, 1, 1920, 1080], [1280, 720, 1.25, 1600, 900]];
+        for (const [width, height, ratio, decodedWidth, decodedHeight] of screens) {
+            const picture = pictureOf(skyBackdrop(width, height, ratio));
+            tryCompare(picture, "status", Image.Ready);
+            // A raster picture's implicit size is the pixels it was read at.
+            compare(Qt.size(picture.implicitWidth, picture.implicitHeight), Qt.size(decodedWidth, decodedHeight), `${width}x${height} at ${ratio}`);
+        }
+    }
+
+    function test_the_picture_covers_the_backdrop_cropped_about_its_centre_never_stretched_or_bordered() {
+        for (const [width, height] of [[1920, 1080], [1080, 1920], [3440, 1440]]) {
+            const backdrop = skyBackdrop(width, height, 1);
+            const picture = pictureOf(backdrop);
+            tryCompare(picture, "status", Image.Ready);
+            compare(Qt.rect(picture.x, picture.y, picture.width, picture.height), Qt.rect(0, 0, width, height));
+            verify(picture.paintedWidth >= width && picture.paintedHeight >= height, `${width}x${height}: it covers`);
+            fuzzyCompare(picture.paintedWidth / picture.paintedHeight, 1920 / 1080, 0.002, `${width}x${height}: not stretched`);
+            compare(picture.horizontalAlignment, Image.AlignHCenter);
+            compare(picture.verticalAlignment, Image.AlignVCenter);
+        }
+    }
+
+    function test_the_picture_is_read_off_the_gui_thread_and_the_backdrop_settles_once_it_stands() {
+        const backdrop = skyBackdrop(1111, 625, 1);
+        compare(pictureOf(backdrop).status, Image.Loading, "nothing waits for it");
+        verify(!backdrop.settled);
+        tryVerify(() => backdrop.settled);
+        compare(backdrop.pictureStatus, Image.Ready);
+    }
+
+    function test_two_screens_of_one_size_share_one_read_picture_and_another_size_reads_its_own() {
+        const first = skyBackdrop(1234, 694, 1);
+        tryCompare(pictureOf(first), "status", Image.Ready);
+        const second = skyBackdrop(1234, 694, 1);
+        compare(pictureOf(second).status, Image.Ready, "taken from the image cache at once, not read again");
+        verify(second.settled);
+        compare(pictureOf(skyBackdrop(1236, 695, 1)).status, Image.Loading);
+    }
+
+    function test_a_picture_takes_the_place_of_the_echo_and_without_one_there_is_no_picture_element() {
+        const backdrop = skyBackdrop(1920, 1080, 1);
+        compare(echoOf(backdrop), null);
+        verify(pictureOf(backdrop) !== null);
+        backdrop.picture = "";
+        compare((backdrop.children[1] as Loader).item, null, "the picture element goes");
+        verify(echoOf(backdrop) !== null);
+        verify(backdrop.settled);
+    }
+
+    function test_a_picture_qt_cannot_read_settles_and_leaves_bg_alone() {
+        const notAPicture = sky.url.toString().replace("contents/images/1920x1080.webp", "metadata.json");
+        const backdrop = createTemporaryObject(backdropComponent, testCase, { picture: notAPicture, pictureSize: sky.size });
+        tryVerify(() => backdrop.settled);
+        compare(backdrop.pictureStatus, Image.Error);
+        compare(backdrop.color, Tokens.color.bg);
+        compare(echoOf(backdrop), null, "the echo does not stand in for it");
+    }
+
+    function test_sky_says_once_why_a_ground_of_sky_stays_plain_and_nothing_while_it_is_another_ground() {
+        const missing = createTemporaryObject(skyComponent, testCase, { path: "wallpapers/rekta-none/contents/images/1920x1080.webp" });
+        verify(!missing.found);
+        verify(!missing.reported, "nothing while sky is not the ground");
+        ignoreWarning("rekta-shell: the ground sky shows bg alone: no wallpapers/rekta-none/contents/images/1920x1080.webp on the data path");
+        failOnWarning(/the ground sky/);
+        missing.chosen = true;
+        verify(missing.reported);
+        missing.chosen = false;
+        missing.chosen = true;
+        missing.report("it cannot be read");
+        const found = createTemporaryObject(skyComponent, testCase, { chosen: true });
+        verify(!found.reported, "a picture that is there says nothing");
+    }
+
+    function test_a_missing_sky_chosen_from_the_start_says_so_at_once() {
+        ignoreWarning(/the ground sky shows bg alone: no wallpapers\/rekta-none/);
+        const missing = createTemporaryObject(skyComponent, testCase, { path: "wallpapers/rekta-none/contents/images/1920x1080.webp", chosen: true });
+        verify(missing.reported);
     }
 
     function overlap(a: rect, b: rect): bool {
@@ -102,8 +219,9 @@ TestCase {
             const backdrop = createTemporaryObject(backdropComponent, testCase, { solid: true });
             compare(backdrop.color, Tokens.color.bg);
             compare(echoOf(backdrop), null);
-            compare(backdrop.children.length, 1, "only the loader");
+            compare(backdrop.children.length, 2, "only the loaders");
             compare(backdrop.children[0].item, null);
+            compare(backdrop.children[1].item, null, "no picture element");
         }
     }
 

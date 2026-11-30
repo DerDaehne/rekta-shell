@@ -83,11 +83,14 @@ TestCase {
                 id: pins
             }
 
+            // The shell's ground, as Ground draws it.
             Backdrop {
                 id: ground
 
                 anchors.fill: parent
                 solid: shellSettings.value("background") !== "rekta"
+                picture: shellSettings.value("background") === "sky" ? inner.sky.url : ""
+                pictureSize: inner.sky.size
             }
 
             SettingsView {
@@ -551,6 +554,10 @@ TestCase {
         return findChild(view, name);
     }
 
+    function optionsOf(segments: var): var {
+        return Array.from(findChild(segments, "options").children).filter(child => child.modelData !== undefined);
+    }
+
     function hintOf(name: string): string {
         return findChild(control(name).parent.parent, "hint").text;
     }
@@ -565,9 +572,14 @@ TestCase {
         compare(control("searchEscape").currentText, "leert die suche und schließt den start");
     }
 
-    function test_the_aussehen_place_offers_the_tile_echo_as_a_toggle_that_is_off_by_default() {
-        verify(!control("echo").checked);
-        compare(control("echo").label, "kachel-echo");
+    function test_the_aussehen_place_offers_the_ground_as_ruhig_kachel_echo_and_sky_in_flaeche_ruhig_by_default() {
+        const segments = control("background");
+        compare(segments.options.join(" "), "ruhig kachel-echo sky");
+        compare(segments.currentIndex, 0);
+        compare(findChild(segments.parent.parent, "label").text, "grund");
+        verify(isInside(segments, groupAt("fläche")));
+        compare(segments.disabledOptions.length, 0, "the picture is there and Qt reads it");
+        compare(findChild(segments, "options").y, 0, "the three fit on one line");
     }
 
     function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_and_schwarz_in_farben_above_more_contrast() {
@@ -755,14 +767,14 @@ TestCase {
         verify(hintOf("contrast").endsWith("vorgabe: wie das system."));
     }
 
-    function test_the_aussehen_place_offers_less_transparency_in_flaeche_below_the_tile_echo_off_by_default() {
+    function test_the_aussehen_place_offers_less_transparency_in_flaeche_below_the_ground_off_by_default() {
         const toggle = control("transparency");
         compare(toggle.label, "weniger transparenz");
         verify(!toggle.checked);
         verify(isInside(toggle, groupAt("fläche")));
-        const echo = control("echo").parent.parent;
+        const ground = control("background").parent.parent;
         const transparency = toggle.parent.parent;
-        compare(transparency.y - (echo.y + echo.height), Tokens.spaceM);
+        compare(transparency.y - (ground.y + ground.height), Tokens.spaceM);
     }
 
     function test_less_transparency_writes_reduce_then_normal_and_the_shell_follows_at_once() {
@@ -811,14 +823,63 @@ TestCase {
         compare(select.currentText, "leert die suche, zurück zum ort davor");
     }
 
-    function test_the_tile_echo_toggles_the_background_and_the_shell_follows() {
+    function test_each_ground_writes_the_background_and_the_shell_follows_at_once() {
         verify(host.backdrop.solid);
-        control("echo").activate();
+        control("background").choose(1);
         compare(written().background, "rekta");
-        verify(!host.backdrop.solid);
-        control("echo").activate();
+        verify(!host.backdrop.solid && !host.backdrop.pictured);
+        control("background").choose(2);
+        compare(written().background, "sky");
+        verify(host.backdrop.pictured);
+        compare(host.backdrop.picture, view.sky.url);
+        control("background").choose(0);
         compare(written().background, "solid");
-        verify(host.backdrop.solid);
+        verify(host.backdrop.solid && !host.backdrop.pictured);
+    }
+
+    function test_the_ground_is_chosen_with_the_arrow_keys() {
+        const segments = control("background");
+        segments.forceActiveFocus();
+        keyClick(Qt.Key_Right);
+        compare(written().background, "rekta");
+        keyClick(Qt.Key_Right);
+        compare(written().background, "sky");
+        keyClick(Qt.Key_Home);
+        compare(written().background, "solid");
+        compare(segments.currentIndex, 0);
+    }
+
+    function test_without_its_picture_sky_is_grey_says_why_beside_the_choice_and_cannot_be_chosen() {
+        view.sky.path = "wallpapers/rekta-none/contents/images/1920x1080.webp";
+        const segments = control("background");
+        compare(Array.from(segments.disabledOptions), [2]);
+        const why = findChild(segments, "why");
+        verify(why.visible);
+        compare(why.text, "bild für sky fehlt");
+        verify(why.x + why.width <= segments.width, "the reason stays within the column");
+        segments.forceActiveFocus();
+        keyClick(Qt.Key_End);
+        compare(written().background, "rekta", "the keys stop before it");
+        mouseClick(optionsOf(segments)[2]);
+        compare(written().background, "rekta", "a press does nothing");
+        compare(host.backdrop.picture.toString(), "");
+    }
+
+    function test_sky_that_qt_cannot_read_is_grey_with_its_own_reason() {
+        view.sky.path = "wallpapers/rekta-sky/metadata.json";
+        verify(view.sky.found);
+        const why = findChild(control("background"), "why");
+        tryCompare(why, "text", "bild für sky nicht lesbar");
+        compare(Array.from(control("background").disabledOptions), [2]);
+    }
+
+    function test_sky_set_but_missing_stays_chosen_in_grey_and_the_shell_shows_bg() {
+        host.app.userText = '{"version":1,"background":"sky"}';
+        view.sky.path = "wallpapers/rekta-none/contents/images/1920x1080.webp";
+        const segments = control("background");
+        compare(segments.currentIndex, 2);
+        compare(findChild(segments, "slide").color, Tokens.color.disabled);
+        verify(host.backdrop.solid && !host.backdrop.pictured);
     }
 
     function test_the_start_place_offers_zuletzt_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
@@ -845,9 +906,9 @@ TestCase {
         host.app.defaultsText = '{"searchEscape":"back","background":"solid"}';
         compare(control("searchEscape").currentIndex, 1);
         verify(!hintOf("searchEscape").includes("vorgabe"));
-        host.app.userText = '{"version":1,"searchEscape":"close","background":"rekta"}';
+        host.app.userText = '{"version":1,"searchEscape":"close","background":"sky"}';
         verify(hintOf("searchEscape").endsWith("vorgabe: leert die suche, zurück zum ort davor."));
-        verify(hintOf("echo").endsWith("vorgabe: aus."));
+        verify(hintOf("background").endsWith("vorgabe: ruhig."));
     }
 
     function test_a_broken_file_keeps_the_defaults_and_locks_the_fields_with_the_cause_and_the_remedy() {
@@ -855,17 +916,17 @@ TestCase {
         host.app.userText = "{ not json";
         let writes = 0;
         host.app.writeRequested.connect(() => writes++);
-        for (const name of ["searchEscape", "echo", "contrast", "transparency", "theme"]) {
+        for (const name of ["searchEscape", "background", "contrast", "transparency", "theme"]) {
             verify(control(name).disabled, name);
             compare(control(name).disabledReason, "datei nicht lesbar", name);
             verify(hintOf(name).includes("kein gültiges json") && hintOf(name).includes("korrigiere oder lösche"), name);
             const why = findChild(control(name), "why");
             verify(why.x + why.width <= control(name).width, `${name}: the reason stays within the column`);
         }
-        control("echo").activate();
+        control("background").choose(1);
         compare(writes, 0);
         compare(host.app.userText, "{ not json");
-        verify(!control("echo").checked);
+        compare(control("background").currentIndex, 0);
     }
 
     function test_a_newer_file_locks_the_fields_and_says_it_comes_from_a_newer_version() {
@@ -879,26 +940,27 @@ TestCase {
     }
 
     function test_a_usable_file_leaves_the_fields_enabled() {
-        for (const name of ["searchEscape", "echo", "contrast", "transparency", "theme"])
+        for (const name of ["searchEscape", "background", "contrast", "transparency", "theme"])
             verify(!control(name).disabled, name);
     }
 
-    function test_the_tile_echo_shows_on_only_for_the_explicit_rekta_background_as_the_shell_does() {
+    function test_a_ground_the_shell_does_not_know_shows_as_ruhig_as_the_shell_draws_it() {
         host.app.userText = '{"version":1,"background":"something else"}';
-        verify(!control("echo").checked);
+        compare(control("background").currentIndex, 0);
+        verify(host.backdrop.solid && !host.backdrop.pictured);
         host.app.userText = '{"version":1,"background":"rekta"}';
-        verify(control("echo").checked);
+        compare(control("background").currentIndex, 1);
     }
 
     function test_a_missing_file_keeps_the_defaults() {
         compare(host.app.userText, "");
-        verify(!control("echo").checked);
+        compare(control("background").currentIndex, 0);
         compare(control("searchEscape").currentIndex, 0);
     }
 
     function test_a_choice_keeps_the_keys_the_app_does_not_know_also_a_start_tempo_of_old() {
         host.app.userText = '{"version":1,"accent":"ink","startTempo":"rekta"}';
-        control("echo").activate();
+        control("background").choose(1);
         compare(written().accent, "ink");
         compare(written().startTempo, "rekta");
         compare(written().background, "rekta");
