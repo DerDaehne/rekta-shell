@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The app bar (navigation.md, "App bar"; rekta.css:821–887, :1463; rekta.js appbar(), :2773–2889): along the bottom,
+// The app bar (navigation.md, "App bar"; rekta.css:821–887, :1463; rekta.js appbar(), :2784–2900): along the bottom,
 // frosted glass under a hairline, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half

@@ -61,7 +61,7 @@ Rectangle {
         y: Geometry.tipPaddingY
         width: tooltip.width - 2 * Tokens.spaceS
         text: tooltip.text
-        // Its words as they are written, as rekta.js puts them in as text (:3121): a cut text's words never turn into
+        // Its words as they are written, as rekta.js puts them in as text (:3132): a cut text's words never turn into
         // markup in its tip.
         textFormat: Text.PlainText
         wrapMode: Text.Wrap

@@ -15,7 +15,7 @@ Item {
     property string level: "facet"
     property bool side: false
     // On glass an inactive title takes text-contrast-high: text-contrast-medium falls to about 3.3:1 there, and Rekta
-    // makes no exception for large type (colour.md:74–87).
+    // makes no exception for large type (colour.md:77–90).
     property bool onGlass: false
     property real placeWidth: Window.width
     property real viewportHeight: Window.height
@@ -111,7 +111,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        // Alt+Left is back (platforms.md:213–216), so a key with a modifier is not the strip's (rekta.js:1044, the panorama's).
+        // Alt+Left is back (platforms.md:216–219), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
         if (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier))
             return;
         const count = titles.length;
@@ -183,7 +183,7 @@ Item {
     }
 
     // A plain vertical wheel over the strip moves it sideways, inside its own box; elsewhere the wheel is not its own
-    // (layout.md:128–131; rekta.js stripWheel(), :1137).
+    // (layout.md:128–131; rekta.js stripWheel(), :1148).
     MouseArea {
         anchors.fill: parent
         z: 1

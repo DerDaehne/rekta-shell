@@ -1,7 +1,7 @@
 import QtQuick
 
 // A value on a scale (forms.md, "Inputs"): a 6px track ink fills up to the value whatever the accent
-// (colour.md:173–180), an ink bar as the thumb, and the value shown beside it in tabular figures. Disabled, the thumb,
+// (colour.md:235–242), an ink bar as the thumb, and the value shown beside it in tabular figures. Disabled, the thumb,
 // the fill up to the value and the value grey while the empty track stays (rekta.css:543–548); the reason stands below
 // (forms.md, "Disabled controls say why"), or only in the value where the value says it (a muted volume reads "stumm").
 Item {

@@ -11,7 +11,7 @@ const FONT_SANS = 'Atkinson Hyperlegible Next';
 const FONT_MONO = 'monospace';
 // Rekta's ascent and descent are Barlow's and a product with another face sets its own: the face's hhea values in em.
 const FONT_METRICS = { 'font-ascent': 0.984, 'font-descent': 0.316 };
-// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:107); the product uses one value for
+// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:109); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
 

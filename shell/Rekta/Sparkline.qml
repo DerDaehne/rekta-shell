@@ -48,7 +48,7 @@ Item {
     }
 
     // As many points as before travel to their new places, eased from wherever the line is now; any other count is
-    // drawn again at once (rekta.js sparkTo(), :4374–4389).
+    // drawn again at once (rekta.js sparkTo(), :4392–4407).
     function moveTo(next: var) {
         const now = between(morph.from, morph.to, morph.progress);
         morphRun.stop();

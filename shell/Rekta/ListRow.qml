@@ -198,14 +198,14 @@ Item {
         onTriggered: area.pressAtStart()
     }
 
-    // The press, after rekta.js press() (:319–359): a mouse presses at once, a finger after tap-delay, so the start of
+    // The press, after rekta.js press() (:330–370): a mouse presses at once, a finger after tap-delay, so the start of
     // a scroll never sinks the row; moving past the slop, or the list taking over to scroll, gives up.
     MouseArea {
         id: area
 
         property point start
         // Where it began in the window: the way a pointer has gone is counted on the screen, as rekta.js counts it in
-        // client coordinates (:337), never on the row that shrinks and tilts under it as it sinks.
+        // client coordinates (:348), never on the row that shrinks and tilts under it as it sinks.
         property point startInWindow
         property bool touch: false
         property bool moved: false

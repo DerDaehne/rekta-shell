@@ -20,7 +20,7 @@ Item {
     property real offset: 0
 
     // FLIP's invert and play: from where the row showed before a move to where it rests now, over duration-moderate
-    // (motion.md, "Reordering (FLIP)"; rekta.js:3479, :3523).
+    // (motion.md, "Reordering (FLIP)"; rekta.js:3490, :3534).
     function settleFrom(shownY: real) {
         settle.stop();
         offset = shownY - restingY;

@@ -12,7 +12,7 @@ import QtQuick
 // deviation: an undo toast shows no seconds figure, only the running-out line (see Toast.qml).
 //
 // A notification's toast comes from its count: the count gives way (`countAway`), the toast comes in once the count is
-// turn-overlap through its way out (motion.md:14, the place change's hand-over; rekta.js:600), and the count comes back
+// turn-overlap through its way out (motion.md:14, the place change's hand-over; rekta.js:611), and the count comes back
 // as soon as the toast has come in, so that it stays in reach while the toast stands. The toast leaves over the count,
 // and a notification's toast that follows one still in sight comes in without the count giving way again. It came from
 // another program, so it glides whole from the bottom edge and back without a fade (states.md:123–127; motion.md:37;

@@ -1100,7 +1100,7 @@ FocusScope {
         return Array.from(menu.rows).filter(row => row.objectName === "size");
     }
 
-    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3266).
+    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3277).
     function followMenuTile(tile: Tile) {
         menuTileAt = tile.mapToItem(start, 0, 0);
         const scrollers = [];
@@ -1540,7 +1540,7 @@ FocusScope {
     }
 
     // Typing shows the search at once: a turn still running, or the parts still waiting to turn in, ends in its end
-    // state first, as a navigation that comes while a turn runs finishes it (rekta.js:385–386, :675–676). What is typed
+    // state first, as a navigation that comes while a turn runs finishes it (rekta.js:396–397, :686–687). What is typed
     // goes in at the line's caret.
     function typeOn(text: string) {
         bringPlaceIn();
@@ -1868,9 +1868,9 @@ FocusScope {
         }
 
         // A finger drawing down over the open Start takes its closing back along; a mouse scrolls or selects. Only a
-        // gesture that sets out mostly down is the Start's (collections.md:240–247), and none over a scroller off its
+        // gesture that sets out mostly down is the Start's (collections.md:248–255), and none over a scroller off its
         // top: a gesture belongs to one scroller (layout.md:100–118), so a scroll that reaches the top on the way does
-        // not close. Taking the finger over cancels a tile's press (platforms.md:200–201).
+        // not close. Taking the finger over cancels a tile's press (platforms.md:203–204).
         DragHandler {
             property bool closes: false
             property bool scrollsHere: false

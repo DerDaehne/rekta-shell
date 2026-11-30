@@ -29,7 +29,7 @@ Item {
     readonly property alias moving: scroller.moving
     default property alias content: blocks.data
 
-    // The section's heading takes the focus when a jump asks for it (rekta.js focusHeading(), :222–228).
+    // The section's heading takes the focus when a jump asks for it (rekta.js focusHeading(), :232–238).
     function focusHeading() {
         headline.forceActiveFocus(Qt.TabFocusReason);
     }
@@ -81,7 +81,7 @@ Item {
                     placeWidth: section.placeWidth
                     text: section.title
                     visible: text !== ""
-                    // No tab stop of its own (rekta.js:222–228 gives it tabindex -1); once a jump has put the focus on it, Tab
+                    // No tab stop of its own (rekta.js:232–238 gives it tabindex -1); once a jump has put the focus on it, Tab
                     // goes on into the section.
                     activeFocusOnTab: activeFocus
                     Accessible.role: Accessible.Heading

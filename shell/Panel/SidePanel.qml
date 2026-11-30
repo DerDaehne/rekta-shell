@@ -203,7 +203,7 @@ FocusScope {
     }
 
     // A finger pulls it towards the trailing edge; let go past half its width it goes on out, else it comes back.
-    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1190–1194,
+    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1204–1208,
     // motion.md:25), the way back the panel's own way in, and no flick speed counts. Take Rekta's rule once it has one.
     function pull(by: real) {
         comingIn.stop();
@@ -267,7 +267,7 @@ FocusScope {
         open = false;
         revealed = null;
         closeLevels();
-        // The focus goes back only to something that still shows (rekta.js:2961).
+        // The focus goes back only to something that still shows (rekta.js:2972).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();

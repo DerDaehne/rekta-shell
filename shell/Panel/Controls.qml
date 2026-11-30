@@ -412,7 +412,7 @@ Item {
 
             // Each a toggle button (forms.md:54–69: do not disturb, dark appearance), in two columns space-s apart as a
             // row of buttons is (rekta.css:376). The details of "nicht stören" are how long it lasts, unfolded below the
-            // buttons. Escape folds them and gives the focus back to the button (behaviour.md:867).
+            // buttons. Escape folds them and gives the focus back to the button (behaviour.md:876).
             Column {
                 objectName: "toggles"
                 width: parent.width
@@ -565,7 +565,7 @@ Item {
             visible: controls.battery.exists
             glyph: "battery"
             name: "akku"
-            // "knapp" is the product's own word for the state, on the error colour (colour.md:352–354); a new one turns the tile over.
+            // "knapp" is the product's own word for the state, on the error colour (colour.md:445–447); a new one turns the tile over.
             property bool lowShown: false
             status: lowShown ? "error" : ""
             word: lowShown ? "knapp" : ""

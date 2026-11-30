@@ -40,7 +40,7 @@ Column {
     readonly property bool held: hover.hovered || holdsFocus
     readonly property bool idle: shownTrack === "" && shown.count === 0
     // How many updates wait while it is held, one per notification that came, changed or closed, and one for the track
-    // (rekta.js:3902: the same key replaces a waiting update).
+    // (rekta.js:3920: the same key replaces a waiting update).
     readonly property int waiting: held ? waitingCount() : 0
 
     // An entry was pressed: what it brought forward has the screen now.

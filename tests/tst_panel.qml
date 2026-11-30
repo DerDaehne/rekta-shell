@@ -3825,7 +3825,7 @@ TestCase {
         verify(findChild(level, "back").activeFocus, "the focus on the back row then");
     }
 
-    // Each step up takes its key (rekta.js:2032–2037): none reaches what lies behind the panel; Escape on the tile
+    // Each step up takes its key (rekta.js:2043–2048): none reaches what lies behind the panel; Escape on the tile
     // closes the panel, ← on it stays in the grid.
     function test_escape_left_and_the_back_rows_go_from_the_list_of_all_up_to_the_level_and_then_to_the_tile_data() {
         const areas = [
@@ -4545,7 +4545,7 @@ TestCase {
         verify(pivot.activeFocus, "a focus in the head stays while a level stood");
     }
 
-    // Rekta's levels take Escape only from inside them (rekta.js:2035–2036); in the head it is the panel's.
+    // Rekta's levels take Escape only from inside them (rekta.js:2046–2047); in the head it is the panel's.
     function test_escape_in_the_panels_head_while_a_level_stands_closes_the_panel() {
         giveSound(controls);
         for (const name of ["pivot", "close"]) {

@@ -327,7 +327,7 @@ TestCase {
     // The ring's reach before a section is the section's own (its scroller starts there), the rest of the gap the
     // panorama's: a vertical wheel anywhere from the reach's first pixel to the section's last scrolls the section by the
     // panorama's step, as inside it, whether or not the panorama could still pan; just before the reach the panorama pans
-    // as in any gap (rekta.js wheel(), :1028–1031).
+    // as in any gap (rekta.js wheel(), :1039–1042).
     function test_a_wheel_in_the_reach_before_a_section_scrolls_it_by_the_step_inside_it_data() {
         const reach = Geometry.focusRingReach;
         return [

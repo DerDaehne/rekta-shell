@@ -38,7 +38,7 @@ Item {
     property bool held: false
     // Gives way to what rises from it, such as a toast it counts: the face (glyph, word and count) leaves upwards as the
     // old count of a peek does and comes back with the second half of a flip, as a live tile's news (motion.md:26;
-    // rekta.js:4353, :4339). The width stays and the control takes no press while away; a count that changes meanwhile
+    // rekta.js:4371, :4357). The width stays and the control takes no press while away; a count that changes meanwhile
     // comes back with the face, without a peek of its own.
     property bool away: false
     // The floating surface the control opens, if any. A press that finds it open only closes it.
@@ -108,7 +108,7 @@ Item {
             fadeRun.complete();
     }
 
-    // The last fade, in or out (rekta.js enter(), :4220–4230, and leave(), :4231–4242): phase runs 0 to 1, linear, over
+    // The last fade, in or out (rekta.js enter(), :4238–4248, and leave(), :4249–4260): phase runs 0 to 1, linear, over
     // the fade's time, and each way eases its own curve from its far end, as Rekta's keyframes do.
     QtObject {
         id: fade

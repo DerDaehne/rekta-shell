@@ -2559,7 +2559,7 @@ TestCase {
     }
 
     // Whatever the windows show lies under the glass, its blur averaging it, so white and black are the limits; Rekta
-    // asks 4.5:1 there, 7:1 under more contrast, large type too (colour.md:74–87). Measured at each title's own colour.
+    // asks 4.5:1 there, 7:1 under more contrast, large type too (colour.md:77–90). Measured at each title's own colour.
     function test_every_title_on_the_glass_keeps_4_5_to_1_over_white_and_black_and_7_to_1_under_more_contrast() {
         const luminance = colour => {
             const channel = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);

@@ -23,14 +23,14 @@ Item {
     property int buildIndex: 0
     // True while its live region holds still: news waits (live.md, "Holding still").
     property bool held: false
-    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4342; behaviour.md:237): a count.
+    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4360; behaviour.md:237): a count.
     // Without one, the first visible stat peeks.
     property TextRole peekPart: null
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:72–74).
     readonly property bool statusFill: status !== ""
     // A place turn keeps the tile that opened the next place pressed until it turns away (rekta.js turn.leave()).
     property bool kept: false
-    // Whether the pointer was over the tile when its press was kept: it keeps the tint while the place leaves (rekta.js:595).
+    // Whether the pointer was over the tile when its press was kept: it keeps the tint while the place leaves (rekta.js:606).
     property bool hoverKept: false
     // It has a context menu (collections.md, "Context menus"): a right click, a long press on touch and Shift+F10 or the
     // context-menu key ask for it through menuAsked, and none of them presses the tile.
@@ -300,7 +300,7 @@ Item {
             press.release(false);
     }
 
-    // The press, after rekta.js press() (:291–366): a mouse presses at once, a finger after tap-delay; moving past the
+    // The press, after rekta.js press() (:302–377): a mouse presses at once, a finger after tap-delay; moving past the
     // slop gives up; a quick tap still shows the whole sink, since the press lets go no sooner than duration-press.
     QtObject {
         id: press
@@ -409,7 +409,7 @@ Item {
         objectName: "area"
         property point start
         // Where it began in the window: the way a pointer has gone is counted on the screen, as rekta.js counts it in
-        // client coordinates (:337, :3251), never on the tile that shrinks and tilts under it as it sinks.
+        // client coordinates (:348, :3262), never on the tile that shrinks and tilts under it as it sinks.
         property point startInWindow
         property bool touch: false
         property bool moved: false

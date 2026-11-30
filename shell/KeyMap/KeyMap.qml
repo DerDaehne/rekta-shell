@@ -5,7 +5,7 @@ import Rekta
 import Start
 
 // The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:522–523): a sheet
-// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:945–968). The
+// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:951–974). The
 // keys of the session's shortcuts are read from kglobalaccel as it opens, so what the user bound shows; a shortcut with
 // no key bound has no row. `?` outside a text field asks for it (navigation.md:517).
 Sheet {

@@ -62,7 +62,7 @@ Flickable {
         open = false;
     }
 
-    // Its first control after the back row, else the back row (rekta.js:1998).
+    // Its first control after the back row, else the back row (rekta.js:2009).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
         (first && isMine(first) ? first : back).forceActiveFocus(Qt.TabFocusReason);

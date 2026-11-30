@@ -14,7 +14,7 @@ import State
 // the unseen ones; opening the list sees them all, and what comes into the list while it is in sight is seen there.
 // Rows removed from the list leave it at once and offer undo in a toast; their notifications close only once that
 // window has run out, as a closed notification cannot come back. A toast that takes the undo toast's place leaves the
-// window running, and Ctrl+Z still brings the rows back until it ends (states.md:68–70; live.md:120–121).
+// window running, and Ctrl+Z still brings the rows back until it ends (states.md:68–70; live.md:124–125).
 // A notification here is the server's: appName, appIcon, summary, body, urgency, actions ({ identifier, text,
 // invoke() }), image, desktopEntry, transient, expireTimeout, lastGeneration, expire(), dismiss() and closed(reason).
 QtObject {
