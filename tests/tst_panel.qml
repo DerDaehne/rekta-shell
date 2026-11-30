@@ -4491,7 +4491,7 @@ TestCase {
         verify(ink > 50, `the back row's words show on the ground: ${ink} px`);
     }
 
-    // rekta.js grow() (:1988–1989): without a box to start on, or with nothing that shows to grow, it stands at once.
+    // rekta.js grow() (:1999–2000): without a box to start on, or with nothing that shows to grow, it stands at once.
     function test_a_level_whose_tile_does_not_show_stands_at_once_and_a_tile_that_does_not_show_does_not_grow_back() {
         giveSound(controls);
         showSettled(0);
@@ -4628,7 +4628,7 @@ TestCase {
         }
     }
 
-    // motion.md, "Growing into a level"; rekta.js go() and grow() (:1985–2016): the box and the fill the tile shows as it
+    // motion.md, "Growing into a level"; rekta.js go() and grow() (:1996–2027): the box and the fill the tile shows as it
     // is let go, its press on it, scaled to the level's own over duration-moderate on ease-base.
     function test_a_level_grows_from_the_box_its_tile_shows_to_its_own_on_ease_base_its_fill_turning_from_the_tiles_to_the_ground() {
         giveSound(controls);
@@ -4674,7 +4674,7 @@ TestCase {
         compare(content.opacity, 1);
     }
 
-    // rekta.js out() (:2017–2025): the level is gone at once; the tile starts on the level's box in the ground and scales
+    // rekta.js out() (:2028–2036): the level is gone at once; the tile starts on the level's box in the ground and scales
     // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
     function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
         giveSound(controls);
@@ -4724,7 +4724,7 @@ TestCase {
         compare(ton.fillFrom, Qt.rgba(0, 0, 0, 0));
     }
 
-    // A newer change starts from what shows (rekta.js:1993, :2010, :2020): Escape mid-growth, and a press while the tile
+    // A newer change starts from what shows (rekta.js:2004, :2021, :2031): Escape mid-growth, and a press while the tile
     // grows back; the keys never wait for the motion (states.md:307–309).
     function test_escape_mid_growth_shrinks_from_the_box_and_fill_that_show_and_a_press_mid_way_back_grows_from_the_tiles() {
         giveSound(controls);

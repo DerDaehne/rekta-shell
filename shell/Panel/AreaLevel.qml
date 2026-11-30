@@ -6,7 +6,7 @@ import Rekta
 // The level of an area of the panel, which the area's opener tile opens (states.md:298–313; rekta.css:1150–1158). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own, and scrolls when it is
 // longer than that room. It starts with the back row "zurück · name", then the area's rows space-m apart, without the
-// group's heading, as in Rekta's own panel (site/index.html:1029–1032). It grows out of its tile and, leaving, the tile
+// group's heading, as in Rekta's own panel (site/index.html:1035–1038). It grows out of its tile and, leaving, the tile
 // grows back out of it (motion.md, "Growing into a level"); the focus goes in as it opens, to its first control, and back
 // to its tile as it leaves, at once (states.md:307–309): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:241–252, :302–303): a list it opens (a PanelLevel among its `levels`)
@@ -26,7 +26,7 @@ Flickable {
     property color fillFrom: "transparent"
     property real contentOpacity: 1
 
-    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :1999–2016).
+    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2010–2027).
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
@@ -42,7 +42,7 @@ Flickable {
         focusFirst();
     }
 
-    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2017–2025).
+    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2028–2036).
     function leave() {
         if (!open)
             return;
