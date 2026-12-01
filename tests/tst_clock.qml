@@ -57,6 +57,13 @@ TestCase {
     // Untyped: qmllint stops without a word on members an Item-typed value lacks.
     property var scene
     property var clock
+    property color inkLight
+    property color onInkLight
+
+    function initTestCase() {
+        inkLight = Tokens.light.accent;
+        onInkLight = Tokens.light.textOnAccent;
+    }
 
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
@@ -65,6 +72,8 @@ TestCase {
     }
 
     function cleanup() {
+        Tokens.light.accent = inkLight;
+        Tokens.light.textOnAccent = onInkLight;
         Prefs.density = "auto";
         Prefs.theme = "system";
     }
@@ -191,6 +200,19 @@ TestCase {
                 verify(!findChild(cell(i), "today").visible, `${cell(i).day}`);
         }
         compare(findChild(today, "number").font.features.tnum, 1);
+    }
+
+    function test_today_stays_in_the_text_colour_when_a_product_sets_an_accent() {
+        Prefs.theme = "light";
+        Tokens.light.accent = "#1f5fd1";
+        Tokens.light.textOnAccent = "#ffee00";
+        clock.openCalendar();
+        const today = cellOf(clock.now);
+        const frame = findChild(today, "today");
+        compare(frame.border.color, Tokens.color.textPrimary);
+        verify(frame.border.color !== Qt.color("#1f5fd1"));
+        compare(frame.color.a, 0);
+        compare(findChild(today, "number").color, Tokens.color.textPrimary);
     }
 
     function test_the_same_day_of_another_month_or_year_is_not_framed() {
