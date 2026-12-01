@@ -280,13 +280,18 @@ function byName(a, b) {
     return a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.name.localeCompare(b.name);
 }
 
-// Where `item` goes among `items`, which are A–Z (byName): after each one it does not come before.
+// byName, apps of one name by id: the same order whatever order the entries came in.
+function byNameThenId(a, b) {
+    return byName(a, b) || (a.id < b.id ? -1 : 1);
+}
+
+// Where `item` goes among `items`, which are A–Z (byNameThenId): after each one that comes before it.
 function placeByName(items, item) {
     let low = 0;
     let high = items.length;
     while (low < high) {
         const middle = (low + high) >> 1;
-        if (byName(items[middle], item) <= 0)
+        if (byNameThenId(items[middle], item) < 0)
             low = middle + 1;
         else
             high = middle;
@@ -297,12 +302,6 @@ function placeByName(items, item) {
 // The desktops shown() weighs an entry against, from XDG_CURRENT_DESKTOP.
 function currentDesktops(currentDesktop) {
     return String(currentDesktop ?? "").split(":").filter(name => name !== "");
-}
-
-// The entries this desktop shows, A–Z by name; `currentDesktop` is XDG_CURRENT_DESKTOP.
-function listedApps(entries, currentDesktop) {
-    const desktops = currentDesktops(currentDesktop);
-    return entries.filter(entry => shown(entry, desktops)).sort(byName);
 }
 
 // Whether two lists hold the same items in the same order; null is no list.

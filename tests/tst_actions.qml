@@ -227,7 +227,8 @@ TestCase {
 
     // The apps as the Start lists them under KDE (Apps.read), with only what the registry reads of them.
     function listedApps(entries: var): var {
-        return Rules.listedApps(entries, "KDE").map(entry => ({
+        const desktops = Rules.currentDesktops("KDE");
+        return entries.filter(entry => Rules.shown(entry, desktops)).sort(Rules.byNameThenId).map(entry => ({
                     id: entry.id,
                     name: entry.name,
                     implements: [],

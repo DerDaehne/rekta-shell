@@ -193,11 +193,16 @@ TestCase {
         return { id: id, name: name, onlyShowIn: onlyShowIn, notShowIn: notShowIn };
     }
 
+    function shownNames(entries: var, currentDesktop: string): var {
+        const desktops = Rules.currentDesktops(currentDesktop);
+        return entries.filter(entry => Rules.shown(entry, desktops)).map(entry => entry.name);
+    }
+
     function test_under_kde_an_app_only_for_gnome_or_not_for_kde_is_left_out() {
         const entries = [shownEntry("org.kde.kate", "Kate", null, null), shownEntry("kde-gnome-only", "Tweaks", ["GNOME", "Unity"], null), shownEntry("not-kde", "Files", null, ["KDE"]), shownEntry("kde-only", "Discover", ["KDE"], null), shownEntry("nowhere", "Zed", [], null)];
-        compare(Rules.listedApps(entries, "KDE").map(app => app.name), ["Discover", "Kate"]);
-        compare(Rules.listedApps(entries, "GNOME").map(app => app.name), ["Files", "Kate", "Tweaks"]);
-        compare(Rules.listedApps(entries, "").map(app => app.name), ["Files", "Kate"], "no desktop: only apps without OnlyShowIn");
+        compare(shownNames(entries, "KDE"), ["Kate", "Discover"]);
+        compare(shownNames(entries, "GNOME"), ["Kate", "Tweaks", "Files"]);
+        compare(shownNames(entries, ""), ["Kate", "Files"], "no desktop: only apps without OnlyShowIn");
     }
 
     function test_the_first_desktop_of_xdg_current_desktop_that_an_entry_names_decides() {
@@ -226,19 +231,31 @@ TestCase {
         compare(Rules.sameTail([], [[a]]), 0);
     }
 
-    function test_apps_are_listed_a_to_z_whatever_the_case() {
-        const entries = [fakeEntry("b", "Blender"), fakeEntry("k", "konsole"), fakeEntry("a", "ark"), fakeEntry("d", "Dolphin")];
-        compare(Rules.listedApps(entries, {}, "KDE").map(app => app.name), ["ark", "Blender", "Dolphin", "konsole"]);
+    function test_apps_placed_one_by_one_are_listed_a_to_z_whatever_the_case() {
+        const listed = [];
+        for (const name of ["Blender", "konsole", "ark", "Dolphin"])
+            listed.splice(Rules.placeByName(listed, { name: name, id: name }), 0, { name: name, id: name });
+        compare(listed.map(app => app.name), ["ark", "Blender", "Dolphin", "konsole"]);
+    }
+
+    function test_apps_of_one_name_are_placed_by_id_whatever_order_they_come_in() {
+        const ids = Array.from({ length: 24 }, (_, k) => "app-" + String(k).padStart(2, "0"));
+        for (const order of [ids, ids.slice().reverse()]) {
+            const listed = [];
+            for (const id of order)
+                listed.splice(Rules.placeByName(listed, { name: "Terminal", id: id }), 0, { name: "Terminal", id: id });
+            compare(listed.map(app => app.id), ids);
+        }
     }
 
     function test_an_item_goes_among_items_a_to_z_after_each_one_it_does_not_come_before() {
-        const items = ["ark", "Blender", "Dolphin", "konsole"].map(name => ({ name: name }));
-        compare(Rules.placeByName(items, { name: "Amarok" }), 0);
-        compare(Rules.placeByName(items, { name: "bluefish" }), 2, "whatever the case");
-        compare(Rules.placeByName(items, { name: "Dolphin" }), 3, "after its equal");
-        compare(Rules.placeByName(items, { name: "Kate" }), 3);
-        compare(Rules.placeByName(items, { name: "Zeal" }), 4);
-        compare(Rules.placeByName([], { name: "Zeal" }), 0);
+        const items = ["ark", "Blender", "Dolphin", "konsole"].map(name => ({ name: name, id: name }));
+        compare(Rules.placeByName(items, { name: "Amarok", id: "Amarok" }), 0);
+        compare(Rules.placeByName(items, { name: "bluefish", id: "bluefish" }), 2, "whatever the case");
+        compare(Rules.placeByName(items, { name: "Dolphin", id: "Dolphin2" }), 3, "after its equal with a smaller id");
+        compare(Rules.placeByName(items, { name: "Kate", id: "Kate" }), 3);
+        compare(Rules.placeByName(items, { name: "Zeal", id: "Zeal" }), 4);
+        compare(Rules.placeByName([], { name: "Zeal", id: "Zeal" }), 0);
     }
 
     function test_an_app_s_program_is_the_name_of_the_file_its_command_runs() {

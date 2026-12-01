@@ -150,7 +150,7 @@ TestCase {
                 windows: []
                 apps: testCase.installed
                 pinFile: startPins
-                pinned: Rules.pinnedTiles(startPins.list, id => testCase.installed.some(app => app.id === id)).map(tile => Object.assign({}, testCase.installed.find(app => app.id === tile.id), tile))
+                pinned: Rules.pinnedApps(testCase.installed, startPins.list)
             }
         }
     }
