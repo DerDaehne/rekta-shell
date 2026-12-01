@@ -2,9 +2,11 @@
 // Writes shell/Rekta/Tokens.qml and shell/Rekta/IconData.js from Rekta Design's dist (rekta.tokens.json, rekta.icons.json).
 //   node scripts/generate-tokens.mjs <rekta-design dist dir> <shell dir>          write the files
 //   node scripts/generate-tokens.mjs <rekta-design dist dir> <shell dir> --check  fail if one differs
-// Every value comes from Rekta Design; the product's own choices are the typeface, with its metrics, and the tile unit.
-import { readFileSync, writeFileSync } from 'node:fs';
+// Every value comes from Rekta Design; the product's own choices are the typeface, with its metrics, the tile unit and
+// the accents of the picture sky, which it holds to Rekta's accent rules with Rekta's own rekta.color.js.
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const FONT_SANS = 'Atkinson Hyperlegible Next';
 // The tokens list CSS font stacks; on Linux the fontconfig generic picks the monospace face.
@@ -14,6 +16,22 @@ const FONT_METRICS = { 'font-ascent': 0.984, 'font-descent': 0.316 };
 // Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:109); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
+// The accents the picture sky brings, the product's own and not Rekta's named set (colour.md:306–316): rose, the
+// default, and himmel, each an accent with the text on it for light, dark and their contrast sets (colour.md:322–327).
+const SKY_ACCENTS = {
+	rose: {
+		light: { accent: '#714d4b', 'on-accent': '#faf8f4' },
+		dark: { accent: '#bb9390', 'on-accent': '#1b1916' },
+		'light-contrast': { accent: '#6f4c4a', 'on-accent': '#faf8f4' },
+		'dark-contrast': { accent: '#efc5c2', 'on-accent': '#1b1916' },
+	},
+	himmel: {
+		light: { accent: '#7b8892', 'on-accent': '#1f1a14' },
+		dark: { accent: '#97a5af', 'on-accent': '#1b1916' },
+		'light-contrast': { accent: '#49565f', 'on-accent': '#faf8f4' },
+		'dark-contrast': { accent: '#99a7b1', 'on-accent': '#1b1916' },
+	},
+};
 
 // Documentation, not values: descriptions, and the hooks (runtime custom properties of the web stylesheet).
 const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hooks']);
@@ -28,6 +46,13 @@ const REDUCED_TRANSPARENCY = { glass: 'bg' };
 // A colour Rekta gives as another's in every theme, so it follows a product's value for that one: the focus ring is the
 // accent (colour.md, "Focus, hover, disabled").
 const FOLLOWS = { focus: 'accent' };
+
+// The product's slot, ink until the product sets an accent with the text on it (colour.md:17–20): Tokens.accentPairs.
+const PRODUCT_SLOT = ['accent', 'on-accent'];
+
+// The black ground and dusk take the pair of the theme below them (colour.md:316–317): dusk-black-contrast that of
+// dark-contrast.
+const pairOf = (theme) => theme.replace(/^dusk-/, '').replace(/^black/, 'dark');
 
 function camel(name) {
 	const qmlName = QML_NAMES[name] ?? name.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
@@ -71,14 +96,15 @@ function modeComponent(type, qmlType, modes) {
 }
 
 function modeInstance(type, mode, values, format) {
-	const lines = Object.entries(values).map(([name, value]) => `        ${camel(name)}: ${format(value, name)}`);
+	const lines = Object.entries(values).map(([name, value]) => `        ${camel(name)}: ${format(value, name, mode)}`);
 	return [`    readonly property ${type} ${camel(mode)}: ${type} {`, ...lines, '    }'];
 }
 
-// A theme's colour; one that follows another is bound to it, one that changes under reduced transparency names the colour
-// it takes then.
-function colour(hex, name) {
+// A theme's colour; one that follows another is bound to it, the product's slot takes the product's pair for the theme
+// while it sets one, one that changes under reduced transparency names the colour it takes then.
+function colour(hex, name, theme) {
 	if (FOLLOWS[name]) return camel(FOLLOWS[name]);
+	if (PRODUCT_SLOT.includes(name)) return `tokens.accentPairs ? tokens.accentPairs.${camel(theme)}.${camel(name)} : "${qtColour(hex)}"`;
 	const reduced = REDUCED_TRANSPARENCY[name];
 	if (reduced === undefined) return `"${qtColour(hex)}"`;
 	return `tokens.reducedTransparency ? ${camel(reduced)} : "${qtColour(hex)}"`;
@@ -133,6 +159,8 @@ function expectKnownGroups(tokens) {
 	expectModes('densities', tokens.densities, ['comfortable', 'compact']);
 	const lost = Object.entries(REDUCED_TRANSPARENCY).flat().filter((name) => !(name in tokens.themes.light));
 	if (lost.length) throw new Error(`reduced transparency: no colour ${lost.join(', ')} in the themes`);
+	const slotless = PRODUCT_SLOT.filter((name) => !(name in tokens.themes.light));
+	if (slotless.length) throw new Error(`the product's accent: no colour ${slotless.join(', ')} in the themes`);
 	for (const [theme, colours] of Object.entries(tokens.themes)) {
 		for (const [name, other] of Object.entries(FOLLOWS)) {
 			if (colours[name] !== colours[other]) throw new Error(`${theme}: ${name} is no longer ${other}`);
@@ -157,6 +185,8 @@ function inputs(tokens) {
 		'    property bool reducedTransparency: false',
 		'    property string density: "compact"',
 		'    property bool reducedMotion: false',
+		"    // The accent the product sets, a pair per colour set as accents and skyAccents hold them; null keeps the themes' ink.",
+		'    property var accentPairs: null',
 	];
 }
 
@@ -168,6 +198,8 @@ function modes(tokens) {
 		// ponytail: the colours in use never pick dusk; an input for the theme dusk adds its sets to this binding.
 		'    readonly property Colours color: theme !== "dark" ? (moreContrast ? lightContrast : light) : ground === "black" ? (moreContrast ? blackContrast : black) : (moreContrast ? darkContrast : dark)',
 		...accents(tokens.accents),
+		"    // The accents of the picture sky, the product's own (colour.md:304–332).",
+		...accentSets('skyAccents', skyAccents()),
 		'',
 		...modeComponent('Density', 'int', tokens.densities),
 		...Object.entries(tokens.densities).flatMap(([density, values]) => modeInstance('Density', density, values, number)),
@@ -180,13 +212,42 @@ function modes(tokens) {
 function accents(entries) {
 	const named = Object.entries(entries).map(([name, { description, ...themes }]) => {
 		expectModes(`accents.${name}`, themes, THEMES);
+		return [name, themes];
+	});
+	return accentSets('accents', Object.fromEntries(named));
+}
+
+// Accents by name, each with an accent and the text on it per theme.
+function accentSets(property, sets) {
+	const lines = Object.entries(sets).map(([name, themes]) => {
 		const pairs = Object.entries(themes).map(([theme, pair]) => {
 			const colours = Object.entries(pair).map(([key, hex]) => `${camel(key)}: "${qtColour(hex)}"`);
 			return `${camel(theme)}: { ${colours.join(', ')} }`;
 		});
 		return `        ${JSON.stringify(name)}: { ${pairs.join(', ')} }`;
 	});
-	return ['    readonly property var accents: ({', named.join(',\n'), '    })'];
+	return [`    readonly property var ${property}: ({`, lines.join(',\n'), '    })'];
+}
+
+// The accents of the picture sky with a pair for every theme.
+function skyAccents() {
+	const everyTheme = (pairs) => Object.fromEntries(THEMES.map((theme) => [theme, pairs[pairOf(theme)]]));
+	return Object.fromEntries(Object.entries(SKY_ACCENTS).map(([name, pairs]) => [name, everyTheme(pairs)]));
+}
+
+// Each pair held to Rekta's accent rules in every theme it shows in, the black ground and dusk included, as Rekta's
+// --check-product does (colour.md:312–315): 3:1 on bg and surface, the text on it at the theme's text contrast, apart
+// from status. `color` is Rekta's rekta.color.js.
+export function expectAccentRules(accents, themes, color) {
+	for (const [name, pairs] of Object.entries(accents)) {
+		for (const [theme, colours] of Object.entries(themes)) {
+			const pair = pairs[pairOf(theme)];
+			const { problems } = color.accentCheck(pair.accent, pair['on-accent'], colours, color.TEXT[pairOf(theme)]);
+			if (!problems.length) continue;
+			const error = new Error(`the accent ${name} of sky in ${theme}: ${problems.join('; ')}`);
+			throw Object.assign(error, { remedy: "Take its pairs from Rekta's colour.md, \"A picture's accents\"." });
+		}
+	}
 }
 
 function scalars(tokens) {
@@ -306,26 +367,29 @@ function renderIcons(set) {
 	].join('\n');
 }
 
-// Every generated file with its content, rendered from the dist; throws on anything it cannot map.
-function renderAll(distDir) {
+// Every generated file with its content, rendered from the dist; throws on anything it cannot map and on an accent of
+// the product's that breaks Rekta's rules.
+async function renderAll(distDir) {
 	const read = (name) => JSON.parse(readFileSync(join(distDir, name), 'utf8'));
 	const tokens = read('rekta.tokens.json');
+	const qml = expectUniqueNames(render(tokens));
+	expectAccentRules(SKY_ACCENTS, tokens.themes, await import(pathToFileURL(join(distDir, 'rekta.color.js')).href));
 	return {
 		source: `${tokens.name} ${tokens.version}`,
-		files: { 'Tokens.qml': expectUniqueNames(render(tokens)), 'IconData.js': renderIcons(read('rekta.icons.json')) },
+		files: { 'Tokens.qml': qml, 'IconData.js': renderIcons(read('rekta.icons.json')) },
 	};
 }
 
-function main([distDir, shellDir, flag]) {
+async function main([distDir, shellDir, flag]) {
 	if (!distDir || !shellDir || (flag && flag !== '--check')) {
 		console.error('usage: generate-tokens.mjs <rekta-design dist dir> <shell dir> [--check]');
 		return 2;
 	}
 	let generated;
 	try {
-		generated = renderAll(distDir);
+		generated = await renderAll(distDir);
 	} catch (error) {
-		console.error(`generate-tokens: ${error.message}. Map the new tokens in scripts/generate-tokens.mjs.`);
+		console.error(`generate-tokens: ${error.message}. ${error.remedy ?? 'Map the new tokens in scripts/generate-tokens.mjs.'}`);
 		return 1;
 	}
 	const target = (name) => join(shellDir, 'Rekta', name);
@@ -349,4 +413,5 @@ function readOrEmpty(path) {
 	}
 }
 
-process.exitCode = main(process.argv.slice(2));
+// Only when run: the tests import expectAccentRules.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

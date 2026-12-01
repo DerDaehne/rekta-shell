@@ -432,6 +432,18 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the shell and the settings app both take the accent their settings' ground
+  # brings (tst_skyaccent.qml holds what Layers and Prefs make of it).
+  accent-follows-the-settings = pkgs.runCommand "rekta-shell-accent-follows-the-settings" { } ''
+    for file in ${../shell/shell.qml} ${../settings/shell.qml}; do
+      grep -B1 -xF '        value: settingsFiles.accent' "$file" | grep -xF '        property: "accent"' >/dev/null || {
+        echo "$file: Prefs.accent must follow the accent of the settings" >&2
+        exit 1
+      }
+    done
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: rekta.State1 reads the open surfaces and the keyboard from the shell's own parts,
   # each bar's floating surfaces included (tst_shellstate.qml holds what ShellState makes of them).
   readable-state-wiring = pkgs.runCommand "rekta-shell-readable-state-wiring" { } ''
@@ -623,11 +635,12 @@ in
               contrast = "more";
               transparency = "reduce";
               ground = "black";
+              skyAccent = "himmel";
             };
           }
         ]
       )
-      "the Start, contrast, transparency or ground options changed a system that does not enable the module";
+      "the Start, contrast, transparency, ground or sky accent options changed a system that does not enable the module";
     assert lib.assertMsg (
       toplevel [ plasma ] == toplevel [
         plasma
@@ -684,8 +697,8 @@ in
         exit 1
       }
       defaults=${enabled.programs.rekta-shell.package}/share/rekta-shell/defaults.json
-      if grep -q -e searchEscape -e showRecent -e contrast -e transparency -e '"ground"' $defaults; then
-        echo "the module names a search escape, showRecent, contrast, transparency or ground without being asked to" >&2
+      if grep -q -e searchEscape -e showRecent -e contrast -e transparency -e '"ground"' -e skyAccent $defaults; then
+        echo "the module names a search escape, showRecent, contrast, transparency, ground or sky accent without being asked to" >&2
         exit 1
       fi
       chosen=${
@@ -695,10 +708,11 @@ in
           contrast = "more";
           transparency = "reduce";
           ground = "black";
+          skyAccent = "himmel";
         }).programs.rekta-shell.package
       }/share/rekta-shell/defaults.json
-      grep -qF '"searchEscape":"back"' $chosen && grep -qF '"showRecent":false' $chosen && grep -qF '"contrast":"more"' $chosen && grep -qF '"transparency":"reduce"' $chosen && grep -qF '"ground":"black"' $chosen || {
-        echo "the search escape, showRecent, contrast, transparency or ground option is not in the package defaults" >&2
+      grep -qF '"searchEscape":"back"' $chosen && grep -qF '"showRecent":false' $chosen && grep -qF '"contrast":"more"' $chosen && grep -qF '"transparency":"reduce"' $chosen && grep -qF '"ground":"black"' $chosen && grep -qF '"skyAccent":"himmel"' $chosen || {
+        echo "the search escape, showRecent, contrast, transparency, ground or sky accent option is not in the package defaults" >&2
         exit 1
       }
       # With both modules on, whichever rekta-settings comes first in PATH names the same defaults.

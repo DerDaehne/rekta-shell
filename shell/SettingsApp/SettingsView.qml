@@ -75,6 +75,17 @@ FocusScope {
             text: "sky"
         }
     ]
+    // The accents the picture sky brings, its default first (colour.md:322–327).
+    readonly property var skyAccentChoices: [
+        {
+            value: "rose",
+            text: "rosé"
+        },
+        {
+            value: "himmel",
+            text: "himmel"
+        }
+    ]
     readonly property Sky sky: Sky {}
     // Why sky cannot be chosen: its picture is missing, or Qt cannot read it, as without its WebP plugin.
     readonly property string skyReason: !sky.found ? "bild für sky fehlt" : skyProbe.status === Image.Error ? "bild für sky nicht lesbar" : ""
@@ -168,6 +179,11 @@ FocusScope {
     // The shell shows a ground it does not know as plain bg, so the choice says so too.
     function groundIndex(): int {
         return Math.max(0, choiceIndex("background", groundChoices));
+    }
+
+    // An accent sky does not bring is its default, as the shell shows it (Layers.accent).
+    function skyAccentIndex(): int {
+        return Math.max(0, choiceIndex("skyAccent", skyAccentChoices));
     }
 
     // Escape goes back only when nothing nearer wants it, not from a text field (navigation.md, "Places, history and
@@ -311,7 +327,8 @@ FocusScope {
         }
     }
 
-    // Two fields, a default block gap apart (the token space-m).
+    // The fields a default block gap apart (the token space-m); the accent only while the ground is sky, as it comes
+    // with the picture.
     Component {
         id: surfaceFields
 
@@ -326,6 +343,8 @@ FocusScope {
                 presetWord: view.presetWord("background", view.groundChoices)
 
                 Segments {
+                    id: groundChoice
+
                     objectName: "background"
                     width: parent.width
                     disabledReason: view.disabledReason
@@ -336,6 +355,36 @@ FocusScope {
                     onActivated: index => {
                         view.settings.set("background", view.groundChoices[index].value);
                         currentIndex = Qt.binding(() => view.groundIndex());
+                    }
+                }
+            }
+
+            Setting {
+                readonly property bool sky: view.settings.value("background") === "sky"
+
+                width: parent.width
+                visible: sky
+                label: "akzent"
+                hint: "die farbe, die sky mitbringt, für den hauptknopf, die auswahl und den fokusring: rosé gedämpft oder das kühle blaugrau des himmels."
+                problem: view.problem
+                presetWord: view.presetWord("skyAccent", view.skyAccentChoices)
+                // Gone with another ground while it holds the focus (a change to the file), it hands the focus to the ground.
+                onSkyChanged: {
+                    if (!sky && skyAccentChoice.activeFocus)
+                        groundChoice.forceActiveFocus();
+                }
+
+                Segments {
+                    id: skyAccentChoice
+
+                    objectName: "skyAccent"
+                    width: parent.width
+                    disabledReason: view.disabledReason
+                    options: view.skyAccentChoices.map(choice => choice.text)
+                    currentIndex: view.skyAccentIndex()
+                    onActivated: index => {
+                        view.settings.set("skyAccent", view.skyAccentChoices[index].value);
+                        currentIndex = Qt.binding(() => view.skyAccentIndex());
                     }
                 }
             }

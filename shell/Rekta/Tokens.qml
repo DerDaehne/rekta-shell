@@ -13,6 +13,8 @@ QtObject {
     property bool reducedTransparency: false
     property string density: "compact"
     property bool reducedMotion: false
+    // The accent the product sets, a pair per colour set as accents and skyAccents hold them; null keeps the themes' ink.
+    property var accentPairs: null
 
     component Colours: QtObject {
         required property color bg
@@ -55,8 +57,8 @@ QtObject {
         textContrastLow: "#d8d0c3"
         textContrastMedium: "#6a6258"
         textContrastHigh: "#554e45"
-        accent: "#1f1a14"
-        textOnAccent: "#faf8f4"
+        accent: tokens.accentPairs ? tokens.accentPairs.light.accent : "#1f1a14"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.light.textOnAccent : "#faf8f4"
         statusInfoFull: "#2762ec"
         statusInfoSoft: "#d3e1ff"
         statusInfoTile: "#7da1f4"
@@ -88,8 +90,8 @@ QtObject {
         textContrastLow: "#4b463e"
         textContrastMedium: "#9a9285"
         textContrastHigh: "#b8b0a4"
-        accent: "#f5f1ea"
-        textOnAccent: "#1b1916"
+        accent: tokens.accentPairs ? tokens.accentPairs.dark.accent : "#f5f1ea"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.dark.textOnAccent : "#1b1916"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -121,8 +123,8 @@ QtObject {
         textContrastLow: "#d8d0c3"
         textContrastMedium: "#534c42"
         textContrastHigh: "#494239"
-        accent: "#1f1a14"
-        textOnAccent: "#faf8f4"
+        accent: tokens.accentPairs ? tokens.accentPairs.lightContrast.accent : "#1f1a14"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.lightContrast.textOnAccent : "#faf8f4"
         statusInfoFull: "#2762ec"
         statusInfoSoft: "#d3e1ff"
         statusInfoTile: "#83a7fa"
@@ -154,8 +156,8 @@ QtObject {
         textContrastLow: "#4b463e"
         textContrastMedium: "#bab2a4"
         textContrastHigh: "#d1c9bc"
-        accent: "#f5f1ea"
-        textOnAccent: "#1b1916"
+        accent: tokens.accentPairs ? tokens.accentPairs.darkContrast.accent : "#f5f1ea"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.darkContrast.textOnAccent : "#1b1916"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -187,8 +189,8 @@ QtObject {
         textContrastLow: "#4b463e"
         textContrastMedium: "#9a9285"
         textContrastHigh: "#b8b0a4"
-        accent: "#f5f1ea"
-        textOnAccent: "#000000"
+        accent: tokens.accentPairs ? tokens.accentPairs.black.accent : "#f5f1ea"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.black.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -220,8 +222,8 @@ QtObject {
         textContrastLow: "#4b463e"
         textContrastMedium: "#bab2a4"
         textContrastHigh: "#d1c9bc"
-        accent: "#f5f1ea"
-        textOnAccent: "#000000"
+        accent: tokens.accentPairs ? tokens.accentPairs.blackContrast.accent : "#f5f1ea"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.blackContrast.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -253,8 +255,8 @@ QtObject {
         textContrastLow: "#c7d3dc"
         textContrastMedium: "#5a666c"
         textContrastHigh: "#475157"
-        accent: "#10181c"
-        textOnAccent: "#f5f9fc"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskLight.accent : "#10181c"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskLight.textOnAccent : "#f5f9fc"
         statusInfoFull: "#2762ec"
         statusInfoSoft: "#d3e1ff"
         statusInfoTile: "#7da1f4"
@@ -286,8 +288,8 @@ QtObject {
         textContrastLow: "#3f484e"
         textContrastMedium: "#a08e8e"
         textContrastHigh: "#bdadac"
-        accent: "#faefef"
-        textOnAccent: "#0e1a21"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskDark.accent : "#faefef"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskDark.textOnAccent : "#0e1a21"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -319,8 +321,8 @@ QtObject {
         textContrastLow: "#c7d3dc"
         textContrastMedium: "#444f56"
         textContrastHigh: "#3a444a"
-        accent: "#10181c"
-        textOnAccent: "#f5f9fc"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskLightContrast.accent : "#10181c"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskLightContrast.textOnAccent : "#f5f9fc"
         statusInfoFull: "#2762ec"
         statusInfoSoft: "#d3e1ff"
         statusInfoTile: "#83a7fa"
@@ -352,8 +354,8 @@ QtObject {
         textContrastLow: "#3f484e"
         textContrastMedium: "#c0aead"
         textContrastHigh: "#d2c1c1"
-        accent: "#faefef"
-        textOnAccent: "#0e1a21"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskDarkContrast.accent : "#faefef"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskDarkContrast.textOnAccent : "#0e1a21"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -385,8 +387,8 @@ QtObject {
         textContrastLow: "#3f484e"
         textContrastMedium: "#a08e8e"
         textContrastHigh: "#bdadac"
-        accent: "#faefef"
-        textOnAccent: "#000000"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskBlack.accent : "#faefef"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskBlack.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -418,8 +420,8 @@ QtObject {
         textContrastLow: "#3f484e"
         textContrastMedium: "#c0aead"
         textContrastHigh: "#d2c1c1"
-        accent: "#faefef"
-        textOnAccent: "#000000"
+        accent: tokens.accentPairs ? tokens.accentPairs.duskBlackContrast.accent : "#faefef"
+        textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskBlackContrast.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
         statusInfoSoft: "#04294e"
         statusInfoTile: "#244592"
@@ -452,6 +454,11 @@ QtObject {
         "mauve": { light: { accent: "#756089", textOnAccent: "#ffffff" }, dark: { accent: "#7e6892", textOnAccent: "#fbfcff" }, lightContrast: { accent: "#655078", textOnAccent: "#ffffff" }, darkContrast: { accent: "#aa93c0", textOnAccent: "#0e0e12" }, black: { accent: "#7e6892", textOnAccent: "#fbfcff" }, blackContrast: { accent: "#aa93c0", textOnAccent: "#0e0e12" }, duskLight: { accent: "#756089", textOnAccent: "#ffffff" }, duskDark: { accent: "#7e6892", textOnAccent: "#fbfcff" }, duskLightContrast: { accent: "#655078", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#aa93c0", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#7e6892", textOnAccent: "#fbfcff" }, duskBlackContrast: { accent: "#aa93c0", textOnAccent: "#0e0e12" } },
         "pink": { light: { accent: "#d556b4", textOnAccent: "#010205" }, dark: { accent: "#f472d0", textOnAccent: "#0e0e12" }, lightContrast: { accent: "#9e1c81", textOnAccent: "#ffffff" }, darkContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, black: { accent: "#f472d0", textOnAccent: "#0e0e12" }, blackContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskLight: { accent: "#d556b4", textOnAccent: "#010205" }, duskDark: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskLightContrast: { accent: "#9e1c81", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskBlackContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" } },
         "magenta": { light: { accent: "#d70473", textOnAccent: "#ffffff" }, dark: { accent: "#d90a74", textOnAccent: "#fbfcff" }, lightContrast: { accent: "#95004e", textOnAccent: "#ffffff" }, darkContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, black: { accent: "#d90a74", textOnAccent: "#fbfcff" }, blackContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, duskLight: { accent: "#d70473", textOnAccent: "#ffffff" }, duskDark: { accent: "#d90a74", textOnAccent: "#fbfcff" }, duskLightContrast: { accent: "#95004e", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#d90a74", textOnAccent: "#fbfcff" }, duskBlackContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" } }
+    })
+    // The accents of the picture sky, the product's own (colour.md:304–332).
+    readonly property var skyAccents: ({
+        "rose": { light: { accent: "#714d4b", textOnAccent: "#faf8f4" }, dark: { accent: "#bb9390", textOnAccent: "#1b1916" }, lightContrast: { accent: "#6f4c4a", textOnAccent: "#faf8f4" }, darkContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, black: { accent: "#bb9390", textOnAccent: "#1b1916" }, blackContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, duskLight: { accent: "#714d4b", textOnAccent: "#faf8f4" }, duskDark: { accent: "#bb9390", textOnAccent: "#1b1916" }, duskLightContrast: { accent: "#6f4c4a", textOnAccent: "#faf8f4" }, duskDarkContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, duskBlack: { accent: "#bb9390", textOnAccent: "#1b1916" }, duskBlackContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" } },
+        "himmel": { light: { accent: "#7b8892", textOnAccent: "#1f1a14" }, dark: { accent: "#97a5af", textOnAccent: "#1b1916" }, lightContrast: { accent: "#49565f", textOnAccent: "#faf8f4" }, darkContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, black: { accent: "#97a5af", textOnAccent: "#1b1916" }, blackContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, duskLight: { accent: "#7b8892", textOnAccent: "#1f1a14" }, duskDark: { accent: "#97a5af", textOnAccent: "#1b1916" }, duskLightContrast: { accent: "#49565f", textOnAccent: "#faf8f4" }, duskDarkContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, duskBlack: { accent: "#97a5af", textOnAccent: "#1b1916" }, duskBlackContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" } }
     })
 
     component Density: QtObject {

@@ -2,8 +2,8 @@ pragma Singleton
 import QtQuick
 
 // The inputs that pick Rekta's values (platforms.md, "Switching"): theme, density, motion, contrast and transparency each
-// follow a system source unless overridden, the ground is the person's choice alone; the window-size class follows
-// the place. Prefs feeds the first six to Tokens.
+// follow a system source unless overridden, the ground and the accent are the person's choice alone; the window-size
+// class follows the place. Prefs feeds the first seven to Tokens.
 QtObject {
     id: prefs
 
@@ -14,6 +14,7 @@ QtObject {
     property string motion: "system" // system | on | off
     property string contrast: "system" // system | more | normal
     property string transparency: "system" // system | reduce | normal
+    property string accent: "ink" // ink | an accent the picture sky brings (Tokens.skyAccents); no system source
 
     // System sources. Under Plasma the KDE platform theme feeds the colour scheme; the shell sets reduced motion.
     property int systemColorScheme: Application.styleHints.colorScheme
@@ -64,6 +65,11 @@ QtObject {
             target: Tokens
             property: "reducedTransparency"
             value: prefs.reducedTransparency
+        },
+        Binding {
+            target: Tokens
+            property: "accentPairs"
+            value: Tokens.skyAccents.hasOwnProperty(prefs.accent) ? Tokens.skyAccents[prefs.accent] : null
         }
     ]
 

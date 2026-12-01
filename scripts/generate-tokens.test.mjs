@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const generator = join(dirname(fileURLToPath(import.meta.url)), 'generate-tokens.mjs');
 const dist = process.env.REKTA_DESIGN_DIST;
@@ -23,6 +23,7 @@ function generate(change) {
 		change(tokens, icons);
 		writeFileSync(join(dir, 'rekta.tokens.json'), JSON.stringify(tokens));
 		writeFileSync(join(dir, 'rekta.icons.json'), JSON.stringify(icons));
+		copyFileSync(join(dist, 'rekta.color.js'), join(dir, 'rekta.color.js'));
 		const rekta = join(dir, 'shell', 'Rekta');
 		mkdirSync(rekta, { recursive: true });
 		const run = spawnSync(process.execPath, [generator, dir, join(dir, 'shell')], { encoding: 'utf8' });
@@ -205,4 +206,53 @@ test('the tile unit is the product value whatever Rekta gives', () => {
 	});
 	assert.match(tokens, /property real tileUnit: 170\n/);
 	assert.match(tokens, /property real tileUnitUltrawide: 170\n/);
+});
+
+const ROSE = { light: '#714d4b', dark: '#bb9390', lightContrast: '#6f4c4a', darkContrast: '#efc5c2' };
+
+test('every colour set takes the accent the product sets, with the text on it, and keeps its ink without one', () => {
+	const { tokens } = generate(() => {});
+	const slots = [...tokens.matchAll(/^        (accent|textOnAccent): tokens\.accentPairs \? tokens\.accentPairs\.(\w+)\.(\w+) : "(#\w+)"$/gm)];
+	const ink = (theme) => [originalTokens.themes[theme].accent, originalTokens.themes[theme]['on-accent']];
+	assert.deepEqual(
+		slots.map(([, name, set, key, colour]) => [name, set, key, colour]),
+		THEMES.flatMap((theme) => {
+			const set = theme.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+			return [['accent', set, 'accent', ink(theme)[0]], ['textOnAccent', set, 'textOnAccent', ink(theme)[1]]];
+		}),
+	);
+	assert.match(tokens, /^    property var accentPairs: null$/m);
+});
+
+test('the accents of sky reach the module, the black ground and dusk with the pair of the theme below', () => {
+	const { tokens } = generate(() => {});
+	const rose = tokens.match(/^        "rose": \{ (.*) \},?$/m)[1];
+	for (const [set, below] of [['light', 'light'], ['black', 'dark'], ['duskLightContrast', 'lightContrast'], ['duskBlackContrast', 'darkContrast']]) {
+		assert.match(rose, new RegExp(`(^|, )${set}: \\{ accent: "${ROSE[below]}", textOnAccent: "#[0-9a-f]{6}" \\}`), set);
+	}
+	assert.match(tokens, /^        "himmel": \{ light: \{ accent: "#7b8892", textOnAccent: "#1f1a14" \}, dark: /m);
+});
+
+test('an accent of sky that falls below 3:1 on the ground of any theme it shows in stops the generator', () => {
+	assertRefused((t) => (t.themes['dusk-black'].bg = '#a08a88'), /the accent rose of sky in dusk-black: [\d.]+:1 on bg, needs 3:1.*colour\.md, "A picture's accents"/);
+	assertRefused((t) => (t.themes['light-contrast'].surface = '#8a6a68'), /the accent rose of sky in light-contrast: [\d.]+:1 on surface, needs 3:1/);
+});
+
+test('the text on an accent of sky holds 4.5:1, and 7:1 under more contrast', async () => {
+	const { expectAccentRules } = await import(pathToFileURL(generator).href);
+	const color = await import(pathToFileURL(join(dist, 'rekta.color.js')).href);
+	const lightPair = { accent: ROSE.light, 'on-accent': '#faf8f4' };
+	const atLight = { probe: { light: lightPair, dark: lightPair, 'light-contrast': lightPair, 'dark-contrast': lightPair } };
+	const light = { light: originalTokens.themes.light };
+	assert.doesNotThrow(() => expectAccentRules(atLight, light, color));
+	const contrast = { 'dusk-light-contrast': originalTokens.themes['dusk-light-contrast'] };
+	assert.throws(() => expectAccentRules(atLight, contrast, color), /the accent probe of sky in dusk-light-contrast: on-accent on it is 6\.91:1, needs 7:1$/);
+});
+
+test('themes without the accent or the text on it stop the generator', () => {
+	const withoutEither = (name) => (t) => {
+		for (const theme of Object.values(t.themes)) delete theme[name];
+	};
+	assertRefused(withoutEither('accent'), /the product's accent: no colour accent in the themes/);
+	assertRefused(withoutEither('on-accent'), /the product's accent: no colour on-accent in the themes/);
 });

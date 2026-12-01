@@ -54,6 +54,12 @@ ShellRoot {
         value: settingsFiles.value("ground")
     }
 
+    Binding {
+        target: Prefs
+        property: "accent"
+        value: settingsFiles.accent
+    }
+
     Windows {
         id: running
     }

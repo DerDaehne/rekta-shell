@@ -75,6 +75,17 @@
       description = "Whether the Start shows \"zuletzt\", the files used last, as KDE's activity manager keeps them. False hides the section, and the shell then reads nothing of what was opened. Null leaves it shown. It takes effect with the default package once the module is enabled, as the default that a \"showRecent\" in the user's ~/.config/rekta-shell/settings.json overrides.";
     };
 
+    skyAccent = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "rose"
+          "himmel"
+        ]
+      );
+      default = null;
+      description = "The accent that comes with the background \"sky\": the primary button, a selected item and the focus ring take it. \"rose\" is a muted rose, \"himmel\" the sky's cool blue-grey; every other background keeps Rekta's ink. Null leaves it at rose. It takes effect with the default package once the module is enabled, as the default that a \"skyAccent\" in the user's ~/.config/rekta-shell/settings.json overrides.";
+    };
+
     transparency = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.enum [
@@ -109,6 +120,7 @@
         ground
         searchEscape
         showRecent
+        skyAccent
         transparency
         ;
     };

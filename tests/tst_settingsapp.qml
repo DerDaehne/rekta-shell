@@ -75,6 +75,12 @@ TestCase {
                 value: shellSettings.value("ground")
             }
 
+            Binding {
+                target: Prefs
+                property: "accent"
+                value: shellSettings.accent
+            }
+
             Layers {
                 id: shellSettings
             }
@@ -880,6 +886,90 @@ TestCase {
         compare(segments.currentIndex, 2);
         compare(findChild(segments, "slide").color, Tokens.color.disabled);
         verify(host.backdrop.solid && !host.backdrop.pictured);
+    }
+
+    function test_the_accent_stands_right_under_the_ground_only_while_it_is_sky_rose_by_default() {
+        const accent = control("skyAccent");
+        const field = accent.parent.parent;
+        const ground = control("background").parent.parent;
+        const transparency = control("transparency").parent.parent;
+        verify(!field.visible, "ruhig brings no accent");
+        compare(transparency.y - (ground.y + ground.height), Tokens.spaceM);
+        control("background").choose(2);
+        verify(field.visible);
+        waitForItemPolished(field.parent);
+        compare(findChild(field, "label").text, "akzent");
+        compare(accent.options.join(" "), "rosé himmel");
+        compare(accent.currentIndex, 0);
+        compare(field.y - (ground.y + ground.height), Tokens.spaceM);
+        compare(transparency.y - (field.y + field.height), Tokens.spaceM);
+        verify(isInside(accent, groupAt("fläche")));
+        control("background").choose(1);
+        verify(!field.visible, "the echo brings none");
+    }
+
+    function test_choosing_an_accent_writes_it_and_the_shell_and_the_app_follow_at_once() {
+        control("background").choose(2);
+        verify(Qt.colorEqual(Tokens.color.accent, "#714d4b"), "rose");
+        control("skyAccent").choose(1);
+        compare(written().skyAccent, "himmel");
+        compare(Prefs.accent, "himmel");
+        verify(Qt.colorEqual(Tokens.color.accent, "#7b8892") && Qt.colorEqual(Tokens.color.textOnAccent, "#1f1a14"), "himmel");
+        verify(Qt.colorEqual(Tokens.color.focus, "#7b8892"), "the focus ring is the accent");
+        compare(control("skyAccent").currentIndex, 1);
+        control("skyAccent").choose(0);
+        compare(written().skyAccent, "rose");
+        verify(Qt.colorEqual(Tokens.color.accent, "#714d4b"));
+        control("background").choose(0);
+        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.light.accent), "ruhig: ink");
+        compare(written().skyAccent, "rose", "the choice stays for the next time sky is chosen");
+    }
+
+    function test_the_accent_is_chosen_with_the_arrow_keys() {
+        control("background").choose(2);
+        const accent = control("skyAccent");
+        accent.forceActiveFocus();
+        keyClick(Qt.Key_Right);
+        compare(written().skyAccent, "himmel");
+        keyClick(Qt.Key_Left);
+        compare(written().skyAccent, "rose");
+        keyClick(Qt.Key_End);
+        compare(written().skyAccent, "himmel");
+        compare(accent.currentIndex, 1);
+    }
+
+    function test_the_accent_follows_a_hand_edit_after_a_choice_made_here() {
+        control("background").choose(2);
+        control("skyAccent").choose(1);
+        host.app.userText = '{"version":1,"background":"sky","skyAccent":"rose"}';
+        compare(control("skyAccent").currentIndex, 0);
+        host.app.userText = '{"version":1,"background":"sky","skyAccent":"something else"}';
+        compare(control("skyAccent").currentIndex, 0, "an accent sky does not bring shows as rose, as the shell takes it");
+    }
+
+    function test_another_ground_set_in_the_file_hides_the_accent_and_hands_its_focus_to_the_ground() {
+        host.app.userText = '{"version":1,"background":"sky"}';
+        control("skyAccent").forceActiveFocus();
+        host.app.userText = '{"version":1,"background":"rekta"}';
+        verify(!control("skyAccent").parent.parent.visible);
+        compare(view.Window.activeFocusItem, control("background"));
+    }
+
+    function test_with_himmel_set_in_nix_the_hint_names_that_default() {
+        host.app.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
+        compare(control("skyAccent").currentIndex, 1);
+        verify(!hintOf("skyAccent").includes("vorgabe"));
+        host.app.userText = '{"version":1,"skyAccent":"rose"}';
+        compare(control("skyAccent").currentIndex, 0);
+        verify(hintOf("skyAccent").endsWith("vorgabe: himmel."));
+    }
+
+    function test_a_newer_file_locks_the_accent_too() {
+        host.app.userText = '{"version":2,"background":"sky","skyAccent":"himmel"}';
+        compare(control("skyAccent").currentIndex, 1, "it is still read");
+        compare(control("skyAccent").disabledReason, "datei zu neu");
+        control("skyAccent").choose(0);
+        compare(host.app.userText, '{"version":2,"background":"sky","skyAccent":"himmel"}');
     }
 
     function test_the_start_place_offers_zuletzt_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {

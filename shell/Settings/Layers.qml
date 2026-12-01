@@ -23,6 +23,7 @@ QtObject {
             ground: "normal",
             searchEscape: "close",
             showRecent: true,
+            skyAccent: "rose",
             transparency: "system"
         })
     readonly property var nixValues: parsed(defaultsText) ?? {}
@@ -32,6 +33,9 @@ QtObject {
     // or "" when it can be written.
     readonly property string fault: faultOf(userContent)
     readonly property var userValues: fault === "broken" ? {} : userContent
+    // The accent the ground brings (colour.md:304–332): with the picture sky the one chosen for it, its default rose for a
+    // name it does not bring, as the app shows it; ink with every other ground.
+    readonly property string accent: value("background") !== "sky" ? "ink" : value("skyAccent") === "himmel" ? "himmel" : "rose"
 
     // The whole new settings.json, for the host to write.
     signal writeRequested(string text)
