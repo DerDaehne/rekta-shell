@@ -178,9 +178,8 @@ QtObject {
     readonly property real appBarPinnedShare: 0.5
 
     // rekta-core's month: today 2px inside its day-cell, `in = { cell.x + 2, … }` (core/src/controls.c:921).
-    // ponytail: a week column one cell wide and today filled within that inset are the shell's own from before Rekta had
-    // a month to look at; 0.6.0 frames today with a 1px line and has no week column (core/src/controls.c:896–898;
-    // rekta.css:1023–1027).
+    // ponytail: a week column one cell wide is the shell's own from before Rekta had a month to look at; 0.6.0 has no
+    // week column (core/src/controls.c:896–898; rekta.css:1023–1027).
     readonly property real monthTodayInset: 2
     readonly property real monthWeekColumn: Tokens.dayCell
 

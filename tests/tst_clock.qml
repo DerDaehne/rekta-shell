@@ -174,15 +174,16 @@ TestCase {
         verify(!cell(41).visible);
     }
 
-    function test_only_today_is_on_the_accent_without_a_frame() {
+    function test_only_today_is_framed_by_a_hairline_in_the_text_colour_without_a_fill() {
         clock.openCalendar();
         clock.month.cursor = Calendar.addDays(clock.now, 1);
         const today = cellOf(clock.now);
         const frame = findChild(today, "today");
         verify(frame.visible);
-        compare(frame.color, Tokens.color.accent);
-        compare(frame.border.width, 0);
-        compare(findChild(today, "number").color, Tokens.color.textOnAccent);
+        compare(frame.color.a, 0);
+        compare(frame.border.width, Geometry.hairline);
+        compare(frame.border.color, Tokens.color.textPrimary);
+        compare(findChild(today, "number").color, Tokens.color.textPrimary);
         compare(frame.x, Geometry.monthTodayInset);
         compare(frame.width, Tokens.dayCell - 2 * Geometry.monthTodayInset);
         for (let i = 0; i < 42; i++) {
@@ -192,7 +193,7 @@ TestCase {
         compare(findChild(today, "number").font.features.tnum, 1);
     }
 
-    function test_the_same_day_of_another_month_or_year_is_not_on_the_accent() {
+    function test_the_same_day_of_another_month_or_year_is_not_framed() {
         clock.openCalendar();
         for (const month of [new Date(2026, 10, 20), new Date(2026, 8, 20), new Date(2027, 9, 20)]) {
             clock.month.cursor = month;

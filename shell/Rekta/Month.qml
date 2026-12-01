@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // A month to look at, after rekta-core's (core/src/controls.c:880–1014): the month and year over the weekdays, the
-// weeks the month touches below with their ISO week numbers in front, only the month's own days, today on the accent;
+// weeks the month touches below with their ISO week numbers in front, only the month's own days, today framed;
 // the week starts on Monday. ← → go by day, ↑ ↓ by week, Page Up and Page Down by month (with Shift by year),
 // Home and End to the month's first and last day; Escape hides a standing tip first, then asks the host to close it.
 // A click on the arrows by the title turns the month.
@@ -182,8 +182,9 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Geometry.monthTodayInset
                 visible: parent.isToday
-                color: Tokens.color.accent
-                border.width: 0
+                color: "transparent"
+                border.width: Geometry.hairline
+                border.color: Tokens.color.textPrimary
             }
 
             Text {
@@ -193,7 +194,7 @@ Item {
                 font.family: Tokens.fontSans
                 font.pixelSize: Tokens.fontSizeS
                 font.features: ({ "tnum": 1 })
-                color: parent.isToday ? Tokens.color.textOnAccent : Tokens.color.textPrimary
+                color: Tokens.color.textPrimary
             }
 
             // On the cell's edge, as rekta-core rings the keys' day (`rk__focus_ring(c, cell, 0)`,
