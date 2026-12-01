@@ -23,8 +23,8 @@ QtObject {
     // Offered as its own interface at the same path; none without it.
     property ShellState shellState: null
     property bool exported: false
-    // What ListActions answered when ActionsChanged was last sent, as JSON.
-    property string announced: ""
+    // What ListActions answered when ActionsChanged was last sent: per action its entry, its state and its description as JSON.
+    property var announced: []
 
     readonly property int version: 1
     readonly property string path: "/rekta/Actions"
@@ -226,12 +226,30 @@ QtObject {
         throw new Error(`${member} is not part of ${interfaceName}`);
     }
 
+    // An entry with the same object and state as at the last look is not described again, so most of a list costs no garbage.
+    function digestOf(entry: var, known: var): var {
+        const state = entry.state?.();
+        if (known?.entry === entry && known.state === state)
+            return known;
+        return {
+            entry,
+            state,
+            json: JSON.stringify(described(entry))
+        };
+    }
+
+    function digests(): var {
+        return entries.map((entry, index) => digestOf(entry, announced[index]));
+    }
+
     function announce() {
-        const now = JSON.stringify(listed());
-        if (!exported || now === announced)
+        if (!exported)
             return;
+        const now = digests();
+        const same = now.length === announced.length && now.every((digest, index) => digest.json === announced[index].json);
         announced = now;
-        bus.emitSignal(path, interfaceName, "ActionsChanged", [], "");
+        if (!same)
+            bus.emitSignal(path, interfaceName, "ActionsChanged", [], "");
     }
 
     onEntriesChanged: announce()
@@ -239,7 +257,7 @@ QtObject {
     Component.onCompleted: {
         if (sessionDesktop !== "rekta")
             return;
-        announced = JSON.stringify(listed());
+        announced = digests();
         exported = bus.own("rekta.Actions", path, `
             <interface name="${interfaceName}">
               <method name="ListActions">

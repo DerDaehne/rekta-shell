@@ -619,6 +619,32 @@ TestCase {
         compare(heard.length, 2);
     }
 
+    function test_a_new_list_of_the_same_entries_sends_actions_changed_only_when_the_state_an_entry_reads_has_changed() {
+        let level = 30;
+        const volume = {
+            id: "volume",
+            text: "ton",
+            state: () => level
+        };
+        const mute = {
+            id: "mute",
+            text: "stumm"
+        };
+        exportFor("rekta").entries = [volume, mute];
+        tryVerify(() => heard.length === 1, 5000, "the replaced list is announced");
+        exporter.entries = [volume, mute, {
+                id: "dark",
+                text: "dunkel"
+            }];
+        tryVerify(() => heard.length === 2);
+        exporter.entries = [volume, mute, exporter.entries[2]];
+        listActions();
+        compare(heard.length, 2, "the same entries in a new list bring none");
+        level = 40;
+        exporter.entries = [volume, mute, exporter.entries[2]];
+        tryVerify(() => heard.length === 3);
+    }
+
     function test_an_app_that_runs_over_dbus_lists_each_named_action_also_one_without_exec() {
         apps = listedApps([...desktopEntries(), ...dbusEntries()]);
         exportFor("rekta");
