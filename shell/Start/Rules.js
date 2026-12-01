@@ -225,8 +225,7 @@ function pinnedTiles(pinned, installed) {
 }
 
 // The pinned tiles of pinnedTiles() as the Start shows them: those of `apps` (as Apps.list has them, null before the
-// first read), each with its app's name and icon. A pin starts its app as the app's item does then, which follows its
-// entry.
+// first read), each with its app's item, name and icon. A pin starts its app as the app's item does then.
 function pinnedApps(apps, pinned) {
     const byId = id => (apps ?? []).find(app => app.id === id);
     return pinnedTiles(pinned, id => byId(id) !== undefined).map(tile => {
@@ -238,9 +237,17 @@ function pinnedApps(apps, pinned) {
             columns: tile.columns,
             rows: tile.rows,
             index: tile.index,
+            app: app,
             launch: () => app.launch()
         };
     });
+}
+
+// Whether two lists of pins show the same: each of the same app item, at the same size and place in the file. A pin
+// without its app's item is never the same.
+function samePins(pins, others) {
+    const same = (pin, other) => pin.app !== undefined && pin.app === other.app && pin.columns === other.columns && pin.rows === other.rows && pin.index === other.index;
+    return pins.length === others.length && pins.every((pin, k) => same(pin, others[k]));
 }
 
 // The same app as `id`, written with or without ".desktop".
@@ -277,30 +284,6 @@ function byName(a, b) {
 function listedApps(entries, currentDesktop) {
     const desktops = String(currentDesktop ?? "").split(":").filter(name => name !== "");
     return entries.filter(entry => shown(entry, desktops)).sort(byName);
-}
-
-// What a read makes of a desktop entry, {item, json}: `item` as described, or the item of `last` (the last read's, or
-// undefined) when that holds the same data, with the new item's functions. Quickshell may hold a new object for the same
-// entry, as it makes one on every scan for an ID that two directories hold, and the new functions call that one.
-function reread(last, item) {
-    const json = JSON.stringify(item);
-    if (last === undefined || last.json !== json)
-        return {
-            item: item,
-            json: json
-        };
-    takeFunctions(last.item, item);
-    return last;
-}
-
-// Puts the functions of `from` in place of those of `into`, which holds the same data.
-function takeFunctions(into, from) {
-    for (const key of Object.keys(from)) {
-        if (typeof from[key] === "function")
-            into[key] = from[key];
-        else if (from[key] !== null && typeof from[key] === "object")
-            takeFunctions(into[key], from[key]);
-    }
 }
 
 // Whether two lists hold the same items in the same order; null is no list.

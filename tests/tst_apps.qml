@@ -30,6 +30,7 @@ TestCase {
     property var sound
     // What AppEntries would hold: the apps and the pages.
     property var entries: []
+    property int genericNameReads: 0
 
     FileFixture {
         id: quiet
@@ -77,6 +78,7 @@ TestCase {
     function entry(id: string, name: string, icon: string, actions: var): var {
         return {
             id: id,
+            revision: 1,
             path: `/usr/share/applications/${id}.desktop`,
             name: name,
             genericName: `${name} app`,
@@ -92,6 +94,25 @@ TestCase {
             implements: [],
             actions: actions
         };
+    }
+
+    // A record whose file now reads otherwise, under the new revision AppEntries gives it.
+    function edit(record: var, fields: var) {
+        Object.assign(record, fields);
+        record.revision++;
+    }
+
+    // A copy of `record` that counts the reads of its generic name, which describing an entry reads.
+    function counted(record: var, fields: var): var {
+        const copy = Object.assign({}, record, fields);
+        const genericName = copy.genericName;
+        Object.defineProperty(copy, "genericName", {
+            get: () => {
+                testCase.genericNameReads++;
+                return genericName;
+            }
+        });
+        return copy;
     }
 
     function action(id: string, name: string): var {
@@ -139,6 +160,7 @@ TestCase {
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         launched = [];
+        genericNameReads = 0;
         makeEntries();
         install([konsole, dolphin, firefox, kate, notes, tweaks]);
         Quickshell.themeIcons = ["utilities-terminal", "system-file-manager", "firefox", "kate", "preferences-desktop-display"];
@@ -167,7 +189,7 @@ TestCase {
     function test_an_item_carries_the_words_the_search_finds_it_by_and_a_changed_entry_its_new_ones() {
         apps.read(entries);
         compare(apps.list.find(app => app.id === "org.kde.kate").wordLine, " kate kate app kate tool kate");
-        kate.keywords = ["kate", "tool", "editor"];
+        edit(kate, { keywords: ["kate", "tool", "editor"] });
         apps.read(entries);
         compare(apps.list.find(app => app.id === "org.kde.kate").wordLine, " kate kate app kate tool editor kate");
     }
@@ -187,7 +209,7 @@ TestCase {
     function test_an_entry_that_changed_gets_a_new_item_and_every_other_app_keeps_its_own() {
         apps.read(entries);
         const before = apps.list;
-        kate.name = "Kate Editor";
+        edit(kate, { name: "Kate Editor" });
         apps.read(entries);
         compare(listSpy.count, 2);
         compare(apps.list.map(app => app.name), ["Dolphin", "Firefox", "Kate Editor", "Konsole", "Notes"]);
@@ -201,35 +223,35 @@ TestCase {
             {
                 tag: "a desktop action more",
                 id: "firefox",
-                change: () => firefox.actions = [...firefox.actions, action("profile-manager", "Profile Manager")],
+                change: () => edit(firefox, { actions: [...firefox.actions, action("profile-manager", "Profile Manager")] }),
                 shown: item => item.actions.map(desktopAction => desktopAction.text),
                 expected: ["New Window", "New Private Window", "Profile Manager"]
             },
             {
                 tag: "keywords",
                 id: "org.kde.kate",
-                change: () => kate.keywords = ["kate", "tool", "editor"],
+                change: () => edit(kate, { keywords: ["kate", "tool", "editor"] }),
                 shown: item => item.keywords,
                 expected: ["kate", "tool", "editor"]
             },
             {
                 tag: "generic name",
                 id: "org.kde.kate",
-                change: () => kate.genericName = "Text Editor",
+                change: () => edit(kate, { genericName: "Text Editor" }),
                 shown: item => item.genericName,
                 expected: "Text Editor"
             },
             {
                 tag: "the interfaces it implements",
                 id: "org.kde.kate",
-                change: () => kate.implements = ["rekta.Actions1"],
+                change: () => edit(kate, { implements: ["rekta.Actions1"] }),
                 shown: item => item.implements,
                 expected: ["rekta.Actions1"]
             },
             {
                 tag: "program",
                 id: "org.kde.kate",
-                change: () => kate.command = ["/usr/bin/kwrite"],
+                change: () => edit(kate, { command: ["/usr/bin/kwrite"] }),
                 shown: item => item.exec,
                 expected: "kwrite"
             }
@@ -262,33 +284,37 @@ TestCase {
         compare(listSpy.count, 3);
     }
 
-    // A read hands new records each time; an item that reads the same stays and starts from the newest.
-    function test_an_entry_read_anew_alike_keeps_its_item_which_then_starts_the_new_record() {
+    // AppEntries hands new records on every change; one of the same revision reads as the last one did.
+    function test_an_entry_of_the_same_revision_keeps_its_item_undescribed_and_one_of_a_new_revision_is_described_anew() {
         apps.read(entries);
         const item = apps.list.find(app => app.id === "firefox");
-        const again = Object.assign({}, firefox, {
-            command: ["/usr/bin/firefox", "--new-instance"],
-            actions: firefox.actions.map(desktopAction => Object.assign({}, desktopAction))
-        });
-        install([konsole, dolphin, again, kate, notes, tweaks]);
+        install([konsole, dolphin, counted(firefox, {}), kate, notes, tweaks]);
         apps.read(entries);
-        compare(listSpy.count, 1);
+        compare(genericNameReads, 0, "not described again");
         verify(apps.list.find(app => app.id === "firefox") === item, "the same item");
+        compare(listSpy.count, 1);
         item.launch();
         item.actions[1].run();
-        compare(launched.length, 2);
-        verify(launched[0][0] === again, "the app started from its new record");
-        verify(launched[1][0] === again && launched[1][1] === again.actions[1], "the action from the new one's");
+        compare(launched.map(call => call.map(part => part.id)), [["firefox"], ["firefox", "new-private-window"]]);
+        install([konsole, dolphin, counted(firefox, { revision: firefox.revision + 1 }), kate, notes, tweaks]);
+        apps.read(entries);
+        verify(genericNameReads > 0, "described anew");
+        verify(apps.list.find(app => app.id === "firefox") !== item, "a new item");
     }
 
-    function test_an_icon_is_looked_up_once_whether_found_or_missing() {
+    function test_an_icon_is_looked_up_once_found_or_missing_also_when_its_app_was_kept_and_is_then_described_anew() {
         apps.read(entries);
         apps.read(entries);
+        edit(kate, { name: "Kate Editor" });
+        apps.read(entries);
+        edit(konsole, { name: "Konsole Terminal" });
+        edit(sound, { name: "Klang" });
         apps.read(entries);
         compare(lookups("kate"), 1);
+        compare(lookups("utilities-terminal"), 1, "found");
         compare(lookups("preferences-desktop-display"), 1);
         compare(lookups("notes"), 1);
-        compare(lookups("audio-volume-high"), 1);
+        compare(lookups("audio-volume-high"), 1, "missing");
     }
 
     function test_an_icon_the_theme_gains_shows_once_its_app_is_listed_anew() {

@@ -572,6 +572,26 @@ TestCase {
         compare(why.x, last.x + last.width + Tokens.spaceS, "after the last button, never over them");
     }
 
+    // AppEntries hands a new record of the system monitor whenever any app comes or goes.
+    function test_a_new_record_of_the_system_monitor_keeps_the_actions_and_its_buttons_and_starts_from_the_new_one() {
+        const actions = sessionActions().actions;
+        const kept = button("systemMonitor");
+        scene.systemMonitor = {
+            id: "org.kde.plasma-systemmonitor-renewed"
+        };
+        verify(sessionActions().actions === actions, "the same actions");
+        verify(button("systemMonitor") === kept, "the same button");
+        kept.click();
+        compare(asked, [["launch", "org.kde.plasma-systemmonitor-renewed"]]);
+        scene.systemMonitor = null;
+        verify(sessionActions().actions !== actions, "made anew as it goes");
+        compare(button("systemMonitor").disabledReason, "Der Systemmonitor ist nicht installiert.");
+        scene.systemMonitor = {
+            id: "org.kde.plasma-systemmonitor"
+        };
+        compare(button("systemMonitor").disabledReason, "", "and as it comes back");
+    }
+
     function test_without_the_system_monitor_its_button_cannot_act_and_says_why() {
         scene.systemMonitor = null;
         sessionBanner.show("systemMonitor");

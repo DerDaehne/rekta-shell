@@ -102,7 +102,26 @@ TestCase {
         kate.launch = () => started.push("taken over");
         pinned[0].launch();
         compare(started, ["taken over"], "the item's launch as it is when the tile is pressed");
+        verify(pinned[0].app === kate, "the pin carries its app's item");
         compare(Rules.pinnedApps(null, [{ id: "org.kde.kate" }]), [], "before the apps are read");
+    }
+
+    function test_pins_worked_out_anew_from_the_same_items_and_file_are_the_same_and_any_change_makes_them_others() {
+        const kate = { id: "org.kde.kate", name: "Kate", icon: "", launch: () => {} };
+        const konsole = { id: "org.kde.konsole", name: "Konsole", icon: "", launch: () => {} };
+        const file = [{ id: "org.kde.kate", columns: 2 }, { id: "org.kde.konsole" }];
+        const pins = Rules.pinnedApps([kate, konsole], file);
+        verify(Rules.samePins(pins, Rules.pinnedApps([konsole, kate], file)), "worked out anew");
+        verify(Rules.samePins([], []), "none and none");
+        const renamed = Object.assign({}, kate, { name: "Kate Editor" });
+        verify(!Rules.samePins(pins, Rules.pinnedApps([renamed, konsole], file)), "a new item for an app");
+        verify(!Rules.samePins(pins, Rules.pinnedApps([kate, konsole], [{ id: "org.kde.kate", columns: 1 }, { id: "org.kde.konsole" }])), "another width");
+        verify(!Rules.samePins(pins, Rules.pinnedApps([kate, konsole], [{ id: "org.kde.kate", columns: 2, rows: 2 }, { id: "org.kde.konsole" }])), "another height");
+        verify(!Rules.samePins(pins, Rules.pinnedApps([kate, konsole], [{ id: "gone" }, ...file])), "another place in the file");
+        verify(!Rules.samePins(pins, Rules.pinnedApps([kate, konsole], [file[1], file[0]])), "another order");
+        verify(!Rules.samePins(pins, Rules.pinnedApps([kate], file)), "fewer pins");
+        const bare = pins.map(pin => Object.assign({}, pin, { app: undefined }));
+        verify(!Rules.samePins(bare, bare), "pins without their items");
     }
 
     function test_data_directories_are_the_data_home_then_the_data_dirs_as_xdg_has_them() {
@@ -205,19 +224,6 @@ TestCase {
         compare(Rules.sameTail([[b], [c]], [[a], [b], [c]]), 2, "one more at the front");
         compare(Rules.sameTail([[a], [b], [c]], [[a], [b], [d]]), 0, "the last one changed");
         compare(Rules.sameTail([], [[a]]), 0);
-    }
-
-    function test_an_entry_read_alike_keeps_its_item_and_takes_the_new_one_s_functions() {
-        const first = { id: "firefox", name: "Firefox", launch: () => "first", actions: [{ id: "new-window", run: () => "first" }] };
-        const again = { id: "firefox", name: "Firefox", launch: () => "again", actions: [{ id: "new-window", run: () => "again" }] };
-        const last = Rules.reread(undefined, first);
-        verify(last.item === first);
-        const kept = Rules.reread(last, again);
-        verify(kept === last && kept.item === first, "the same record and item");
-        compare(kept.item.launch(), "again");
-        compare(kept.item.actions[0].run(), "again");
-        const renamed = { id: "firefox", name: "Firefox Nightly", launch: () => "renamed", actions: [] };
-        verify(Rules.reread(kept, renamed).item === renamed, "new data, the new item");
     }
 
     function test_apps_are_listed_a_to_z_whatever_the_case() {

@@ -980,6 +980,9 @@ FocusScope {
     function followPinned() {
         // A change still waiting is made first, as it was meant: its tiles leave before this one is weighed.
         presence.finish();
+        // The pins are worked out anew whenever the apps change, mostly to the same.
+        if (Rules.samePins(pinned, shownPins))
+            return;
         const next = pinned;
         const tiles = pinTiles();
         const kept = new Set(next.map(app => app.id));

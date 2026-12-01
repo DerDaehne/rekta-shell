@@ -131,6 +131,16 @@ void merge(const Found &file, const std::optional<DesktopFile::Entry> &entry, Re
     result.lowercase.insert(file.id.toLower(), file.id);
 }
 
+// An entry that reads as the last read had it keeps its revision.
+void stamp(const Input &input, Result &result)
+{
+    for (Listed &listed : result.entries) {
+        const auto last = input.entries.constFind(listed.id);
+        const bool same = last != input.entries.constEnd() && last->path == listed.path && last->entry == listed.entry;
+        listed.revision = same ? last->revision : input.revision;
+    }
+}
+
 QVariant listOrNull(const std::optional<QStringList> &list)
 {
     return list ? QVariant(*list) : QVariant::fromValue(nullptr);
@@ -165,6 +175,7 @@ Result run(const Input &input)
         if (cache(file, input, result, parsed))
             merge(file, result.cache.value(file.path).entry, result);
     }
+    stamp(input, result);
     result.changed = result.entries != input.entries;
     if (result.changed) {
         for (const Listed &listed : std::as_const(result.entries))
@@ -183,6 +194,7 @@ QVariantMap record(const Listed &listed)
         actions.append(QVariantMap{{u"id"_s, action.id}, {u"name"_s, action.name}, {u"icon"_s, action.icon}, {u"command"_s, action.command}});
     return {
         {u"id"_s, listed.id},
+        {u"revision"_s, listed.revision},
         {u"path"_s, listed.path},
         {u"name"_s, entry.name},
         {u"genericName"_s, entry.genericName},

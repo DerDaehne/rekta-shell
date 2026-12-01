@@ -28,11 +28,13 @@ struct Cached {
     std::optional<DesktopFile::Entry> entry;
 };
 
-// An entry as the shell lists it, under its desktop file ID, from the file `path` names under its directory.
+// An entry as the shell lists it, under its desktop file ID, from the file `path` names under its directory. Its
+// revision stays while it reads the same and changes when it reads otherwise.
 struct Listed {
     QString id;
     QString path;
     DesktopFile::Entry entry;
+    int revision = 0;
 
     bool operator==(const Listed &) const = default;
 };
@@ -52,6 +54,8 @@ struct Input {
     QHash<QString, Cached> cache;
     // The last read's, to tell whether this one changed anything.
     QMap<QString, Listed> entries;
+    // What this read gives an entry that is new or reads otherwise than in `entries`: above every revision they hold.
+    int revision = 0;
 };
 
 struct Result {
@@ -69,7 +73,7 @@ struct Result {
 
 Result run(const Input &input);
 
-// {id, path, name, genericName, icon, keywords, command, workingDirectory, startupClass, noDisplay, onlyShowIn, notShowIn,
+// {id, revision, path, name, genericName, icon, keywords, command, workingDirectory, startupClass, noDisplay, onlyShowIn, notShowIn,
 // dbusActivatable, implements, actions: [{id, name, icon, command}]}, onlyShowIn and notShowIn null without the key.
 QVariantMap record(const Listed &listed);
 

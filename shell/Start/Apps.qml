@@ -16,7 +16,7 @@ Scope {
     property var list: null
     // The System Settings pages, shaped alike; they have no place in `list`, their entries carry NoDisplay.
     property var settings: []
-    // What the last read made of each app and each page, by desktop file ID (Rules.reread).
+    // What the last read made of each app and each page, {revision, item} by desktop file ID.
     property var appRecords: new Map()
     property var pageRecords: new Map()
     // The icon path of each name looked up, by name; empty where no theme has the icon.
@@ -55,12 +55,21 @@ Scope {
         return path;
     }
 
-    // The entries as describe() makes them, each keeping what the last read made of it when it reads the same:
-    // {items, records}, `records` this read's by desktop file ID.
+    // The entries as describe() makes them, each of the same revision as in `records` (the last read's) keeping its item
+    // undescribed: {items, records}, `records` this read's by desktop file ID.
     function describeAll(entries: var, execOf: var, records: var, paths: var): var {
         const next = new Map();
-        for (const entry of entries)
-            next.set(entry.id, Rules.reread(records.get(entry.id), describe(entry, execOf(entry), paths)));
+        for (const entry of entries) {
+            let record = records.get(entry.id);
+            if (record !== undefined && record.revision === entry.revision)
+                paths.set(entry.icon, record.item.icon);
+            else
+                record = {
+                    revision: entry.revision,
+                    item: describe(entry, execOf(entry), paths)
+                };
+            next.set(entry.id, record);
+        }
         return {
             items: Array.from(next.values(), record => record.item),
             records: next

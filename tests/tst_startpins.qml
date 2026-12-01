@@ -78,7 +78,7 @@ TestCase {
         }
     }
 
-    // The Start as StartSurface sets it up: its pinned apps follow the file.
+    // The Start as StartSurface sets it up: its pinned apps follow the file and its apps.
     Component {
         id: startComponent
 
@@ -93,7 +93,7 @@ TestCase {
             apps: testCase.installed
             kwinWindowMenu: true
             pinFile: file
-            pinned: Rules.pinnedTiles(file.list, id => testCase.installed.some(app => app.id === id)).map(tile => Object.assign({}, testCase.installed.find(app => app.id === tile.id), tile))
+            pinned: Rules.pinnedApps(place.apps, file.list)
         }
     }
 
@@ -428,6 +428,21 @@ TestCase {
         start.apps = [...installed.slice(0, 3), installedApp("org.kde.okular", "Okular"), installed[3]];
         verify(letterTile("Kate") === kate, "Kate's section holds the same apps");
         verify(menu.open);
+    }
+
+    function test_the_menu_on_a_pinned_tile_stays_open_when_an_app_is_installed() {
+        openNow();
+        rightClick(pinnedTile("Dolphin"), 30, 40);
+        verify(menu.open);
+        start.apps = [...installed.slice(0, 3), installedApp("org.kde.okular", "Okular"), installed[3]];
+        verify(menu.open);
+    }
+
+    function test_a_pinned_app_whose_entry_changes_shows_it_on_its_own_tile() {
+        openNow();
+        const tile = pinnedTile("Dolphin");
+        start.apps = installed.map(app => app.id === "org.kde.dolphin" ? installedApp(app.id, "Dateien") : app);
+        verify(pinnedTile("Dateien") === tile, `the same tile, renamed: ${pinnedNames()}`);
     }
 
     // At 1600 by 900 "a–b" parts into "a" two units wide for the new apps and pushes "k–o", tiles and all, aside.

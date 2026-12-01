@@ -98,8 +98,11 @@ TestCase {
     function test_an_application_s_entry_holds_the_keys_the_shell_reads() {
         files.write("apps/org.example.Full.desktop", app("Full", ["GenericName=Example App", "Icon=example-full", "Keywords=one;two;;three;", "StartupWMClass=FullClass", "Path=/srv/work", "Exec=full --start %U", "Implements=rekta.Actions1;org.example.Other;", "DBusActivatable=true", "OnlyShowIn=KDE;GNOME;", "NotShowIn=XFCE;"]));
         readFrom(["apps"]);
-        compare(AppEntries.byId("org.example.Full"), {
+        const full = AppEntries.byId("org.example.Full");
+        compare(typeof full.revision, "number");
+        compare(full, {
             id: "org.example.Full",
+            revision: full.revision,
             path: files.path("apps/org.example.Full.desktop"),
             name: "Full",
             genericName: "Example App",
@@ -292,6 +295,79 @@ TestCase {
         AppEntries.scanned.disconnect(switchOnce);
         AppEntries.entriesChanged.disconnect(record);
         compare(seen, [["new"]]);
+    }
+
+    function test_a_handler_setting_the_directories_away_and_back_keeps_the_read() {
+        files.write("old/old.desktop", app("Old"));
+        files.write("new/new.desktop", app("New"));
+        const seen = [];
+        let switched = false;
+        const awayAndBack = () => {
+            if (switched)
+                return;
+            switched = true;
+            AppEntries.dirs = [files.path("new")];
+            AppEntries.dirs = [files.path("old")];
+        };
+        const scans = AppEntries.scans;
+        const record = () => seen.push([AppEntries.scans - scans, ids(), AppEntries.ready]);
+        AppEntries.scanned.connect(awayAndBack);
+        AppEntries.entriesChanged.connect(record);
+        AppEntries.dirs = [files.path("old")];
+        tryVerify(() => AppEntries.scans >= scans + 2, 5000, "read twice");
+        AppEntries.scanned.disconnect(awayAndBack);
+        AppEntries.entriesChanged.disconnect(record);
+        compare(seen, [[1, ["old"], true]]);
+    }
+
+    function revision(id: string): int {
+        return AppEntries.byId(id).revision;
+    }
+
+    function test_an_entry_keeps_its_revision_while_its_file_reads_the_same_and_gets_a_new_one_once_it_reads_otherwise() {
+        files.write("apps/kept.desktop", app("Kept"));
+        files.write("apps/changed.desktop", app("Changed"));
+        readFrom(["apps"]);
+        const kept = revision("kept");
+        const before = revision("changed");
+        expectOneUpdate(() => files.write("apps/changed.desktop", app("Renamed")));
+        compare(revision("kept"), kept, "a file left alone");
+        verify(revision("changed") !== before, "a file that reads otherwise");
+        const scans = AppEntries.scans;
+        files.write("apps/kept.desktop", app("Kept"));
+        tryVerify(() => AppEntries.scans === scans + 1, 5000, "read again");
+        compare(revision("kept"), kept, "a file written again alike");
+    }
+
+    // The ID stays, but the file differs, and with it what the path tells of the app (its D-Bus name).
+    function test_an_entry_that_another_file_takes_over_alike_gets_a_new_revision() {
+        files.write("system/apps/same.desktop", app("Same"));
+        files.makeDir("home/apps");
+        readFrom(["home/apps", "system/apps"]);
+        const before = revision("same");
+        expectOneUpdate(() => files.write("home/apps/same.desktop", app("Same")));
+        compare(AppEntries.byId("same").path, files.path("home/apps/same.desktop"));
+        verify(revision("same") !== before);
+    }
+
+    function test_a_read_dropped_for_directories_set_anew_from_the_scanned_signal_gives_no_entry_a_new_revision() {
+        files.write("apps/kept.desktop", app("Kept"));
+        files.makeDir("more");
+        readFrom(["apps"]);
+        const kept = revision("kept");
+        let switched = false;
+        const switchOnce = () => {
+            if (switched)
+                return;
+            switched = true;
+            AppEntries.dirs = [files.path("apps"), files.path("more")];
+        };
+        AppEntries.scanned.connect(switchOnce);
+        expectOneUpdate(() => files.write("apps/new.desktop", app("New")));
+        AppEntries.scanned.disconnect(switchOnce);
+        verify(switched, "a read was dropped");
+        compare(ids(), ["kept", "new"]);
+        compare(revision("kept"), kept);
     }
 
     function test_an_entry_is_found_by_its_id_else_by_one_differing_in_case_and_never_by_an_empty_name() {

@@ -15,6 +15,8 @@ QtObject {
     required property string seatPath
     // The system monitor's desktop entry, null while it is not installed.
     property var systemMonitor: null
+    // The actions follow this alone: the entry is a new record each time the apps change.
+    readonly property bool systemMonitorInstalled: systemMonitor !== null
     // Says why the user was not switched (the shell's Toaster).
     property var toaster: null
     // The user's report.json as it stands, "" without one. Its "url", a web page such as an issue board, is what
@@ -87,7 +89,7 @@ QtObject {
             name: "systemMonitor",
             text: "systemmonitor",
             group: 2,
-            disabledReason: systemMonitor ? "" : "Der Systemmonitor ist nicht installiert.",
+            disabledReason: systemMonitorInstalled ? "" : "Der Systemmonitor ist nicht installiert.",
             run: () => {
                 session.launcher.launch(session.systemMonitor);
                 session.launched();
