@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "RingCut.js" as RingCut
 
 TestCase {
     id: testCase
@@ -711,5 +712,24 @@ TestCase {
                 contact.destroy();
             }
         }
+    }
+
+    function test_in_a_short_window_tab_and_shift_tab_bring_every_control_of_a_sheet_whole_into_view_with_its_ring() {
+        Prefs.motion = "off";
+        sheet.show();
+        scene.height = 200;
+        const scroller = findChild(sheet, "scroller");
+        verify(scroller.interactive, "the form scrolls");
+        const reached = [];
+        for (const modifier of [Qt.NoModifier, Qt.ShiftModifier]) {
+            for (let step = 0; step < 6; ++step) {
+                keyClick(Qt.Key_Tab, modifier);
+                const focused = Window.activeFocusItem;
+                reached.push(focused.objectName);
+                compare(RingCut.side(RingCut.cut(sheet)), "", `${focused.objectName} with its ring, ${modifier ? "back" : "forward"} step ${step}`);
+            }
+        }
+        verify(reached.includes("save") && reached.includes("input"), `Tab reached ${reached}`);
+        verify(scroller.contentY > 0, "the view followed the focus");
     }
 }

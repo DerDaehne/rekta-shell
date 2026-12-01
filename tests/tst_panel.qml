@@ -1491,7 +1491,7 @@ TestCase {
 
     // Whole in sight with its ring, in the facet's scroll or a level's.
     function shownWhole(item: var, scroller = named("scroller")): bool {
-        const ring = Geometry.focusRingOffset + Geometry.focusRingWidth;
+        const ring = Geometry.focusRingReach;
         const top = item.mapToItem(scroller, 0, 0).y - ring;
         return side.within(scroller, item) && top >= -0.5 && top + item.height + 2 * ring <= scroller.height + 0.5;
     }

@@ -134,6 +134,25 @@ Item {
         KeyLayers.closed(sheet);
     }
 
+    // Focus that lands in the scrolled form brings its control whole into view, ring included (accessibility.md: a container
+    // that scrolls a focus into view brings its ring with it).
+    function revealFocus(item: Item) {
+        for (let at = item; at; at = at.parent) {
+            if (at === scroller.contentItem) {
+                Reveal.intoView(item, item.height, Geometry.focusRingReach);
+                return;
+            }
+        }
+    }
+
+    Connections {
+        target: sheet.open ? sheet.Window.window : null
+
+        function onActiveFocusItemChanged() {
+            sheet.revealFocus(sheet.Window.window.activeFocusItem);
+        }
+    }
+
     QtObject {
         id: memo
 

@@ -254,7 +254,7 @@ FocusScope {
     // focus never lands under what is pinned).
     function revealFocus(item: Item) {
         if (within(scroller, item) || within(levelHolder, item))
-            Reveal.intoView(item, item.height, Geometry.focusRingOffset + Geometry.focusRingWidth);
+            Reveal.intoView(item, item.height, Geometry.focusRingReach);
     }
 
     function moveFocus(forward: bool) {
