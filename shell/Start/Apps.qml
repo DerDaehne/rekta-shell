@@ -55,23 +55,31 @@ Scope {
         return path;
     }
 
-    // The entries as describe() makes them, each of the same revision as in `records` (the last read's) keeping its item
-    // undescribed: {items, records}, `records` this read's by desktop file ID.
-    function describeAll(entries: var, execOf: var, records: var, paths: var): var {
+    // The entries `wanted` keeps, A–Z, as describe() makes them: {items, records}, `records` this read's by desktop file ID.
+    // One of the same revision as in `records` (the last read's) keeps its item and its place in `items` (the last read's
+    // list); only the others are described and put in place, as sorting them all made most of a read's garbage.
+    function relist(entries: var, wanted: var, execOf: var, items: var, records: var, paths: var): var {
         const next = new Map();
+        const fresh = [];
         for (const entry of entries) {
-            let record = records.get(entry.id);
-            if (record !== undefined && record.revision === entry.revision)
+            const record = records.get(entry.id);
+            if (record !== undefined && record.revision === entry.revision) {
                 paths.set(entry.icon, record.item.icon);
-            else
-                record = {
+                next.set(entry.id, record);
+            } else if (wanted(entry)) {
+                const item = describe(entry, execOf(entry), paths);
+                next.set(entry.id, {
                     revision: entry.revision,
-                    item: describe(entry, execOf(entry), paths)
-                };
-            next.set(entry.id, record);
+                    item: item
+                });
+                fresh.push(item);
+            }
         }
+        const listed = (items ?? []).filter(item => next.get(item.id)?.item === item);
+        for (const item of fresh)
+            listed.splice(Rules.placeByName(listed, item), 0, item);
         return {
-            items: Array.from(next.values(), record => record.item),
+            items: listed,
             records: next
         };
     }
@@ -79,10 +87,10 @@ Scope {
     // `entries` are AppEntries' records, hidden ones too: the pages carry NoDisplay. The lists change only when what they
     // hold does.
     function read(entries: var) {
-        const desktop = Quickshell.env("XDG_CURRENT_DESKTOP");
+        const desktops = Rules.currentDesktops(Quickshell.env("XDG_CURRENT_DESKTOP"));
         const paths = new Map();
-        const listed = describeAll(Rules.listedApps(entries.filter(entry => !entry.noDisplay), desktop), entry => Rules.programName(entry.command), appRecords, paths);
-        const shown = describeAll(Rules.listedApps(entries.filter(entry => Rules.isSettingsPage(entry.id)), desktop), () => "", pageRecords, paths);
+        const listed = relist(entries, entry => !entry.noDisplay && Rules.shown(entry, desktops), entry => Rules.programName(entry.command), list, appRecords, paths);
+        const shown = relist(entries, entry => Rules.isSettingsPage(entry.id) && Rules.shown(entry, desktops), () => "", settings, pageRecords, paths);
         appRecords = listed.records;
         pageRecords = shown.records;
         iconPaths = paths;

@@ -231,6 +231,16 @@ TestCase {
         compare(Rules.listedApps(entries, {}, "KDE").map(app => app.name), ["ark", "Blender", "Dolphin", "konsole"]);
     }
 
+    function test_an_item_goes_among_items_a_to_z_after_each_one_it_does_not_come_before() {
+        const items = ["ark", "Blender", "Dolphin", "konsole"].map(name => ({ name: name }));
+        compare(Rules.placeByName(items, { name: "Amarok" }), 0);
+        compare(Rules.placeByName(items, { name: "bluefish" }), 2, "whatever the case");
+        compare(Rules.placeByName(items, { name: "Dolphin" }), 3, "after its equal");
+        compare(Rules.placeByName(items, { name: "Kate" }), 3);
+        compare(Rules.placeByName(items, { name: "Zeal" }), 4);
+        compare(Rules.placeByName([], { name: "Zeal" }), 0);
+    }
+
     function test_an_app_s_program_is_the_name_of_the_file_its_command_runs() {
         compare(Rules.programName(["/usr/bin/konsole", "--new-tab"]), "konsole");
         compare(Rules.programName(["dolphin"]), "dolphin");

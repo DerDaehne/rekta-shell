@@ -206,6 +206,23 @@ TestCase {
         compare(settingsSpy.count, 1);
     }
 
+    function test_an_entry_that_changed_takes_its_place_a_to_z_and_one_this_desktop_no_longer_shows_leaves() {
+        apps.read(entries);
+        const before = apps.list;
+        edit(kate, { name: "Zeta" });
+        edit(tweaks, { onlyShowIn: null });
+        edit(notes, { noDisplay: true });
+        apps.read(entries);
+        compare(apps.list.map(app => app.name), ["Dolphin", "Firefox", "Konsole", "Tweaks", "Zeta"]);
+        verify([before[0], before[1], before[3]].every(app => apps.list.includes(app)), "the others' own items");
+        edit(sound, { name: "Akustik" });
+        apps.read(entries);
+        compare(apps.settings.map(page => page.name), ["Akustik", "Anzeige"], "a page alike");
+        edit(display, { onlyShowIn: ["GNOME"] });
+        apps.read(entries);
+        compare(apps.settings.map(page => page.name), ["Akustik"], "a page this desktop no longer shows");
+    }
+
     function test_an_entry_that_changed_gets_a_new_item_and_every_other_app_keeps_its_own() {
         apps.read(entries);
         const before = apps.list;
