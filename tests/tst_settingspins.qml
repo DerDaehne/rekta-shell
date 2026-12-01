@@ -926,6 +926,15 @@ TestCase {
         compare(findChild(row("Systemeinstellungen"), "size").currentText, "groß");
     }
 
+    function test_a_change_to_another_key_of_the_file_leaves_the_pins_the_start_shows_as_they_are() {
+        const pair = makeBoth();
+        const before = pair.start.shownPins;
+        verify(before.length > 0);
+        pair.startFile.text = pair.startFile.text.replace('"kept"', '"changed"');
+        verify(pair.start.pinned !== before, "the pins are worked out anew");
+        verify(pair.start.shownPins === before, "and found to be the same");
+    }
+
     function test_a_change_here_shows_in_the_start_at_once() {
         const pair = makeBoth();
         compare(startNames(pair.start), ["Systemeinstellungen", "Dolphin", "Konsole"]);
