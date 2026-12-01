@@ -93,6 +93,12 @@ TestCase {
         verifyEverySetTakes(rose);
     }
 
+    function test_the_nix_defaults_bring_sky_and_himmel_without_a_settings_file() {
+        settings.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
+        compare(Prefs.accent, "himmel");
+        verifyEverySetTakes(himmel);
+    }
+
     function test_every_other_ground_keeps_ink_whatever_accent_is_chosen_for_sky() {
         verifyEverySetKeepsInk("no settings: solid");
         for (const ground of ["solid", "rekta", "something else"]) {

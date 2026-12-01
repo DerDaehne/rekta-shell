@@ -49,6 +49,12 @@ TestCase {
         verify(!Prefs.black);
     }
 
+    function test_the_accent_is_ink_until_the_settings_name_one_as_on_the_lock_screen() {
+        compare(Prefs.accent, "ink");
+        compare(Tokens.accentPairs, null);
+        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.light.accent));
+    }
+
     function test_the_black_ground_puts_the_dark_theme_on_black_and_back() {
         Prefs.theme = "dark";
         Prefs.ground = "black";

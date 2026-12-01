@@ -957,6 +957,7 @@ TestCase {
 
     function test_with_himmel_set_in_nix_the_hint_names_that_default() {
         host.app.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
+        verify(control("skyAccent").parent.parent.visible, "sky from Nix brings the accent's choice");
         compare(control("skyAccent").currentIndex, 1);
         verify(!hintOf("skyAccent").includes("vorgabe"));
         host.app.userText = '{"version":1,"skyAccent":"rose"}';
