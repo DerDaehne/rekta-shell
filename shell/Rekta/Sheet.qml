@@ -47,6 +47,7 @@ Item {
         if (open)
             return;
         memo.focused = opener ?? Window.activeFocusItem;
+        memo.lastFocus = null;
         open = true;
         KeyLayers.opened(sheet);
         comingIn.restart();

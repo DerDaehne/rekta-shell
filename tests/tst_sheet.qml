@@ -798,4 +798,30 @@ TestCase {
         tryVerify(() => focusSpy.count > 0 && sheet.Window.activeFocusItem === focused, 5000, "the window hands the focus back");
         compare(scroller.contentY, 0);
     }
+
+    function test_a_sheet_opened_again_brings_its_first_control_whole_into_view_and_a_window_coming_back_then_scrolls_nothing() {
+        Prefs.motion = "off";
+        scene.height = 200;
+        sheet.show();
+        waitForRendering(sheet);
+        const scroller = findChild(sheet, "scroller");
+        const first = Window.activeFocusItem;
+        verify(scroller.contentY > 0, "the first opening scrolled to its first control");
+        scroller.contentY = 0;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => !sheet.open, 1000, "it has gone");
+        sheet.show();
+        compare(Window.activeFocusItem, first, "the same first control");
+        verify(RingCut.rings(sheet).length > 0, "a ring shows");
+        compare(RingCut.side(RingCut.cut(sheet)), "", "whole with its ring");
+        scroller.contentY = 0;
+        const other = createTemporaryObject(otherWindow, testCase);
+        other.requestActivate();
+        tryVerify(() => other.active, 5000, "the other window is active");
+        focusSpy.target = sheet.Window.window;
+        focusSpy.clear();
+        sheet.Window.window.requestActivate();
+        tryVerify(() => focusSpy.count > 0 && sheet.Window.activeFocusItem === first, 5000, "the window hands the focus back");
+        compare(scroller.contentY, 0);
+    }
 }
