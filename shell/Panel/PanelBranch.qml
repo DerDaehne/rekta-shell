@@ -117,7 +117,8 @@ Item {
     visible: unfolded > 0
     onVisibleChanged: focusFirstRowOnceShown()
     opacity: unfolded
-    clip: true
+    // Only while it unfolds or folds: at rest the focus ring of a control in it shows whole (rekta.js:3423, :3426).
+    clip: unfolded < 1
     Keys.onPressed: event => event.accepted = handleKey(event)
     Component.onCompleted: removeEscapeLayer = KeyLayers.on(40, (event, focusItem) => foldOnEscape(event, focusItem))
     Component.onDestruction: removeEscapeLayer()

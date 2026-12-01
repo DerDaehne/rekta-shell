@@ -8,6 +8,7 @@ import Panel
 import Rekta
 import "ContactSheets.js" as ContactSheets
 import "Glide.js" as Glide
+import "RingCut.js" as RingCut
 
 TestCase {
     id: testCase
@@ -5193,5 +5194,38 @@ TestCase {
             }
         }
         testCase.height = 720;
+    }
+
+    // Rekta hides a branch's overflow only while it unfolds or folds (rekta.js:3423, :3426).
+    function test_a_control_in_an_unfolded_branch_shows_its_focus_ring_whole() {
+        showSettled(0);
+        mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);
+        const branch = control("quietBranch");
+        tryVerify(() => branch.unfolded === 1, 1000, "unfolded");
+        const lengths = control("quietLength");
+        verify(lengths.activeFocus, "the focus on the lengths");
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+        verify(lengths.activeFocus, "back on the lengths by the keyboard");
+        compare(ringsShowing(branch), 1, "the keyboard brings the ring");
+        compare(RingCut.side(RingCut.cut(branch)), "");
+    }
+
+    function test_a_branch_hides_its_overflow_only_while_it_unfolds() {
+        Prefs.motion = "on";
+        showSettled(0);
+        const branch = control("quietBranch");
+        const midway = [];
+        const record = () => {
+            if (branch.unfolded > 0 && branch.unfolded < 1)
+                midway.push(branch.clip);
+        };
+        branch.unfoldedChanged.connect(record);
+        mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);
+        tryVerify(() => branch.unfolded === 1, 1000, "unfolded");
+        branch.unfoldedChanged.disconnect(record);
+        verify(midway.length > 0, "it showed midway");
+        verify(midway.every(clipped => clipped), `hidden overflow midway: ${midway}`);
+        verify(!branch.clip, "at rest it hides nothing");
     }
 }

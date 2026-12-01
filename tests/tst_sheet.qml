@@ -726,10 +726,76 @@ TestCase {
                 keyClick(Qt.Key_Tab, modifier);
                 const focused = Window.activeFocusItem;
                 reached.push(focused.objectName);
+                verify(RingCut.rings(sheet).length > 0, `a ring shows on ${focused.objectName}`);
                 compare(RingCut.side(RingCut.cut(sheet)), "", `${focused.objectName} with its ring, ${modifier ? "back" : "forward"} step ${step}`);
             }
         }
         verify(reached.includes("save") && reached.includes("input"), `Tab reached ${reached}`);
         verify(scroller.contentY > 0, "the view followed the focus");
+    }
+
+    Component {
+        id: otherWindow
+
+        Window {
+            width: 100
+            height: 100
+            visible: true
+        }
+    }
+
+    SignalSpy {
+        id: focusSpy
+
+        signalName: "activeFocusItemChanged"
+    }
+
+    function tabTo(name: string) {
+        for (let step = 0; step < 12 && Window.activeFocusItem.objectName !== name; ++step)
+            keyClick(Qt.Key_Tab);
+        compare(Window.activeFocusItem.objectName, name);
+    }
+
+    // scroll-padding-block: the ring's reach (rekta.css:1547), and no more scroll than that needs.
+    function test_a_control_tab_scrolls_into_a_short_sheet_stands_the_rings_reach_from_the_edge_it_came_in_at() {
+        Prefs.motion = "off";
+        sheet.show();
+        scene.height = 200;
+        waitForRendering(sheet);
+        const scroller = findChild(sheet, "scroller");
+        let downs = 0;
+        for (let step = 0; step < 12; ++step) {
+            const before = scroller.contentY;
+            keyClick(Qt.Key_Tab, step < 6 ? Qt.NoModifier : Qt.ShiftModifier);
+            const focused = Window.activeFocusItem;
+            const top = focused.mapToItem(scroller.contentItem, 0, 0).y;
+            if (scroller.contentY > before) {
+                downs++;
+                fuzzyCompare(scroller.contentY + scroller.height, top + focused.height + Geometry.focusRingReach, 0.5, `${focused.objectName}, step ${step}`);
+            } else if (scroller.contentY < before) {
+                fuzzyCompare(scroller.contentY, Math.max(0, top - Geometry.focusRingReach), 0.5, `${focused.objectName}, step ${step}`);
+            }
+        }
+        verify(downs > 0, "Tab scrolled the form down");
+    }
+
+    // A browser hands the focus back when its window comes back and scrolls nothing.
+    function test_a_window_coming_back_leaves_a_sheets_form_where_it_was_scrolled() {
+        Prefs.motion = "off";
+        sheet.show();
+        scene.height = 200;
+        const scroller = findChild(sheet, "scroller");
+        tabTo("save");
+        const focused = Window.activeFocusItem;
+        verify(scroller.contentY > 0, "Tab scrolled the form");
+        scroller.contentY = 0;
+        const other = createTemporaryObject(otherWindow, testCase);
+        other.requestActivate();
+        tryVerify(() => other.active, 5000, "the other window is active");
+        focusSpy.target = sheet.Window.window;
+        focusSpy.clear();
+        sheet.Window.window.requestActivate();
+        tryVerify(() => focusSpy.count > 0 && sheet.Window.activeFocusItem === focused, 5000, "the window hands the focus back");
+        compare(scroller.contentY, 0);
     }
 }

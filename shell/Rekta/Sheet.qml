@@ -149,7 +149,11 @@ Item {
         target: sheet.open ? sheet.Window.window : null
 
         function onActiveFocusItemChanged() {
-            sheet.revealFocus(sheet.Window.window.activeFocusItem);
+            const now = sheet.Window.window.activeFocusItem;
+            if (!now || now === memo.lastFocus)
+                return;
+            memo.lastFocus = now;
+            sheet.revealFocus(now);
         }
     }
 
@@ -160,6 +164,9 @@ Item {
         property Item beforeAsking
         property string answer
         property var offLayer
+        // The control that held the focus last: a window coming back hands it the focus again and, as in a browser, that
+        // scrolls nothing.
+        property Item lastFocus
     }
 
     NumberAnimation {
