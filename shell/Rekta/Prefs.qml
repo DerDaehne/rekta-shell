@@ -3,12 +3,12 @@ import QtQuick
 
 // The inputs that pick Rekta's values (platforms.md, "Switching"): theme, density, motion, contrast and transparency each
 // follow a system source unless overridden, the ground and the accent are the person's choice alone; the window-size
-// class follows the place. Prefs feeds the first seven to Tokens.
+// class follows the place. Prefs feeds all but the window-size class to Tokens.
 QtObject {
     id: prefs
 
     // Overrides; the override wins over the system.
-    property string theme: "system" // system | light | dark
+    property string theme: "system" // system | light | dark | dusk
     property string ground: "normal" // normal | black; the person's choice, no system source (colour.md:138–143)
     property string density: "auto" // auto | comfortable | compact
     property string motion: "system" // system | on | off
@@ -27,8 +27,10 @@ QtObject {
     // ponytail: no touch detection yet, so "auto" is compact (a fine pointer); detect touch screens when one appears.
     property bool systemHasTouch: false
 
-    readonly property string resolvedTheme: theme !== "system" ? theme : systemColorScheme === Qt.ColorScheme.Dark ? "dark" : "light"
-    // The black ground lies under the dark theme only; the light theme keeps its own (platforms.md:75).
+    // Light or dark: dusk shows the variant the system picks (colour.md:175–177), so what asks for dark counts dusk's dark.
+    readonly property string resolvedTheme: theme === "light" || theme === "dark" ? theme : systemColorScheme === Qt.ColorScheme.Dark ? "dark" : "light"
+    readonly property bool dusk: theme === "dusk"
+    // The black ground lies under a dark theme only, dusk's dark included; a light one keeps its own (platforms.md:75).
     readonly property bool black: resolvedTheme === "dark" && ground === "black"
     readonly property string resolvedDensity: density === "comfortable" || density === "compact" ? density : systemHasTouch ? "comfortable" : "compact"
     readonly property bool reducedMotion: motion === "off" || (motion === "system" && systemReducedMotion)
@@ -40,6 +42,11 @@ QtObject {
             target: Tokens
             property: "theme"
             value: prefs.resolvedTheme
+        },
+        Binding {
+            target: Tokens
+            property: "dusk"
+            value: prefs.dusk
         },
         Binding {
             target: Tokens

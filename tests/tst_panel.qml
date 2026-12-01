@@ -514,6 +514,7 @@ TestCase {
         Tips.hide();
         Prefs.motion = "system";
         Prefs.theme = "system";
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
         Prefs.density = "auto";
     }
 
@@ -1637,6 +1638,19 @@ TestCase {
         compare(LookAndFeel.pair("[Icons]\nDefaultDarkLookAndFeel=org.example.night\n").dark, "org.kde.breezedark.desktop", "only [KDE]");
         compare(LookAndFeel.pair("[KDE Action Restrictions]\nDefaultDarkLookAndFeel=org.example.night\n").dark, "org.kde.breezedark.desktop");
         compare(LookAndFeel.pair("[KDE]\nDefaultLightLookAndFeel = org.example.day\n").light, "org.example.day");
+    }
+
+    function test_under_dusk_dunkel_shows_its_dark_variant_and_switches_plasmas_scheme() {
+        Prefs.theme = "dusk";
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        controls.kdeglobals = "";
+        showSettled(0);
+        verify(control("dark").checked, "dusk's dark variant is dark");
+        mouseClick(control("dark"));
+        compare(commands, [["plasma-apply-lookandfeel", "--apply", "org.kde.breeze.desktop"]]);
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        verify(!control("dark").checked, "its light variant is not");
+        compare(Tokens.color, Tokens.duskLight);
     }
 
     function test_dunkel_shows_the_systems_scheme_also_after_a_change_elsewhere() {

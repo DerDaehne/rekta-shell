@@ -24,6 +24,7 @@ QtObject {
             searchEscape: "close",
             showRecent: true,
             skyAccent: "rose",
+            theme: "system",
             transparency: "system"
         })
     readonly property var nixValues: parsed(defaultsText) ?? {}
@@ -36,6 +37,8 @@ QtObject {
     // The accent the ground brings (colour.md:304–332): with the picture sky the one chosen for it, its default rose for a
     // name it does not bring, as the app shows it; ink with every other ground.
     readonly property string accent: value("background") !== "sky" ? "ink" : value("skyAccent") === "himmel" ? "himmel" : "rose"
+    // The theme: dusk where chosen, else the system's; light and dark are Plasma's alone, so no file pins one.
+    readonly property string theme: value("theme") === "dusk" ? "dusk" : "system"
 
     // The whole new settings.json, for the host to write.
     signal writeRequested(string text)

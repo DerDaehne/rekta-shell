@@ -55,6 +55,28 @@ TestCase {
         verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.light.accent));
     }
 
+    function test_the_theme_is_never_dusk_until_the_settings_name_it_as_on_the_lock_screen() {
+        compare(Prefs.theme, "system");
+        verify(!Tokens.dusk);
+        compare(Tokens.color, Tokens.light);
+    }
+
+    function test_dusk_shows_the_variant_the_system_picks_and_its_dark_one_counts_as_dark() {
+        Prefs.theme = "dusk";
+        verify(Tokens.dusk);
+        compare(Prefs.resolvedTheme, "light");
+        compare(Tokens.theme, "light");
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        compare(Prefs.resolvedTheme, "dark");
+        compare(Tokens.theme, "dark");
+        Prefs.ground = "black";
+        verify(Prefs.black, "the black ground lies under dusk's dark variant");
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        verify(!Prefs.black, "and waits under its light one");
+        Prefs.theme = "system";
+        verify(!Tokens.dusk);
+    }
+
     function test_the_black_ground_puts_the_dark_theme_on_black_and_back() {
         Prefs.theme = "dark";
         Prefs.ground = "black";

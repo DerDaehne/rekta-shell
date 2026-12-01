@@ -177,10 +177,12 @@ function inputs(tokens) {
 		'QtObject {',
 		'    id: tokens',
 		'',
-		'    // Inputs: set from the preferences (theme, ground, more contrast, reduced transparency, density, reduced motion).',
+		'    // Inputs: set from the preferences (theme, ground, dusk, more contrast, reduced transparency, density, reduced motion).',
 		'    property string theme: "light"',
 		'    // "black" puts the dark theme on the black ground; the light theme keeps its own.',
 		'    property string ground: "normal"',
+		"    // Dusk lays its sets over the theme: its light variant over light, its dark one over dark and the black ground.",
+		'    property bool dusk: false',
 		'    property bool moreContrast: false',
 		'    property bool reducedTransparency: false',
 		'    property string density: "compact"',
@@ -190,13 +192,19 @@ function inputs(tokens) {
 	];
 }
 
+// The set in use of one family, named by `name`: light or dark as the theme says, the black ground under dark alone, each
+// with its contrast set under more contrast.
+function inUse(name) {
+	const set = (base) => `(moreContrast ? ${name(`${base}-contrast`)} : ${name(base)})`;
+	return `theme !== "dark" ? ${set('light')} : ground === "black" ? ${set('black')} : ${set('dark')}`;
+}
+
 function modes(tokens) {
 	const densityKeys = Object.keys(tokens.densities.compact);
 	return [
 		...modeComponent('Colours', 'color', tokens.themes),
 		...Object.entries(tokens.themes).flatMap(([theme, colours]) => modeInstance('Colours', theme, colours, colour)),
-		// ponytail: the colours in use never pick dusk; an input for the theme dusk adds its sets to this binding.
-		'    readonly property Colours color: theme !== "dark" ? (moreContrast ? lightContrast : light) : ground === "black" ? (moreContrast ? blackContrast : black) : (moreContrast ? darkContrast : dark)',
+		`    readonly property Colours color: dusk ? (${inUse((set) => camel(`dusk-${set}`))}) : ${inUse(camel)}`,
 		...accents(tokens.accents),
 		"    // The accents of the picture sky, the product's own (colour.md:304–332).",
 		...accentSets('skyAccents', skyAccents()),

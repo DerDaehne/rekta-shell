@@ -326,8 +326,13 @@ writeShellApplication {
       session+=(QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1)
     fi
 
-    # The Nix defaults, as the module's package carries them; the user's own settings live in the session's HOME.
-    printf '{"background":"%s"}\n' "$background" >"$home/defaults.json"
+    # The Nix defaults, as the module's package carries them, sky with its theme dusk; the user's own settings live in
+    # the session's HOME.
+    if [ "$background" = sky ]; then
+      printf '{"background":"sky","theme":"dusk"}\n' >"$home/defaults.json"
+    else
+      printf '{"background":"%s"}\n' "$background" >"$home/defaults.json"
+    fi
 
     # kwin_wayland starts its program without passing on any arguments, so the shell path goes into a launcher.
     launcher="$home/rekta-shell"

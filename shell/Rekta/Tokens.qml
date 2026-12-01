@@ -5,10 +5,12 @@ import QtQuick
 QtObject {
     id: tokens
 
-    // Inputs: set from the preferences (theme, ground, more contrast, reduced transparency, density, reduced motion).
+    // Inputs: set from the preferences (theme, ground, dusk, more contrast, reduced transparency, density, reduced motion).
     property string theme: "light"
     // "black" puts the dark theme on the black ground; the light theme keeps its own.
     property string ground: "normal"
+    // Dusk lays its sets over the theme: its light variant over light, its dark one over dark and the black ground.
+    property bool dusk: false
     property bool moreContrast: false
     property bool reducedTransparency: false
     property string density: "compact"
@@ -445,7 +447,7 @@ QtObject {
         shading: "#ab20272b"
         glass: tokens.reducedTransparency ? bg : "#000000"
     }
-    readonly property Colours color: theme !== "dark" ? (moreContrast ? lightContrast : light) : ground === "black" ? (moreContrast ? blackContrast : black) : (moreContrast ? darkContrast : dark)
+    readonly property Colours color: dusk ? (theme !== "dark" ? (moreContrast ? duskLightContrast : duskLight) : ground === "black" ? (moreContrast ? duskBlackContrast : duskBlack) : (moreContrast ? duskDarkContrast : duskDark)) : theme !== "dark" ? (moreContrast ? lightContrast : light) : ground === "black" ? (moreContrast ? blackContrast : black) : (moreContrast ? darkContrast : dark)
     readonly property var accents: ({
         "ink": { light: { accent: "#1f1a14", textOnAccent: "#faf8f4" }, dark: { accent: "#f5f1ea", textOnAccent: "#1b1916" }, lightContrast: { accent: "#1f1a14", textOnAccent: "#faf8f4" }, darkContrast: { accent: "#f5f1ea", textOnAccent: "#1b1916" }, black: { accent: "#f5f1ea", textOnAccent: "#000000" }, blackContrast: { accent: "#f5f1ea", textOnAccent: "#000000" }, duskLight: { accent: "#10181c", textOnAccent: "#f5f9fc" }, duskDark: { accent: "#faefef", textOnAccent: "#0e1a21" }, duskLightContrast: { accent: "#10181c", textOnAccent: "#f5f9fc" }, duskDarkContrast: { accent: "#faefef", textOnAccent: "#0e1a21" }, duskBlack: { accent: "#faefef", textOnAccent: "#000000" }, duskBlackContrast: { accent: "#faefef", textOnAccent: "#000000" } },
         "teal": { light: { accent: "#009694", textOnAccent: "#010205" }, dark: { accent: "#00aba9", textOnAccent: "#0e0e12" }, lightContrast: { accent: "#005f5e", textOnAccent: "#ffffff" }, darkContrast: { accent: "#0daeac", textOnAccent: "#0e0e12" }, black: { accent: "#00aba9", textOnAccent: "#0e0e12" }, blackContrast: { accent: "#0daeac", textOnAccent: "#0e0e12" }, duskLight: { accent: "#009694", textOnAccent: "#010205" }, duskDark: { accent: "#00aba9", textOnAccent: "#0e0e12" }, duskLightContrast: { accent: "#005f5e", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#0daeac", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#00aba9", textOnAccent: "#0e0e12" }, duskBlackContrast: { accent: "#0daeac", textOnAccent: "#0e0e12" } },

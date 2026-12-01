@@ -166,11 +166,12 @@ what you see on screen.
 
 ### Make it yours
 
-- "rekta einstellungen", the settings app: the theme (light, dark or black; light and dark
-  switch Plasma's colour scheme like the panel's "dunkel"), more contrast, less transparency,
-  the ground behind the windows (plain, the tile echo or the picture "sky", which brings its
-  accent, a muted rose or the sky's blue-grey), what Escape does in the search, the pinned
-  apps and whether "zuletzt" shows.
+- "rekta einstellungen", the settings app: the theme (light, dark, dusk or black; light and
+  dark switch Plasma's colour scheme like the panel's "dunkel", dusk shows its light or dark
+  variant as that scheme is), more contrast, less transparency, the ground behind the windows
+  (plain, the tile echo or the picture "sky", which brings the theme dusk and its accent, a
+  muted rose or the sky's blue-grey), what Escape does in the search, the pinned apps and
+  whether "zuletzt" shows.
 - More contrast makes every text pair 7:1 and the glass opaque; less transparency turns
   the glass solid and blurs nothing behind it.
 - Your system's configuration sets the defaults; each user's own settings file wins over
@@ -308,6 +309,7 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | --- | --- | --- |
 | `background` | `"rekta"` (Rekta's tile echo in a corner), `"sky"` (the picture of an evening sky, covering each screen) or `"solid"` (the plain ground colour) | `"solid"` |
 | `skyAccent` | `"rose"` (a muted rose) or `"himmel"` (the sky's cool blue-grey): the accent of the primary button, a selection and the focus ring while the background is `"sky"`; every other background keeps ink | `"rose"` |
+| `theme` | `"dusk"` (the colours of an evening sky, light or dark as Plasma's colour scheme is) or `"system"` (Plasma's light or dark theme); the lock screen stays as it is | `"dusk"` with the background `"sky"`, else `"system"` |
 | `contrast` | `"more"` (every text pair 7:1, opaque glass, framed status tiles) or `"normal"` | follow the system |
 | `transparency` | `"reduce"` (glass turns solid, nothing behind it blurs) or `"normal"` | `"normal"` |
 | `ground` | `"black"` (the dark theme on black for OLED screens, glass is the ground and the app bar does not blur; the lock screen stays dark) or `"normal"` | `"normal"` |

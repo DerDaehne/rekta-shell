@@ -20,6 +20,7 @@ TestCase {
         Prefs.transparency = "system";
         Prefs.ground = "normal";
         Prefs.theme = "system";
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
         Prefs.systemReducedTransparency = false;
         region.behind = glass;
         region.shading = false;
@@ -55,6 +56,17 @@ TestCase {
         Prefs.theme = "light";
         Prefs.ground = "black";
         compare(region.item, glass);
+    }
+
+    function test_the_black_ground_takes_the_blur_away_under_dusks_dark_variant_and_leaves_it_under_its_light_one() {
+        Prefs.theme = "dusk";
+        Prefs.ground = "black";
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        compare(region.item, glass);
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        compare(region.item, null);
+        region.shading = true;
+        compare(region.item, glass, "a shading keeps its blur");
     }
 
     function test_a_shading_keeps_its_blur_on_the_black_ground_but_not_under_less_transparency() {

@@ -81,6 +81,12 @@ TestCase {
                 value: shellSettings.accent
             }
 
+            Binding {
+                target: Prefs
+                property: "theme"
+                value: shellSettings.theme
+            }
+
             Layers {
                 id: shellSettings
             }
@@ -342,10 +348,26 @@ TestCase {
     // The controls of a page stand flush with its edges, so a ring standing outside them needs the page's scroller to reach past.
     function test_every_focus_ring_on_a_page_is_whole_at_its_leading_and_trailing_edges_data() {
         return [
-            { tag: "aussehen, sideways", place: 0, width: 1000 },
-            { tag: "start, sideways", place: 1, width: 1000 },
-            { tag: "aussehen, stacked", place: 0, width: 500 },
-            { tag: "start, stacked", place: 1, width: 500 }
+            {
+                tag: "aussehen, sideways",
+                place: 0,
+                width: 1000
+            },
+            {
+                tag: "start, sideways",
+                place: 1,
+                width: 1000
+            },
+            {
+                tag: "aussehen, stacked",
+                place: 0,
+                width: 500
+            },
+            {
+                tag: "start, stacked",
+                place: 1,
+                width: 500
+            }
         ];
     }
 
@@ -382,10 +404,26 @@ TestCase {
     // A short window, so that most of a page lies beyond the view and a focus must scroll it in.
     function test_tab_and_shift_tab_scroll_the_focus_with_its_ring_into_the_view_data() {
         return [
-            { tag: "aussehen, sideways", place: 0, width: 1000 },
-            { tag: "start, sideways", place: 1, width: 1000 },
-            { tag: "aussehen, stacked", place: 0, width: 500 },
-            { tag: "start, stacked", place: 1, width: 500 }
+            {
+                tag: "aussehen, sideways",
+                place: 0,
+                width: 1000
+            },
+            {
+                tag: "start, sideways",
+                place: 1,
+                width: 1000
+            },
+            {
+                tag: "aussehen, stacked",
+                place: 0,
+                width: 500
+            },
+            {
+                tag: "start, stacked",
+                place: 1,
+                width: 500
+            }
         ];
     }
 
@@ -588,11 +626,36 @@ TestCase {
         verify(findChild(segments, "options").width <= segments.width, "the three fit on one line");
     }
 
-    function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_and_schwarz_in_farben_above_more_contrast() {
+    function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_daemmerung_and_schwarz_in_farben_above_more_contrast() {
         const segments = control("theme");
-        compare(segments.options.join(" "), "hell dunkel schwarz");
+        compare(segments.options.join(" "), "hell dunkel dämmerung schwarz");
+        verify(findChild(segments, "options").width <= segments.parent.width, "the four fit on one line");
         verify(isInside(segments, groupAt("farben")));
         verify(segments.parent.parent.y + segments.parent.parent.height < control("contrast").parent.parent.y);
+    }
+
+    function test_the_theme_never_reaches_past_its_column_at_the_minimum_width_in_either_density() {
+        for (const density of ["compact", "comfortable"]) {
+            Prefs.density = density;
+            view.parent.width = view.minimumWidth;
+            tryCompare(Tokens, "density", density);
+            waitForRendering(view);
+            const shown = [control("theme"), control("themeSelect")].find(item => item.visible);
+            verify(shown, `${density}: one control shows`);
+            const width = shown === control("theme") ? findChild(shown, "options").width : shown.width;
+            verify(width <= shown.parent.width, `${density}: ${width} within ${shown.parent.width}`);
+        }
+        Prefs.density = "auto";
+    }
+
+    function test_the_theme_select_that_replaces_the_segments_writes_the_theme() {
+        Prefs.density = "comfortable";
+        view.parent.width = view.minimumWidth;
+        tryCompare(control("themeSelect"), "visible", true);
+        control("themeSelect").choose(2);
+        compare(written().theme, "dusk");
+        compare(control("themeSelect").currentIndex, 2);
+        Prefs.density = "auto";
     }
 
     function test_the_theme_shows_the_step_the_system_and_the_ground_make() {
@@ -601,7 +664,7 @@ TestCase {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
         compare(control("theme").currentIndex, 1, "a dark system");
         host.app.userText = '{"version":1,"ground":"black"}';
-        compare(control("theme").currentIndex, 2, "black over a dark system");
+        compare(control("theme").currentIndex, 3, "black over a dark system");
         Prefs.systemColorScheme = Qt.ColorScheme.Light;
         compare(control("theme").currentIndex, 0, "black waits under a light system: the ground applies only while dark");
     }
@@ -627,7 +690,7 @@ TestCase {
 
     function test_choosing_the_step_the_system_already_has_runs_nothing() {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
-        control("theme").choose(2);
+        control("theme").choose(3);
         compare(host.runs.length, 0);
         compare(written().ground, "black");
         control("theme").choose(1);
@@ -637,18 +700,18 @@ TestCase {
 
     function test_choosing_schwarz_on_a_light_system_asks_for_dark_and_writes_the_black_ground() {
         Prefs.systemColorScheme = Qt.ColorScheme.Light;
-        control("theme").choose(2);
+        control("theme").choose(3);
         compare(host.runs.length, 1);
         compare(host.runs[0][2], "org.kde.breezedark.desktop");
         compare(written().ground, "black");
         verify(Prefs.black);
         compare(Tokens.color, Tokens.black);
-        compare(control("theme").currentIndex, 2);
+        compare(control("theme").currentIndex, 3);
     }
 
     function test_choosing_hell_asks_for_the_light_theme_and_turns_the_black_ground_off() {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
-        control("theme").choose(2);
+        control("theme").choose(3);
         control("theme").choose(0);
         compare(host.runs.length, 1);
         compare(host.runs[0][2], "org.kde.breeze.desktop");
@@ -690,25 +753,130 @@ TestCase {
 
     function test_the_panels_dunkel_and_the_segments_are_one_setting_and_black_survives_the_round_trip() {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
-        control("theme").choose(2);
+        control("theme").choose(3);
         Prefs.systemColorScheme = Qt.ColorScheme.Light;
         compare(control("theme").currentIndex, 0, "dark to light shows hell");
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
-        compare(control("theme").currentIndex, 2, "back to dark shows the kept black ground, only while dark and black");
+        compare(control("theme").currentIndex, 3, "back to dark shows the kept black ground, only while dark and black");
         compare(Tokens.color, Tokens.black);
         compare(host.runs.length, 0, "the panel is the one that switched, the segments ran nothing");
     }
 
-    function test_the_segments_write_no_theme_key() {
+    function test_hell_dunkel_and_schwarz_each_write_the_theme_system() {
+        for (const step of [3, 0, 1]) {
+            host.app.userText = '{"version":1,"theme":"dusk"}';
+            control("theme").choose(step);
+            compare(written().theme, "system", control("theme").options[step]);
+            compare(Prefs.theme, "system", "the shell follows");
+        }
+    }
+
+    function test_choosing_daemmerung_after_schwarz_keeps_the_black_ground_and_takes_the_dusk_black_colours() {
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        control("theme").choose(3);
+        compare(Tokens.color, Tokens.black);
+        control("theme").choose(2);
+        compare(written().ground, "black");
+        compare(written().theme, "dusk");
+        compare(Tokens.color, Tokens.duskBlack);
+    }
+
+    function test_choosing_daemmerung_writes_the_theme_dusk_and_leaves_plasmas_scheme_and_the_ground() {
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        host.app.userText = '{"version":1,"ground":"black"}';
+        control("theme").choose(2);
+        compare(written().theme, "dusk");
+        compare(written().ground, "black");
+        compare(host.runs.length, 0, "Plasma's scheme stays");
+        compare(control("theme").currentIndex, 2);
+        compare(Prefs.theme, "dusk", "the shell and the app follow at once");
+        compare(Tokens.color, Tokens.duskBlack);
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        compare(control("theme").currentIndex, 2, "dämmerung stays chosen under either scheme");
+        compare(Tokens.color, Tokens.duskLight);
+    }
+
+    function test_from_daemmerung_dunkel_asks_plasma_for_the_dark_scheme_only_where_it_is_light() {
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        control("theme").choose(2);
+        control("theme").choose(1);
+        compare(host.runs.length, 1);
+        compare(host.runs[0][2], "org.kde.breezedark.desktop");
+        compare(control("theme").currentIndex, 1);
+        compare(Tokens.color, Tokens.dark);
+        control("theme").choose(2);
+        control("theme").choose(1);
+        compare(host.runs.length, 1, "Plasma is dark already");
+    }
+
+    function test_from_daemmerung_hell_asks_plasma_for_the_light_scheme_only_where_it_is_dark() {
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
         control("theme").choose(2);
         control("theme").choose(0);
-        control("contrast").activate();
-        verify(!("theme" in written()));
+        compare(host.runs.length, 1);
+        compare(host.runs[0][2], "org.kde.breeze.desktop");
+        compare(control("theme").currentIndex, 0);
+        compare(Tokens.color, Tokens.light);
+        control("theme").choose(2);
+        control("theme").choose(0);
+        compare(host.runs.length, 1, "Plasma is light already");
+    }
+
+    function test_a_change_of_mind_through_daemmerung_before_plasma_has_switched_is_sent_too() {
+        host.daemon = false;
+        Prefs.systemColorScheme = Qt.ColorScheme.Light;
+        control("theme").choose(1);
+        control("theme").choose(2);
+        compare(control("theme").currentIndex, 2, "dämmerung shows while the switch is on its way");
+        control("theme").choose(0);
+        compare(host.runs.length, 2);
+        compare(host.runs[1][2], "org.kde.breeze.desktop");
+        compare(control("theme").currentIndex, 0);
+    }
+
+    function test_with_dusk_set_in_nix_daemmerung_is_chosen_and_the_hint_names_that_default() {
+        verify(hintOf("theme").includes("hell oder dunkel wie das system"));
+        host.app.defaultsText = '{"theme":"dusk"}';
+        compare(control("theme").currentIndex, 2);
+        verify(!hintOf("theme").includes("vorgabe"));
+        control("theme").choose(1);
+        verify(hintOf("theme").endsWith("vorgabe: dämmerung."));
+        host.app.defaultsText = "";
+        host.app.userText = '{"version":1,"theme":"dusk"}';
+        verify(hintOf("theme").endsWith("vorgabe: nicht dämmerung."));
+    }
+
+    function test_choosing_sky_picks_daemmerung_once_and_the_theme_stays_free_and_survives_another_ground() {
+        verify(hintOf("background").endsWith("sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt."));
+        control("background").choose(2);
+        compare(written().background, "sky");
+        compare(written().theme, "dusk");
+        compare(control("theme").currentIndex, 2);
+        compare(Prefs.theme, "dusk");
+        control("theme").choose(0);
+        compare(written().theme, "system");
+        compare(written().background, "sky", "sky stays");
+        compare(control("theme").currentIndex, 0);
+        compare(Tokens.color, Tokens.light);
+        control("background").choose(0);
+        compare(written().theme, "system", "another ground leaves the theme");
+        control("theme").choose(2);
+        control("background").choose(1);
+        compare(written().theme, "dusk", "another ground keeps dusk too");
+    }
+
+    function test_choosing_sky_picks_daemmerung_also_where_another_theme_was_chosen_before() {
+        host.app.userText = '{"version":1,"background":"solid","theme":"system"}';
+        compare(control("theme").currentIndex, 0);
+        control("background").choose(2);
+        compare(written().theme, "dusk");
+        compare(control("theme").currentIndex, 2);
+        compare(Prefs.theme, "dusk");
     }
 
     function test_more_contrast_in_the_app_under_schwarz_takes_the_black_contrast_colours() {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
-        control("theme").choose(2);
+        control("theme").choose(3);
         control("contrast").activate();
         compare(written().contrast, "more");
         compare(Tokens.color, Tokens.blackContrast);
@@ -717,7 +885,7 @@ TestCase {
     function test_with_schwarz_set_in_nix_the_theme_shows_it_and_the_hint_names_that_default() {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
         host.app.defaultsText = '{"ground":"black"}';
-        compare(control("theme").currentIndex, 2);
+        compare(control("theme").currentIndex, 3);
         verify(!hintOf("theme").includes("vorgabe"));
         control("theme").choose(1);
         verify(hintOf("theme").endsWith("vorgabe: schwarz."));
@@ -921,7 +1089,7 @@ TestCase {
         compare(written().skyAccent, "rose");
         verify(Qt.colorEqual(Tokens.color.accent, "#714d4b"));
         control("background").choose(0);
-        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.light.accent), "ruhig: ink");
+        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.duskLight.accent), "ruhig: ink, of dusk, which sky brought");
         compare(written().skyAccent, "rose", "the choice stays for the next time sky is chosen");
     }
 

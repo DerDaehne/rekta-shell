@@ -83,7 +83,7 @@ test('a named accent reaches the module with its pair for each theme', () => {
 test('the black ground takes the dark theme onto its own colours, with or without more contrast', () => {
 	const { tokens } = generate(() => {});
 	assert.match(tokens, /^    property string ground: "normal"$/m);
-	assert.match(tokens, /^    readonly property Colours color: theme !== "dark" \? \(moreContrast \? lightContrast : light\) : ground === "black" \? \(moreContrast \? blackContrast : black\) : \(moreContrast \? darkContrast : dark\)$/m);
+	assert.match(tokens, /^    readonly property Colours color: dusk \? \(.*\) : theme !== "dark" \? \(moreContrast \? lightContrast : light\) : ground === "black" \? \(moreContrast \? blackContrast : black\) : \(moreContrast \? darkContrast : dark\)$/m);
 	for (const [name, theme] of [['black', 'black'], ['blackContrast', 'black-contrast']]) {
 		const block = tokens.match(new RegExp(`^    readonly property Colours ${name}: Colours \\{\\n([^}]*)\\n    \\}`, 'm'));
 		assert.ok(block, name);
@@ -91,14 +91,15 @@ test('the black ground takes the dark theme onto its own colours, with or withou
 	}
 });
 
-test('dusk reaches the module as sets of its own over light, dark and the black ground, and the colours in use never pick it', () => {
+test('dusk reaches the module as sets of its own over light, dark and the black ground, and the colours in use take them while dusk is on', () => {
 	const { tokens } = generate(() => {});
 	for (const [name, theme] of [['duskLight', 'dusk-light'], ['duskDark', 'dusk-dark'], ['duskLightContrast', 'dusk-light-contrast'], ['duskDarkContrast', 'dusk-dark-contrast'], ['duskBlack', 'dusk-black'], ['duskBlackContrast', 'dusk-black-contrast']]) {
 		const block = tokens.match(new RegExp(`^    readonly property Colours ${name}: Colours \\{\\n([^}]*)\\n    \\}`, 'm'));
 		assert.ok(block, name);
 		assert.match(block[1], new RegExp(`^        textContrastHigh: "${originalTokens.themes[theme]['text-contrast-high']}"$`, 'm'), name);
 	}
-	assert.doesNotMatch(tokens.match(/^    readonly property Colours color: .*$/m)[0], /dusk/);
+	assert.match(tokens, /^    property bool dusk: false$/m);
+	assert.match(tokens, /^    readonly property Colours color: dusk \? \(theme !== "dark" \? \(moreContrast \? duskLightContrast : duskLight\) : ground === "black" \? \(moreContrast \? duskBlackContrast : duskBlack\) : \(moreContrast \? duskDarkContrast : duskDark\)\) : theme !== "dark" /m);
 });
 
 test('the focus ring is the accent of its theme, so it follows an accent the product sets', () => {

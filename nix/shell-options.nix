@@ -86,6 +86,17 @@
       description = "The accent that comes with the background \"sky\": the primary button, a selected item and the focus ring take it. \"rose\" is a muted rose, \"himmel\" the sky's cool blue-grey; every other background keeps Rekta's ink. Null leaves it at rose. It takes effect with the default package once the module is enabled, as the default that a \"skyAccent\" in the user's ~/.config/rekta-shell/settings.json overrides.";
     };
 
+    theme = lib.mkOption {
+      type = lib.types.nullOr (
+        lib.types.enum [
+          "system"
+          "dusk"
+        ]
+      );
+      default = null;
+      description = "Rekta's theme: \"dusk\" takes the colours of an evening sky, in its light or its dark variant as Plasma's light or dark colour scheme says; \"system\" is Plasma's light or dark theme itself. Null is \"dusk\" with the background \"sky\", which brings it, and \"system\" with every other. The lock screen stays as it is. It takes effect with the default package once the module is enabled, as the default that a \"theme\" in the user's ~/.config/rekta-shell/settings.json overrides.";
+    };
+
     transparency = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.enum [
@@ -114,6 +125,8 @@
       inherit (cfg) background;
     }
     // lib.filterAttrs (_: value: value != null) {
+      # The picture sky brings its theme dusk unless a theme is set.
+      theme = if cfg.theme == null && cfg.background == "sky" then "dusk" else cfg.theme;
       inherit (cfg)
         contrast
         density

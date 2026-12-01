@@ -60,6 +60,12 @@ ShellRoot {
         value: settingsFiles.accent
     }
 
+    Binding {
+        target: Prefs
+        property: "theme"
+        value: settingsFiles.theme
+    }
+
     Windows {
         id: running
     }

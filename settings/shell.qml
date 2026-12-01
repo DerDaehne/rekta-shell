@@ -72,6 +72,12 @@ ShellRoot {
         value: settingsFiles.accent
     }
 
+    Binding {
+        target: Prefs
+        property: "theme"
+        value: settingsFiles.theme
+    }
+
     // Plasma's global themes, which the colour scheme switch names.
     FileView {
         id: kdeglobals

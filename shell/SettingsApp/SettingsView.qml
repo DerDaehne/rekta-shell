@@ -152,9 +152,12 @@ FocusScope {
             })[value] ?? "wie das system";
     }
 
-    readonly property var themeSteps: ["hell", "dunkel", "schwarz"]
-    // The step the shell shows, or the one just chosen while Plasma has not yet switched its scheme.
-    readonly property int shownStep: chosenStep >= 0 ? chosenStep : themeStep()
+    readonly property var themeSteps: ["hell", "dunkel", "dämmerung", "schwarz"]
+    readonly property int duskStep: 2
+    // Dusk while it is set, else the step the shell shows, or the one just chosen while Plasma has not yet switched its
+    // scheme.
+    readonly property int shownStep: settings.theme === "dusk" ? duskStep : chosenStep >= 0 ? chosenStep : themeStep()
+    // The step chosen last that switches Plasma's scheme, while the switch is on its way.
     property int chosenStep: -1
 
     // The step of the system's scheme and the ground: black counts only while the scheme is dark, as the black ground
@@ -162,18 +165,32 @@ FocusScope {
     function themeStep(): int {
         if (Prefs.resolvedTheme === "light")
             return 0;
-        return settings.value("ground") === "black" ? 2 : 1;
+        return settings.value("ground") === "black" ? 3 : 1;
     }
 
-    // The scheme is Plasma's, the same switch as the panel's "dunkel": the shell follows the system. "schwarz" is the
-    // dark scheme on the black ground; the others leave the ground.
+    // Dusk is the shell's own theme and leaves Plasma's scheme and the ground as they are; its variant follows the
+    // scheme. The others set the scheme, Plasma's, the same switch as the panel's "dunkel": the shell follows the
+    // system. "schwarz" is the dark scheme on the black ground; hell and dunkel leave the ground normal.
     function chooseTheme(step: int) {
+        settings.set("theme", step === duskStep ? "dusk" : "system");
+        if (step === duskStep)
+            return;
         const dark = step !== 0;
-        // Against the step already asked for, so a change of mind before Plasma has switched is sent too.
+        // Against the step already asked for, so a change of mind before Plasma has switched is sent too; with dusk
+        // just written away, that is the scheme's step.
         if (dark !== (shownStep !== 0))
             run(LookAndFeel.command(dark, kdeglobals));
         chosenStep = dark !== (Prefs.resolvedTheme === "dark") ? step : -1;
-        settings.set("ground", step === 2 ? "black" : "normal");
+        settings.set("ground", step === 3 ? "black" : "normal");
+    }
+
+    // The default the theme has without the user's file, while the file sets another: dusk first, then the ground.
+    function themePresetWord(): string {
+        if (settings.differs("theme"))
+            return settings.preset("theme") === "dusk" ? "dämmerung" : "nicht dämmerung";
+        if (settings.differs("ground"))
+            return settings.preset("ground") === "black" ? "schwarz" : "nicht schwarz";
+        return "";
     }
 
     // The shell shows a ground it does not know as plain bg, so the choice says so too.
@@ -288,14 +305,35 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "thema"
-                hint: "schwarz legt das dunkle thema auf #000000, für oled-bildschirme; im hellen thema bleibt der eigene grund."
+                hint: "dämmerung trägt die farben des abendhimmels, hell oder dunkel wie das system. schwarz legt das dunkle thema auf #000000, für oled-bildschirme; im hellen thema bleibt der eigene grund."
                 problem: view.problem
-                presetWord: view.settings.differs("ground") ? (view.settings.preset("ground") === "black" ? "schwarz" : "nicht schwarz") : ""
+                presetWord: view.themePresetWord()
 
                 Segments {
+                    id: themeSegments
+
                     objectName: "theme"
+                    // Segments only where they fit on one line, else a Select (forms.md).
+                    visible: implicitWidth <= parent.width
                     disabledReason: view.disabledReason
                     options: view.themeSteps
+                    currentIndex: view.shownStep
+                    onActivated: index => {
+                        view.chooseTheme(index);
+                        currentIndex = Qt.binding(() => view.shownStep);
+                    }
+                }
+
+                Select {
+                    objectName: "themeSelect"
+                    visible: !themeSegments.visible
+                    width: parent.width
+                    disabledReason: view.disabledReason
+                    label: "thema"
+                    options: view.themeSteps.map(step => ({
+                                text: step,
+                                value: step
+                            }))
                     currentIndex: view.shownStep
                     onActivated: index => {
                         view.chooseTheme(index);
@@ -338,7 +376,7 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "grund"
-                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel."
+                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt."
                 problem: view.problem
                 presetWord: view.presetWord("background", view.groundChoices)
 
@@ -352,8 +390,11 @@ FocusScope {
                     disabledOptionsReason: view.skyReason
                     options: view.groundChoices.map(choice => choice.text)
                     currentIndex: view.groundIndex()
+                    // The picture sky brings its theme dusk, once: the theme stays free to choose (shell.md:158–160).
                     onActivated: index => {
                         view.settings.set("background", view.groundChoices[index].value);
+                        if (view.groundChoices[index].value === "sky")
+                            view.settings.set("theme", "dusk");
                         currentIndex = Qt.binding(() => view.groundIndex());
                     }
                 }
