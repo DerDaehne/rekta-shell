@@ -57,6 +57,8 @@ Item {
         activated(index);
     }
 
+    // The options alone, without the reason beside or below them.
+    readonly property real optionsWidth: group.width
     // Beside the options as wide as the reason runs; the width it is given decides where the reason stands.
     readonly property bool whyBeside: group.width + Tokens.spaceS + why.implicitWidth <= width
 

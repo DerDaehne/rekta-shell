@@ -141,6 +141,7 @@ TestCase {
     }
 
     function cleanup() {
+        Prefs.density = "auto";
         Prefs.motion = "system";
         Prefs.systemMoreContrast = false;
         Prefs.systemReducedTransparency = false;
@@ -1263,5 +1264,48 @@ TestCase {
         compare(pivot().currentIndex, 1);
         keyClick(Qt.Key_Escape);
         compare(pivot().currentIndex, 0);
+    }
+
+    function test_the_theme_hands_its_focus_over_when_segments_and_select_trade_places() {
+        view.parent.width = view.minimumWidth;
+        waitForRendering(view);
+        verify(control("theme").visible, "compact: the segments fit");
+        control("theme").forceActiveFocus();
+        Prefs.density = "comfortable";
+        tryCompare(control("themeSelect"), "visible", true);
+        compare(view.Window.activeFocusItem, control("themeSelect"), "the focus moves to the select");
+        keyClick(Qt.Key_Down);
+        compare(control("themeSelect").currentIndex, 1, "the keys act on the control in sight");
+        Prefs.density = "compact";
+        tryCompare(control("theme"), "visible", true);
+        compare(view.Window.activeFocusItem, control("theme"), "and back to the segments");
+    }
+
+    function test_the_theme_select_shows_the_saved_theme_and_chooses_through_the_same_steps() {
+        host.app.userText = '{"version":1,"theme":"dusk"}';
+        Prefs.density = "comfortable";
+        view.parent.width = view.minimumWidth;
+        tryCompare(control("themeSelect"), "visible", true);
+        compare(control("themeSelect").currentIndex, 2, "dämmerung as saved");
+        compare(control("themeSelect").Accessible.name, "thema dämmerung");
+        control("themeSelect").choose(3);
+        compare(written().theme, "system");
+        compare(written().ground, "black");
+        compare(host.runs.length, 1);
+        compare(host.runs[0][2], "org.kde.breezedark.desktop");
+        compare(Tokens.color, Tokens.black);
+    }
+
+    function test_a_broken_file_locks_the_theme_in_segments_where_its_options_fit_and_in_the_select_where_not() {
+        ignoreWarning(/settings.json holds no JSON object/);
+        host.app.userText = "{ not json";
+        view.parent.width = view.minimumWidth;
+        waitForRendering(view);
+        verify(control("theme").visible, "the options fit, the reason goes below them");
+        verify(!control("themeSelect").visible);
+        compare(control("theme").disabledReason, "datei nicht lesbar");
+        Prefs.density = "comfortable";
+        tryCompare(control("themeSelect"), "visible", true);
+        compare(control("themeSelect").disabledReason, "datei nicht lesbar");
     }
 }

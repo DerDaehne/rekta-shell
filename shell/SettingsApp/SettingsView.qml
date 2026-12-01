@@ -313,8 +313,16 @@ FocusScope {
                     id: themeSegments
 
                     objectName: "theme"
-                    // Segments only where they fit on one line, else a Select (forms.md).
-                    visible: implicitWidth <= parent.width
+                    // Segments only where their options fit on one line, else a Select (forms.md); the focus goes along.
+                    readonly property bool fits: optionsWidth <= parent.width
+
+                    visible: fits
+                    onFitsChanged: {
+                        if (fits && themeSelect.activeFocus)
+                            forceActiveFocus();
+                        else if (!fits && activeFocus)
+                            themeSelect.forceActiveFocus();
+                    }
                     disabledReason: view.disabledReason
                     options: view.themeSteps
                     currentIndex: view.shownStep
@@ -325,6 +333,8 @@ FocusScope {
                 }
 
                 Select {
+                    id: themeSelect
+
                     objectName: "themeSelect"
                     visible: !themeSegments.visible
                     width: parent.width
