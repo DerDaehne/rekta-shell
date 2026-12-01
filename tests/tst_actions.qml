@@ -645,6 +645,44 @@ TestCase {
         tryVerify(() => heard.length === 3);
     }
 
+    function test_the_same_entries_in_another_order_send_actions_changed_once() {
+        const first = {
+            id: "first",
+            text: "eins"
+        };
+        const second = {
+            id: "second",
+            text: "zwei"
+        };
+        exportFor("rekta").entries = [first, second];
+        tryVerify(() => heard.length === 1, 5000, "the replaced list is announced");
+        exporter.entries = [second, first];
+        tryVerify(() => heard.length === 2, 5000, "the same entries in another order are announced");
+        listActions();
+        compare(heard.length, 2, "the new order is announced once");
+    }
+
+    function test_an_entry_already_announced_is_not_described_again_when_the_list_around_it_changes() {
+        let reads = 0;
+        const counted = {
+            id: "counted",
+            get text() {
+                reads++;
+                return "gezählt";
+            }
+        };
+        exportFor("rekta").entries = [counted];
+        tryVerify(() => heard.length === 1, 5000, "the replaced list is announced");
+        const readsWhenAnnounced = reads;
+        verify(readsWhenAnnounced > 0, "the entry was described when it came");
+        exporter.entries = [counted, {
+                id: "other",
+                text: "andere"
+            }];
+        tryVerify(() => heard.length === 2, 5000, "the new entry is announced");
+        compare(reads, readsWhenAnnounced, "the entry it had already announced is not described again");
+    }
+
     function test_an_app_that_runs_over_dbus_lists_each_named_action_also_one_without_exec() {
         apps = listedApps([...desktopEntries(), ...dbusEntries()]);
         exportFor("rekta");
