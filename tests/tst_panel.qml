@@ -1490,6 +1490,63 @@ TestCase {
         verify(findChild(side, "close").activeFocus, "the arrows never leave the panel");
     }
 
+    Component {
+        id: otherWindow
+
+        Window {
+            width: 100
+            height: 100
+            visible: true
+        }
+    }
+
+    SignalSpy {
+        id: focusSpy
+
+        signalName: "activeFocusItemChanged"
+    }
+
+    // Another window takes the keyboard and the panel's window gets it back, which hands the focus back to the control.
+    function returnTheWindow(focused: Item) {
+        const other = createTemporaryObject(otherWindow, testCase);
+        other.requestActivate();
+        tryVerify(() => other.active, 5000, "the other window is active");
+        focusSpy.target = side.Window.window;
+        focusSpy.clear();
+        side.Window.window.requestActivate();
+        tryVerify(() => focusSpy.count > 0 && side.Window.activeFocusItem === focused, 5000, "the window hands the focus back");
+    }
+
+    function test_a_window_coming_back_leaves_the_facet_where_it_was_scrolled() {
+        giveSound(controls);
+        scene.height = 360;
+        showSettled(0);
+        const scroller = named("scroller");
+        control("powerProfile").forceActiveFocus(Qt.TabFocusReason);
+        verify(scroller.contentY > 0, "the focus scrolled the facet");
+        scroller.contentY = 0;
+        returnTheWindow(control("powerProfile"));
+        compare(scroller.contentY, 0);
+    }
+
+    function test_a_panel_opened_again_on_the_same_first_control_reveals_it_and_a_window_coming_back_then_scrolls_nothing() {
+        giveSound(controls);
+        scene.height = 360;
+        showSettled(0);
+        const scroller = named("scroller");
+        const first = side.Window.activeFocusItem;
+        side.close();
+        tryVerify(() => !side.open, 5000, "it has gone");
+        scroller.contentY = scroller.contentHeight;
+        side.show(0);
+        tryVerify(() => side.Window.activeFocusItem === first && !findChild(side, "comingIn").running, 5000);
+        verify(shownWhole(first), "the first control is whole in sight");
+        const shown = scroller.contentY;
+        scroller.contentY = shown + 20;
+        returnTheWindow(first);
+        compare(scroller.contentY, shown + 20);
+    }
+
     // Whole in sight with its ring, in the facet's scroll or a level's.
     function shownWhole(item: var, scroller = named("scroller")): bool {
         const ring = Geometry.focusRingReach;

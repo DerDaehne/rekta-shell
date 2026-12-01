@@ -141,6 +141,7 @@ FocusScope {
     function appear(index: int) {
         standOn(index);
         memo.focused = Window.activeFocusItem;
+        memo.lastFocus = null;
         open = true;
         entry = 0;
     }
@@ -322,8 +323,10 @@ FocusScope {
 
         function onActiveFocusItemChanged() {
             const now = sidePanel.Window.window.activeFocusItem;
-            if (!now)
+            // The window coming back sets the focus to null and again to the same control, which scrolls nothing.
+            if (!now || now === memo.lastFocus)
                 return;
+            memo.lastFocus = now;
             // A focused row that went (its list built anew) can leave the focus on the panel's scope: it goes back into
             // the level that stands.
             // ponytail: to the level's first control, not to the new row of the same network or device; follow it there
@@ -358,6 +361,7 @@ FocusScope {
         id: memo
 
         property Item focused
+        property Item lastFocus
     }
 
     NumberAnimation {
