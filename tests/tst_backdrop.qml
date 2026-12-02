@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Rekta
+import RektaShell.Picture
 import Settings
 
 TestCase {
@@ -27,6 +28,12 @@ TestCase {
         id: skyComponent
 
         Sky {}
+    }
+
+    Component {
+        id: ownComponent
+
+        OwnPicture {}
     }
 
     // The picture as the modules install it: the backgrounds lie on XDG_DATA_DIRS.
@@ -154,6 +161,73 @@ TestCase {
         ignoreWarning(/the ground sky shows bg alone: no wallpapers\/rekta-none/);
         const missing = createTemporaryObject(skyComponent, testCase, { path: "wallpapers/rekta-none/contents/images/1920x1080.webp", chosen: true });
         verify(missing.reported);
+    }
+
+    function test_a_picture_turned_by_its_orientation_is_read_in_its_stored_turn_no_larger_than_it_covers_and_shown_upright() {
+        const backdrop = createTemporaryObject(backdropComponent, testCase, {
+            width: 8,
+            height: 16,
+            picture: Qt.resolvedUrl("pictures/turned-32x16.jpg"),
+            pictureSize: Qt.size(32, 16),
+            pictureTurned: true
+        });
+        compare(backdrop.decodeSize, Qt.size(16, 8), "half the stored 32 × 16 covers 8 × 16 once turned");
+        const picture = pictureOf(backdrop);
+        tryCompare(picture, "status", Image.Ready);
+        compare(Qt.size(picture.implicitWidth, picture.implicitHeight), Qt.size(8, 16), "read at 16 × 8, then turned upright");
+    }
+
+    function test_nothing_is_read_until_the_size_of_the_picture_is_known_and_the_backdrop_settles_only_once_it_stands() {
+        const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 322, height: 181, picture: sky.url });
+        const picture = pictureOf(backdrop);
+        compare(picture.source.toString(), "", "no size, nothing read");
+        compare(picture.status, Image.Null);
+        verify(!backdrop.settled, "a picture still to be read keeps it unsettled");
+        backdrop.pictureSize = sky.size;
+        compare(picture.status, Image.Loading);
+        verify(!backdrop.settled);
+        tryVerify(() => backdrop.settled);
+        compare(picture.implicitWidth, 322);
+    }
+
+    // As Ground hands it over: Qt alone would read the 32 × 16 file at 200 × 100 to cover 100 × 100.
+    function test_an_own_picture_is_read_as_large_as_it_covers_the_backdrop_and_never_larger_than_its_file() {
+        const own = createTemporaryObject(ownComponent, testCase, { chosen: true, path: Qt.resolvedUrl("pictures/blue-32x16.png").toString().replace("file://", "") });
+        tryCompare(own, "status", PictureFile.Ready);
+        for (const [side, decoded] of [[8, Qt.size(16, 8)], [100, Qt.size(32, 16)]]) {
+            const backdrop = createTemporaryObject(backdropComponent, testCase, { width: side, height: side, picture: own.url, pictureSize: own.size, pictureTurned: own.turned });
+            const picture = pictureOf(backdrop);
+            tryCompare(picture, "status", Image.Ready);
+            compare(Qt.size(picture.implicitWidth, picture.implicitHeight), decoded, `${side} × ${side}`);
+        }
+    }
+
+    function test_the_own_picture_is_shown_until_its_header_says_there_is_none_and_says_why_once() {
+        const own = createTemporaryObject(ownComponent, testCase, { path: Qt.resolvedUrl("pictures/blue-32x16.png").toString().replace("file://", "") });
+        compare(own.url.toString(), "", "nothing while another ground is chosen");
+        own.chosen = true;
+        compare(own.url, Qt.resolvedUrl("pictures/blue-32x16.png"), "shown while its header is read");
+        tryCompare(own, "status", PictureFile.Ready);
+        compare(own.size, Qt.size(32, 16));
+        verify(!own.reported, "a picture that is there says nothing");
+
+        failOnWarning(/the ground picture/);
+        ignoreWarning("rekta-shell: the ground picture shows bg alone: its file is missing");
+        own.path = "/nonexistent/lake.jpg";
+        tryCompare(own, "status", PictureFile.Missing);
+        compare(own.url.toString(), "", "a missing file leaves bg");
+        tryVerify(() => own.reported);
+        own.report("its picture cannot be read");
+    }
+
+    function test_the_own_picture_says_why_it_stays_plain_without_a_picture_in_its_file_or_without_a_path() {
+        ignoreWarning("rekta-shell: the ground picture shows bg alone: its file holds no picture Qt can read");
+        const unreadable = createTemporaryObject(ownComponent, testCase, { chosen: true, path: sky.url.toString().replace("file://", "").replace("contents/images/1920x1080.webp", "metadata.json") });
+        tryVerify(() => unreadable.reported);
+        compare(unreadable.url.toString(), "");
+        ignoreWarning("rekta-shell: the ground picture shows bg alone: no picture is set");
+        const none = createTemporaryObject(ownComponent, testCase, { chosen: true });
+        tryVerify(() => none.reported);
     }
 
     function overlap(a: rect, b: rect): bool {

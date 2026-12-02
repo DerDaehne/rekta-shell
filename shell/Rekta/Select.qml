@@ -9,11 +9,13 @@ import QtQuick
 // moves. In it the keys of every floating surface: ↑ ↓ wrap, Home End, a letter, Enter or Space chooses, Escape closes
 // and the focus stays on the field, Tab closes and moves on; a press outside closes it. Closed, ↑ ↓ Home End and a
 // letter change the choice without opening it, as a platform's select does. The chevron turns up while the list is
-// open. Disabled, the box greys, stays focusable and says why below it.
+// open. Disabled, the box greys, stays focusable and says why below it. One option alone can be disabled too: its
+// row greys and names why after its words, as a menu's does (states.md:206–207), and neither the keys nor a press
+// choose it.
 Item {
     id: select
 
-    // Each with its text and value.
+    // Each with its text and value, and why it cannot be chosen now (`disabledReason`) for one that cannot.
     property var options: []
     property int currentIndex: -1
     readonly property var currentValue: options[currentIndex]?.value
@@ -41,8 +43,21 @@ Item {
         list.close(false);
     }
 
+    function choosable(index: int): bool {
+        return index >= 0 && index < options.length && !options[index].disabledReason;
+    }
+
+    // The nearest option that can be chosen from `from` on in steps of `by`, or the current one at the end.
+    function nextChoosable(from: int, by: int): int {
+        for (let index = from + by; index >= 0 && index < options.length; index += by) {
+            if (choosable(index))
+                return index;
+        }
+        return currentIndex;
+    }
+
     function choose(index: int) {
-        if (index < 0 || index >= options.length || index === currentIndex)
+        if (!choosable(index) || index === currentIndex)
             return;
         currentIndex = index;
         activated(index);
@@ -63,8 +78,7 @@ Item {
                 open();
             return true;
         }
-        const last = options.length - 1;
-        const moves = new Map([[Qt.Key_Down, Math.min(last, currentIndex + 1)], [Qt.Key_Up, Math.max(0, currentIndex - 1)], [Qt.Key_Home, 0], [Qt.Key_End, last]]);
+        const moves = new Map([[Qt.Key_Down, nextChoosable(currentIndex, 1)], [Qt.Key_Up, nextChoosable(currentIndex, -1)], [Qt.Key_Home, nextChoosable(-1, 1)], [Qt.Key_End, nextChoosable(options.length, -1)]]);
         if (moves.has(event.key)) {
             choose(moves.get(event.key));
             return true;
@@ -81,7 +95,7 @@ Item {
             return false;
         for (let step = 1; step <= options.length; ++step) {
             const index = (Math.max(currentIndex, -1) + step) % options.length;
-            if (options[index].text.toLowerCase().startsWith(letter)) {
+            if (choosable(index) && options[index].text.toLowerCase().startsWith(letter)) {
                 choose(index);
                 break;
             }
@@ -263,6 +277,7 @@ Item {
                 objectName: "option"
                 kind: "option"
                 text: modelData.text
+                disabledReason: modelData.disabledReason ?? ""
                 checked: index === select.currentIndex
             }
         }

@@ -20,9 +20,16 @@
         "rekta"
         "solid"
         "sky"
+        "picture"
       ];
       default = "solid";
-      description = "What each monitor shows behind the windows: \"solid\" (the default) is the colour bg alone, \"rekta\" the colour bg with a faint print of tiles in the bottom right corner, \"sky\" a picture of a softly blurred evening sky, from the backgrounds that the enabled module installs. It takes effect with the default package once the module is enabled, as the default that a \"background\" in the user's ~/.config/rekta-shell/settings.json overrides.";
+      description = "What each monitor shows behind the windows: \"solid\" (the default) is the colour bg alone, \"rekta\" the colour bg with a faint print of tiles in the bottom right corner, \"sky\" a picture of a softly blurred evening sky, from the backgrounds that the enabled module installs, \"picture\" the picture that backgroundPicture names. It takes effect with the default package once the module is enabled, as the default that a \"background\" in the user's ~/.config/rekta-shell/settings.json overrides.";
+    };
+
+    backgroundPicture = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = "The picture each monitor shows with the background \"picture\": an absolute path, which the module hands on as written and never copies into the world-readable store. It covers the screen, cropped about its centre. A file that is missing or holds no picture Qt can read leaves the colour bg. It takes effect with the default package once the module is enabled, as the default that a \"backgroundPicture\" in the user's ~/.config/rekta-shell/settings.json overrides.";
     };
 
     contrast = lib.mkOption {
@@ -118,6 +125,14 @@
     ] "The Start always turns at Rekta's pace for a called place; there is no setting.")
   ];
 
+  # A background "picture" without one to show stops the build; only an enabled module asks.
+  assertionsOf = cfg: [
+    {
+      assertion = cfg.background != "picture" || cfg.backgroundPicture != null;
+      message = "programs.rekta-shell.background = \"picture\" shows the picture that programs.rekta-shell.backgroundPicture names; set it to the picture's path.";
+    }
+  ];
+
   # The settings a module's options hand to the package as its defaults; unset ones stay out.
   defaultsOf =
     cfg:
@@ -127,6 +142,8 @@
     // lib.filterAttrs (_: value: value != null) {
       # The picture sky brings its theme dusk unless a theme is set.
       theme = if cfg.theme == null && cfg.background == "sky" then "dusk" else cfg.theme;
+      # As written, so a path in the configuration is never copied into the world-readable store.
+      backgroundPicture = if cfg.backgroundPicture == null then null else toString cfg.backgroundPicture;
       inherit (cfg)
         contrast
         density

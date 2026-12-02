@@ -499,6 +499,42 @@ TestCase {
         compare(activated.signalArguments.map(args => args[0]), [1, 2, 0, 2]);
     }
 
+    function test_an_option_that_cannot_be_chosen_greys_names_why_in_its_row_and_neither_keys_nor_a_press_choose_it() {
+        select.options = [
+            { text: "speakers", value: "a" },
+            { text: "headphones", value: "b", disabledReason: "nicht angeschlossen" },
+            { text: "hdmi", value: "c" },
+            { text: "hdmi 2", value: "d", disabledReason: "aus" }
+        ];
+        select.forceActiveFocus();
+        keyClick(Qt.Key_Down);
+        compare(select.currentIndex, 2, "↓ passes over it");
+        keyClick(Qt.Key_Down);
+        compare(select.currentIndex, 2, "and stops before one at the end");
+        keyClick(Qt.Key_Up);
+        compare(select.currentIndex, 0, "↑ passes over it too");
+        keyClick(Qt.Key_End);
+        compare(select.currentIndex, 2, "End lands on the last one that can be chosen");
+        keyClick("h");
+        compare(select.currentIndex, 2, "a letter passes over it, around to the one it started from");
+        keyClick(Qt.Key_Home);
+        compare(select.currentIndex, 0);
+        keyClick("h");
+        compare(select.currentIndex, 2, "a letter passes over one that cannot be chosen to the next that can");
+        keyClick(Qt.Key_Home);
+        mouseClick(box(select));
+        waitForFrame(scene);
+        const row = rows(select)[1];
+        compare(row.label, "headphones (nicht angeschlossen)");
+        compare(row.ink, Tokens.color.disabled);
+        mouseClick(row);
+        compare(select.currentIndex, 0, "a press does not choose it");
+        verify(select.expanded, "and leaves the list open");
+        select.choose(1);
+        compare(select.currentIndex, 0);
+        compare(activated.signalArguments.map(args => args[0]), [2, 0, 2, 0, 2, 0]);
+    }
+
     function test_closed_a_letter_chooses_the_next_option_starting_with_it_around_the_list_and_one_that_starts_none_changes_nothing() {
         select.forceActiveFocus();
         keyClick("h");

@@ -38,6 +38,7 @@ endif()
 
 add_subdirectory(plugins/apps)
 add_subdirectory(plugins/dbus)
+add_subdirectory(plugins/picture)
 add_subdirectory(kwin/fadeback)
 add_subdirectory(kwin/metahold)
 

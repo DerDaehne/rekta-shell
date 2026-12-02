@@ -1,6 +1,9 @@
 //@ pragma AppId rekta-settings
+// Plasma's theme gives its own file dialog only to a QApplication; Quickshell starts a QGuiApplication otherwise.
+//@ pragma UseQApplication
 
 import QtQuick
+import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import Rekta
@@ -111,7 +114,17 @@ ShellRoot {
             apps: installed.list
             kdeglobals: root.kdeglobalsText
             onRun: command => root.runCommand(command)
+            onPictureWanted: pictureDialog.open()
             onCloseRequested: Qt.quit()
+        }
+
+        // The platform's file dialog, for a picture as the ground, showing the pictures Qt can read (forms.md:20–23).
+        FileDialog {
+            id: pictureDialog
+
+            title: "bild wählen"
+            nameFilters: [`bilder (${view.groundCheck.patterns.join(" ")})`]
+            onAccepted: view.choosePicture(selectedFile)
         }
     }
 

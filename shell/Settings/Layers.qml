@@ -18,6 +18,7 @@ QtObject {
     // Every setting there is, with the value it has without any configuration.
     readonly property var builtIn: ({
             background: "solid",
+            backgroundPicture: "",
             contrast: "system",
             density: "auto",
             ground: "normal",

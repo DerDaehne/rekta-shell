@@ -31,6 +31,8 @@ in
   // shared.options;
 
   config = lib.mkIf cfg.enable {
+    assertions = shared.assertionsOf cfg;
+
     # The backgrounds hold the picture of the ground "sky".
     home.packages = [
       cfg.package

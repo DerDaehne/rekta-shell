@@ -46,6 +46,7 @@ stdenv.mkDerivation {
       ../lockscreen
       ../plugins/apps
       ../plugins/dbus
+      ../plugins/picture
     ];
   };
 

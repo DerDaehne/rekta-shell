@@ -1,7 +1,10 @@
 #pragma once
 
+#include <QColor>
 #include <QObject>
 #include <QTemporaryDir>
+#include <QUrl>
+#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 // Files a test writes, links, moves and removes, all below a directory of its own that goes with the object. Each path
@@ -28,6 +31,11 @@ public:
     Q_INVOKABLE bool setModified(const QString &relative, qint64 seconds);
     // A file, a link or a whole directory.
     Q_INVOKABLE bool remove(const QString &relative);
+    // A picture of `width` × `height` in `fill`, each of `marks` ({x, y, width, height, color}) put over it as it is,
+    // alpha included, in the format its name ends in.
+    Q_INVOKABLE bool writePicture(const QString &relative, int width, int height, const QColor &fill, const QVariantList &marks);
+    // The text of a file the tests bring along, named by URL.
+    Q_INVOKABLE QString text(const QUrl &file) const;
 
 private:
     QTemporaryDir m_root;

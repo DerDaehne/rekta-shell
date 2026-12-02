@@ -4,26 +4,32 @@ import Quickshell.Wayland
 import Rekta
 import Settings
 
-// The ground of one screen, the one surface below every window: plain bg, the echo or the picture sky, as the setting
-// "background" says, and no input.
+// The ground of one screen, the one surface below every window: plain bg, the echo, the picture sky or the person's own
+// picture, as the setting "background" says, and no input.
 PanelWindow {
     id: panel
 
     required property ShellScreen modelData
     required property Layers settings
     required property Sky sky
+    required property OwnPicture own
     // Its first frame is out: the splash may fade onto it.
     property bool drawn: false
     readonly property string ground: settings.value("background")
+    // The picture the ground shows, null for none.
+    readonly property var picture: ground === "sky" ? sky : ground === "picture" ? own : null
+    // The shell has finished starting: a ground made while it starts can see the own picture's values before they hold.
+    property bool started: false
 
     screen: modelData
     visible: false
+    Component.onCompleted: Qt.callLater(() => started = true)
 
     // Mapped once its picture first stands or has failed, so the first frame the splash fades onto holds it
     // (motion.md:125), and from then on: unmapped, Qt Wayland falls back to the screen's whole-number scale, and the
     // picture would be read and the window unmapped again on every map.
     Binding on visible {
-        when: backdrop.settled
+        when: panel.started && backdrop.settled
         value: true
         restoreMode: Binding.RestoreNone
     }
@@ -50,11 +56,16 @@ PanelWindow {
         height: panel.modelData?.height ?? 0
         devicePixelRatio: panel.visible ? panel.devicePixelRatio : panel.modelData?.devicePixelRatio ?? 1
         solid: panel.ground !== "rekta"
-        picture: panel.ground === "sky" ? panel.sky.url : ""
-        pictureSize: panel.sky.size
+        picture: panel.picture?.url ?? ""
+        pictureSize: panel.picture?.size ?? Qt.size(0, 0)
+        pictureTurned: panel.picture === panel.own && panel.own.turned
         onPictureStatusChanged: {
-            if (pictureStatus === Image.Error)
+            if (pictureStatus !== Image.Error)
+                return;
+            if (panel.picture === panel.sky)
                 panel.sky.report(`${picture} cannot be read`);
+            else
+                panel.own.report("its picture cannot be read");
         }
     }
 

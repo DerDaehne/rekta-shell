@@ -134,6 +134,13 @@ ShellRoot {
         chosen: settingsFiles.value("background") === "sky"
     }
 
+    OwnPicture {
+        id: ownPicture
+
+        chosen: settingsFiles.value("background") === "picture"
+        path: settingsFiles.value("backgroundPicture")
+    }
+
     Variants {
         id: grounds
 
@@ -142,6 +149,7 @@ ShellRoot {
         Ground {
             settings: settingsFiles
             sky: skyPicture
+            own: ownPicture
         }
     }
 

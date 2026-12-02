@@ -3,11 +3,15 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
+#include <QPainter>
 
 #include <cstdio>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+using namespace Qt::StringLiterals;
 
 FileFixture::FileFixture(QObject *parent)
     : QObject(parent)
@@ -56,4 +60,26 @@ bool FileFixture::remove(const QString &relative)
     if (info.isDir() && !info.isSymLink())
         return QDir(info.filePath()).removeRecursively();
     return QFile::remove(info.filePath());
+}
+
+bool FileFixture::writePicture(const QString &relative, int width, int height, const QColor &fill, const QVariantList &marks)
+{
+    QImage picture(width, height, QImage::Format_ARGB32);
+    picture.fill(fill);
+    QPainter painter(&picture);
+    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    for (const QVariant &mark : marks) {
+        const QVariantMap at = mark.toMap();
+        painter.fillRect(at[u"x"_s].toInt(), at[u"y"_s].toInt(), at[u"width"_s].toInt(), at[u"height"_s].toInt(), at[u"color"_s].value<QColor>());
+    }
+    painter.end();
+    const QString file = path(relative);
+    QDir().mkpath(QFileInfo(file).path());
+    return picture.save(file);
+}
+
+QString FileFixture::text(const QUrl &file) const
+{
+    QFile in(file.toLocalFile());
+    return in.open(QFile::ReadOnly) ? QString::fromUtf8(in.readAll()) : QString();
 }

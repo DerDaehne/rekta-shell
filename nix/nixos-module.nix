@@ -34,7 +34,8 @@ in
         assertion = config.services.desktopManager.plasma6.enable;
         message = "programs.rekta-shell runs on Plasma's services; enable services.desktopManager.plasma6 too.";
       }
-    ];
+    ]
+    ++ shared.assertionsOf cfg;
 
     fonts.packages = lib.optional cfg.installFont pkgs.atkinson-hyperlegible-next;
 

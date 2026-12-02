@@ -35,6 +35,11 @@ let
       && lib.hasInfix "The Start always turns at Rekta's pace for a called place; there is no setting." a.message
     ) assertions;
 
+  # A background "picture" without a path, once enabled, fails an assertion that says what to set.
+  pictureWithoutPathStops =
+    assertions:
+    lib.any (a: !a.assertion && lib.hasInfix "set it to the picture's path" a.message) assertions;
+
   # The home-manager module evaluated with stand-ins for home.packages, fonts.fontconfig.enable and assertions, so the checks need no home-manager input.
   homeConfig =
     modules:
@@ -314,10 +319,15 @@ in
 
   # The ground's window no unit test can instantiate: it maps once its picture stands and stays mapped, and its backdrop
   # takes the screen's ratio until the window exists. Otherwise a fractional scale unmaps and maps it without end, or the
-  # map reads the picture again inside the change of its own status (a binding loop).
+  # map reads the picture again inside the change of its own status (a binding loop). It decides only once the shell has
+  # started, or it sees no own picture yet and maps with bg before it.
   ground-maps-once = pkgs.runCommand "rekta-shell-ground-maps-once" { } ''
     grep -qF 'restoreMode: Binding.RestoreNone' ${../shell/Ground.qml} || {
       echo "Ground.qml: the window must stay mapped once its picture stands" >&2
+      exit 1
+    }
+    grep -qF 'when: panel.started && backdrop.settled' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the window must map only once the shell has started and its picture stands" >&2
       exit 1
     }
     grep -qF 'devicePixelRatio: panel.visible ? panel.devicePixelRatio : panel.modelData?.devicePixelRatio ?? 1' ${../shell/Ground.qml} || {
@@ -326,6 +336,17 @@ in
     }
     touch $out
   '';
+
+  # Rekta's advice on a ground is measured in the settings app alone, when a picture is chosen; the shell never measures.
+  shell-never-measures-the-ground =
+    pkgs.runCommand "rekta-shell-shell-never-measures-the-ground" { }
+      ''
+        if grep -rln --include='*.qml' 'GroundCheck' ${../shell} | grep -v '/SettingsApp/SettingsView\.qml$'; then
+          echo "only the settings app measures a ground (GroundCheck)" >&2
+          exit 1
+        fi
+        touch $out
+      '';
 
   # The lock screen stays dark whatever the ground is: its process never reads the settings, so nothing there may.
   lockscreen-ignores-the-ground = pkgs.runCommand "rekta-shell-lockscreen-ignores-the-ground" { } ''
@@ -519,6 +540,13 @@ in
         touch $out
       '';
 
+  # The tests measure Rekta's own picture against Rekta's own numbers, so their copies follow the pinned Rekta.
+  rekta-sky-samples = pkgs.runCommand "rekta-shell-rekta-sky-samples" { } ''
+    cmp ${self.inputs.rekta-design}/site/sky.webp ${../tests/pictures/rekta-sky.webp}
+    cmp ${self.inputs.rekta-design}/site/sky.json ${../tests/pictures/rekta-sky.json}
+    touch $out
+  '';
+
   generator-tests =
     pkgs.runCommand "rekta-shell-generator-tests" { nativeBuildInputs = [ pkgs.nodejs ]; }
       ''
@@ -619,6 +647,24 @@ in
         { programs.rekta-shell.background = "sky"; }
       ]
     ) "the background option changed a system that does not enable the module";
+    assert lib.assertMsg
+      (
+        toplevel [ plasma ] == toplevel [
+          plasma
+          module
+          { programs.rekta-shell.background = "picture"; }
+        ]
+      )
+      "the background picture without a path changed or stopped a system that does not enable the module";
+    assert lib.assertMsg (pictureWithoutPathStops (withBackground "picture")
+      .assertions) "the background picture without a path does not stop the build with what to set";
+    assert lib.assertMsg (
+      !pictureWithoutPathStops
+        (withSettings {
+          background = "picture";
+          backgroundPicture = "/srv/pictures/lake.jpg";
+        }).assertions
+    ) "the background picture with its path stops the build";
     assert lib.assertMsg (
       toplevel [ plasma ] == toplevel [
         plasma
@@ -692,6 +738,17 @@ in
       names_defaults ${(enabled.programs.rekta-shell.package).unversioned} solid
       names_defaults ${((withBackground "rekta").programs.rekta-shell.package).unversioned} rekta
       names_defaults ${((withBackground "sky").programs.rekta-shell.package).unversioned} sky
+      picture=${
+        (withSettings {
+          background = "picture";
+          backgroundPicture = "/srv/pictures/lake.jpg";
+        }).programs.rekta-shell.package.unversioned
+      }
+      names_defaults $picture picture
+      grep -qF '"backgroundPicture":"/srv/pictures/lake.jpg"' $picture/share/rekta-shell/defaults.json || {
+        echo "the module's package does not carry the picture's path as written" >&2
+        exit 1
+      }
       if grep -q density ${enabled.programs.rekta-shell.package}/share/rekta-shell/defaults.json; then
         echo "the module names a density without being asked to" >&2
         exit 1
@@ -701,6 +758,10 @@ in
         exit 1
       }
       defaults=${enabled.programs.rekta-shell.package}/share/rekta-shell/defaults.json
+      if grep -q backgroundPicture $defaults; then
+        echo "the module names a picture without being asked to" >&2
+        exit 1
+      fi
       if grep -q -e searchEscape -e showRecent -e contrast -e transparency -e '"ground"' -e skyAccent -e theme $defaults; then
         echo "the module names a search escape, showRecent, contrast, transparency, ground, sky accent or theme without being asked to" >&2
         exit 1
@@ -798,6 +859,20 @@ in
     assert lib.assertMsg (
       !removedOptionStops (homeConfig [ ]).assertions
     ) "the home-manager module stops a build that sets no start tempo";
+    assert lib.assertMsg (pictureWithoutPathStops
+      (homeConfig [
+        {
+          programs.rekta-shell = {
+            enable = true;
+            background = "picture";
+          };
+        }
+      ]).assertions
+    ) "the home-manager module takes the background picture without a path";
+    assert lib.assertMsg (
+      !pictureWithoutPathStops
+        (homeConfig [ { programs.rekta-shell.background = "picture"; } ]).assertions
+    ) "the home-manager module stops on the background picture without being enabled";
     pkgs.runCommand "rekta-shell-home-module" { } ''
       test "$(${enabled.programs.rekta-shell.package}/bin/rekta-shell --version)" = "$(${versioned}/bin/rekta-shell --version)"
       touch $out

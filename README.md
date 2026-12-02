@@ -169,9 +169,10 @@ what you see on screen.
 - "rekta einstellungen", the settings app: the theme (light, dark, dusk or black; light and
   dark switch Plasma's colour scheme like the panel's "dunkel", dusk shows its light or dark
   variant as that scheme is), more contrast, less transparency, the ground behind the windows
-  (plain, the tile echo or the picture "sky", which brings the theme dusk and its accent, a
-  muted rose or the sky's blue-grey), what Escape does in the search, the pinned apps and
-  whether "zuletzt" shows.
+  (plain, the tile echo, the picture "sky", which brings the theme dusk and its accent, a
+  muted rose or the sky's blue-grey, or a picture of your own, which Rekta's advice measures
+  once as you choose it: a busy one or one that tints the glass gets a hint and stays), what
+  Escape does in the search, the pinned apps and whether "zuletzt" shows.
 - More contrast makes every text pair 7:1 and the glass opaque; less transparency turns
   the glass solid and blurs nothing behind it.
 - Your system's configuration sets the defaults; each user's own settings file wins over
@@ -307,7 +308,8 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `background` | `"rekta"` (Rekta's tile echo in a corner), `"sky"` (the picture of an evening sky, covering each screen) or `"solid"` (the plain ground colour) | `"solid"` |
+| `background` | `"rekta"` (Rekta's tile echo in a corner), `"sky"` (the picture of an evening sky, covering each screen), `"picture"` (the picture `backgroundPicture` names, covering each screen) or `"solid"` (the plain ground colour) | `"solid"` |
+| `backgroundPicture` | the absolute path of a picture for the background `"picture"`, which then needs it; handed on as written, never copied into the store | none |
 | `skyAccent` | `"rose"` (a muted rose) or `"himmel"` (the sky's cool blue-grey): the accent of the primary button, a selection and the focus ring while the background is `"sky"`; every other background keeps ink | `"rose"` |
 | `theme` | `"dusk"` (the colours of an evening sky, light or dark as Plasma's colour scheme is) or `"system"` (Plasma's light or dark theme); the lock screen stays as it is | `"dusk"` with the background `"sky"`, else `"system"` |
 | `contrast` | `"more"` (every text pair 7:1, opaque glass, framed status tiles) or `"normal"` | follow the system |
@@ -425,7 +427,8 @@ until a rekta-shell RPM built against the new KWin is installed.
 ### Defaults, update, removal
 
 - **Defaults:** `/etc/rekta-shell/defaults.json` holds the system-wide defaults.
-  It is a JSON object with the keys `background` (`"solid"`, `"rekta"` or `"sky"`) and
+  It is a JSON object with the keys `background` (`"solid"`, `"rekta"`, `"sky"` or `"picture"`
+  with `backgroundPicture`, a picture's path) and
   `density`, and ships as `{ "background": "solid" }`. A user's own
   `~/.config/rekta-shell/settings.json` wins over it. The shell reads the
   defaults at start, so a change takes effect after

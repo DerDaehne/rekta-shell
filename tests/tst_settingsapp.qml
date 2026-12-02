@@ -2,7 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import DBusCounterpart
 import Rekta
+import RektaShell.Picture
 import Settings
 import SettingsApp
 import "ContactSheets.js" as ContactSheets
@@ -24,6 +26,31 @@ TestCase {
 
         target: testCase.view
         signalName: "closeRequested"
+    }
+
+    SignalSpy {
+        id: pictureWantedSpy
+
+        target: testCase.view
+        signalName: "pictureWanted"
+    }
+
+    SignalSpy {
+        id: announcedSpy
+
+        target: testCase.view
+        signalName: "announced"
+    }
+
+    SignalSpy {
+        id: measuredSpy
+
+        target: testCase.view?.groundCheck ?? null
+        signalName: "measured"
+    }
+
+    FileFixture {
+        id: files
     }
 
     // The view inside a plain item, as Quickshell's window holds its content: nothing there gives the view the focus.
@@ -95,14 +122,24 @@ TestCase {
                 id: pins
             }
 
+            OwnPicture {
+                id: ownPicture
+
+                chosen: shellSettings.value("background") === "picture"
+                path: shellSettings.value("backgroundPicture")
+            }
+
             // The shell's ground, as Ground draws it.
             Backdrop {
                 id: ground
 
+                readonly property var shown: shellSettings.value("background") === "sky" ? inner.sky : shellSettings.value("background") === "picture" ? ownPicture : null
+
                 anchors.fill: parent
                 solid: shellSettings.value("background") !== "rekta"
-                picture: shellSettings.value("background") === "sky" ? inner.sky.url : ""
-                pictureSize: inner.sky.size
+                picture: shown?.url ?? ""
+                pictureSize: shown?.size ?? Qt.size(0, 0)
+                pictureTurned: shown === ownPicture && ownPicture.turned
             }
 
             SettingsView {
@@ -137,6 +174,9 @@ TestCase {
         host = createTemporaryObject(hostComponent, testCase);
         view = host.view;
         closeSpy.clear();
+        pictureWantedSpy.clear();
+        announcedSpy.clear();
+        measuredSpy.clear();
         waitForRendering(view);
     }
 
@@ -603,8 +643,16 @@ TestCase {
         return Array.from(findChild(segments, "options").children).filter(child => child.modelData !== undefined);
     }
 
+    // The field a control stands in, label and hint around it.
+    function settingOf(item: var): var {
+        let at = item;
+        while (at && at.presetWord === undefined)
+            at = at.parent;
+        return at;
+    }
+
     function hintOf(name: string): string {
-        return findChild(control(name).parent.parent, "hint").text;
+        return findChild(settingOf(control(name)), "hint").text;
     }
 
     function written(): var {
@@ -617,14 +665,15 @@ TestCase {
         compare(control("searchEscape").currentText, "leert die suche und schließt den start");
     }
 
-    function test_the_aussehen_place_offers_the_ground_as_ruhig_kachel_echo_and_sky_in_flaeche_ruhig_by_default() {
+    function test_the_aussehen_place_offers_the_ground_as_ruhig_kachel_echo_sky_and_eigenes_bild_in_flaeche_ruhig_by_default() {
         const segments = control("background");
-        compare(segments.options.join(" "), "ruhig kachel-echo sky");
+        compare(segments.options.join(" "), "ruhig kachel-echo sky eigenes bild");
         compare(segments.currentIndex, 0);
-        compare(findChild(segments.parent.parent, "label").text, "grund");
+        compare(findChild(settingOf(segments), "label").text, "grund");
         verify(isInside(segments, groupAt("fläche")));
-        compare(segments.disabledOptions.length, 0, "the picture is there and Qt reads it");
-        verify(findChild(segments, "options").width <= segments.width, "the three fit on one line");
+        compare(Array.from(segments.disabledOptions), [3], "sky's picture is there and Qt reads it; no own picture is chosen yet");
+        compare(findChild(segments, "why").text, "noch kein bild gewählt", "and says why; the button below chooses one");
+        verify(findChild(segments, "options").width <= segments.width, "the four fit on one line");
     }
 
     function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_daemmerung_and_schwarz_in_farben_above_more_contrast() {
@@ -632,7 +681,7 @@ TestCase {
         compare(segments.options.join(" "), "hell dunkel dämmerung schwarz");
         verify(findChild(segments, "options").width <= segments.parent.width, "the four fit on one line");
         verify(isInside(segments, groupAt("farben")));
-        verify(segments.parent.parent.y + segments.parent.parent.height < control("contrast").parent.parent.y);
+        verify(settingOf(segments).y + settingOf(segments).height < settingOf(control("contrast")).y);
     }
 
     function test_the_theme_never_reaches_past_its_column_at_the_minimum_width_in_either_density() {
@@ -647,6 +696,60 @@ TestCase {
             verify(width <= shown.parent.width, `${density}: ${width} within ${shown.parent.width}`);
         }
         Prefs.density = "auto";
+    }
+
+    function test_the_ground_never_reaches_past_its_column_at_the_minimum_width_in_either_density() {
+        for (const density of ["compact", "comfortable"]) {
+            Prefs.density = density;
+            view.parent.width = view.minimumWidth;
+            tryCompare(Tokens, "density", density);
+            waitForRendering(view);
+            const shown = [control("background"), control("backgroundSelect")].find(item => item.visible);
+            verify(shown, `${density}: one control shows`);
+            const width = shown === control("background") ? shown.optionsWidth : shown.width;
+            verify(width <= shown.parent.width, `${density}: ${width} within ${shown.parent.width}`);
+        }
+    }
+
+    function test_the_ground_select_that_replaces_the_segments_greys_what_cannot_be_chosen_with_why_and_writes_the_ground() {
+        Prefs.density = "comfortable";
+        view.parent.width = view.minimumWidth;
+        const select = control("backgroundSelect");
+        tryCompare(select, "visible", true);
+        verify(!control("background").visible);
+        compare(select.options.map(option => option.text).join(" "), "ruhig kachel-echo sky eigenes bild");
+        compare(select.options[3].disabledReason, "noch kein bild gewählt");
+        compare(select.Accessible.name, "grund ruhig");
+        select.forceActiveFocus();
+        keyClick(Qt.Key_End);
+        compare(written().background, "sky", "the keys stop before the own picture");
+        keyClick(Qt.Key_Down);
+        compare(written().background, "sky");
+        verify(view.settings.set("backgroundPicture", "/srv/pictures/lake.jpg"));
+        tryVerify(() => select.options[3].disabledReason === "eigenes bild fehlt");
+        verify(files.writePicture("calm.png", 16, 9, "#808080", []));
+        view.choosePicture(`file://${files.path("calm.png")}`);
+        compare(select.currentIndex, 3);
+        tryVerify(() => select.options[3].disabledReason === "");
+        select.choose(0);
+        compare(written().background, "solid");
+        keyClick(Qt.Key_End);
+        compare(written().background, "picture", "a picture that can be shown can be chosen again");
+    }
+
+    function test_the_ground_hands_its_focus_over_when_segments_and_select_trade_places() {
+        view.parent.width = view.minimumWidth;
+        waitForRendering(view);
+        verify(control("background").visible, "compact: the segments fit");
+        control("background").forceActiveFocus();
+        Prefs.density = "comfortable";
+        tryCompare(control("backgroundSelect"), "visible", true);
+        compare(view.Window.activeFocusItem, control("backgroundSelect"), "the focus moves to the select");
+        keyClick(Qt.Key_Down);
+        compare(written().background, "rekta", "the keys act on the control in sight");
+        Prefs.density = "compact";
+        tryCompare(control("background"), "visible", true);
+        compare(view.Window.activeFocusItem, control("background"), "and back to the segments");
     }
 
     function test_the_theme_select_that_replaces_the_segments_writes_the_theme() {
@@ -848,7 +951,7 @@ TestCase {
     }
 
     function test_choosing_sky_picks_daemmerung_once_and_the_theme_stays_free_and_survives_another_ground() {
-        verify(hintOf("background").endsWith("sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt."));
+        verify(hintOf("background").includes("sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, "));
         control("background").choose(2);
         compare(written().background, "sky");
         compare(written().theme, "dusk");
@@ -947,9 +1050,11 @@ TestCase {
         compare(toggle.label, "weniger transparenz");
         verify(!toggle.checked);
         verify(isInside(toggle, groupAt("fläche")));
-        const ground = control("background").parent.parent;
-        const transparency = toggle.parent.parent;
-        compare(transparency.y - (ground.y + ground.height), Tokens.spaceM);
+        const ground = settingOf(control("background"));
+        const button = control("choosePicture");
+        const transparency = settingOf(toggle);
+        compare(button.y - (ground.y + ground.height), Tokens.spaceM, "the button to choose a picture after the ground");
+        compare(transparency.y - (button.y + button.height), Tokens.spaceM);
     }
 
     function test_less_transparency_writes_reduce_then_normal_and_the_shell_follows_at_once() {
@@ -1027,10 +1132,10 @@ TestCase {
     function test_without_its_picture_sky_is_grey_says_why_beside_the_choice_and_cannot_be_chosen() {
         view.sky.path = "wallpapers/rekta-none/contents/images/1920x1080.webp";
         const segments = control("background");
-        compare(Array.from(segments.disabledOptions), [2]);
+        compare(Array.from(segments.disabledOptions), [2, 3], "sky, and the own picture still to be chosen");
         const why = findChild(segments, "why");
         verify(why.visible);
-        compare(why.text, "bild für sky fehlt");
+        compare(why.text, "bild für sky fehlt; noch kein bild gewählt");
         verify(why.x + why.width <= segments.width, "the reason stays within the column");
         segments.forceActiveFocus();
         keyClick(Qt.Key_End);
@@ -1044,8 +1149,8 @@ TestCase {
         view.sky.path = "wallpapers/rekta-sky/metadata.json";
         verify(view.sky.found);
         const why = findChild(control("background"), "why");
-        tryCompare(why, "text", "bild für sky nicht lesbar");
-        compare(Array.from(control("background").disabledOptions), [2]);
+        tryCompare(why, "text", "bild für sky nicht lesbar; noch kein bild gewählt");
+        compare(Array.from(control("background").disabledOptions), [2, 3]);
     }
 
     function test_sky_set_but_missing_stays_chosen_in_grey_and_the_shell_shows_bg() {
@@ -1059,11 +1164,11 @@ TestCase {
 
     function test_the_accent_stands_right_under_the_ground_only_while_it_is_sky_rose_by_default() {
         const accent = control("skyAccent");
-        const field = accent.parent.parent;
-        const ground = control("background").parent.parent;
-        const transparency = control("transparency").parent.parent;
+        const field = settingOf(accent);
+        const ground = settingOf(control("background"));
+        const button = control("choosePicture");
         verify(!field.visible, "ruhig brings no accent");
-        compare(transparency.y - (ground.y + ground.height), Tokens.spaceM);
+        compare(button.y - (ground.y + ground.height), Tokens.spaceM);
         control("background").choose(2);
         verify(field.visible);
         waitForItemPolished(field.parent);
@@ -1071,7 +1176,7 @@ TestCase {
         compare(accent.options.join(" "), "rosé himmel");
         compare(accent.currentIndex, 0);
         compare(field.y - (ground.y + ground.height), Tokens.spaceM);
-        compare(transparency.y - (field.y + field.height), Tokens.spaceM);
+        compare(button.y - (field.y + field.height), Tokens.spaceM, "the button follows the accent, as in Rekta's showcase");
         verify(isInside(accent, groupAt("fläche")));
         control("background").choose(1);
         verify(!field.visible, "the echo brings none");
@@ -1120,13 +1225,13 @@ TestCase {
         host.app.userText = '{"version":1,"background":"sky"}';
         control("skyAccent").forceActiveFocus();
         host.app.userText = '{"version":1,"background":"rekta"}';
-        verify(!control("skyAccent").parent.parent.visible);
+        verify(!settingOf(control("skyAccent")).visible);
         compare(view.Window.activeFocusItem, control("background"));
     }
 
     function test_with_himmel_set_in_nix_the_hint_names_that_default() {
         host.app.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
-        verify(control("skyAccent").parent.parent.visible, "sky from Nix brings the accent's choice");
+        verify(settingOf(control("skyAccent")).visible, "sky from Nix brings the accent's choice");
         compare(control("skyAccent").currentIndex, 1);
         verify(!hintOf("skyAccent").includes("vorgabe"));
         host.app.userText = '{"version":1,"skyAccent":"rose"}';
@@ -1307,5 +1412,143 @@ TestCase {
         Prefs.density = "comfortable";
         tryCompare(control("themeSelect"), "visible", true);
         compare(control("themeSelect").disabledReason, "datei nicht lesbar");
+    }
+    // A picture written for the test, by URL as the file dialog hands one over.
+    function pictureFile(name: string, width: int, height: int, fill: color, marks: var): url {
+        verify(files.writePicture(name, width, height, fill, marks), `${name} is written`);
+        return `file://${files.path(name)}`;
+    }
+
+    // Lines of `lineWidth` px every 16 px.
+    function stripes(name: string, width: int, height: int, colour: color, fill = "white", lineWidth = 8): url {
+        const marks = [];
+        for (let x = 0; x < width; x += 16)
+            marks.push({ x: x, y: 0, width: lineWidth, height: height, color: colour });
+        return pictureFile(name, width, height, fill, marks);
+    }
+
+    function gradient(name: string): url {
+        const marks = [];
+        for (let x = 0; x < 160; x++)
+            marks.push({ x: x, y: 0, width: 1, height: 90, color: Qt.hsva(x / 160 * 0.8, 1, 1, 1) });
+        return pictureFile(name, 160, 90, "white", marks);
+    }
+
+    // The advice said on a picture chosen from the dialog, once its measuring has answered.
+    function adviceOn(file: url): string {
+        view.choosePicture(file);
+        tryCompare(measuredSpy, "count", 1, 10000);
+        return control("groundAdvice").text;
+    }
+
+    function test_bild_waehlen_asks_for_the_platforms_file_dialog_by_pointer_and_keys() {
+        const button = control("choosePicture");
+        compare(button.text, "bild wählen…");
+        verify(isInside(button, groupAt("fläche")));
+        mouseClick(button);
+        compare(pictureWantedSpy.count, 1);
+        button.forceActiveFocus();
+        keyClick(Qt.Key_Space);
+        compare(pictureWantedSpy.count, 2);
+    }
+
+    function test_a_picture_chosen_becomes_the_ground_at_once_and_eigenes_bild_can_be_chosen_from_then_on() {
+        const file = pictureFile("calm.png", 160, 90, "#808080", []);
+        view.choosePicture(file);
+        compare(written().background, "picture");
+        compare(written().backgroundPicture, files.path("calm.png"));
+        compare(control("background").currentIndex, 3);
+        tryVerify(() => host.backdrop.settled && host.backdrop.pictureStatus === Image.Ready);
+        compare(host.backdrop.picture.toString(), file.toString(), "the shell shows it");
+        tryCompare(view.ownPicture, "status", PictureFile.Ready);
+        compare(Array.from(control("background").disabledOptions), []);
+        control("background").choose(0);
+        compare(written().background, "solid");
+        control("background").forceActiveFocus();
+        keyClick(Qt.Key_End);
+        compare(written().background, "picture", "the keys reach it");
+        compare(written().backgroundPicture, files.path("calm.png"));
+    }
+
+    function test_a_calm_picture_that_keeps_the_glass_grey_gets_no_advice() {
+        compare(adviceOn(pictureFile("grey.png", 160, 90, "#808080", [])), "");
+        verify(!control("groundAdvice").visible);
+        compare(announcedSpy.count, 0);
+    }
+
+    function test_each_picture_the_advice_speaks_against_gets_its_words_once_beneath_the_choice_and_the_choice_stands() {
+        verify(files.write("notes.png", "not a picture"));
+        const cases = [
+            [stripes("busy.png", 1280, 720, "black"), "dieses bild ist unruhig; glas und schrift bleiben lesbar."],
+            [gradient("tinted.png"), "dieses bild färbt das glas; die schrift bleibt lesbar."],
+            [stripes("both.png", 1280, 720, "black", "#00ff00", 2), "dieses bild ist unruhig und färbt das glas; glas und schrift bleiben lesbar."],
+            [`file://${files.path("notes.png")}`, "diese datei ist kein bild, das die shell zeigen kann."]
+        ];
+        for (const [file, words] of cases) {
+            measuredSpy.clear();
+            announcedSpy.clear();
+            compare(adviceOn(file), words);
+            const advice = control("groundAdvice");
+            verify(advice.visible);
+            const segments = control("background");
+            compare(advice.mapToItem(segments, 0, 0).y, segments.height + Tokens.spaceXs, "right beneath the choice");
+            compare(written().background, "picture", `${words}: the choice stands`);
+            compare(written().backgroundPicture, view.groundCheck.pathOf(file));
+            compare(announcedSpy.count, 1, `${words}: said once`);
+            compare(announcedSpy.signalArguments[0][0], words);
+        }
+    }
+
+    function test_the_next_choice_takes_the_advice_away() {
+        verify(adviceOn(stripes("busy.png", 1280, 720, "black")) !== "");
+        control("background").choose(0);
+        compare(control("groundAdvice").text, "");
+        verify(!control("groundAdvice").visible);
+        control("background").choose(3);
+        compare(control("groundAdvice").text, "", "choosing it again measures it again, and nothing stands meanwhile");
+        tryCompare(measuredSpy, "count", 2, 10000);
+        compare(control("groundAdvice").text, "dieses bild ist unruhig; glas und schrift bleiben lesbar.");
+        compare(announcedSpy.count, 2, "said again for the new choice");
+    }
+
+    function test_a_later_choice_overtakes_a_measuring_still_running() {
+        view.choosePicture(stripes("large.png", 4000, 3000, "black"));
+        control("background").choose(2);
+        tryCompare(measuredSpy, "count", 1, 20000);
+        compare(written().background, "sky", "sky stays");
+        compare(control("groundAdvice").text, "", "no advice on the picture left behind");
+        compare(announcedSpy.count, 0);
+    }
+
+    function test_the_advice_measures_the_picture_as_seen_over_the_bg_of_the_theme_on_screen() {
+        const marks = [];
+        for (let x = 0; x < 160; x += 4)
+            marks.push({ x: x, y: 0, width: 1, height: 90, color: "transparent" });
+        const lines = pictureFile("lines.png", 160, 90, "white", marks);
+        compare(adviceOn(lines), "", "light: the lines show a bg as light as the picture");
+        Prefs.systemColorScheme = Qt.ColorScheme.Dark;
+        measuredSpy.clear();
+        compare(adviceOn(lines), "dieses bild ist unruhig; glas und schrift bleiben lesbar.", "dark: dark lines on white");
+    }
+
+    function test_an_own_picture_that_is_gone_stays_chosen_in_grey_says_why_and_the_shell_shows_bg() {
+        ignoreWarning("rekta-shell: the ground picture shows bg alone: its file is missing");
+        host.app.userText = JSON.stringify({ version: 1, background: "picture", backgroundPicture: files.path("gone.png") });
+        host.shell.userText = host.app.userText;
+        const segments = control("background");
+        compare(segments.currentIndex, 3);
+        tryCompare(findChild(segments, "why"), "text", "eigenes bild fehlt");
+        compare(Array.from(segments.disabledOptions), [3]);
+        compare(findChild(segments, "slide").color, Tokens.color.disabled);
+        tryVerify(() => host.backdrop.picture.toString() === "" && host.backdrop.settled);
+        verify(host.backdrop.solid);
+    }
+
+    function test_an_own_picture_qt_cannot_read_says_so_beside_the_choice() {
+        verify(files.write("notes.png", "not a picture"));
+        ignoreWarning("rekta-shell: the ground picture shows bg alone: its file holds no picture Qt can read");
+        host.app.userText = JSON.stringify({ version: 1, background: "picture", backgroundPicture: files.path("notes.png") });
+        host.shell.userText = host.app.userText;
+        tryCompare(findChild(control("background"), "why"), "text", "eigenes bild nicht lesbar");
     }
 }

@@ -119,7 +119,7 @@ People should understand intent and behaviour by reading the code.
   refuses any Quickshell other than 0.3.x.
 - Rekta Design is a flake input pinned to one commit (source only).
 - The build is one CMake project at the repository root (ECM `KDEInstallDirs`): it
-  builds the DBus and Apps modules and the KWin effects `rekta-fadeback` and `rekta-metahold` (only
+  builds the DBus, Apps and Picture modules and the KWin effects `rekta-fadeback` and `rekta-metahold` (only
   against KWin 6.8.x) and installs
   the shell, KWin parts, session files and the two starters, filling the `@…@`
   placeholders with `configure_file(@ONLY)`; other programs' paths are cache
@@ -175,6 +175,12 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   it, never Quickshell's `DesktopEntries`, whose watcher rescans on any file in a parent directory up to
   `/` (`apps-come-from-app-entries` guards it). Quickshell's notification server still starts that
   watcher of its own once a notification names a desktop entry and brings no icon.
+- `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui and QtQml), built and put on the import path
+  like the others: `PictureFile` reads a picture's header off the GUI thread (size, orientation, missing or
+  unreadable), so the ground of an own picture is read no larger than a screen needs; `GroundCheck` is Rekta's
+  `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
+  picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in
+  `tests/pictures/`, which the `rekta-sky-samples` check keeps equal to the pinned Rekta.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Rekta
+import RektaShell.Picture
 import Settings
 import "../Panel/LookAndFeel.js" as LookAndFeel
 
@@ -73,8 +74,14 @@ FocusScope {
         {
             value: "sky",
             text: "sky"
+        },
+        {
+            value: "picture",
+            text: "eigenes bild"
         }
     ]
+    readonly property int skyChoice: 2
+    readonly property int pictureChoice: 3
     // The accents the picture sky brings, its default first (colour.md:353–358).
     readonly property var skyAccentChoices: [
         {
@@ -89,6 +96,23 @@ FocusScope {
     readonly property Sky sky: Sky {}
     // Why sky cannot be chosen: its picture is missing, or Qt cannot read it, as without its WebP plugin.
     readonly property string skyReason: !sky.found ? "bild für sky fehlt" : skyProbe.status === Image.Error ? "bild für sky nicht lesbar" : ""
+    // The person's own picture, read as far as its header to say why it cannot be chosen.
+    readonly property PictureFile ownPicture: PictureFile {
+        path: view.settings.value("backgroundPicture")
+    }
+    // Why the own picture cannot be chosen: none is chosen yet, its file is gone, or Qt finds no picture in it.
+    readonly property string ownReason: ownPicture.path === "" ? "noch kein bild gewählt" : ownPicture.status === PictureFile.Missing ? "eigenes bild fehlt" : ownPicture.status === PictureFile.Unreadable ? "eigenes bild nicht lesbar" : ""
+    // Rekta's advice on the picture just chosen, said once beneath the choice; the next choice takes it away
+    // (shell.md:190–195).
+    property string groundAdvice
+    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:963–1004).
+    property int groundMeasure: 0
+    readonly property GroundCheck groundCheck: GroundCheck {
+        onMeasured: (number, answer) => {
+            if (number === view.groundMeasure)
+                view.sayGround(view.adviceOn(answer));
+        }
+    }
     // The fields of the groups that have any, by group; a group without one says its fields are still to come.
     readonly property var contents: ({
             "farben": colourFields,
@@ -117,6 +141,10 @@ FocusScope {
 
     // What the host runs: Plasma's tool for the colour scheme, a list of words.
     signal run(var command)
+    // The host opens the platform's file dialog and hands the picture chosen to choosePicture().
+    signal pictureWanted
+    // Words said politely to a screen reader.
+    signal announced(string words)
     signal closeRequested
 
     function choiceIndex(key: string, choices: var): int {
@@ -201,6 +229,56 @@ FocusScope {
     // An accent sky does not bring is its default, as the shell shows it (Layers.accent).
     function skyAccentIndex(): int {
         return Math.max(0, choiceIndex("skyAccent", skyAccentChoices));
+    }
+
+    // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
+    // (site/index.html:756) or while it cannot be shown.
+    function groundReason(index: int): string {
+        return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
+    }
+
+    function closedGrounds(): var {
+        return groundChoices.map((choice, index) => index).filter(index => groundReason(index) !== "");
+    }
+
+    // Every choice of a ground counts: it takes the advice away and overtakes a measuring still running. The own picture
+    // is measured as seen in the theme on screen, once (shell.md:164–171); sky brings its theme dusk, once, and the theme
+    // stays free to choose (shell.md:158–160).
+    function chooseGround(index: int) {
+        const value = groundChoices[index].value;
+        if (!settings.set("background", value))
+            return;
+        if (value === "sky")
+            settings.set("theme", "dusk");
+        sayGround("");
+        groundMeasure = value === "picture" ? groundCheck.measure(settings.value("backgroundPicture"), Tokens.color.bg, Tokens.color.glass) : 0;
+    }
+
+    // A picture from the file dialog becomes the ground at once; its advice follows once it is measured.
+    function choosePicture(file: url) {
+        const path = groundCheck.pathOf(file);
+        if (path !== "" && settings.set("backgroundPicture", path))
+            chooseGround(pictureChoice);
+    }
+
+    // Rekta's advice in the person's terms: none for a calm picture that keeps the glass grey.
+    function adviceOn(answer: var): string {
+        if (!answer.picture)
+            return "diese datei ist kein bild, das die shell zeigen kann.";
+        if (!answer.calm && !answer.grey)
+            return "dieses bild ist unruhig und färbt das glas; glas und schrift bleiben lesbar.";
+        if (!answer.calm)
+            return "dieses bild ist unruhig; glas und schrift bleiben lesbar.";
+        return answer.grey ? "" : "dieses bild färbt das glas; die schrift bleibt lesbar.";
+    }
+
+    // The advice comes after the choice, once it is measured, so it is said politely too.
+    function sayGround(words: string) {
+        groundAdvice = words;
+        if (words === "")
+            return;
+        Accessible.announce(words, Accessible.Polite);
+        announced(words);
     }
 
     // Escape goes back only when nothing nearer wants it, not from a text field (navigation.md, "Places, history and
@@ -386,26 +464,67 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "grund"
-                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt."
+                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, eigenes bild ein bild, das du wählst."
                 problem: view.problem
                 presetWord: view.presetWord("background", view.groundChoices)
 
-                Segments {
-                    id: groundChoice
-
-                    objectName: "background"
+                // The advice on a picture just chosen stands right beneath the choice (shell.md:190–195).
+                Column {
                     width: parent.width
-                    disabledReason: view.disabledReason
-                    disabledOptions: view.skyReason !== "" ? [view.groundChoices.length - 1] : []
-                    disabledOptionsReason: view.skyReason
-                    options: view.groundChoices.map(choice => choice.text)
-                    currentIndex: view.groundIndex()
-                    // The picture sky brings its theme dusk, once: the theme stays free to choose (shell.md:158–160).
-                    onActivated: index => {
-                        view.settings.set("background", view.groundChoices[index].value);
-                        if (view.groundChoices[index].value === "sky")
-                            view.settings.set("theme", "dusk");
-                        currentIndex = Qt.binding(() => view.groundIndex());
+                    spacing: Tokens.spaceXs
+
+                    Segments {
+                        id: groundChoice
+
+                        objectName: "background"
+                        // Segments only where their options fit on one line, else a Select (forms.md:114–115); the focus
+                        // goes along.
+                        readonly property bool fits: optionsWidth <= parent.width
+
+                        visible: fits
+                        onFitsChanged: {
+                            if (fits && groundSelect.activeFocus)
+                                forceActiveFocus();
+                            else if (!fits && activeFocus)
+                                groundSelect.forceActiveFocus();
+                        }
+                        width: parent.width
+                        disabledReason: view.disabledReason
+                        disabledOptions: view.closedGrounds()
+                        disabledOptionsReason: view.closedGrounds().map(index => view.groundReason(index)).join("; ")
+                        options: view.groundChoices.map(choice => choice.text)
+                        currentIndex: view.groundIndex()
+                        onActivated: index => {
+                            view.chooseGround(index);
+                            currentIndex = Qt.binding(() => view.groundIndex());
+                        }
+                    }
+
+                    Select {
+                        id: groundSelect
+
+                        objectName: "backgroundSelect"
+                        visible: !groundChoice.visible
+                        width: parent.width
+                        disabledReason: view.disabledReason
+                        label: "grund"
+                        options: view.groundChoices.map((choice, index) => ({
+                                    text: choice.text,
+                                    value: choice.value,
+                                    disabledReason: view.groundReason(index)
+                                }))
+                        currentIndex: view.groundIndex()
+                        onActivated: index => {
+                            view.chooseGround(index);
+                            currentIndex = Qt.binding(() => view.groundIndex());
+                        }
+                    }
+
+                    Hint {
+                        objectName: "groundAdvice"
+                        width: parent.width
+                        visible: text !== ""
+                        text: view.groundAdvice
                     }
                 }
             }
@@ -422,7 +541,7 @@ FocusScope {
                 // Gone with another ground while it holds the focus (a change to the file), it hands the focus to the ground.
                 onSkyChanged: {
                     if (!sky && skyAccentChoice.activeFocus)
-                        groundChoice.forceActiveFocus();
+                        (groundChoice.visible ? groundChoice : groundSelect).forceActiveFocus();
                 }
 
                 Segments {
@@ -438,6 +557,14 @@ FocusScope {
                         currentIndex = Qt.binding(() => view.skyAccentIndex());
                     }
                 }
+            }
+
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:753–764).
+            Button {
+                objectName: "choosePicture"
+                text: "bild wählen…"
+                disabledReason: view.disabledReason
+                onClicked: view.pictureWanted()
             }
 
             Setting {
