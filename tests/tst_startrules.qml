@@ -509,6 +509,13 @@ TestCase {
         compare(sections.map(section => [section.first, section.count]), [[0, 2], [2, 3], [5, 1], [6, 2], [8, 1]]);
     }
 
+    function test_a_name_files_under_its_first_letter_whatever_its_case_space_or_accent() {
+        const titles = list => Rules.letterSections(list, 1).map(section => section.title);
+        compare(titles(["  Ark", "ARK", "ark"]), ["a"], "space and case do not count");
+        compare(titles(["\u00a0Ärger", "Ärger", "Écran"]), ["a", "e"], "a no-break space is trimmed, an accent dropped");
+        compare(titles(["!bang", "9lives", "~tilde", "\u007fdel"]), ["#"], "ASCII signs and digits file under #");
+    }
+
     function test_a_section_is_as_many_units_wide_as_its_apps_need_in_the_rows_at_most_six() {
         const units = count => Rules.letterSections(names("k", count), 4)[0].units;
         compare(units(1), 1);

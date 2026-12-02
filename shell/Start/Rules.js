@@ -401,7 +401,9 @@ function isLetter(character) {
 
 // The section of "alle apps" a name files under: its first letter, folded, or "#" when it starts with a digit or a sign.
 function initialOf(name) {
-    const first = folded(name.trim()).charAt(0);
+    // trim() and folding copy the whole name, most of the garbage a regrouping of "alle apps" left; a plain ASCII start needs neither.
+    const lead = name.charCodeAt(0);
+    const first = (lead > 32 && lead < 128 ? name.charAt(0).toLowerCase() : folded(name.trim())).charAt(0);
     return isLetter(first) ? first : "#";
 }
 

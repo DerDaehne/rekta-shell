@@ -17,6 +17,7 @@ QtObject {
     // XDG_SESSION_DESKTOP of the session the shell runs in.
     required property string sessionDesktop
     // As the registry (Actions.list) has them.
+    // Entries are never changed in place, a change comes as a new object: the digest compares objects.
     required property var entries
     // The shell's version as its starter was built with it.
     property string shellVersion: ""
