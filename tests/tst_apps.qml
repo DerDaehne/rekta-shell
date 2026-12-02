@@ -374,4 +374,31 @@ TestCase {
         AppEntries.dirs = [quiet.path("apps")];
         tryVerify(() => apps.list.length === 0, 5000);
     }
+
+    // AppEntries lists its entries by desktop file ID, so a new entry with an earlier ID moves every later one up a place.
+    function test_an_app_kept_across_reads_starts_its_own_entry_after_an_entry_with_an_earlier_id_arrives() {
+        const files = createTemporaryObject(fixtureComponent, testCase);
+        // As an AppImage writes them, with keywords, an interface and an action more, so each held field can be told apart.
+        files.write("apps/sharkord.desktop", "[Desktop Entry]\nType=Application\nName=Sharkord\nComment=Sharkord desktop app\nExec=env DESKTOPINTEGRATION=1 /opt/sharkord/sharkord.AppImage --no-sandbox %U\nTryExec=/opt/sharkord/sharkord.AppImage\nIcon=/opt/sharkord/sharkord.png\nStartupWMClass=com.sharkord.Sharkord\nX-AppImage-Version=0.1.0\nMimeType=x-scheme-handler/sharkord;\nCategories=Network;\nKeywords=chat;voice;\nImplements=rekta.Actions1;\nActions=new-server;\n\n[Desktop Action new-server]\nName=New Server\nExec=env DESKTOPINTEGRATION=1 /opt/sharkord/sharkord.AppImage --new-server\n");
+        files.write("apps/com.sharkord.Sharkord.desktop", "[Desktop Entry]\nType=Application\nName=Sharkord\nExec=\"/opt/sharkord/sharkord.AppImage\" %u\nIcon=com.sharkord.Sharkord\nNoDisplay=true\nMimeType=x-scheme-handler/sharkord;\nX-Sharkord-Generated=true\n");
+        files.write("apps/rekta-settings.desktop", "[Desktop Entry]\nType=Application\nName=rekta einstellungen\nGenericName=Settings\nExec=rekta-settings\n");
+        AppEntries.dirs = [files.path("apps")];
+        try {
+            tryVerify(() => apps.list?.length === 2, 5000);
+            const sharkord = apps.list.find(app => app.id === "sharkord");
+            files.write("apps/chrome-example-Default.desktop", "[Desktop Entry]\nType=Application\nName=Sharkord Server\nExec=browser --app-id=example\n");
+            tryVerify(() => apps.list.length === 3, 5000);
+            verify(apps.list.includes(sharkord), "the item was kept, not described anew");
+            sharkord.launch();
+            sharkord.actions[0].run();
+            compare(launched.map(call => call.map(part => part.id)), [["sharkord"], ["sharkord", "new-server"]]);
+            compare(launched[0][0].command, ["env", "DESKTOPINTEGRATION=1", "/opt/sharkord/sharkord.AppImage", "--no-sandbox"]);
+            compare(launched[1][1].command, ["env", "DESKTOPINTEGRATION=1", "/opt/sharkord/sharkord.AppImage", "--new-server"]);
+            compare(sharkord.implements, ["rekta.Actions1"]);
+            compare(sharkord.keywords, ["chat", "voice"]);
+        } finally {
+            AppEntries.dirs = [quiet.path("apps")];
+        }
+        tryVerify(() => apps.list.length === 0, 5000);
+    }
 }

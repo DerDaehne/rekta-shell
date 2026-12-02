@@ -22,9 +22,12 @@ Scope {
     // The icon path of each name looked up, by name; empty where no theme has the icon.
     property var iconPaths: new Map()
 
-    // `entry` is an AppEntries record; `paths` gathers the icons this read looked up. An item carries the words the search
+    // `record` is an AppEntries record; `paths` gathers the icons this read looked up. An item carries the words the search
     // finds it by, read once here: splitting them is most of a search's work.
-    function describe(entry: var, exec: string, paths: var): var {
+    function describe(record: var, exec: string, paths: var): var {
+        // A record of AppEntries.entries is a view of its place in that list, which shows another entry once one with an
+        // earlier ID comes or goes (Qt 6.12 reference objects); the item outlives this read, so it keeps a copy.
+        const entry = JSON.parse(JSON.stringify(record));
         const item = {
             id: entry.id,
             name: entry.name,
