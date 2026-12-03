@@ -346,7 +346,15 @@ configuration does.
   shortcuts) and the session restore, so windows open at logout reopen in the
   other session. The rekta session adds its own KWin defaults (its desktop
   switch, blur strength, no open animation) through a drop-in that only acts
-  in rekta; your own `kwinrc` settings win over them.
+  in rekta; your own `kwinrc` settings win over them,
+  except the effects named below.
+- **KWin effects the session fixes:** Rekta defines the motion of a window opening and closing
+  (`glide`, `scale`, `fade`), minimising (`squash`, `magiclamp`), maximising and full screen (`maximize`,
+  `fullscreen`), a workspace change (`slide`, `fadedesktop`), a program's popup (`fadingpopups`, `slidingpopups`) and
+  the sign-in (`login`). In rekta these KWin effects stay off whatever your `kwinrc` says: the session's `kwinrc`
+  marks their keys immutable (`[$i]`), so KConfig ignores yours, in rekta only, since Plasma never reads that file.
+  System Settings still shows their switches and accepts a click, but the setting does not hold: after the next login the effect is off again.
+  Every other value, such as blur strength, tiling, gaps and shortcuts, stays yours.
 - **Your own KWin values:** put them in `~/.config/kwinrc`, which wins over
   the session's defaults and applies in Plasma too. On Fedora and anywhere
   else, edit it or run `kwriteconfig6 --file kwinrc --group <group> --key

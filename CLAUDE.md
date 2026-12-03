@@ -131,7 +131,7 @@ nix flake check   # package, qmllint (warnings fail), token drift, QML tests, mo
 nix develop       # qs, qmllint, qmlformat, node, gitleaks, jq, nixfmt, rekta-qmllint
 nix build         # result/bin/rekta-shell, a wrapper around quickshell --path
 nix fmt           # formats the Nix files
-nix run .#nested -- [--window] [--outputs N] [--size WxH] [--background solid|rekta|sky] [--touch-edges] [--state FILE [--wait-ready] [--timeout S]] [--a11y]   # own KWin, hot reload
+nix run .#nested -- [--window] [--outputs N] [--size WxH] [--background solid|rekta|sky] [--touch-edges] [--state FILE [--wait-ready] [--timeout S]] [--a11y] [--kwinrc FILE]   # own KWin, hot reload
 nix run .#nested-shot -- <file.png>                         # screenshot of the whole nested desktop (all outputs)
 nix run .#vm -- [--window] [QEMU args]                      # throwaway NixOS VM with Plasma 6, started from the checkout root
 nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   # Fedora 45 test VM for the RPM, from the checkout root
@@ -236,7 +236,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   exits 1, with the log's tail, if KWin dies or `--timeout S` (default 120) passes, and then every process is stopped
   and only `FILE.log` stays (a clean stop deletes it too). Stop the session by `kill <pids.nested>`: its cleanup stops
   every process in the JSON. Quickshell lives outside KWin's process tree; it is found through the session's own
-  `quickshell/by-pid`, and only a PID whose environment names this session's runtime directory counts. `--a11y` adds an
+  `quickshell/by-pid`, and only a PID whose environment names this session's runtime directory counts. `--kwinrc FILE` starts with FILE as the session's own `~/.config/kwinrc`, to show what a person's KWin settings do there. `--a11y` adds an
   AT-SPI bus of the session's own (`at-spi-bus-launcher` and `at-spi2-registryd` from the store, address in
   `buses.a11y`, `null` without the option) and sets `QT_LINUX_ACCESSIBILITY_ALWAYS_ON` for the session; its dbus-broker
   writes two lines to the desktop's journal. The JSON is read with `jq` (in the dev shell):

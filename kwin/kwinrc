@@ -1,14 +1,29 @@
+# Keys written `[$i]` are immutable (KConfig): the person's own ~/.config/kwinrc cannot change them. This file sits on
+# XDG_CONFIG_DIRS only in the rekta session, so Plasma never sees it.
+# What stays unlocked is the person's own: KWin effects that Rekta gives no meaning yet, blur strength, tiling, gaps.
 [Plugins]
 rekta-turnstileEnabled=true
 rekta-fadebackEnabled=true
 rekta-metaholdEnabled=true
-slideEnabled=false
-# fadingpopups keeps a program's popup on screen for 600 ms after it closes; Rekta's floating surface leaves at once.
-fadingpopupsEnabled=false
+
+# A window opening and closing is a tile arriving and leaving; Rekta gives glide, scale and fade no curve of their own.
+glideEnabled[$i]=false
+scaleEnabled[$i]=false
+fadeEnabled[$i]=false
+# A minimised window leaves towards its place in the app bar, and its content is never seen stretched.
+squashEnabled[$i]=false
+magiclampEnabled[$i]=false
+# Maximising and restoring are "Resize and re-flow", full screen stretches content the same way.
+maximizeEnabled[$i]=false
+fullscreenEnabled[$i]=false
+# A workspace is a place change; rekta-turnstile plays it.
+slideEnabled[$i]=false
+fadedesktopEnabled[$i]=false
+# A program's popup is a floating surface that leaves at once, fadingpopups keeps it on screen for 600 ms.
+fadingpopupsEnabled[$i]=false
+slidingpopupsEnabled[$i]=false
 # rekta-fadeback fades the splash out after login, in Rekta's duration and curve.
-loginEnabled=false
-# scale opens and closes every window on a curve of its own; Rekta gives it no meaning.
-scaleEnabled=false
+loginEnabled[$i]=false
 # screenedge lights an edge as a finger or the pointer comes near it; Rekta gives it no meaning.
 screenedgeEnabled=false
 

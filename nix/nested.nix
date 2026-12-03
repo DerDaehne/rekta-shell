@@ -74,12 +74,13 @@ writeShellApplication {
   text = ''
     usage() {
       echo "usage: rekta-nested [--window] [--outputs N] [--size WIDTHxHEIGHT] [--background solid|rekta|sky] [--touch-edges]" >&2
-      echo "                    [--state FILE [--wait-ready] [--timeout SECONDS]] [--a11y]" >&2
+      echo "                    [--state FILE [--wait-ready] [--timeout SECONDS]] [--a11y] [--kwinrc FILE]" >&2
       echo "  --touch-edges  let KWin take touch screen edges (it then also runs global shortcuts, on the session's own bus)" >&2
       echo "  --state FILE   keep the session's state as JSON in FILE while the session runs (not directly in /tmp or \$TMPDIR)" >&2
       echo "  --wait-ready   run the session detached and return once its shell and effects stand (needs --state)" >&2
       echo "  --timeout S    stop the session if it is not ready after S seconds (default 120)" >&2
       echo "  --a11y         add an accessibility bus of the session's own, for AT-SPI probes" >&2
+      echo "  --kwinrc FILE  start with FILE as the session's own ~/.config/kwinrc, to see what a person's KWin settings do" >&2
       exit 2
     }
 
@@ -93,6 +94,7 @@ writeShellApplication {
     wait_ready=false
     timeout=120
     a11y=false
+    kwinrc=""
     original_args=("$@")
     while [ $# -gt 0 ]; do
       case "$1" in
@@ -105,6 +107,7 @@ writeShellApplication {
         --wait-ready) wait_ready=true; shift ;;
         --timeout) timeout="''${2:?}"; shift 2 ;;
         --a11y) a11y=true; shift ;;
+        --kwinrc) kwinrc="$(realpath "''${2:?}")"; shift 2 ;;
         *) usage ;;
       esac
     done
@@ -178,6 +181,7 @@ writeShellApplication {
 
     mkdir -p "$home/.config" "$home/.local/share/applications" "$home/.local/state" "$home/.cache" "$home/rekta-kwin"
     mkdir -m 700 "$home/runtime"
+    [ -z "$kwinrc" ] || cp "$kwinrc" "$home/.config/kwinrc"
     # The rekta session's KWin parts, laid out as in the package and added as their own XDG dirs: effects under
     # rekta-kwin/kwin/effects, the kwinrc defaults (beneath the user's own) in rekta-kwin/kwin.
     ln -s "$kwin_dir" "$home/rekta-kwin/kwin"

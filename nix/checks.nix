@@ -18,6 +18,21 @@ let
   dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
   qt = pkgs.kdePackages;
   inherit (pkgs) lib;
+  # Every KWin effect whose motion Rekta defines, as kwin/kwinrc locks it.
+  lockedKwinEffects = [
+    "glide"
+    "scale"
+    "fade"
+    "squash"
+    "magiclamp"
+    "maximize"
+    "fullscreen"
+    "slide"
+    "fadedesktop"
+    "fadingpopups"
+    "slidingpopups"
+    "login"
+  ];
   # The unit and drop-ins of the rekta session, relative to a user-unit directory.
   userUnits = [
     "rekta-shell.service"
@@ -120,7 +135,6 @@ in
     grep -qx '  export PLASMA_DEFAULT_SHELL=rekta-lockscreen' libexec/rekta-kwin
     grep -qF '"Id": "rekta-lockscreen"' share/rekta-kwin/plasma/shells/rekta-lockscreen/metadata.json
     test -f share/rekta-kwin/plasma/shells/rekta-lockscreen/contents/lockscreen/LockScreen.qml
-    grep -qx 'fadingpopupsEnabled=false' share/rekta-kwin/kwin/kwinrc
     if grep -q PLASMA_DEFAULT_SHELL libexec/rekta-session; then
       echo "the start script hands the lock screen's package to the user manager, where the logout greeter misses it" >&2
       exit 1
@@ -136,6 +150,34 @@ in
         for unit in ${lib.escapeShellArgs userUnits}; do
           test -f ${rekta-shell}/lib/systemd/user/$unit || { echo "lib/systemd/user has no $unit" >&2; exit 1; }
         done
+        touch $out
+      '';
+
+  # The KWin effects whose motion Rekta defines stay off in the rekta session, whatever the person's own kwinrc says;
+  # a person's value for anything else (here the blur strength) still counts.
+  kwin-effects-rekta-replaces =
+    pkgs.runCommand "rekta-shell-kwin-effects-rekta-replaces"
+      {
+        nativeBuildInputs = [ qt.kconfig ];
+      }
+      ''
+        session=${rekta-shell}/share/rekta-kwin/kwin
+        effects="${lib.concatStringsSep " " lockedKwinEffects}"
+        locked=$(grep -c '^[a-z-]*Enabled\[\$i\]=false$' $session/kwinrc)
+        test "$locked" -eq ${toString (builtins.length lockedKwinEffects)} || { echo "kwinrc locks $locked effects, the check lists ${toString (builtins.length lockedKwinEffects)}" >&2; exit 1; }
+        mkdir -p home/.config
+        { echo '[Plugins]'; for e in $effects; do echo "''${e}Enabled=true"; done
+          echo '[Effect-blur]'; echo 'BlurStrength=3'; } > home/.config/kwinrc
+        export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
+        for e in $effects; do
+          grep -qx "''${e}Enabled\[\$i\]=false" $session/kwinrc || { echo "$e is not locked off" >&2; exit 1; }
+          test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = false \
+            || { echo "the person's own kwinrc turns $e on in the rekta session" >&2; exit 1; }
+          test "$(XDG_CONFIG_DIRS=/nonexistent kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = true \
+            || { echo "without the session's file $e is not the person's own" >&2; exit 1; }
+        done
+        test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" = 3 \
+          || { echo "a locked key keeps the person's blur strength from counting" >&2; exit 1; }
         touch $out
       '';
 
