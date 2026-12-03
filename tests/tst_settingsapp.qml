@@ -65,6 +65,7 @@ TestCase {
             property alias app: appSettings
             property alias shell: shellSettings
             property alias backdrop: ground
+            property alias shellPicture: ownPicture
             property var runs: []
             property string kdeglobals: ""
             // Plasma as it answers the tool: the system's scheme follows the theme asked for.
@@ -1559,6 +1560,7 @@ TestCase {
         compare(findChild(segments, "slide").color, Tokens.color.disabled);
         tryVerify(() => host.backdrop.picture.toString() === "" && host.backdrop.settled);
         verify(host.backdrop.solid);
+        tryVerify(() => host.shellPicture.reported);
     }
 
     function test_an_own_picture_qt_cannot_read_says_so_beside_the_choice() {
@@ -1567,5 +1569,6 @@ TestCase {
         host.app.userText = JSON.stringify({ version: 1, background: "picture", backgroundPicture: files.path("notes.png") });
         host.shell.userText = host.app.userText;
         tryCompare(findChild(control("background"), "why"), "text", "eigenes bild nicht lesbar");
+        tryVerify(() => host.shellPicture.reported);
     }
 }
