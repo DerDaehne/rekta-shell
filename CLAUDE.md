@@ -175,8 +175,9 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   it, never Quickshell's `DesktopEntries`, whose watcher rescans on any file in a parent directory up to
   `/` (`apps-come-from-app-entries` guards it). Quickshell's notification server still starts that
   watcher of its own once a notification names a desktop entry and brings no icon.
-- `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui and QtQml), built and put on the import path
-  like the others: `PictureFile` reads a picture's header off the GUI thread (size, orientation, missing or
+- `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui, QtQuick and QtQml), built and put on the import
+  path like the others: `GroundImages` is the image provider `image://ground/<n>` that reads the own picture, so Qt's log
+  lines name a number and never its path; `PictureFile` reads a picture's header off the GUI thread (size, orientation, missing or
   unreadable), so the ground of an own picture is read no larger than a screen needs; `GroundCheck` is Rekta's
   `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
   picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in

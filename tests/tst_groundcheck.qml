@@ -241,12 +241,21 @@ TestCase {
         tryCompare(file, "status", PictureFile.Unreadable);
     }
 
-    function test_a_picture_over_qts_allocation_limit_is_measured_as_the_picture_it_is() {
-        verify(files.writePicture("photo.jpg", 1000, 1000, "#336699", [{ x: 0, y: 0, width: 500, height: 1000, color: "#ffffff" }]));
+    function test_a_picture_just_over_qts_allocation_limit_is_measured_as_the_picture_it_is_data() {
+        return [
+            { tag: "528 × 512", width: 528, height: 512 },
+            { tag: "600 × 600", width: 600, height: 600 },
+            { tag: "1023 × 1025", width: 1023, height: 1025 },
+            { tag: "1000 × 1000", width: 1000, height: 1000 }
+        ];
+    }
+
+    function test_a_picture_just_over_qts_allocation_limit_is_measured_as_the_picture_it_is(data) {
+        verify(files.writePicture("photo.jpg", data.width, data.height, "#336699", [{ x: 0, y: 0, width: data.width / 2, height: data.height, color: "#ffffff" }]));
         const before = files.setAllocationLimit(1);
         try {
             const answer = measured(files.path("photo.jpg"), lightBg, lightGlass);
-            verify(answer.picture, "a picture of 4 MB under a limit of 1 MB");
+            verify(answer.picture, `${data.width} × ${data.height} under a limit of 1 MB`);
             compare(answer.cells.length, 144);
         } finally {
             files.setAllocationLimit(before);

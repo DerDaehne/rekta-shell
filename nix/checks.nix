@@ -330,6 +330,14 @@ in
       echo "Ground.qml: the window must map once the shell has started and its picture stands or the wait for it ran out" >&2
       exit 1
     }
+    grep -qF 'running: panel.started && !panel.visible' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the wait for a picture must run from the shell's start until the window maps" >&2
+      exit 1
+    }
+    grep -qF 'interval: panel.readWait' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the wait for a picture must last readWait" >&2
+      exit 1
+    }
     grep -qF 'onTriggered: panel.waitedOut = true' ${../shell/Ground.qml} || {
       echo "Ground.qml: a picture that never stands must not hold the window back for ever" >&2
       exit 1

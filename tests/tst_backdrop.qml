@@ -215,7 +215,7 @@ TestCase {
         const own = createTemporaryObject(ownComponent, testCase, { chosen: true, path: Qt.resolvedUrl("pictures/corrupt-32x16.png").toString().replace("file://", "") });
         tryCompare(own, "status", PictureFile.Ready);
         failOnWarning(/corrupt-32x16/);
-            const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 100, height: 100, picture: own.url, pictureSize: own.size });
+        const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 100, height: 100, picture: own.url, pictureSize: own.size });
         tryCompare(backdrop, "pictureStatus", Image.Error);
         verify(backdrop.settled);
     }

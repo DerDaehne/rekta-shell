@@ -42,9 +42,11 @@ QSize readableSize(const QSize &stored)
     const qint64 bytes = qint64(stored.width()) * stored.height() * 4;
     if (limit == 0 || bytes <= limit)
         return stored;
-    // A tenth of margin for rounding and for the format's own extra rows.
-    const double scale = std::sqrt(double(limit) / double(bytes)) * 0.9;
-    return {qMax(1, int(stored.width() * scale)), qMax(1, int(stored.height() * scale))};
+    // JPEG decodes in whole eighths of its size, rounded up to the next one, before it scales: so whole eighths that fit.
+    int eighths = int(std::sqrt(double(limit) / double(bytes)) * 8);
+    while (eighths > 1 && qint64((stored.width() * eighths + 7) / 8) * ((stored.height() * eighths + 7) / 8) * 4 > limit)
+        --eighths;
+    return {qMax(1, stored.width() * eighths / 8), qMax(1, stored.height() * eighths / 8)};
 }
 
 // The picture as its orientation shows it, as a browser decodes it: Rekta reads every pixel, since samples miss fine
