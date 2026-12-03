@@ -345,6 +345,14 @@ configuration does.
   other session. The rekta session adds its own KWin defaults (its desktop
   switch, blur strength, no open animation) through a drop-in that only acts
   in rekta; your own `kwinrc` settings win over them.
+- **Your own KWin values:** put them in `~/.config/kwinrc`, which wins over
+  the session's defaults and applies in Plasma too. On Fedora and anywhere
+  else, edit it or run `kwriteconfig6 --file kwinrc --group <group> --key
+  <key> <value>`; after a login, `qdbus6 org.kde.KWin /KWin supportInformation`
+  lists what is loaded. On NixOS your own configuration writes the same file
+  (home-manager, plasma-manager); the module has no option for single KWin
+  values. Settings that belong to one machine or person, such as tiling gaps or
+  a layout per output, belong there too.
 - **When the shell misbehaves:** `systemctl --user status rekta-shell` and
   `journalctl --user -u rekta-shell -b`; KWin logs with
   `journalctl --user -u plasma-kwin_wayland -b`. The shell restarts after

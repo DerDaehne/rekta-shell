@@ -3,6 +3,8 @@ rekta-turnstileEnabled=true
 rekta-fadebackEnabled=true
 rekta-metaholdEnabled=true
 slideEnabled=false
+# fadingpopups keeps a program's popup on screen for 600 ms after it closes; Rekta's floating surface leaves at once.
+fadingpopupsEnabled=false
 # rekta-fadeback fades the splash out after login, in Rekta's duration and curve.
 loginEnabled=false
 # scale opens and closes every window on a curve of its own; Rekta gives it no meaning.

@@ -115,6 +115,7 @@ in
     grep -qx '  export PLASMA_DEFAULT_SHELL=rekta-lockscreen' libexec/rekta-kwin
     grep -qF '"Id": "rekta-lockscreen"' share/rekta-kwin/plasma/shells/rekta-lockscreen/metadata.json
     test -f share/rekta-kwin/plasma/shells/rekta-lockscreen/contents/lockscreen/LockScreen.qml
+    grep -qx 'fadingpopupsEnabled=false' share/rekta-kwin/kwin/kwinrc
     if grep -q PLASMA_DEFAULT_SHELL libexec/rekta-session; then
       echo "the start script hands the lock screen's package to the user manager, where the logout greeter misses it" >&2
       exit 1
