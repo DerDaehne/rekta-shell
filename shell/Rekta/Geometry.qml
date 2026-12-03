@@ -176,6 +176,12 @@ QtObject {
     readonly property real appBarGlyph: 20
     // `.rk-ab-mid[data-rk-priority='pinned'] { max-width: 50% }` of the bar (rekta.css:865)
     readonly property real appBarPinnedShare: 0.5
+    // The glass's blur, `.rk-appbar { backdrop-filter: blur(12px) }` (rekta.css:824). KWin blurs the shell's glass at
+    // its strength 5, the closest to 12px (kwin/kwinrc), which measures 32px from 10 to 90 % across a sharp edge at 1x.
+    // Bjørge's dual filter measures the same in three passes down and up with each tap 2.05 half texels out;
+    // rekta-fadeback blurs what lies behind a see-through window with it, as glass is.
+    readonly property int glassBlurPasses: 3
+    readonly property real glassBlurOffset: 2.05
 
     // rekta-core's month: today 2px inside its day-cell, `in = { cell.x + 2, … }` (core/src/controls.c:921).
     // ponytail: a week column one cell wide is the shell's own from before Rekta had a month to look at; 0.6.0 has no

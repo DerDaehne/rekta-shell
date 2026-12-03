@@ -145,7 +145,7 @@ struct Splash {
 // The Start opens KWin's own window menu for a window it shows. KWin's surfaces, that menu among them, stand over the
 // windows as the shell's do and never step back.
 //
-// Other programs' windows show what lies behind them as the person chose; SeeThrough draws them so.
+// Other programs' windows show what lies behind them as the person chose, blurred; SeeThrough draws them so.
 class FadeBackEffect : public Effect
 {
     Q_OBJECT
@@ -156,10 +156,14 @@ public:
     ~FadeBackEffect() override;
 
     void prePaintScreen(ScreenPrePaintData &data) override;
+    bool paintScreen(const RenderTarget &renderTarget, const RenderViewport &viewport, int mask, const Region &deviceRegion,
+                     LogicalOutput *screen) override;
     void postPaintScreen() override;
     void prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data) override;
     bool paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask,
                      const Region &deviceRegion, WindowPaintData &data) override;
+    bool drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask,
+                    const Region &deviceRegion, WindowPaintData &data) override;
     bool isActive() const override;
     bool blocksDirectScanout() const override;
 
@@ -216,6 +220,7 @@ private:
     void fadeStart(qreal opacity) const;
     void fadeSheet(const QString &scope) const;
     bool stepsBack(const EffectWindow *w) const;
+    void stepBack(EffectWindow *w, WindowPaintData &data) const;
     bool moving() const;
     void holdSplash(EffectWindow *w);
     void keepKeyboardOnStart(EffectWindow *w);
@@ -286,6 +291,7 @@ FadeBackEffect::FadeBackEffect()
     // Back on a desktop from one where none was active, KWin settles on none once more and says nothing.
     connect(effects, &EffectsHandler::desktopChanged, this, &FadeBackEffect::lookPastShell);
     connect(effects, &EffectsHandler::windowAdded, this, &FadeBackEffect::holdShellPopup);
+    connect(effects, &EffectsHandler::screenRemoved, &m_seeThrough, &SeeThrough::forget);
     takeEdge(m_bottomEdge, &FadeBackEffect::fingerLetGo);
     takeEdge(m_rightEdge, &FadeBackEffect::edgeFingerLetGo);
     // ponytail: KWin owns every press in the outer 8 px of an edge it holds, so while the panel is away a finger there
@@ -720,6 +726,7 @@ void FadeBackEffect::prePaintScreen(ScreenPrePaintData &data)
 {
     const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
     m_seeThrough.advance(presentation);
+    m_seeThrough.beginScreen();
     if (data.screen == primaryScreen()) {
         if (moving()) {
             advance(m_start, presentation);
@@ -758,19 +765,47 @@ void FadeBackEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPre
 bool FadeBackEffect::paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w,
                                  int mask, const Region &deviceRegion, WindowPaintData &data)
 {
-    if (stepsBack(w)) {
-        const Look &look = w->screen() == primaryScreen() ? m_onPrimary : m_elsewhere;
-        // KWin scales a window about its top left corner; the shift moves that to its screen's centre.
-        const QPointF centre = w->screen()->geometryF().center();
-        data *= QVector2D(look.scale, look.scale);
-        data += (centre - w->pos()) * (1 - look.scale);
-        data.multiplyBrightness(look.brightness);
-    }
+    stepBack(w, data);
     if (m_splash.windows.contains(w)) {
         data.multiplyOpacity(m_splash.opacity);
     }
     m_seeThrough.paint(w, data);
     return effects->paintWindow(renderTarget, viewport, w, mask, deviceRegion, data);
+}
+
+// KWin scales a window about its top left corner; the shift moves that to its screen's centre.
+void FadeBackEffect::stepBack(EffectWindow *w, WindowPaintData &data) const
+{
+    if (!stepsBack(w)) {
+        return;
+    }
+    const Look &look = w->screen() == primaryScreen() ? m_onPrimary : m_elsewhere;
+    const QPointF centre = w->screen()->geometryF().center();
+    data *= QVector2D(look.scale, look.scale);
+    data += (centre - w->pos()) * (1 - look.scale);
+    data.multiplyBrightness(look.brightness);
+}
+
+bool FadeBackEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewport &viewport, int mask,
+                                 const Region &deviceRegion, LogicalOutput *screen)
+{
+    const auto stepped = [this](EffectWindow *w, WindowPaintData &data) {
+        stepBack(w, data);
+    };
+    const Region region = m_seeThrough.withWholeBlurs(screen, viewport, deviceRegion, stepped);
+    return effects->paintScreen(renderTarget, viewport, mask, region, screen);
+}
+
+// The blur follows a window stepping back; another effect that moves or deforms a window takes it where the blur
+// would not follow.
+bool FadeBackEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w,
+                                int mask, const Region &deviceRegion, WindowPaintData &data)
+{
+    const bool transformedByOthers = (mask & PAINT_WINDOW_TRANSFORMED) && !stepsBack(w);
+    if (!transformedByOthers) {
+        m_seeThrough.blurBehind(renderTarget, viewport, w, data, deviceRegion);
+    }
+    return effects->drawWindow(renderTarget, viewport, w, mask, deviceRegion, data);
 }
 
 bool FadeBackEffect::isActive() const

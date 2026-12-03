@@ -22,8 +22,9 @@ if(NOT kwin_series STREQUAL expected_kwin_series)
 endif()
 
 # KWin knows a plugin by its file name.
-add_library(rekta-fadeback MODULE fadeback.cpp seethrough.cpp)
+add_library(rekta-fadeback MODULE fadeback.cpp seethrough.cpp blurbehind.cpp)
 set_target_properties(rekta-fadeback PROPERTIES PREFIX "")
+qt_add_resources(rekta-fadeback rekta_fadeback_shaders PREFIX /rekta-fadeback FILES shaders/blur.vert shaders/down.frag shaders/up.frag)
 # REKTA_VERSION comes from the project around it, the spec's version as the shell's starter has it.
 target_compile_definitions(rekta-fadeback PRIVATE KPLUGINFACTORY_PLUGIN_CLASS_INTERNAL_NAME=rekta_fadeback_factory
     REKTA_VERSION="${REKTA_VERSION}")

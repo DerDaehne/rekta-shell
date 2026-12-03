@@ -8,6 +8,10 @@ QtObject {
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
     // How much of each window shows now, by KWin's internal id; a window not named is opaque.
     property var shown: ({})
+    // What lies behind a see-through window blurs as it does behind glass (shell.md, See-through windows: Blurred
+    // behind, as glass is).
+    readonly property int blurPasses: Geometry.glassBlurPasses
+    readonly property real blurOffset: Geometry.glassBlurOffset
 
     // The windows seen through as chosen: none wherever glass is opaque (shell.md:231–234, Opaque wherever
     // glass is), and none for a choice that does not exist.

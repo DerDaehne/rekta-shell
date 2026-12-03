@@ -1,5 +1,7 @@
 #pragma once
 
+#include "blurbehind.h"
+#include "core/region.h"
 #include "scene/item.h"
 
 #include <QObject>
@@ -7,6 +9,7 @@
 #include <QString>
 
 #include <chrono>
+#include <functional>
 #include <optional>
 #include <unordered_map>
 
@@ -14,6 +17,9 @@ namespace KWin
 {
 
 class EffectWindow;
+class LogicalOutput;
+class RenderTarget;
+class RenderViewport;
 class WindowPaintData;
 class WindowPrePaintData;
 
@@ -36,7 +42,8 @@ struct Shade {
 // Other programs' windows seen through as the shell says, by the shell's rules in the Rekta module: how much of each
 // shows is set as it is drawn, never as the window's own opacity, which a screencast of the window and KWin's window
 // rules follow. A window turns between see-through and opaque as a state change; a new one comes as it stays, and one
-// that closes keeps what it shows while KWin takes it away.
+// that closes keeps what it shows while KWin takes it away. What lies behind a see-through window is blurred, as behind
+// the shell's glass.
 class SeeThrough : public QObject
 {
     Q_OBJECT
@@ -49,8 +56,18 @@ public:
     void set(const QString &mode, qreal opacity);
     void advance(std::chrono::nanoseconds presentation);
     void repaintMoving() const;
-    void prePaint(EffectWindow *w, WindowPrePaintData &data) const;
+    // The windows are painted from the bottom up after this, on one screen.
+    void beginScreen();
+    void prePaint(EffectWindow *w, WindowPrePaintData &data);
     void paint(EffectWindow *w, WindowPaintData &data) const;
+    // `deviceRegion` grown by all of each blurred window it reaches on `screen`, whose frame is drawn where `transform`
+    // takes it this frame.
+    Region withWholeBlurs(LogicalOutput *screen, const RenderViewport &viewport, const Region &deviceRegion,
+                          const std::function<void(EffectWindow *, WindowPaintData &)> &transform);
+    // What lies behind the window, blurred where it is drawn by `data`.
+    void blurBehind(const RenderTarget &target, const RenderViewport &viewport, EffectWindow *w,
+                    const WindowPaintData &data, const Region &deviceRegion);
+    void forget(LogicalOutput *screen);
     // Some window shows what lies behind it, or is on its way.
     bool active() const;
 
@@ -65,12 +82,16 @@ private:
     void settle();
     void restOpaque();
     void publish();
+    void forgetBlurLater();
 
     QPointer<QObject> m_rules;
+    BlurBehind m_blur;
     QString m_mode = QStringLiteral("none");
     qreal m_step = 1;
     QPointer<EffectWindow> m_active;
     std::unordered_map<EffectWindow *, Shade> m_shades;
+    // Where blurred windows lie under the window painted now, in the logical space.
+    Region m_blurredBelow;
     // The turnstile was last told of some window.
     bool m_shownAny = false;
 };
