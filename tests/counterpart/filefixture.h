@@ -34,6 +34,8 @@ public:
     // A picture of `width` × `height` in `fill`, each of `marks` ({x, y, width, height, color}) put over it as it is,
     // alpha included, in the format its name ends in.
     Q_INVOKABLE bool writePicture(const QString &relative, int width, int height, const QColor &fill, const QVariantList &marks);
+    // Qt's limit for one decoded image, in megabytes (0: none); answers the one before, to put back.
+    Q_INVOKABLE int setAllocationLimit(int megabytes);
     // The text of a file the tests bring along, named by URL.
     Q_INVOKABLE QString text(const QUrl &file) const;
 

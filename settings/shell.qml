@@ -1,6 +1,4 @@
 //@ pragma AppId rekta-settings
-// Plasma's theme gives its own file dialog only to a QApplication; Quickshell starts a QGuiApplication otherwise.
-//@ pragma UseQApplication
 
 import QtQuick
 import QtQuick.Dialogs

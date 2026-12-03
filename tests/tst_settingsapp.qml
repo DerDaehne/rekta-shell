@@ -1229,6 +1229,23 @@ TestCase {
         compare(view.Window.activeFocusItem, control("background"));
     }
 
+    function test_in_a_narrow_window_another_ground_set_in_the_file_hands_the_accents_focus_to_the_select() {
+        Prefs.density = "comfortable";
+        view.parent.width = view.minimumWidth;
+        tryCompare(control("backgroundSelect"), "visible", true);
+        host.app.userText = '{"version":1,"background":"sky"}';
+        control("skyAccent").forceActiveFocus();
+        host.app.userText = '{"version":1,"background":"rekta"}';
+        compare(view.Window.activeFocusItem, control("backgroundSelect"));
+    }
+
+    function test_a_file_that_is_not_local_chosen_in_the_dialog_changes_nothing_and_says_nothing() {
+        const before = host.app.userText;
+        view.choosePicture("https://example.com/lake.jpg");
+        compare(host.app.userText, before);
+        compare(control("groundAdvice").text, "");
+    }
+
     function test_with_himmel_set_in_nix_the_hint_names_that_default() {
         host.app.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
         verify(settingOf(control("skyAccent")).visible, "sky from Nix brings the accent's choice");
@@ -1459,7 +1476,7 @@ TestCase {
         compare(written().backgroundPicture, files.path("calm.png"));
         compare(control("background").currentIndex, 3);
         tryVerify(() => host.backdrop.settled && host.backdrop.pictureStatus === Image.Ready);
-        compare(host.backdrop.picture.toString(), file.toString(), "the shell shows it");
+        compare(host.backdrop.picture, view.ownPicture.url, "the shell shows it");
         tryCompare(view.ownPicture, "status", PictureFile.Ready);
         compare(Array.from(control("background").disabledOptions), []);
         control("background").choose(0);

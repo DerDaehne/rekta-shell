@@ -499,6 +499,18 @@ TestCase {
         compare(activated.signalArguments.map(args => args[0]), [1, 2, 0, 2]);
     }
 
+    function test_home_lands_on_the_first_option_that_can_be_chosen() {
+        select.options = [
+            { text: "speakers", value: "a", disabledReason: "aus" },
+            { text: "headphones", value: "b" },
+            { text: "hdmi", value: "c" }
+        ];
+        select.currentIndex = 2;
+        select.forceActiveFocus();
+        keyClick(Qt.Key_Home);
+        compare(select.currentIndex, 1);
+    }
+
     function test_an_option_that_cannot_be_chosen_greys_names_why_in_its_row_and_neither_keys_nor_a_press_choose_it() {
         select.options = [
             { text: "speakers", value: "a" },

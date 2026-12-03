@@ -20,6 +20,10 @@ PanelWindow {
     readonly property var picture: ground === "sky" ? sky : ground === "picture" ? own : null
     // The shell has finished starting: a ground made while it starts can see the own picture's values before they hold.
     property bool started: false
+    // The picture was waited for as long as it may hold the shell back; the ground maps with bg, the picture follows if it comes.
+    property bool waitedOut: false
+    // Reading and decoding a picture takes a second at most; a longer wait is a share that hangs, which must not keep the splash up.
+    readonly property int readWait: 5000
 
     screen: modelData
     visible: false
@@ -29,7 +33,7 @@ PanelWindow {
     // (motion.md:125), and from then on: unmapped, Qt Wayland falls back to the screen's whole-number scale, and the
     // picture would be read and the window unmapped again on every map.
     Binding on visible {
-        when: panel.started && backdrop.settled
+        when: panel.started && (backdrop.settled || panel.waitedOut)
         value: true
         restoreMode: Binding.RestoreNone
     }
@@ -46,6 +50,12 @@ PanelWindow {
     // Not "desktop": KWin lists that type among the windows to switch between.
     WlrLayershell.namespace: "dock"
     WlrLayershell.layer: WlrLayer.Background
+
+    Timer {
+        running: panel.started && !panel.visible
+        interval: panel.readWait
+        onTriggered: panel.waitedOut = true
+    }
 
     Backdrop {
         id: backdrop

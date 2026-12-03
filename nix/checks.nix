@@ -326,8 +326,20 @@ in
       echo "Ground.qml: the window must stay mapped once its picture stands" >&2
       exit 1
     }
-    grep -qF 'when: panel.started && backdrop.settled' ${../shell/Ground.qml} || {
-      echo "Ground.qml: the window must map only once the shell has started and its picture stands" >&2
+    grep -qF 'when: panel.started && (backdrop.settled || panel.waitedOut)' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the window must map once the shell has started and its picture stands or the wait for it ran out" >&2
+      exit 1
+    }
+    grep -qF 'onTriggered: panel.waitedOut = true' ${../shell/Ground.qml} || {
+      echo "Ground.qml: a picture that never stands must not hold the window back for ever" >&2
+      exit 1
+    }
+    grep -qF 'Component.onCompleted: Qt.callLater(() => started = true)' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the shell must say it has started, or the window never maps" >&2
+      exit 1
+    }
+    grep -qF 'pictureTurned: panel.picture === panel.own && panel.own.turned' ${../shell/Ground.qml} || {
+      echo "Ground.qml: the own picture's turn must reach the backdrop, or a photo taken upright is read too small" >&2
       exit 1
     }
     grep -qF 'devicePixelRatio: panel.visible ? panel.devicePixelRatio : panel.modelData?.devicePixelRatio ?? 1' ${../shell/Ground.qml} || {
@@ -662,7 +674,7 @@ in
       !pictureWithoutPathStops
         (withSettings {
           background = "picture";
-          backgroundPicture = "/srv/pictures/lake.jpg";
+          backgroundPicture = /srv/pictures/lake.jpg;
         }).assertions
     ) "the background picture with its path stops the build";
     assert lib.assertMsg (
@@ -738,10 +750,11 @@ in
       names_defaults ${(enabled.programs.rekta-shell.package).unversioned} solid
       names_defaults ${((withBackground "rekta").programs.rekta-shell.package).unversioned} rekta
       names_defaults ${((withBackground "sky").programs.rekta-shell.package).unversioned} sky
+      # A path literal, which Nix would copy into the store if it were interpolated.
       picture=${
         (withSettings {
           background = "picture";
-          backgroundPicture = "/srv/pictures/lake.jpg";
+          backgroundPicture = /srv/pictures/lake.jpg;
         }).programs.rekta-shell.package.unversioned
       }
       names_defaults $picture picture

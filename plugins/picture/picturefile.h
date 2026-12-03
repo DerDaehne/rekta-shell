@@ -15,7 +15,7 @@ class PictureFile : public QObject
 
     // The file's local path; "" for none.
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY pathChanged FINAL)
-    // The same file as a URL, for an Image.
+    // The picture as a URL for an Image, read at the size it asks for and upright; never names the path.
     Q_PROPERTY(QUrl url READ url NOTIFY pathChanged FINAL)
     Q_PROPERTY(Status status READ status NOTIFY read FINAL)
     // In pixels as stored, before its orientation turns it; invalid unless Ready.

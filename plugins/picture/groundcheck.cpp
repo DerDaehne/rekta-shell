@@ -7,6 +7,7 @@
 #include <QPromise>
 #include <QThreadPool>
 
+#include <cmath>
 #include <memory>
 
 using namespace Qt::StringLiterals;
@@ -33,12 +34,28 @@ QVariantMap answerOf(const Ground::Samples &samples, const Ground::Advice &advic
     };
 }
 
-// The whole picture as its orientation shows it, as a browser decodes it: Rekta reads every pixel, since samples miss
-// fine stripes. Its memory goes with the image as the measuring ends.
+// The size to read a picture in: at most what Qt's allocation limit lets one image take, so a picture the shell shows
+// (it reads at screen size) is never "no picture" here. Only above about 64 MP is it read smaller than whole.
+QSize readableSize(const QSize &stored)
+{
+    const qint64 limit = qint64(QImageReader::allocationLimit()) << 20;
+    const qint64 bytes = qint64(stored.width()) * stored.height() * 4;
+    if (limit == 0 || bytes <= limit)
+        return stored;
+    // A tenth of margin for rounding and for the format's own extra rows.
+    const double scale = std::sqrt(double(limit) / double(bytes)) * 0.9;
+    return {qMax(1, int(stored.width() * scale)), qMax(1, int(stored.height() * scale))};
+}
+
+// The picture as its orientation shows it, as a browser decodes it: Rekta reads every pixel, since samples miss fine
+// stripes. Its memory goes with the image as the measuring ends.
 QVariantMap measureFile(const QString &path, QRgb bg, QRgb glass)
 {
     QImageReader reader(path);
     reader.setAutoTransform(true);
+    const QSize stored = reader.size();
+    if (stored.isValid() && readableSize(stored) != stored)
+        reader.setScaledSize(readableSize(stored));
     QImage picture;
     if (!reader.read(&picture))
         return {{u"picture"_s, false}};

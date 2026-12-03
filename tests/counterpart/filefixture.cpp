@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QImageReader>
 #include <QPainter>
 
 #include <cstdio>
@@ -82,4 +83,11 @@ QString FileFixture::text(const QUrl &file) const
 {
     QFile in(file.toLocalFile());
     return in.open(QFile::ReadOnly) ? QString::fromUtf8(in.readAll()) : QString();
+}
+
+int FileFixture::setAllocationLimit(int megabytes)
+{
+    const int before = QImageReader::allocationLimit();
+    QImageReader::setAllocationLimit(megabytes);
+    return before;
 }

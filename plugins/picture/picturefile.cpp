@@ -1,9 +1,12 @@
 #include "picturefile.h"
 
+#include "groundimages.h"
+
 #include <QFileInfo>
 #include <QFuture>
 #include <QImageReader>
 #include <QPromise>
+#include <QQmlEngine>
 #include <QThreadPool>
 
 #include <memory>
@@ -17,7 +20,8 @@ PictureFile::Header readHeader(const QString &path)
         return {PictureFile::Missing, {}, false};
     QImageReader reader(path);
     const QSize size = reader.size();
-    if (!size.isValid())
+    // A header that names no pixels (an SVG of width 0.4, say) can never be shown, so it is no picture.
+    if (size.isEmpty())
         return {PictureFile::Unreadable, {}, false};
     return {PictureFile::Ready, size, bool(reader.transformation() & QImageIOHandler::TransformationRotate90)};
 }
@@ -31,7 +35,9 @@ PictureFile::PictureFile(QObject *parent)
 
 QUrl PictureFile::url() const
 {
-    return m_path.isEmpty() ? QUrl() : QUrl::fromLocalFile(m_path);
+    if (m_path.isEmpty())
+        return QUrl();
+    return GroundImages::of(qmlEngine(this))->urlOf(m_path);
 }
 
 void PictureFile::setPath(const QString &path)

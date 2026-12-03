@@ -177,6 +177,15 @@ TestCase {
         compare(Qt.size(picture.implicitWidth, picture.implicitHeight), Qt.size(8, 16), "read at 16 × 8, then turned upright");
     }
 
+    function test_an_own_picture_turned_by_its_orientation_is_shown_upright_through_its_own_reader() {
+        const own = createTemporaryObject(ownComponent, testCase, { chosen: true, path: Qt.resolvedUrl("pictures/turned-32x16.jpg").toString().replace("file://", "") });
+        tryCompare(own, "status", PictureFile.Ready);
+        const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 8, height: 16, picture: own.url, pictureSize: own.size, pictureTurned: own.turned });
+        const picture = pictureOf(backdrop);
+        tryCompare(picture, "status", Image.Ready);
+        compare(Qt.size(picture.implicitWidth, picture.implicitHeight), Qt.size(8, 16), "read at 16 × 8, then turned upright");
+    }
+
     function test_nothing_is_read_until_the_size_of_the_picture_is_known_and_the_backdrop_settles_only_once_it_stands() {
         const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 322, height: 181, picture: sky.url });
         const picture = pictureOf(backdrop);
@@ -202,11 +211,20 @@ TestCase {
         }
     }
 
+    function test_a_picture_that_cannot_be_decoded_fails_without_its_path_in_any_log_line() {
+        const own = createTemporaryObject(ownComponent, testCase, { chosen: true, path: Qt.resolvedUrl("pictures/corrupt-32x16.png").toString().replace("file://", "") });
+        tryCompare(own, "status", PictureFile.Ready);
+        failOnWarning(/corrupt-32x16/);
+            const backdrop = createTemporaryObject(backdropComponent, testCase, { width: 100, height: 100, picture: own.url, pictureSize: own.size });
+        tryCompare(backdrop, "pictureStatus", Image.Error);
+        verify(backdrop.settled);
+    }
+
     function test_the_own_picture_is_shown_until_its_header_says_there_is_none_and_says_why_once() {
         const own = createTemporaryObject(ownComponent, testCase, { path: Qt.resolvedUrl("pictures/blue-32x16.png").toString().replace("file://", "") });
         compare(own.url.toString(), "", "nothing while another ground is chosen");
         own.chosen = true;
-        compare(own.url, Qt.resolvedUrl("pictures/blue-32x16.png"), "shown while its header is read");
+        verify(/^image:\/\/ground\/\d+$/.test(own.url.toString()), "shown while its header is read, by a number and never its path");
         tryCompare(own, "status", PictureFile.Ready);
         compare(own.size, Qt.size(32, 16));
         verify(!own.reported, "a picture that is there says nothing");

@@ -215,7 +215,8 @@ TestCase {
         tryCompare(file, "status", PictureFile.Ready);
         compare(file.size, Qt.size(32, 16));
         verify(!file.turned);
-        compare(file.url, Qt.resolvedUrl("pictures/blue-32x16.png"));
+        verify(/^image:\/\/ground\/\d+$/.test(file.url.toString()), "a number, never the path");
+        compare(file.url, createTemporaryObject(fileComponent, testCase, { path: file.path }).url, "the same one for the same path");
     }
 
     function test_a_picture_file_whose_orientation_turns_it_says_so_and_keeps_its_stored_size() {
@@ -232,6 +233,24 @@ TestCase {
         const unreadable = createTemporaryObject(fileComponent, testCase, { path: files.path("notes.png") });
         tryCompare(unreadable, "status", PictureFile.Unreadable);
         verify(unreadable.size.width < 1, "no size without a picture");
+    }
+
+    function test_a_picture_file_whose_header_names_no_pixels_is_unreadable() {
+        verify(files.write("fine.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="0.4" height="0.3"></svg>'));
+        const file = createTemporaryObject(fileComponent, testCase, { path: files.path("fine.svg") });
+        tryCompare(file, "status", PictureFile.Unreadable);
+    }
+
+    function test_a_picture_over_qts_allocation_limit_is_measured_as_the_picture_it_is() {
+        verify(files.writePicture("photo.jpg", 1000, 1000, "#336699", [{ x: 0, y: 0, width: 500, height: 1000, color: "#ffffff" }]));
+        const before = files.setAllocationLimit(1);
+        try {
+            const answer = measured(files.path("photo.jpg"), lightBg, lightGlass);
+            verify(answer.picture, "a picture of 4 MB under a limit of 1 MB");
+            compare(answer.cells.length, 144);
+        } finally {
+            files.setAllocationLimit(before);
+        }
     }
 
     function test_a_path_set_later_overtakes_a_header_still_being_read() {
