@@ -1508,13 +1508,14 @@ TestCase {
             compare(adviceOn(file), words);
             const advice = control("groundAdvice");
             verify(advice.visible);
-            const segments = control("background");
-            compare(advice.mapToItem(segments, 0, 0).y, segments.height + Tokens.spaceXs, "right beneath the choice");
+            const choice = control("background").visible ? control("background") : control("backgroundSelect");
+            compare(advice.mapToItem(choice, 0, 0).y, choice.height + Tokens.spaceXs, "right beneath the choice");
             compare(written().background, "picture", `${words}: the choice stands`);
             compare(written().backgroundPicture, view.groundCheck.pathOf(file));
             compare(announcedSpy.count, 1, `${words}: said once`);
             compare(announcedSpy.signalArguments[0][0], words);
         }
+        tryVerify(() => host.shellPicture.reported);
     }
 
     function test_the_next_choice_takes_the_advice_away() {
