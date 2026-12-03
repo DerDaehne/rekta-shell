@@ -62,6 +62,7 @@ private:
     void retarget();
     void head(EffectWindow *w, qreal to);
     void stand(EffectWindow *w, qreal opacity);
+    void settle();
     void restOpaque();
     void publish();
 

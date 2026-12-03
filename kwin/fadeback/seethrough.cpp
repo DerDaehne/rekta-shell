@@ -78,8 +78,7 @@ void SeeThrough::set(const QString &mode, qreal opacity)
 
 // The active window and its group (shell.md, See-through windows: Which windows): another program's window takes it as
 // it takes the keyboard. While a surface of the shell holds the keyboard, or none does, the window that had it last
-// stays the active one, as decided in Rekta's tracker; it turns inactive once another program's window takes the
-// keyboard, or as it goes.
+// stays the active one; it turns inactive once another program's window takes the keyboard, or as it goes.
 void SeeThrough::follow(EffectWindow *activated)
 {
     if (!activated || !seenThrough(activated)) {
@@ -99,16 +98,16 @@ void SeeThrough::close(EffectWindow *w)
     if (auto it = m_shades.find(w); it != m_shades.end()) {
         it->second.to = it->second.opacity;
     }
-    restOpaque();
-    publish();
+    settle();
 }
 
+// ponytail: a transient-parent change after mapping applies only at the next occasion; upgrade path is Window::transientChanged.
 void SeeThrough::watch(EffectWindow *w)
 {
     for (auto changed : {&EffectWindow::windowFullScreenChanged, &EffectWindow::windowKeepAboveChanged}) {
         connect(w, changed, this, [this, w] {
             head(w, target(w));
-            publish();
+            settle();
         });
     }
 }
@@ -138,8 +137,7 @@ void SeeThrough::retarget()
             head(w, target(w));
         }
     }
-    restOpaque();
-    publish();
+    settle();
 }
 
 // A state change from what the window shows now; under reduced motion it stands there at once.
@@ -211,6 +209,13 @@ void SeeThrough::repaintMoving() const
             w->addRepaintFull();
         }
     }
+}
+
+// What every change of target ends in: what stands opaque at rest is dropped, and the turnstile is told.
+void SeeThrough::settle()
+{
+    restOpaque();
+    publish();
 }
 
 // An opaque window at rest is drawn as KWin draws it, and may have a plane of its own again.
