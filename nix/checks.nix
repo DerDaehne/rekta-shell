@@ -161,24 +161,26 @@ in
         nativeBuildInputs = [ qt.kconfig ];
       }
       ''
-        session=${rekta-shell}/share/rekta-kwin/kwin
-        effects="${lib.concatStringsSep " " lockedKwinEffects}"
-        locked=$(grep -c '^[a-z-]*Enabled\[\$i\]=false$' $session/kwinrc)
-        test "$locked" -eq ${toString (builtins.length lockedKwinEffects)} || { echo "kwinrc locks $locked effects, the check lists ${toString (builtins.length lockedKwinEffects)}" >&2; exit 1; }
-        mkdir -p home/.config
-        { echo '[Plugins]'; for e in $effects; do echo "''${e}Enabled=true"; done
-          echo '[Effect-blur]'; echo 'BlurStrength=3'; } > home/.config/kwinrc
-        export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
-        for e in $effects; do
-          grep -qx "''${e}Enabled\[\$i\]=false" $session/kwinrc || { echo "$e is not locked off" >&2; exit 1; }
-          test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = false \
-            || { echo "the person's own kwinrc turns $e on in the rekta session" >&2; exit 1; }
-          test "$(XDG_CONFIG_DIRS=/nonexistent kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = true \
-            || { echo "without the session's file $e is not the person's own" >&2; exit 1; }
-        done
+            session=${rekta-shell}/share/rekta-kwin/kwin
+            effects="${lib.concatStringsSep " " lockedKwinEffects}"
+            locked=$(grep -c '^[a-z-]*Enabled\[\$i\]=false$' $session/kwinrc)
+            test "$locked" -eq ${toString (builtins.length lockedKwinEffects)} || { echo "kwinrc locks $locked effects, the check lists ${toString (builtins.length lockedKwinEffects)}" >&2; exit 1; }
+            mkdir -p home/.config
+            { echo '[Plugins]'; for e in $effects; do echo "''${e}Enabled=true"; done; echo dialogparentEnabled=false;
+              echo '[Effect-blur]'; echo 'BlurStrength=3'; } > home/.config/kwinrc
+            export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
+            for e in $effects; do
+              grep -qx "''${e}Enabled\[\$i\]=false" $session/kwinrc || { echo "$e is not locked off" >&2; exit 1; }
+              test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = false \
+                || { echo "the person's own kwinrc turns $e on in the rekta session" >&2; exit 1; }
+              test "$(XDG_CONFIG_DIRS=/nonexistent kreadconfig6 --file kwinrc --group Plugins --key ''${e}Enabled)" = true \
+                || { echo "without the session's file $e is not the person's own" >&2; exit 1; }
+            done
+            test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Plugins --key dialogparentEnabled)" = false \
+          || { echo "the session locks a plugin switch that is the person's own" >&2; exit 1; }
         test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" = 3 \
-          || { echo "a locked key keeps the person's blur strength from counting" >&2; exit 1; }
-        touch $out
+              || { echo "a locked key keeps the person's blur strength from counting" >&2; exit 1; }
+            touch $out
       '';
 
   # The settings app is found by its desktop entry in every session, so the entry and the wrapper must be there, and the
