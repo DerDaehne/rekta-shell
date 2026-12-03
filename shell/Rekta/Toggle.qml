@@ -1,7 +1,7 @@
 import QtQuick
 
 // A toggle switch, the Metro way (forms.md, "Inputs"): it acts at once. A square frame, an ink fill growing from
-// the leading edge when on whatever the accent (colour.md:266–273), a solid ink bar as the thumb, and the state word
+// the leading edge when on whatever the accent (colour.md:267–274), a solid ink bar as the thumb, and the state word
 // beside it.
 Item {
     id: toggle

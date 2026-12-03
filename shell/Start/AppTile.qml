@@ -26,7 +26,7 @@ Tile {
     property string shownLine
 
     opens: true
-    // The name is read first, then the count, then the line in sight (tiles.md:154–156; site/index.html:916).
+    // The name is read first, then the count, then the line in sight (tiles.md:154–156; site/index.html:923).
     Accessible.name: [name, shown > 0 ? `${shown} ungelesen` : "", lineText.visible ? shownLine : ""].filter(part => part !== "").join(", ")
     Accessible.description: best ? "bester treffer" : ""
     held: hovered || activeFocus
@@ -40,7 +40,7 @@ Tile {
         shownLine = line;
     }
 
-    // A tile peeks one part, as a page marks one (rekta.js:4360): the one with the news.
+    // A tile peeks one part, as a page marks one (rekta.js:4362): the one with the news.
     function tell(part: Body, replaces: bool, change: var) {
         peekPart = part;
         news(replaces ? "peek" : "", change);

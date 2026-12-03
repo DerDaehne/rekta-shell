@@ -5,7 +5,7 @@ import QtTest
 import DBusCounterpart
 import RektaShell.Picture
 
-// Rekta's advice on a ground (shell.md:162–188) as the module measures it, rule by rule against Rekta's own numbers,
+// Rekta's advice on a ground (shell.md:167–193) as the module measures it, rule by rule against Rekta's own numbers,
 // and the header of a picture's file as the ground reads it.
 TestCase {
     id: testCase

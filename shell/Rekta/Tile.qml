@@ -23,7 +23,7 @@ Item {
     property int buildIndex: 0
     // True while its live region holds still: news waits (live.md, "Holding still").
     property bool held: false
-    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4360; behaviour.md:237): a count.
+    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4362; behaviour.md:237): a count.
     // Without one, the first visible stat peeks.
     property TextRole peekPart: null
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:72–74).

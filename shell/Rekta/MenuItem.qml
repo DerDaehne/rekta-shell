@@ -57,7 +57,7 @@ Item {
     // would read the whole list again whenever a row comes or goes.
     readonly property var column: parent
     readonly property bool menuHasIcons: column?.menuHasIcons ?? menuRows().some(row => row.hasIcon === true)
-    // A row with a box and an icon has the box first (states.md:177–184); every row keeps the box's room, so all texts
+    // A row with a box and an icon has the box first (states.md:221–228); every row keeps the box's room, so all texts
     // start at one edge.
     readonly property bool menuHasCheckWithIcon: column?.menuHasCheckWithIcon ?? menuRows().some(row => row.hasIcon === true && row.checkable === true)
     // Otherwise, in a menu with icons, a row without one has its box where the icons stand, so every text starts at one
@@ -86,7 +86,7 @@ Item {
     Accessible.name: spoken
     Accessible.checkable: checkable
     Accessible.checked: checked
-    // aria-selected: the option the keys are on, while the focus stays in the field (rekta.js:4478).
+    // aria-selected: the option the keys are on, while the focus stays in the field (rekta.js:4480).
     Accessible.selected: active
 
     function menuRows(): var {

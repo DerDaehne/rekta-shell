@@ -1,7 +1,7 @@
 import QtQml
 import RektaShell.Picture
 
-// The person's own picture as the ground (shell.md:126–153): its file read only as far as its header, off the GUI
+// The person's own picture as the ground (shell.md:126–158): its file read only as far as its header, off the GUI
 // thread, so a screen reads the picture no larger than it needs. Why a ground of it stays plain is logged once per run,
 // without its path, which is the person's.
 QtObject {

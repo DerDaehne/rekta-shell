@@ -12,7 +12,7 @@ Item {
     // Another program's icon before the words, a picture 20px in rows (shell.md:42–47), space-s before them.
     property url icon
     // Keeps the icon's room in a row without one, so the words of rows with and without start at one edge
-    // (states.md:177–181).
+    // (states.md:221–225).
     property bool iconSlot: false
     // False while the row has nothing to offer, such as when its service is missing: it is gone from its group.
     property bool present: true

@@ -76,9 +76,9 @@ void SeeThrough::set(const QString &mode, qreal opacity)
     retarget();
 }
 
-// The active window and its group (shell.md, See-through windows: Which windows): another program's window takes it as
-// it takes the keyboard. While a surface of the shell holds the keyboard, or none does, the window that had it last
-// stays the active one; it turns inactive once another program's window takes the keyboard, or as it goes.
+// The active window and its group (shell.md:213–220): another program's window takes it as it takes the keyboard.
+// While a surface of the shell holds the keyboard, or none does, the window that had it last stays the active one
+// (shell.md:218–220); it turns inactive once another program's window takes the keyboard, or as it goes.
 void SeeThrough::follow(EffectWindow *activated)
 {
     if (!activated || !seenThrough(activated)) {

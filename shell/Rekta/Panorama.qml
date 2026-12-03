@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A panorama (layout.md "Panorama" and "Sideways scrolling by mouse wheel"; navigation.md:57–69, :494–523; motion.md
+// A panorama (layout.md "Panorama" and "Sideways scrolling by mouse wheel"; navigation.md:57–69, :520–549; motion.md
 // "Panorama scroll"; rekta.css:1167–1174, :1529–1554; rekta.js panorama(), :963–1146): sections side by side, each
 // sized in tile units, so a wider window shows more sections, never wider ones. Each child is a section (see
 // Section); a section scrolls vertically within itself, and the panorama is never taller than its box. When every

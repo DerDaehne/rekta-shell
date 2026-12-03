@@ -6,14 +6,14 @@ import State
 
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, akku, anzeige: a tile says how its area
-// stands and opens the area's level, which covers the panel below its head (states.md:262–313); a tile never changes
+// stands and opens the area's level, which covers the panel below its head (states.md:306–357); a tile never changes
 // data. What is used most stands above the grid, from the top: what a media player plays while it plays, the output's
 // mute button and volume, each display's brightness, "nicht stören" and "dunkel" as toggle buttons, then the group that
 // has no tile, sitzung. The free space lies between the two, and a panel taller than its room scrolls as one, the grid
 // last. The host runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select
 // of its devices, then a button that mutes before the volume slider; between the output and the input each stream
 // another program plays has a row with a button and a slider of its own; in anzeige each display that can be dimmed has
-// a slider. netz and bluetooth start with their toggle switch (states.md:269–271); while it is on, the strongest
+// a slider. netz and bluetooth start with their toggle switch (states.md:313–315); while it is on, the strongest
 // wireless networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them
 // all. A secured network the system does not know asks for its password in a sheet. akku (only with a battery) shows
 // the stand, its state and the time left or until full, then the energy profile, which stands in sitzung without one.
@@ -122,7 +122,7 @@ Item {
     // The density as the shell has it: auto, comfortable or compact.
     property string density: "auto"
     readonly property list<string> densityWords: ["automatisch", "bequem", "kompakt"]
-    // What each area's tile says of it (states.md:275–280): ton the output's name, "stumm" while it is muted, the input's
+    // What each area's tile says of it (states.md:319–324): ton the output's name, "stumm" while it is muted, the input's
     // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; anzeige the density.
     readonly property string soundWord: output ? (output.audio?.muted ? "stumm" : deviceName(output)) : deviceName(input)
     readonly property string displayWord: `dichte ${densityWords[Math.max(0, densities.indexOf(density))]}`
@@ -217,7 +217,7 @@ Item {
     }
 
     // What a stream's row shows: the program's icon and "program · what it plays", both as the program writes them
-    // (states.md:186–188), and the stream's volume.
+    // (states.md:230–232), and the stream's volume.
     function streamLook(node: var): var {
         const program = node.properties["application.name"] || node.name;
         return {
@@ -395,7 +395,7 @@ Item {
         objectName: "streamPresence"
     }
 
-    // What stands above the grid, from the top (states.md:290–297).
+    // What stands above the grid, from the top (states.md:334–341).
     Column {
         id: above
 
@@ -533,7 +533,7 @@ Item {
         }
     }
 
-    // One tab stop at the foot, inside the sheet's padding (states.md:284–289), two columns of half the content's width.
+    // One tab stop at the foot, inside the sheet's padding (states.md:328–333), two columns of half the content's width.
     TileGrid {
         id: areaGrid
 
@@ -584,7 +584,7 @@ Item {
             visible: controls.battery.exists
             glyph: "battery"
             name: "akku"
-            // "knapp" is the product's own word for the state, on the error colour (colour.md:476–478); a new one turns the tile over.
+            // "knapp" is the product's own word for the state, on the error colour (colour.md:477–479); a new one turns the tile over.
             property bool lowShown: false
             status: lowShown ? "error" : ""
             word: lowShown ? "knapp" : ""

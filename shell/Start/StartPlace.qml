@@ -794,7 +794,7 @@ FocusScope {
         presence.change(partsIn(body), [], apply, () => partsIn(body), arriving);
     }
 
-    // What was typed stands at once in place of the pivot, as a field's text does (navigation.md:543–558), and its line
+    // What was typed stands at once in place of the pivot, as a field's text does (navigation.md:569–584), and its line
     // takes the keys from the search field, so an on-screen keyboard stays up.
     function showSearch() {
         searching = true;
@@ -1026,7 +1026,7 @@ FocusScope {
     }
 
     // A window comes or goes: as for the pinned apps, the tiles of windows gone leave, the others glide to their places
-    // and those of new windows arrive (motion.md:115–116); at once while the Start is hidden or turns. The pinned apps'
+    // and those of new windows arrive (motion.md:115, 117); at once while the Start is hidden or turns. The pinned apps'
     // motion is the same one, so whatever takes the Start's parts finds every tile at rest.
     function followRunning() {
         const next = running;
@@ -1194,7 +1194,7 @@ FocusScope {
             tell(`${app.name}: ${size.name}`, () => pinFile.replace(app.index, entry));
     }
 
-    // Delete or Backspace unpins the focused tile of "angeheftet" (navigation.md:519).
+    // Delete or Backspace unpins the focused tile of "angeheftet" (navigation.md:545).
     function unpinFocused() {
         const tile = pinTiles().find(pinTile => pinTile.activeFocus);
         const app = pinned.find(known => known.id === tile?.appId);
@@ -1443,7 +1443,7 @@ FocusScope {
 
     // Arrows move the focus to the nearest tile that way, across the sections.
     // ponytail: this rule is the shell's own from before Rekta had one; 0.6.0 has it for a grid of tiles: shared row or
-    // column first, of two as near the better aligned, at the edge focus stays (navigation.md:560–573, :505).
+    // column first, of two as near the better aligned, at the edge focus stays (navigation.md:586–599, :531).
     function moveFocus(direction: string) {
         const tiles = reachableTiles();
         const from = tiles.find(tile => tile.activeFocus);
@@ -2598,7 +2598,7 @@ FocusScope {
     }
 
     // An app tile's context menu (collections.md, "Context menus"): pin or unpin the app, and in "angeheftet" a group
-    // of the sizes its tile may take under a hairline, the current one chosen (states.md:170–176); on a running window's
+    // of the sizes its tile may take under a hairline, the current one chosen (states.md:214–220); on a running window's
     // tile, "fenster" opens KWin's own menu for the window in its place. It stands in the Start's surface, over
     // everything in it.
     Menu {
@@ -2631,7 +2631,7 @@ FocusScope {
         }
 
         // KWin's own menu for a running window, which stands in place of this one. A fade-back KWin loaded before an
-        // update may lack it until the next login; the row then stays and says why (states.md:206–208).
+        // update may lack it until the next login; the row then stays and says why (states.md:250–252).
         MenuItem {
             id: windowRow
 

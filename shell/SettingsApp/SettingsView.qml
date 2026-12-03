@@ -82,7 +82,7 @@ FocusScope {
     ]
     readonly property int skyChoice: 2
     readonly property int pictureChoice: 3
-    // The accents the picture sky brings, its default first (colour.md:353–358).
+    // The accents the picture sky brings, its default first (colour.md:354–359).
     readonly property var skyAccentChoices: [
         {
             value: "rose",
@@ -103,9 +103,9 @@ FocusScope {
     // Why the own picture cannot be chosen: none is chosen yet, its file is gone, or Qt finds no picture in it.
     readonly property string ownReason: ownPicture.path === "" ? "noch kein bild gewählt" : ownPicture.status === PictureFile.Missing ? "eigenes bild fehlt" : ownPicture.status === PictureFile.Unreadable ? "eigenes bild nicht lesbar" : ""
     // Rekta's advice on the picture just chosen, said once beneath the choice; the next choice takes it away
-    // (shell.md:190–195).
+    // (shell.md:195–200).
     property string groundAdvice
-    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:963–1004).
+    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:1016–1057).
     property int groundMeasure: 0
     readonly property GroundCheck groundCheck: GroundCheck {
         onMeasured: (number, answer) => {
@@ -232,7 +232,7 @@ FocusScope {
     }
 
     // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
-    // (site/index.html:756) or while it cannot be shown.
+    // (site/index.html:763) or while it cannot be shown.
     function groundReason(index: int): string {
         return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
     }
@@ -242,8 +242,8 @@ FocusScope {
     }
 
     // Every choice of a ground counts: it takes the advice away and overtakes a measuring still running. The own picture
-    // is measured as seen in the theme on screen, once (shell.md:164–171); sky brings its theme dusk, once, and the theme
-    // stays free to choose (shell.md:158–160).
+    // is measured as seen in the theme on screen, once (shell.md:169–176); sky brings its theme dusk, once, and the theme
+    // stays free to choose (shell.md:163–165).
     function chooseGround(index: int) {
         const value = groundChoices[index].value;
         if (!settings.set("background", value))
@@ -468,7 +468,7 @@ FocusScope {
                 problem: view.problem
                 presetWord: view.presetWord("background", view.groundChoices)
 
-                // The advice on a picture just chosen stands right beneath the choice (shell.md:190–195).
+                // The advice on a picture just chosen stands right beneath the choice (shell.md:195–200).
                 Column {
                     width: parent.width
                     spacing: Tokens.spaceXs
@@ -559,7 +559,7 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:753–764).
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:760–771).
             Button {
                 objectName: "choosePicture"
                 text: "bild wählen…"

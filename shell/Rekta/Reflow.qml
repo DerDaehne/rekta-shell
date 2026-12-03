@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // Boxes laid out in a row that glide to their new places (motion.md, "Resize and re-flow" and "Reordering (FLIP)";
-// rekta.js reflow(), :4213–4237): whatever a change moves or resizes goes from where it showed to where it rests over
+// rekta.js reflow(), :4215–4239): whatever a change moves or resizes goes from where it showed to where it rests over
 // duration-moderate and ease-base. Content is never stretched: only the boxes' edges move. A box that was not laid out
-// before stands at its place at once, as rekta.js presence() (:4281–4285) places what comes where it rests while the
+// before stands at its place at once, as rekta.js presence() (:4283–4287) places what comes where it rests while the
 // rest glide. A newer change starts from what is showing. No motion, or `glide` false, sets everything at once.
 QtObject {
     id: reflow

@@ -8,7 +8,7 @@ import Rekta
 // the trailing edge over duration-moderate with ease-out and leaves the way it came in 0.8 × that, as a sheet leaves
 // (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1129–1140) nothing beside it is shaded
 // or blocked and it arrives on ease-out. Its pivot picks a facet. Escape, its close button at the top trailing corner
-// (states.md:363–369), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
+// (states.md:407–413), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
 // first. A swipe from its host (drawIn(), drawOut()) moves it as a finger on it does. Focus starts at the first control
 // of the facet in sight, Tab and ↑ ↓ move through the controls, and once the panel has gone the focus goes back. A sheet
 // a facet opens lies over the panel's ground (`sheets`); while one is open the panel keeps still. A press anywhere in
@@ -16,7 +16,7 @@ import Rekta
 // An area's level, which its opener tile in a facet opens, grows out of the tile over the panel below its head
 // (`levels`), on a ground of its own: the facet under it keeps its place and its scroll and takes no focus, press, hover
 // or wheel. The back row, Escape and ← from inside it shrink it back into the tile; a change of facet and the panel
-// having gone close it at once (states.md:298–313).
+// having gone close it at once (states.md:342–357).
 FocusScope {
     id: sidePanel
 
@@ -26,7 +26,7 @@ FocusScope {
     property bool open: false
     // Opened by a pointer: no focus ring shows until a key is pressed (`:focus-visible`).
     property bool ringsHidden: false
-    // A text cut short in it shows whole in its tip (states.md:224–225), which its own tooltip draws.
+    // A text cut short in it shows whole in its tip (states.md:268–269), which its own tooltip draws.
     readonly property bool overflowTips: true
     // Where the lists of its selects float (FloatAnchor).
     readonly property Item floatLayer: floats
@@ -72,7 +72,7 @@ FocusScope {
         focusFirst();
     }
 
-    // Opens the level of an area, which grows out of its tile in the open panel (states.md:298–306) and stands as the
+    // Opens the level of an area, which grows out of its tile in the open panel (states.md:342–350) and stands as the
     // panel comes in with it, as a first display does (motion.md:17); or scrolls the facet so an item of it stands at the
     // top, or to the top without one, and puts the focus on the item's first control. The facet lays itself out when it
     // first shows, which moves the item and grows the content: the item is kept at the top through the frames that change

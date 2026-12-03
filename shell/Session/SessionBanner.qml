@@ -15,8 +15,8 @@ import Rekta
 // An action that ends the session (endsSession) first counts down duration-toast in whole seconds in the buttons' place,
 // "ausschalten in 5 · abbrechen", under Rekta's undo line (behaviour.md, "Undo"; rekta.css:1269–1277). Enter acts at once;
 // Escape, Back, "abbrechen" and a press on the shading take it back to the actions with nothing done. Rekta asks a
-// confirm sheet for what cannot be undone (live.md:118–120); this window replaces it.
-// ponytail: Rekta 0.6.0's session bar (shell.md:248–284) asks nothing more before restart and power off; this one keeps
+// confirm sheet for what cannot be undone (live.md:158–160); this window replaces it.
+// ponytail: Rekta 0.6.0's session bar (shell.md:258–294) asks nothing more before restart and power off; this one keeps
 // the countdown. Sign out and power off stand without an icon, as in Rekta's example, until its set has one for them.
 FocusScope {
     id: sessionBanner
@@ -341,7 +341,7 @@ FocusScope {
         }
 
         // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1125), last in the focus
-        // chain as in Rekta's example (shell.md:281).
+        // chain as in Rekta's example (shell.md:291).
         IconButton {
             objectName: "close"
             x: parent.width - Tokens.spaceXs - width

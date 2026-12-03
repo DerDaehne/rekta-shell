@@ -7,7 +7,7 @@
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
-// Rekta's advice on a picture a person chooses as the ground (shell.md:162–195): every pixel of it read and measured as
+// Rekta's advice on a picture a person chooses as the ground (shell.md:167–200): every pixel of it read and measured as
 // seen over the theme's bg, on the thread pool, so the GUI thread only starts it and takes the answer. The settings app
 // measures, once, when a picture is chosen; the shell never does.
 class GroundCheck : public QObject

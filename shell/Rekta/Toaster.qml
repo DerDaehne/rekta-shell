@@ -20,7 +20,7 @@ import QtQuick
 // A window without an app bar hangs its toasts from the top centre, as Rekta does sideways (`hangsFromTop`;
 // rekta.css:1206–1208, :1468). Deliberate deviations: sideways Rekta hangs toasts from the top centre, a notification's
 // from the top edge; in the shell every toast comes from the bar, as a compact one does, so that a notification comes
-// from the control that counts it. Rekta's toast layer lies above the app bar (states.md:345–347), so its notification glides
+// from the control that counts it. Rekta's toast layer lies above the app bar (states.md:389–391), so its notification glides
 // over the bar; here the toasts' surface ends at the bar's top edge, and a notification comes from behind the bar.
 // A toast that has to leave while it still comes in goes from where it stands, where Rekta's jumps to its place first.
 // A notification's toast names its sender in a line of its own above the title, where Rekta has the name in the title or

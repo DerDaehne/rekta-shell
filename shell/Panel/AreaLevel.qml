@@ -3,13 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:298–313; rekta.css:1150–1158). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:342–357; rekta.css:1150–1158). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own, and scrolls when it is
 // longer than that room. It starts with the back row "zurück · name", then the area's rows space-m apart, without the
-// group's heading, as in Rekta's own panel (site/index.html:1035–1038). It grows out of its tile and, leaving, the tile
+// group's heading, as in Rekta's own panel (site/index.html:1042–1045). It grows out of its tile and, leaving, the tile
 // grows back out of it (motion.md, "Growing into a level"); the focus goes in as it opens, to its first control, and back
-// to its tile as it leaves, at once (states.md:307–309): by the back row here, by Escape and ← through the panel.
-// Choosing in place works inside it (states.md:241–252, :302–303): a list it opens (a PanelLevel among its `levels`)
+// to its tile as it leaves, at once (states.md:351–353): by the back row here, by Escape and ← through the panel.
+// Choosing in place works inside it (states.md:285–296, :346–347): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
 Flickable {
     id: level

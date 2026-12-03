@@ -10,7 +10,7 @@ import QtQuick
 // and the focus stays on the field, Tab closes and moves on; a press outside closes it. Closed, ↑ ↓ Home End and a
 // letter change the choice without opening it, as a platform's select does. The chevron turns up while the list is
 // open. Disabled, the box greys, stays focusable and says why below it. One option alone can be disabled too: its
-// row greys and names why after its words, as a menu's does (states.md:206–207), and neither the keys nor a press
+// row greys and names why after its words, as a menu's does (states.md:250–251), and neither the keys nor a press
 // choose it.
 Item {
     id: select

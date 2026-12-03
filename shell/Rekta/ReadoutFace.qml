@@ -1,6 +1,6 @@
 import QtQuick
 
-// What a short display shows, in one line as Rekta's own indicator in the bar (site.js:944–956, site.css:201): its
+// What a short display shows, in one line as Rekta's own indicator in the bar (site.js:997–1009, site.css:204): its
 // icon, the meter a tile unit wide (rekta.css:878–880) and the value, medium in tabular figures, at least 4ch wide and
 // end-aligned (rekta.css:1284), space-s apart within the padding of the control it stands in for. Without a level the
 // icon and the value alone. The word is only heard. Laid out by hand: a Row would size itself only at polish.

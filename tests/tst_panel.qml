@@ -3129,7 +3129,7 @@ TestCase {
         compare(Tips.target, null);
     }
 
-    // bluetooth (states.md:275–280): with an adapter, its tile says how Bluetooth stands.
+    // bluetooth (states.md:319–324): with an adapter, its tile says how Bluetooth stands.
     function test_the_bluetooth_tile_stands_with_an_adapter_and_says_funk_gesperrt_aus_the_device_n_verbunden_or_an() {
         showSettled(0);
         const tile = control("bluetoothTile");
@@ -3155,7 +3155,7 @@ TestCase {
         verify(!tile.visible, "the adapter gone");
     }
 
-    // The level of bluetooth (states.md:269–271, :298–309): the back row, then its switch, which takes the focus.
+    // The level of bluetooth (states.md:313–315, :342–353): the back row, then its switch, which takes the focus.
     function test_the_bluetooth_level_starts_with_its_switch_which_takes_the_focus_and_switches_the_adapter() {
         const bluetooth = giveBluetooth(controls);
         showSettled(0);
@@ -3412,7 +3412,7 @@ TestCase {
         compare(label.x + label.width, findChild(row, "end").x - Tokens.spaceS);
     }
 
-    // netz (states.md:275–280): with a wireless or a wired device, its tile says how the network stands.
+    // netz (states.md:319–324): with a wireless or a wired device, its tile says how the network stands.
     function test_the_netz_tile_stands_with_a_wireless_or_a_wired_device_and_is_gone_without_both() {
         showSettled(0);
         const tile = control("networkTile");
@@ -3451,7 +3451,7 @@ TestCase {
         compare(stateOf("networkTile"), "getrennt", "aus speaks of the wireless switch: with a cable alone it is getrennt");
     }
 
-    // The level of netz (states.md:269–271, :298–309): the back row, then the wlan switch, which takes the focus.
+    // The level of netz (states.md:313–315, :342–353): the back row, then the wlan switch, which takes the focus.
     function test_the_netz_level_starts_with_the_wlan_switch_which_takes_the_focus_and_switches_wireless() {
         giveNetworks(controls);
         showSettled(0);
@@ -3493,7 +3493,7 @@ TestCase {
         compare(wifiSwitches, []);
     }
 
-    // Up to five networks stand right below the switch; all of them are a list chosen in place (states.md:241–252).
+    // Up to five networks stand right below the switch; all of them are a list chosen in place (states.md:285–296).
     function test_with_eight_networks_the_five_strongest_stand_below_the_switch_and_alle_netze_opens_all_in_place() {
         giveNetworks(controls);
         const level = showLevel("network");
@@ -3996,9 +3996,9 @@ TestCase {
         compare(named("scroller").contentY, 0, "the facet at its top");
     }
 
-    // Above the grid, from the top (states.md:290–297): the output's volume, each display's brightness, the toggle buttons,
+    // Above the grid, from the top (states.md:334–341): the output's volume, each display's brightness, the toggle buttons,
     // then the group that has no tile; at the foot the tiles in their fixed order, ton, netz, bluetooth, anzeige
-    // (states.md:284–289).
+    // (states.md:328–333).
     function test_above_the_grid_stand_volume_brightness_toggle_buttons_and_sitzung_in_order_and_the_tiles_go_ton_netz_bluetooth_anzeige() {
         giveSound(controls);
         giveDisplays(controls);
@@ -4114,7 +4114,7 @@ TestCase {
         verify(side.within(findChild(side, "scroller"), buttons[0]), "in the scroll");
     }
 
-    // wlan and bluetooth are switched in their levels, the switch first (states.md:269–271, :290–297): above the grid
+    // wlan and bluetooth are switched in their levels, the switch first (states.md:313–315, :334–341): above the grid
     // stands neither a group verbindungen nor a toggle button of theirs.
     function test_above_the_grid_stand_no_group_verbindungen_and_no_toggle_button_wlan_or_bluetooth() {
         giveSound(controls);
@@ -4214,7 +4214,7 @@ TestCase {
         compare(commands, []);
     }
 
-    // The grid of opener tiles at the foot of steuerung and the levels its tiles open (states.md:262–313).
+    // The grid of opener tiles at the foot of steuerung and the levels its tiles open (states.md:306–357).
 
     function arrow(code: int): var {
         return { key: code, text: "", modifiers: Qt.NoModifier };
@@ -4827,7 +4827,7 @@ TestCase {
     }
 
     // A newer change starts from what shows (rekta.js:2004, :2021, :2031): Escape mid-growth, and a press while the tile
-    // grows back; the keys never wait for the motion (states.md:307–309).
+    // grows back; the keys never wait for the motion (states.md:351–353).
     function test_escape_mid_growth_shrinks_from_the_box_and_fill_that_show_and_a_press_mid_way_back_grows_from_the_tiles() {
         giveSound(controls);
         showSettled(0);
@@ -4870,7 +4870,7 @@ TestCase {
         compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
     }
 
-    // motion.md:36 and states.md:310–311: the level stands at once, and so does the tile on the way back.
+    // motion.md:36 and states.md:354–355: the level stands at once, and so does the tile on the way back.
     function test_under_reduced_motion_the_level_stands_at_once_and_so_does_its_tile_on_the_way_back() {
         const sound = giveSound(controls);
         showSettled(0);

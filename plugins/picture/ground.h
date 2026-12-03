@@ -7,7 +7,7 @@
 
 #include <utility>
 
-// Rekta's advice on a ground (shell.md:162–188), ported line for line from rekta.color.js
+// Rekta's advice on a ground (shell.md:167–193), ported line for line from rekta.color.js
 // (scripts/lib/color.mjs:175–221) so the shell measures as Rekta does: a grid of 16 × 9 cells over the whole picture as
 // seen, each cell's band and its darkest and lightest colour, then whether the ground is calm and grey under glass.
 namespace Ground

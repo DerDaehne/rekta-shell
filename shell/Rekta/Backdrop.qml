@@ -4,7 +4,7 @@ import QtQuick
 
 // The backdrop of one screen: the colour `bg` (colour.md:3–18), and, unless it is to stay plain, the echo in the bottom
 // right corner, `space-xl` from the right edge and from the top of the app bar. A picture takes the place of both: it
-// covers the backdrop, scaled and cropped about its centre, never stretched or bordered (shell.md:151–153).
+// covers the backdrop, scaled and cropped about its centre, never stretched or bordered (shell.md:156–158).
 Rectangle {
     id: backdrop
 

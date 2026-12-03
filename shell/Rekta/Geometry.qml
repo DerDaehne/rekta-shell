@@ -190,9 +190,9 @@ QtObject {
     readonly property real sameHeftWithin: 0.05
 
     // Tiles building in, and tiles with news at once, follow one another four steps at most, the rest with the fourth:
-    // `min(var(--rk-i, 0), 3)` (rekta.css:120–121), `Math.min(news.n, 3)` (rekta.js:4306)
+    // `min(var(--rk-i, 0), 3)` (rekta.css:120–121), `Math.min(news.n, 3)` (rekta.js:4308)
     readonly property int greetSteps: 3
-    // Coming and going in a list or a grid (rekta.js:4245–4246, :4253, :4256–4257, :4277): a tile arrives from
+    // Coming and going in a list or a grid (rekta.js:4247–4248, :4255, :4258–4259, :4279): a tile arrives from
     // `translateY(6px) scale(0.96)`, a row from `translateY(-6px)`; both leave over `duration-short * 0.6`, a tile to
     // `scale(0.9)`, a row to `translateX(12px)`; past `going.length + coming.length > 60` the change applies at once.
     readonly property real arriveShift: 6
@@ -201,7 +201,7 @@ QtObject {
     readonly property real leaveTileScale: 0.9
     readonly property real leaveRowDrift: 12
     readonly property int presenceAtOnceAbove: 60
-    // A resized box's content stays hidden to `{ opacity: 0, offset: 0.55 }` of its glide, then fades in (rekta.js:4234)
+    // A resized box's content stays hidden to `{ opacity: 0, offset: 0.55 }` of its glide, then fades in (rekta.js:4236)
     readonly property real resizeContentFrom: 0.55
     // A context menu opened by the keys stands at `r.left + Math.min(24, r.width / 2)`, `r.top + Math.min(r.height, 32)`
     // of its item; a long press gives up past `> 8`px; a scroll that moves the item `> 2`px closes the menu
@@ -210,8 +210,8 @@ QtObject {
     readonly property real contextMenuAtY: 32
     readonly property real longPressSlop: 8
     readonly property real contextMenuScrollSlop: 2
-    // A peek over d, duration-moderate: the old content leaves over `d * 0.6` (rekta.js:4371), the new one comes over
-    // `d * 0.8` after `delay: d * 0.2` (rekta.js:4372)
+    // A peek over d, duration-moderate: the old content leaves over `d * 0.6` (rekta.js:4373), the new one comes over
+    // `d * 0.8` after `delay: d * 0.2` (rekta.js:4374)
     readonly property real peekOutShare: 0.6
     readonly property real peekInDelay: 0.2
     readonly property real peekInShare: 0.8
@@ -255,8 +255,8 @@ QtObject {
     // turns is its token's times this.
     readonly property real startTempo: 0.5
 
-    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4246); leave(): a row drifts to `translateX(12px)` over
-    // `duration-short × 0.6` (rekta.js:4253, :4257)
+    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4248); leave(): a row drifts to `translateX(12px)` over
+    // `duration-short × 0.6` (rekta.js:4255, :4259)
     readonly property real rowEnterShift: 6
     readonly property real rowLeaveDrift: 12
     readonly property real rowLeaveShare: 0.6

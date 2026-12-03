@@ -6,7 +6,7 @@ import Panel
 import Rekta
 import State
 
-// "heute" in the Start: what plays, then the newest three notifications, each a row as in the centre (live.md:83–87),
+// "heute" in the Start: what plays, then the newest three notifications, each a row as in the centre (live.md:123–127),
 // on hairlines. It is a view of them, not a second centre: no ×, no actions, and nothing is seen here. A press
 // brings the player's window to the front, or does what a press on the centre's row does. A new notification enters at
 // the top and the oldest of the three leaves (motion.md, "Arriving, leaving"); a new track peeks in (motion.md, "Live
@@ -40,7 +40,7 @@ Column {
     readonly property bool held: hover.hovered || holdsFocus
     readonly property bool idle: shownTrack === "" && shown.count === 0
     // How many updates wait while it is held, one per notification that came, changed or closed, and one for the track
-    // (rekta.js:3920: the same key replaces a waiting update).
+    // (rekta.js:3922: the same key replaces a waiting update).
     readonly property int waiting: held ? waitingCount() : 0
 
     // An entry was pressed: what it brought forward has the screen now.

@@ -2,7 +2,7 @@ import QtQuick
 
 // A toggle button (forms.md:54–69; rekta.css:358–369): one frequent state that a press switches at once, for a
 // compact row of them. Its icon beside its word, the state word below in xs. Pressed, it takes an ink fill with
-// ground-coloured words whatever the accent, as a chosen segment does (colour.md:266–273); not pressed, it is a quiet
+// ground-coloured words whatever the accent, as a chosen segment does (colour.md:267–274); not pressed, it is a quiet
 // button. The fill eases in and out like every button's background (rekta.css:347). Focus and a disabled reason are
 // every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a disabled fill) and
 // says why below. Its place gives its width; words too long for it are cut.

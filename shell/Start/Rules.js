@@ -340,7 +340,7 @@ function hits(apps, text, starts) {
 }
 
 // The hits as the search shows them: tiles for the apps whose name has a word each typed word starts (Rekta's filter,
-// navigation.md:329–330), as many as one row of `units` holds beside the wide best hit, and rows for the rest, the apps
+// navigation.md:352–353), as many as one row of `units` holds beside the wide best hit, and rows for the rest, the apps
 // that match only by their generic name, keywords or program or hold the text inside a word of their name, and the
 // names past that row, in the hits' order.
 function appHits(apps, text, starts, units) {
@@ -608,7 +608,7 @@ function providerQuery(grepped, files, locale) {
 
 // Rekta writes a combination one way: the modifiers in the order Ctrl, Alt, Shift, Meta, then the key, joined by "+".
 // Meta is "Super" off Apple and Windows, Escape "Esc", the arrows glyphs, a letter a capital and any other key its web
-// name (navigation.md:525–539; rekta.js:3085–3105).
+// name (navigation.md:551–565; rekta.js:3085–3105).
 const keyModifiers = [[0x04000000, "Ctrl"], [0x08000000, "Alt"], [0x02000000, "Shift"], [0x10000000, "Super"]];
 // A modifier that is the whole shortcut, as Meta is the Start's, by its flag.
 const modifierKeys = {
