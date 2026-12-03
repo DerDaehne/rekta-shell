@@ -111,7 +111,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        // Alt+Left is back (platforms.md:216–219), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
+        // Alt+Left is back (platforms.md:217–220), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
         if (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier))
             return;
         const count = titles.length;

@@ -20,7 +20,7 @@ PanelWindow {
     visible: false
 
     // Mapped once its picture first stands or has failed, so the first frame the splash fades onto holds it
-    // (motion.md:124), and from then on: unmapped, Qt Wayland falls back to the screen's whole-number scale, and the
+    // (motion.md:125), and from then on: unmapped, Qt Wayland falls back to the screen's whole-number scale, and the
     // picture would be read and the window unmapped again on every map.
     Binding on visible {
         when: backdrop.settled

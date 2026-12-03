@@ -209,6 +209,15 @@ test('the tile unit is the product value whatever Rekta gives', () => {
 	assert.match(tokens, /property real tileUnitUltrawide: 170\n/);
 });
 
+test('the two see-through window steps reach the module with the opacity Rekta gives', () => {
+	const { tokens } = generate((t) => {
+		t.window['window-translucent-slight'] = 0.77;
+		t.window['window-translucent-strong'] = 0.55;
+	});
+	assert.match(tokens, /property real windowTranslucentSlight: 0\.77\n/);
+	assert.match(tokens, /property real windowTranslucentStrong: 0\.55\n/);
+});
+
 const ROSE = { light: '#714d4b', dark: '#bb9390', lightContrast: '#6f4c4a', darkContrast: '#efc5c2' };
 
 test('every colour set takes the accent the product sets, with the text on it, and keeps its ink without one', () => {

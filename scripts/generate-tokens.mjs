@@ -13,11 +13,11 @@ const FONT_SANS = 'Atkinson Hyperlegible Next';
 const FONT_MONO = 'monospace';
 // Rekta's ascent and descent are Barlow's and a product with another face sets its own: the face's hhea values in em.
 const FONT_METRICS = { 'font-ascent': 0.984, 'font-descent': 0.316 };
-// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:109); the product uses one value for
+// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:110); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
-// The accents the picture sky brings, the product's own and not Rekta's named set (colour.md:306–316): rose, the
-// default, and himmel, each an accent with the text on it for light, dark and their contrast sets (colour.md:322–327).
+// The accents the picture sky brings, the product's own and not Rekta's named set (colour.md:337–347): rose, the
+// default, and himmel, each an accent with the text on it for light, dark and their contrast sets (colour.md:353–358).
 const SKY_ACCENTS = {
 	rose: {
 		light: { accent: '#714d4b', 'on-accent': '#faf8f4' },
@@ -40,7 +40,7 @@ const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hoo
 const QML_NAMES = { 'on-accent': 'textOnAccent' };
 
 // Under reduced transparency a colour takes another's value in every theme: glass becomes the ground (colour.md, "More
-// contrast, less transparency"; platforms.md:79).
+// contrast, less transparency"; platforms.md:80).
 const REDUCED_TRANSPARENCY = { glass: 'bg' };
 
 // A colour Rekta gives as another's in every theme, so it follows a product's value for that one: the focus ring is the
@@ -50,7 +50,7 @@ const FOLLOWS = { focus: 'accent' };
 // The product's slot, ink until the product sets an accent with the text on it (colour.md:17–20): Tokens.accentPairs.
 const PRODUCT_SLOT = ['accent', 'on-accent'];
 
-// The black ground and dusk take the pair of the theme below them (colour.md:316–317): dusk-black-contrast that of
+// The black ground and dusk take the pair of the theme below them (colour.md:347–348): dusk-black-contrast that of
 // dark-contrast.
 const pairOf = (theme) => theme.replace(/^dusk-/, '').replace(/^black/, 'dark');
 
@@ -146,7 +146,7 @@ function expectModes(group, modes, names) {
 	if (actual !== [...names].sort().join(', ')) throw new Error(`${group}: expected ${names.join(', ')}, got ${actual}`);
 }
 
-const KNOWN_GROUPS = ['themes', 'accents', 'densities', 'typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint'];
+const KNOWN_GROUPS = ['themes', 'accents', 'densities', 'typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint', 'window'];
 // black and black-contrast: the dark ones on the black ground (colour.md, "The black ground"); the dusk-* sets: dusk, a
 // theme the person picks, over light, dark and the black ground (colour.md, "Dusk").
 const DUSK = ['dusk-light', 'dusk-dark', 'dusk-light-contrast', 'dusk-dark-contrast', 'dusk-black', 'dusk-black-contrast'];
@@ -206,7 +206,7 @@ function modes(tokens) {
 		...Object.entries(tokens.themes).flatMap(([theme, colours]) => modeInstance('Colours', theme, colours, colour)),
 		`    readonly property Colours color: dusk ? (${inUse((set) => camel(`dusk-${set}`))}) : ${inUse(camel)}`,
 		...accents(tokens.accents),
-		"    // The accents of the picture sky, the product's own (colour.md:304–332).",
+		"    // The accents of the picture sky, the product's own (colour.md:335–363).",
 		...accentSets('skyAccents', skyAccents()),
 		'',
 		...modeComponent('Density', 'int', tokens.densities),
@@ -244,7 +244,7 @@ function skyAccents() {
 }
 
 // Each pair held to Rekta's accent rules in every theme it shows in, the black ground and dusk included, as Rekta's
-// --check-product does (colour.md:312–315): 3:1 on bg and surface, the text on it at the theme's text contrast, apart
+// --check-product does (colour.md:343–346): 3:1 on bg and surface, the text on it at the theme's text contrast, apart
 // from status. `color` is Rekta's rekta.color.js.
 export function expectAccentRules(accents, themes, color) {
 	for (const [name, pairs] of Object.entries(accents)) {
@@ -271,6 +271,7 @@ function scalars(tokens) {
 		'',
 		...numbers('layer', tokens.layer),
 		...numbers('breakpoint', tokens.breakpoint),
+		...numbers('window', tokens.window),
 	];
 }
 

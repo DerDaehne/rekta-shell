@@ -9,7 +9,7 @@ QtObject {
 
     // Overrides; the override wins over the system.
     property string theme: "system" // system | light | dark | dusk
-    property string ground: "normal" // normal | black; the person's choice, no system source (colour.md:138–143)
+    property string ground: "normal" // normal | black; the person's choice, no system source (colour.md:168–173)
     property string density: "auto" // auto | comfortable | compact
     property string motion: "system" // system | on | off
     property string contrast: "system" // system | more | normal
@@ -27,10 +27,10 @@ QtObject {
     // ponytail: no touch detection yet, so "auto" is compact (a fine pointer); detect touch screens when one appears.
     property bool systemHasTouch: false
 
-    // Light or dark: dusk shows the variant the system picks (colour.md:175–177), so what asks for dark counts dusk's dark.
+    // Light or dark: dusk shows the variant the system picks (colour.md:206–208), so what asks for dark counts dusk's dark.
     readonly property string resolvedTheme: theme === "light" || theme === "dark" ? theme : systemColorScheme === Qt.ColorScheme.Dark ? "dark" : "light"
     readonly property bool dusk: theme === "dusk"
-    // The black ground lies under a dark theme only, dusk's dark included; a light one keeps its own (platforms.md:75).
+    // The black ground lies under a dark theme only, dusk's dark included; a light one keeps its own (platforms.md:76).
     readonly property bool black: resolvedTheme === "dark" && ground === "black"
     readonly property string resolvedDensity: density === "comfortable" || density === "compact" ? density : systemHasTouch ? "comfortable" : "compact"
     readonly property bool reducedMotion: motion === "off" || (motion === "system" && systemReducedMotion)

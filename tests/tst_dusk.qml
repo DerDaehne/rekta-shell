@@ -6,7 +6,7 @@ import Settings
 TestCase {
     name: "Dusk"
 
-    // colour.md:184–189: the neutrals of each variant, and the two text steps more contrast raises.
+    // colour.md:215–220: the neutrals of each variant, and the two text steps more contrast raises.
     readonly property var duskLight: ({
             bg: "#f5f9fc",
             surface: "#e4ecf2",
@@ -25,8 +25,8 @@ TestCase {
             textContrastMedium: "#a08e8e",
             textContrastLow: "#3f484e"
         })
-    // What dusk takes from the theme below (colour.md:191–194), and the content fills, which more contrast makes plain
-    // (colour.md:124–125, :203–207).
+    // What dusk takes from the theme below (colour.md:222–225), and the content fills, which more contrast makes plain
+    // (colour.md:152–154, :234–238).
     readonly property list<string> fromBelow: ["statusInfoFull", "statusInfoSoft", "statusInfoTile", "statusSuccessFull", "statusSuccessSoft", "statusSuccessTile", "statusWarningFull", "statusWarningSoft", "statusWarningTile", "statusErrorFull", "statusErrorSoft", "statusErrorTile", "hover", "disabled"]
     readonly property list<string> contentFills: ["contentTeal", "contentSteel", "contentViolet", "contentPlum", "contentRose"]
 

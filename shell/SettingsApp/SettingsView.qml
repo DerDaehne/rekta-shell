@@ -75,7 +75,7 @@ FocusScope {
             text: "sky"
         }
     ]
-    // The accents the picture sky brings, its default first (colour.md:322–327).
+    // The accents the picture sky brings, its default first (colour.md:353–358).
     readonly property var skyAccentChoices: [
         {
             value: "rose",
@@ -161,7 +161,7 @@ FocusScope {
     property int chosenStep: -1
 
     // The step of the system's scheme and the ground: black counts only while the scheme is dark, as the black ground
-    // lies under the dark theme alone (platforms.md:75).
+    // lies under the dark theme alone (platforms.md:76).
     function themeStep(): int {
         if (Prefs.resolvedTheme === "light")
             return 0;

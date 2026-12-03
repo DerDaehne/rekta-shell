@@ -1873,7 +1873,7 @@ FocusScope {
         // A finger drawing down over the open Start takes its closing back along; a mouse scrolls or selects. Only a
         // gesture that sets out mostly down is the Start's (collections.md:248–255), and none over a scroller off its
         // top: a gesture belongs to one scroller (layout.md:100–118), so a scroll that reaches the top on the way does
-        // not close. Taking the finger over cancels a tile's press (platforms.md:203–204).
+        // not close. Taking the finger over cancels a tile's press (platforms.md:204–205).
         DragHandler {
             property bool closes: false
             property bool scrollsHere: false

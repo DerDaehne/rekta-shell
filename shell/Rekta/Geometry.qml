@@ -123,7 +123,7 @@ QtObject {
     // `.rk-actions > .rk-why { flex: 1 1 12rem }` (rekta.css:443); the web build writes 16px as 1rem
     readonly property real whyBasis: 192
     // `.rk-float { min-width: 12rem; max-width: min(24rem, …); max-height: min(24rem, 60dvh); border: 1px solid … }`
-    // (rekta.css:1033–1034); a rem is 16 logical px, as the web build writes lengths (scripts/build.mjs:86)
+    // (rekta.css:1033–1034); a rem is 16 logical px, as the web build writes lengths (scripts/build.mjs:87)
     readonly property real floatMinWidth: 192
     readonly property real floatMaxSize: 384
     readonly property real floatMaxHeightShare: 0.6
