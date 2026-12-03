@@ -998,21 +998,21 @@ FocusScope {
 
     function showPins(list: var) {
         shownPins = list;
-        stepTo(pinnedModel, pinTiles().map(tile => tile.appId), list.map(app => app.id), "appId");
+        stepTo(pinnedModel, pinTiles().map(tile => tile.appId), list.map(app => app.id), id => ({
+                    appId: id
+                }));
         pinnedGrid.order = pinTiles();
     }
 
-    // Brings `model` in line with the keys `to` of `role`, step by step, so that an item that stays is the same item.
-    function stepTo(model: ListModel, from: var, to: var, role: string) {
+    // Brings `model` in line with the keys `to`, a new row made by `rowOf(key)`, step by step, so that an item that stays is the same item.
+    function stepTo(model: ListModel, from: var, to: var, rowOf: var) {
         for (const step of Rules.steps(from, to)) {
             if (step.remove !== undefined)
                 model.remove(step.remove);
             else if (step.move !== undefined)
                 model.move(step.move, step.to, 1);
             else
-                model.insert(step.insert, {
-                    [role]: step.id
-                });
+                model.insert(step.insert, rowOf(step.id));
         }
     }
 
@@ -1060,7 +1060,9 @@ FocusScope {
 
     function showRunning(list: var) {
         shownRunning = list;
-        stepTo(runningModel, runningTiles().map(tile => tile.uuid), list.map(window => window.uuid), "uuid");
+        stepTo(runningModel, runningTiles().map(tile => tile.uuid), list.map(window => window.uuid), id => ({
+                    uuid: id
+                }));
         runningGrid.order = runningTiles();
     }
 
@@ -1305,8 +1307,32 @@ FocusScope {
             part: part
         });
         shown.part = part;
-        if (!Rules.sameItems(shown.partApps, partApps))
-            shown.partApps = partApps;
+        if (Rules.sameItems(shown.partApps, partApps))
+            return;
+        shown.partApps = partApps;
+        followApps(shown, partApps);
+    }
+
+    // Brings the tiles of a section in line with its apps: those that stay keep their item, and take a new name or icon.
+    function followApps(section: var, partApps: var) {
+        const model = section.model;
+        const byId = new Map(partApps.map(app => [app.id, app]));
+        const ids = Array.from({
+            length: model.count
+        }, (_, k) => model.get(k).appId);
+        stepTo(model, ids, partApps.map(app => app.id), id => ({
+                    appId: id,
+                    name: byId.get(id).name,
+                    icon: byId.get(id).icon
+                }));
+        partApps.forEach((app, k) => {
+            const row = model.get(k);
+            if (row.name !== app.name)
+                model.setProperty(k, "name", app.name);
+            if (row.icon !== app.icon)
+                model.setProperty(k, "icon", app.icon);
+        });
+        section.arrange();
     }
 
     // The app that stays in view when "alle apps" regroups: {id, focused}, or null without one.
@@ -1315,7 +1341,7 @@ FocusScope {
         const focused = tiles.findIndex(tile => tile.activeFocus);
         const at = focused >= 0 ? focused : letterSections[appsPanorama.currentIndex]?.first ?? -1;
         return tiles[at] ? {
-            id: tiles[at].modelData.id,
+            id: tiles[at].appId,
             focused: focused >= 0
         } : null;
     }
@@ -2251,9 +2277,16 @@ FocusScope {
                     // {title, first, count, units} and its apps.
                     required property var part
                     property var partApps: []
+                    readonly property ListModel model: ListModel {}
+
+                    function arrange() {
+                        letterGrid.order = tiles();
+                    }
 
                     function tiles(): var {
-                        return letterGrid.children.filter(item => (item as Tile) !== null);
+                        return Array.from({
+                            length: letterRepeater.count
+                        }, (_, k) => letterRepeater.itemAt(k));
                     }
 
                     title: part.title
@@ -2271,22 +2304,25 @@ FocusScope {
                         placeWidth: start.width
                         viewportHeight: start.height
 
+                        // A tile for each app as long as it stays in the section, so a change moves the tiles it keeps.
                         Repeater {
-                            model: letterPart.partApps
+                            id: letterRepeater
+
+                            model: letterPart.model
 
                             delegate: AppTile {
                                 id: letterTile
 
-                                required property var modelData
+                                required property string appId
+                                required name
+                                required icon
 
-                                name: modelData.name
-                                icon: modelData.icon
-                                glyph: Rules.ownGlyph(modelData.id)
-                                unseen: start.unseen[modelData.id] ?? 0
-                                line: start.lines[modelData.id] ?? ""
+                                glyph: Rules.ownGlyph(appId)
+                                unseen: start.unseen[appId] ?? 0
+                                line: start.lines[appId] ?? ""
                                 hasMenu: start.pinFile !== null
-                                onActivated: start.press(letterTile, () => letterTile.modelData.launch())
-                                onMenuAsked: at => start.openMenu(letterTile, at, letterTile.modelData.id, false)
+                                onActivated: start.press(letterTile, () => start.launchApp(letterTile.appId))
+                                onMenuAsked: at => start.openMenu(letterTile, at, letterTile.appId, false)
                             }
                         }
                     }

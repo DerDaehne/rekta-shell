@@ -816,6 +816,30 @@ TestCase {
         verifyTilesKept(before, 2);
     }
 
+    function test_an_app_arriving_in_a_section_leaves_its_other_tiles_the_same_items_and_a_renamed_one_keeps_its_item() {
+        openOnAllApps(desktopApps, 1920, 1080);
+        const before = new Map(sections().map(section => [section, section.tiles().reduce((byName, tile) => Object.assign(byName, {
+                        [tile.name]: tile
+                    }), {})]));
+        start.apps = withApp("Gnome Boxes");
+        verifyFiled(start.apps.map(app => app.name));
+        let stayed = 0;
+        sections().forEach(section => {
+            for (const tile of section.tiles()) {
+                if (before.get(section)?.[tile.name] === undefined)
+                    continue;
+                verify(before.get(section)[tile.name] === tile, `${tile.name} stays the same item in ${section.title}`);
+                stayed++;
+            }
+        });
+        verify(stayed > desktopApps.length / 2, "most tiles stay");
+        const kept = tileOf("Gnome Boxes");
+        start.apps = start.apps.map(app => app.name === "Gnome Boxes" ? Object.assign({}, app, {
+                name: "Gnome Boxes Pro"
+            }) : app);
+        verify(tileOf("Gnome Boxes Pro") === kept, "a renamed app keeps its tile");
+    }
+
     function test_an_app_that_regroups_the_first_sections_leaves_the_others_their_tiles() {
         openOnAllApps(desktopApps, 1920, 1080);
         const before = sections().map(section => section.tiles());
