@@ -196,6 +196,17 @@ TestCase {
         compare(layers.value("showRecent"), false, "a value of the wrong type is ignored");
     }
 
+    function test_other_programs_windows_stay_opaque_until_the_user_chooses_see_through_at_the_slight_step() {
+        compare(layers.value("seeThrough"), "none");
+        compare(layers.value("seeThroughStep"), "slight");
+        layers.userText = '{"version":1,"seeThrough":"inactive","seeThroughStep":"strong"}';
+        compare(layers.value("seeThrough"), "inactive");
+        compare(layers.value("seeThroughStep"), "strong");
+        layers.userText = '{"version":1,"seeThrough":true,"seeThroughStep":0.5}';
+        compare(layers.value("seeThrough"), "none", "a value of the wrong type is ignored");
+        compare(layers.value("seeThroughStep"), "slight", "a value of the wrong type is ignored");
+    }
+
     function test_escape_in_the_search_of_the_wrong_type_is_ignored() {
         layers.userText = '{"version":1,"searchEscape":true}';
         compare(layers.value("searchEscape"), "close");

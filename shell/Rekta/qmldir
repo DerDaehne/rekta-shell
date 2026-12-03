@@ -72,6 +72,7 @@ PressHidesTips 1.0 PressHidesTips.qml
 PressOutside 1.0 PressOutside.qml
 singleton Turnstile 1.0 Turnstile.qml
 singleton FadeBack 1.0 FadeBack.qml
+singleton SeeThrough 1.0 SeeThrough.qml
 Sparkline 1.0 Sparkline.qml
 singleton Greet 1.0 Greet.qml
 TileNews 1.0 TileNews.qml

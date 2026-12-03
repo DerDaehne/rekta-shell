@@ -23,6 +23,8 @@ QtObject {
             density: "auto",
             ground: "normal",
             searchEscape: "close",
+            seeThrough: "none",
+            seeThroughStep: "slight",
             showRecent: true,
             skyAccent: "rose",
             theme: "system",

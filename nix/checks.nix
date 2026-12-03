@@ -559,6 +559,23 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the shell tells rekta-fadeback the see-through windows the settings choose
+  # (tst_seethroughwindows.qml holds what it sends), and the turnstile's window (org.kde.kwin brings no types) turns
+  # showing as much of itself as rekta-fadeback draws of it (tst_seethrough.qml holds SeeThrough.shownOf).
+  see-through-wiring = pkgs.runCommand "rekta-shell-see-through-wiring" { } ''
+    shell=${../shell/shell.qml}
+    for line in "effect: fadeBackEffect" "chosen: settingsFiles.value(\"seeThrough\")" "step: settingsFiles.value(\"seeThroughStep\")"; do
+      grep -qxF "        $line" $shell || { echo "shell.qml: SeeThroughWindows must have $line" >&2; exit 1; }
+    done
+    window=${../kwin/effects/rekta-turnstile/contents/ui/TurningWindow.qml}
+    if ! grep -qxF "    opacity: presence * SeeThrough.shownOf(window)" $window ||
+      ! grep -A1 -xF "                    target: part" $window | grep -qxF "                    property: \"presence\""; then
+      echo "TurningWindow.qml: a part must show its arrival times as much of its window as rekta-fadeback draws" >&2
+      exit 1
+    fi
+    touch $out
+  '';
+
   qmllint = pkgs.runCommand "rekta-shell-qmllint" { LANG = "C.UTF-8"; } ''
     find ${qml} -name '*.qml' -print0 | xargs -0 ${pkgs.lib.getExe rekta-qmllint} -I ${qml}/shell
     touch $out

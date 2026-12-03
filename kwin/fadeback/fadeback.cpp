@@ -1,3 +1,5 @@
+#include "seethrough.h"
+
 #include "core/backendoutput.h"
 #include "core/output.h"
 #include "core/renderloop.h"
@@ -142,6 +144,8 @@ struct Splash {
 //
 // The Start opens KWin's own window menu for a window it shows. KWin's surfaces, that menu among them, stand over the
 // windows as the shell's do and never step back.
+//
+// Other programs' windows show what lies behind them as the person chose; SeeThrough draws them so.
 class FadeBackEffect : public Effect
 {
     Q_OBJECT
@@ -157,6 +161,7 @@ public:
     bool paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask,
                      const Region &deviceRegion, WindowPaintData &data) override;
     bool isActive() const override;
+    bool blocksDirectScanout() const override;
 
 public Q_SLOTS:
     // The windows behind the Start stand `elapsed` ms into its opening and go on from there: on (1), held (0) or back
@@ -171,6 +176,8 @@ public Q_SLOTS:
     Q_SCRIPTABLE void setPanelShown(bool shown);
     // KWin's window menu for the window with the UUID `window`, its top left corner at (`x`, `y`) on the screens.
     Q_SCRIPTABLE void showWindowMenu(const QString &window, int x, int y);
+    // Other programs' windows show what lies behind them by `opacity`: `mode` none, inactive or all.
+    Q_SCRIPTABLE void setSeeThrough(const QString &mode, double opacity);
     // The spec's version of the build in tag form, as its starter gives it the shell: KWin keeps the effect it loaded
     // until the next login, also after an update has brought the shell a newer one.
     Q_SCRIPTABLE QString version() const;
@@ -235,6 +242,7 @@ private:
     }
 
     QObject *m_rules;
+    SeeThrough m_seeThrough{effects->qmlEngine()->singletonInstance<QObject *>("Rekta", "SeeThrough")};
     // Each a spelling of "dock" of its own: KWin types the shell's surfaces by the namespace lowercased.
     Retreat m_start{"dOck", "progress"};
     Retreat m_leave{"doCk", "leaveProgress"};
@@ -473,6 +481,11 @@ void FadeBackEffect::setPanelShown(bool shown)
     holdEdges();
 }
 
+void FadeBackEffect::setSeeThrough(const QString &mode, double opacity)
+{
+    m_seeThrough.set(mode, opacity);
+}
+
 QString FadeBackEffect::version() const
 {
     return QString::fromLatin1(REKTA_VERSION);
@@ -522,7 +535,7 @@ void FadeBackEffect::fadeSheet(const QString &scope) const
 bool FadeBackEffect::stepsBack(const EffectWindow *w) const
 {
     const bool layer = w->window()->inherits("KWin::LayerShellV1Window");
-    const bool behind = w->screen() && (w->screen() == primaryScreen() || m_leave.active());
+    const bool behind = w->screen() && ((w->screen() == primaryScreen() && m_start.active()) || m_leave.active());
     return !layer && !w->window()->isInternal() && !w->isLockScreen() && !w->isInputMethod() && behind;
 }
 
@@ -705,8 +718,9 @@ void FadeBackEffect::takeSwipe(SwipeDirection direction, TouchpadSwipe &swipe, v
 
 void FadeBackEffect::prePaintScreen(ScreenPrePaintData &data)
 {
+    const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
+    m_seeThrough.advance(presentation);
     if (data.screen == primaryScreen()) {
-        const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
         if (moving()) {
             advance(m_start, presentation);
             advance(m_leave, presentation);
@@ -725,6 +739,7 @@ void FadeBackEffect::postPaintScreen()
     if (moving() || fading()) {
         effects->addRepaintFull();
     }
+    m_seeThrough.repaintMoving();
     effects->postPaintScreen();
 }
 
@@ -736,6 +751,7 @@ void FadeBackEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPre
     if (m_splash.windows.contains(w)) {
         data.setTranslucent();
     }
+    m_seeThrough.prePaint(w, data);
     effects->prePaintWindow(view, w, data);
 }
 
@@ -753,10 +769,17 @@ bool FadeBackEffect::paintWindow(const RenderTarget &renderTarget, const RenderV
     if (m_splash.windows.contains(w)) {
         data.multiplyOpacity(m_splash.opacity);
     }
+    m_seeThrough.paint(w, data);
     return effects->paintWindow(renderTarget, viewport, w, mask, deviceRegion, data);
 }
 
 bool FadeBackEffect::isActive() const
+{
+    return m_start.active() || m_leave.active() || fading() || m_seeThrough.active();
+}
+
+// A see-through window keeps itself off planes and scanout, so at rest a full-screen game keeps its scanout.
+bool FadeBackEffect::blocksDirectScanout() const
 {
     return m_start.active() || m_leave.active() || fading();
 }

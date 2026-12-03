@@ -107,6 +107,12 @@ ShellRoot {
         buildVersion: Quickshell.env("REKTA_BUILD_VERSION") ?? ""
     }
 
+    SeeThroughWindows {
+        effect: fadeBackEffect
+        chosen: settingsFiles.value("seeThrough")
+        step: settingsFiles.value("seeThroughStep")
+    }
+
     Commands {
         id: shellCommands
 

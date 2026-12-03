@@ -19,6 +19,8 @@ KWin.WindowThumbnail {
     readonly property real restAngle: 0
     readonly property real leftAngle: direction * Tokens.turnstileOutAngle
     readonly property real comingAngle: -direction * Tokens.turnstileInAngle
+    // How much of the part has arrived; a see-through window shows no more of itself than it does at rest.
+    property real presence: leaving ? 1 : 0
 
     signal landed
 
@@ -28,7 +30,7 @@ KWin.WindowThumbnail {
     width: rect.width
     height: rect.height
     z: window.stackingOrder
-    opacity: leaving ? 1 : 0
+    opacity: presence * SeeThrough.shownOf(window)
 
     transform: Rotation {
         id: turn
@@ -65,7 +67,7 @@ KWin.WindowThumbnail {
                 }
                 NumberAnimation {
                     target: part
-                    property: "opacity"
+                    property: "presence"
                     to: part.leaving ? 0 : 1
                     duration: (part.leaving ? 1 - Tokens.turnOutWhole : Tokens.turnInWhole) * part.duration
                     easing.type: Easing.Bezier
