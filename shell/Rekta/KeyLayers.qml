@@ -42,13 +42,13 @@ QtObject {
         surfaces = surfaces.filter(s => s !== surface);
     }
 
-    // Escape may go back only when nothing nearer wants it: not from a text field, not while a menu or modal is open.
     // Delete or Backspace, without Ctrl, Alt or Meta, on an entry outside a text field removes it (rekta.js removable(), :3662).
     function removesEntry(event: KeyEvent): bool {
         const modified = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
         return (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) && !modified;
     }
 
+    // Escape may go back only when nothing nearer wants it: not from a text field, not while a menu or modal is open.
     function escapeIsFree(focusItem: Item): bool {
         if (surfaces.length > 0)
             return false;
