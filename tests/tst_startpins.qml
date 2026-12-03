@@ -637,6 +637,17 @@ TestCase {
         verify(start.wanted, "the Start stays open");
     }
 
+    function test_the_focus_on_the_last_tile_whose_window_closes_goes_to_the_control_before_the_section() {
+        openNow();
+        const before = named("running").nextItemInFocusChain(false);
+        runningTile("konsole: build").forceActiveFocus();
+        start.windows = start.windows.filter(window => window.title !== "konsole: build");
+        verify(runningTile("a window").activeFocus, "the next");
+        tryVerify(() => !named("presence").running, 2000);
+        start.windows = [];
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
+    }
+
     function test_the_focus_on_a_tile_whose_window_closes_goes_to_the_next_at_the_end_to_the_one_before() {
         openNow();
         start.windows = [...start.windows, fakeWindow("notes", 5, "org.kde.kate"), fakeWindow("mail", 1, "")];
@@ -805,9 +816,11 @@ TestCase {
         verify(pinnedTile("Systemeinstellungen").activeFocus, "at the end the one before");
     }
 
-    function test_unpinning_the_last_tile_shows_the_empty_section_with_its_way_on_and_no_defaults() {
+    function test_unpinning_the_last_tile_shows_the_empty_section_and_hands_the_focus_to_the_control_before_the_list() {
         Prefs.motion = "off";
         start.open();
+        const before = named("pinned").nextItemInFocusChain(false);
+        verify(before !== null, "a stop before the section exists");
         pinnedTile("Systemeinstellungen").forceActiveFocus();
         for (let k = 0; k < 3; k++)
             keyClick(Qt.Key_Delete);
@@ -817,9 +830,55 @@ TestCase {
         verify(empty.visible);
         compare(empty.text, "nichts angeheftet.");
         const way = findChild(empty, "allApps");
-        verify(way.activeFocus, "the focus goes to the way on");
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
+        verify(!way.activeFocus);
+        way.forceActiveFocus();
         keyClick(Qt.Key_Return);
         compare(findChild(start, "pivot").currentIndex, 1, "to alle apps");
+    }
+
+    function test_unpinning_the_last_tile_without_windows_hands_the_focus_to_the_panorama() {
+        Prefs.motion = "off";
+        start.windows = [];
+        start.open();
+        const before = named("pinned").nextItemInFocusChain(false);
+        compare(before.objectName, "panorama");
+        pinnedTile("Systemeinstellungen").forceActiveFocus();
+        for (let k = 0; k < 3; k++)
+            keyClick(Qt.Key_Delete);
+        compare(listed(), []);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
+    }
+
+    function test_with_motion_the_focus_leaves_the_last_tile_at_once_and_a_focus_moved_while_it_leaves_stays() {
+        file.text = fileText([{ id: "org.kde.kate" }]);
+        openNow();
+        pinnedTile("Kate").forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Backtab);
+        const before = testCase.Window.activeFocusItem;
+        verify(before === runningTile("konsole: build"), "the stop Shift+Tab reaches from the section");
+        pinnedTile("Kate").forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Delete);
+        verify(named("presence").running, "the tile still leaves");
+        verify(before.activeFocus, "the focus moves at once, as rekta.js removable() moves it");
+        const search = findChild(start, "searchField");
+        search.forceActiveFocus(Qt.MouseFocusReason);
+        tryVerify(() => !named("presence").running, 3000);
+        compare(pinnedNames(), []);
+        verify(search.activeFocus, "the focus the person moved while the tile left stays");
+    }
+
+    function test_with_motion_the_last_tile_unpinned_while_the_one_before_it_still_leaves_hands_the_focus_to_the_control_before_the_list() {
+        openNow();
+        const before = named("pinned").nextItemInFocusChain(false);
+        pinnedTile("Dolphin").forceActiveFocus();
+        keyClick(Qt.Key_Delete);
+        verify(pinnedTile("Konsole").activeFocus, "the next");
+        keyClick(Qt.Key_Delete);
+        verify(pinnedTile("Systemeinstellungen").activeFocus, "the one before at the end, not the tile that leaves");
+        keyClick(Qt.Key_Delete);
+        tryVerify(() => pinnedNames().length === 0, 2000);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
     }
 
     // Size

@@ -438,6 +438,19 @@ TestCase {
         verify(side.open);
     }
 
+    function test_the_entfernen_button_of_the_last_row_hands_the_focus_to_what_comes_before_the_list() {
+        three();
+        openOnMessages();
+        const before = named("rows").nextItemInFocusChain(false);
+        for (let left = 3; left > 0; --left) {
+            const button = findChild(rows()[0], "remove");
+            button.forceActiveFocus();
+            button.clicked();
+            tryCompare(rows(), "length", left - 1);
+        }
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the list");
+    }
+
     function test_delete_removes_the_focused_row_and_the_focus_goes_to_the_next() {
         three();
         openOnMessages();

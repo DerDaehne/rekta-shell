@@ -54,8 +54,6 @@ FocusScope {
     property point menuTileAt
     // The scrollers that hold the menu's tile, followed while the menu is open.
     property var menuScrollers: []
-    // The last pinned tile was unpinned with the focus on it: the focus goes to the empty section's way on.
-    property bool focusEmptyPins: false
     // The installed apps, A–Z: {id, name, genericName, keywords, exec, icon, launch()}; null until they are known.
     property var apps: null
     // How often each app was started from the Start, by id: {id: count}; the more often, the nearer the front of the hits.
@@ -1002,9 +1000,6 @@ FocusScope {
         shownPins = list;
         stepTo(pinnedModel, pinTiles().map(tile => tile.appId), list.map(app => app.id), "appId");
         pinnedGrid.order = pinTiles();
-        if (focusEmptyPins && pinnedModel.count === 0)
-            toAllApps.forceActiveFocus();
-        focusEmptyPins = false;
     }
 
     // Brings `model` in line with the keys `to` of `role`, step by step, so that an item that stays is the same item.
@@ -1055,12 +1050,12 @@ FocusScope {
         presence.change(going, staying, () => showRunning(next), () => runningTiles().filter(tile => coming.includes(tile.uuid)), coming.length);
     }
 
-    // The focus on a tile that leaves goes to the next one that stays, at the end to the one before (collections.md,
-    // "Removing entries").
+    // The focus on a tile that leaves goes to the next one that stays, at the end to the one before, and without any to
+    // the control before the section (collections.md, "Removing entries").
     function keepFocusPast(tiles: var, going: var, staying: var) {
         const at = tiles.findIndex(tile => tile.activeFocus && going.includes(tile));
         if (at >= 0)
-            (staying.find(tile => tiles.indexOf(tile) > at) ?? staying[staying.length - 1])?.forceActiveFocus();
+            (staying.find(tile => tiles.indexOf(tile) > at) ?? staying[staying.length - 1] ?? runningSection.nextItemInFocusChain(false))?.forceActiveFocus();
     }
 
     function showRunning(list: var) {
@@ -1172,20 +1167,17 @@ FocusScope {
     }
 
     // Unpinning the focused tile hands the focus to the next tile, at the end to the one before, and without any to the
-    // empty section's way on (collections.md:237–239).
+    // control before the section in the focus order (collections.md:237–247).
     // ponytail: an undo counts by the index the entry had; a change made meanwhile elsewhere can shift it; look the place up by app id once pins can be reordered.
     function unpinApp(app: var, tile: Tile) {
         const focused = tile?.activeFocus ?? false;
-        const tiles = pinTiles();
+        const leaving = presence.waiting?.going ?? [];
+        const tiles = pinTiles().filter(each => each === tile || !leaving.includes(each));
         const at = tiles.indexOf(tile);
-        const next = focused ? tiles[at + 1] ?? tiles[at - 1] ?? null : null;
+        const next = focused ? tiles[at + 1] ?? tiles[at - 1] ?? pinnedSection.nextItemInFocusChain(false) : null;
         const entry = pinFile.entry(app.index);
-        // Set before the change, which may show at once.
-        focusEmptyPins = focused && next === null;
-        if (!pinFile.unpin(app.index)) {
-            focusEmptyPins = false;
+        if (!pinFile.unpin(app.index))
             return;
-        }
         next?.forceActiveFocus();
         tell(`${app.name} gelöst`, () => pinFile.insert(app.index, entry));
     }

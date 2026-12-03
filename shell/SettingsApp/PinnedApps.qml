@@ -121,13 +121,17 @@ Column {
         } : null;
     }
 
-    // The focus goes to the same part of the row now at `index`, else of the one before, else to the combobox.
+    // The focus goes to the same part of the row now at `index`, else of the one before, else to the stop before the list.
     function focusAfter(index: int, part: string) {
         const row = list.rowAt(Math.min(index, list.count - 1)) as PinnedRow;
         if (row)
             row.focusPart(part);
         else
-            combo.forceActiveFocus();
+            focusBeforeList();
+    }
+
+    function focusBeforeList() {
+        list.nextItemInFocusChain(false)?.forceActiveFocus(Qt.BacktabFocusReason);
     }
 
     function write(change: var): bool {
@@ -180,18 +184,20 @@ Column {
         return true;
     }
 
-    // Unpinning a row with the focus hands it to the next row, at the end to the one before, without any to the
-    // combobox (collections.md:237–239).
+    // Unpinning a row with the focus hands it to the next row, at the end to the one before, without any to the control
+    // before the list in the focus order (collections.md:237–247).
     function remove(row: PinnedRow) {
         if (disabledReason !== "" || row.going)
             return;
         const focused = row.holds(Window.activeFocusItem) ? row.partWithFocus() : "";
         if (focused !== "") {
-            const next = (list.rowAt(row.index + 1) ?? list.rowAt(row.index - 1)) as PinnedRow;
+            const others = list.all().filter(each => !(each as PinnedRow).going);
+            const at = others.indexOf(row);
+            const next = (others[at + 1] ?? others[at - 1]) as PinnedRow;
             if (next)
                 next.focusPart(focused);
             else
-                combo.forceActiveFocus();
+                focusBeforeList();
         }
         row.leave();
     }

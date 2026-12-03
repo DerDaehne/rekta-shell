@@ -301,13 +301,14 @@ TestCase {
         verify(combo().visible, "the way on, pinning, stays below");
     }
 
-    function test_unpinning_the_last_row_shows_the_empty_state_and_hands_the_focus_to_the_combobox() {
+    function test_unpinning_the_last_row_shows_the_empty_state_and_hands_the_focus_to_the_control_before_the_list() {
         make(fileText([{ id: "org.kde.kate" }]));
+        const before = group().rows.nextItemInFocusChain(false);
         row("Kate").grip.forceActiveFocus();
         keyClick(Qt.Key_Delete);
         tryCompare(rows(), "length", 0);
         verify(findChild(group(), "empty").visible);
-        verify(findChild(combo(), "input").activeFocus);
+        verify(before.activeFocus);
     }
 
     function test_a_broken_file_shows_the_defaults_with_every_control_disabled_and_saying_why() {
@@ -501,6 +502,52 @@ TestCase {
         row("Konsole").grip.forceActiveFocus();
         keyClick(Qt.Key_Delete);
         verify(row("org.gone.app").grip.activeFocus);
+    }
+
+    function test_unpinning_the_last_row_hands_the_focus_to_the_control_before_the_list_not_to_the_combobox() {
+        const before = group().rows.nextItemInFocusChain(false);
+        verify(before !== null && before !== findChild(combo(), "input"), "a stop above the list exists");
+        for (let left = 4; left > 0; --left) {
+            findChild(rows()[0], "remove").forceActiveFocus();
+            keyClick(Qt.Key_Delete);
+        }
+        tryCompare(testCase, "listedIdsNow", []);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the list");
+        verify(!findChild(combo(), "input").activeFocus);
+    }
+
+    function test_the_last_row_with_the_focus_gone_from_elsewhere_hands_the_focus_to_the_control_before_the_list() {
+        const pair = makeBoth();
+        rows()[0].grip.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Backtab);
+        const before = testCase.Window.activeFocusItem;
+        verify(before !== findChild(combo(), "input"), "a stop above the list, not the combobox below it");
+        row("Konsole").grip.forceActiveFocus();
+        for (let left = 4; left > 0; --left)
+            pair.startFile.unpin(0);
+        compare(rows().length, 0);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the list");
+    }
+
+    function test_the_loesen_button_of_the_last_row_hands_the_focus_to_the_control_before_the_list() {
+        const before = group().rows.nextItemInFocusChain(false);
+        for (let left = 4; left > 0; --left) {
+            const button = findChild(rows()[0], "remove");
+            button.forceActiveFocus();
+            button.clicked();
+        }
+        tryCompare(testCase, "listedIdsNow", []);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the list");
+    }
+
+    function test_with_motion_a_row_unpinned_while_the_one_after_it_still_leaves_hands_the_focus_to_a_row_that_stays() {
+        Prefs.motion = "on";
+        findChild(row("Konsole"), "remove").forceActiveFocus();
+        keyClick(Qt.Key_Delete);
+        verify(findChild(row("org.gone.app"), "remove").activeFocus, "the one before at the end");
+        verify(row("Konsole").going, "the row after it is still leaving");
+        keyClick(Qt.Key_Delete);
+        verify(findChild(row("Dolphin"), "remove").activeFocus, "the row that leaves is skipped");
     }
 
     function test_with_a_broken_file_no_row_lifts_leaves_or_follows_a_pull_and_the_grip_says_why() {
