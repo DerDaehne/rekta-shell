@@ -827,6 +827,16 @@ TestCase {
         verify(pinnedTile("Systemeinstellungen").activeFocus, "at the end the one before");
     }
 
+    function test_backspace_unpins_the_focused_tile_as_delete_does_but_not_with_ctrl() {
+        openNow();
+        pinnedTile("Dolphin").forceActiveFocus();
+        keyClick(Qt.Key_Backspace, Qt.ControlModifier);
+        compare(listed().length, 3);
+        keyClick(Qt.Key_Backspace);
+        verify(pinnedTile("Konsole").activeFocus, "the next");
+        compare(listed().map(entry => entry.id), ["systemsettings", "org.kde.konsole"]);
+    }
+
     function test_unpinning_the_last_tile_shows_the_empty_section_and_hands_the_focus_to_the_control_before_the_list() {
         Prefs.motion = "off";
         start.open();
@@ -890,6 +900,38 @@ TestCase {
         keyClick(Qt.Key_Delete);
         tryVerify(() => pinnedNames().length === 0, 2000);
         verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
+    }
+
+    function test_a_pinned_tile_with_the_focus_unpinned_from_elsewhere_hands_the_focus_to_the_next_at_the_end_to_the_one_before() {
+        Prefs.motion = "off";
+        file.text = fileText([{ id: "org.kde.dolphin" }, { id: "org.kde.konsole" }, { id: "systemsettings" }]);
+        openNow();
+        pinnedTile("Konsole").forceActiveFocus();
+        file.text = fileText([{ id: "org.kde.dolphin" }, { id: "systemsettings" }]);
+        tryVerify(() => pinnedTile("Systemeinstellungen").activeFocus, 2000, "the next");
+        file.text = fileText([{ id: "org.kde.dolphin" }]);
+        tryVerify(() => pinnedTile("Dolphin").activeFocus, 2000, "at the end the one before");
+    }
+
+    function test_the_only_pinned_tile_with_the_focus_unpinned_from_elsewhere_hands_the_focus_to_the_control_before_the_section() {
+        Prefs.motion = "off";
+        file.text = fileText([{ id: "org.kde.kate" }]);
+        openNow();
+        const before = named("pinned").nextItemInFocusChain(false);
+        verify(before !== null, "a stop before the section exists");
+        pinnedTile("Kate").forceActiveFocus();
+        file.text = fileText([]);
+        tryVerify(() => pinnedNames().length === 0, 2000);
+        verify(before.activeFocus, "the stop Shift+Tab reaches from the section");
+    }
+
+    function test_a_pinned_tile_unpinned_from_elsewhere_leaves_the_focus_where_it_is_on_another_tile() {
+        Prefs.motion = "off";
+        openNow();
+        pinnedTile("Konsole").forceActiveFocus();
+        file.text = fileText([{ id: "systemsettings" }, { id: "org.kde.konsole" }]);
+        tryVerify(() => !pinnedNames().includes("Dolphin"), 2000);
+        verify(pinnedTile("Konsole").activeFocus);
     }
 
     // Size

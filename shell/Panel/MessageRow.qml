@@ -78,7 +78,7 @@ Item {
     Accessible.onPressAction: pressed()
 
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Delete) {
+        if (KeyLayers.removesEntry(event)) {
             removing();
         } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
             // A held key presses once.

@@ -18,7 +18,7 @@ import State
 // start place shows Rekta's search field, "suchen", at the end of the pivot's row (stacked, under it), the way in for
 // a pointer, a finger and an on-screen keyboard. The title is a line edited as a field is; Escape there closes the
 // Start. An app's tile has a context menu that pins or unpins the app and, in "angeheftet", sizes its tile; each change
-// offers undo in a toast, and Delete unpins the focused pinned tile. A running window's menu also opens KWin's own menu
+// offers undo in a toast, and Delete or Backspace unpins the focused pinned tile. A running window's menu also opens KWin's own menu
 // for the window ("fenster"). A window that comes or goes while the Start shows brings its tile in or takes it out.
 FocusScope {
     id: start
@@ -987,13 +987,15 @@ FocusScope {
         const before = new Set(tiles.map(tile => tile.appId));
         const coming = next.filter(app => !before.has(app.id)).map(app => app.id);
         const going = tiles.filter(tile => !kept.has(tile.appId));
+        const staying = tiles.filter(tile => kept.has(tile.appId));
+        keepFocusPast(tiles, going, staying, pinnedSection);
         // What the menu offers was read from the list as it was.
         menu.close(false);
         if (!shown || turning) {
             showPins(next);
             return;
         }
-        presence.change(going, tiles.filter(tile => kept.has(tile.appId)), () => showPins(next), () => pinTiles().filter(tile => coming.includes(tile.appId)), coming.length);
+        presence.change(going, staying, () => showPins(next), () => pinTiles().filter(tile => coming.includes(tile.appId)), coming.length);
     }
 
     function showPins(list: var) {
@@ -1040,7 +1042,7 @@ FocusScope {
         const coming = next.filter(window => !before.has(window.uuid)).map(window => window.uuid);
         const going = tiles.filter(tile => !kept.has(tile.uuid));
         const staying = tiles.filter(tile => kept.has(tile.uuid));
-        keepFocusPast(tiles, going, staying);
+        keepFocusPast(tiles, going, staying, runningSection);
         if (going.includes(menu.control))
             menu.close(false);
         if (!shown || turning) {
@@ -1051,11 +1053,11 @@ FocusScope {
     }
 
     // The focus on a tile that leaves goes to the next one that stays, at the end to the one before, and without any to
-    // the control before the section (collections.md, "Removing entries").
-    function keepFocusPast(tiles: var, going: var, staying: var) {
+    // the control before `section` (collections.md, "Removing entries").
+    function keepFocusPast(tiles: var, going: var, staying: var, section: Item) {
         const at = tiles.findIndex(tile => tile.activeFocus && going.includes(tile));
         if (at >= 0)
-            (staying.find(tile => tiles.indexOf(tile) > at) ?? staying[staying.length - 1] ?? runningSection.nextItemInFocusChain(false))?.forceActiveFocus();
+            (staying.find(tile => tiles.indexOf(tile) > at) ?? staying[staying.length - 1] ?? section.nextItemInFocusChain(false))?.forceActiveFocus();
     }
 
     function showRunning(list: var) {
@@ -1192,7 +1194,7 @@ FocusScope {
             tell(`${app.name}: ${size.name}`, () => pinFile.replace(app.index, entry));
     }
 
-    // Delete unpins the focused tile of "angeheftet" (navigation.md:519).
+    // Delete or Backspace unpins the focused tile of "angeheftet" (navigation.md:519).
     function unpinFocused() {
         const tile = pinTiles().find(pinTile => pinTile.activeFocus);
         const app = pinned.find(known => known.id === tile?.appId);
@@ -1664,7 +1666,7 @@ FocusScope {
             arrow(directions[event.key]);
         else if (isEnter(event) && query !== "")
             pressFirstHit();
-        else if (event.key === Qt.Key_Delete)
+        else if (KeyLayers.removesEntry(event))
             unpinFocused();
         else
             return toTheFirstOrLastApp(event) || pagesThePlace(event);

@@ -467,6 +467,16 @@ TestCase {
         compare(toaster.open.text, "3 meldungen entfernt");
     }
 
+    function test_backspace_removes_the_focused_row_as_delete_does_but_not_with_ctrl() {
+        three();
+        openOnMessages();
+        keyClick(Qt.Key_Backspace, Qt.ControlModifier);
+        compare(summaries().length, 3);
+        keyClick(Qt.Key_Backspace);
+        compare(summaries(), ["ben", "anna"]);
+        verify(rows()[0].activeFocus, "ben");
+    }
+
     function test_undo_restores_the_row_in_its_place_and_dismiss_comes_only_once_the_window_has_run_out() {
         three();
         openOnMessages();

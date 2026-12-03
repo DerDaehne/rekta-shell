@@ -2444,6 +2444,36 @@ TestCase {
         compare(closing.curve, Tokens.easeBase);
     }
 
+    function test_the_focus_in_a_stream_row_that_ends_goes_to_the_next_row_at_the_end_to_the_one_before_and_with_none_to_the_control_before_the_rows() {
+        giveSound(controls);
+        const streams = giveStreams(controls);
+        showLevel("sound");
+        const rows = streamRows();
+        findChild(rows[0], "streamVolume").forceActiveFocus();
+        controls.streams = [streams.otherTab, streams.music];
+        verify(findChild(rows[1], "streamMute").activeFocus, "the next row's first control");
+        tryVerify(() => streamRows().length === 2);
+        findChild(streamRows()[1], "streamMute").forceActiveFocus();
+        controls.streams = [streams.otherTab];
+        verify(findChild(streamRows()[0], "streamMute").activeFocus, "at the end, the one before");
+        tryVerify(() => streamRows().length === 1);
+        const before = streamRows()[0].nextItemInFocusChain(false);
+        verify(before !== null && !rows.includes(rowOf(before)), "a stop above the rows exists");
+        findChild(streamRows()[0], "streamMute").forceActiveFocus();
+        controls.streams = [];
+        verify(before.activeFocus, "none left: the stop before the rows");
+    }
+
+    function test_the_focus_stays_where_it_is_when_a_stream_row_without_it_ends() {
+        giveSound(controls);
+        const streams = giveStreams(controls);
+        showLevel("sound");
+        const kept = findChild(streamRows()[2], "streamVolume");
+        kept.forceActiveFocus();
+        controls.streams = [streams.otherTab, streams.music];
+        verify(kept.activeFocus);
+    }
+
     function test_a_stream_that_names_a_new_track_while_another_leaves_shows_it_and_the_leaving_goes_on() {
         giveSound(controls);
         const streams = giveStreams(controls);

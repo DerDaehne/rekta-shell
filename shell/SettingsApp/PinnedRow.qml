@@ -5,7 +5,7 @@ import Rekta
 
 // One pinned app in "angeheftet", a row on a hairline at the density's row height (rekta.css:77–79, :649–659): the
 // grip, the app's 20px icon, its name, cut with its whole as a tip, its size as a select, and a quiet "lösen" at the
-// end (collections.md:234–236). An app that is not installed shows its id, and "nicht installiert" beside it. Delete
+// end (collections.md:234–236). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
 // anywhere in the row, or pulling the row towards the trailing edge, unpin it too; a pull starts never on a control,
 // and with a finger never within space-l of the window's edge (rekta.js:3642ff.). Let go past half its width the row
 // leaves, else it glides back. A row leaves drifting 12px, a pulled one on to its full width, fading over 0.6 ×
@@ -83,7 +83,7 @@ SortableRow {
     }
 
     Keys.onPressed: event => {
-        if (event.key !== Qt.Key_Delete)
+        if (!KeyLayers.removesEntry(event))
             return;
         event.accepted = true;
         row.group.remove(row);

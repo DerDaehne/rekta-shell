@@ -235,8 +235,26 @@ Item {
     // The rows follow the streams by id: rows that stay keep their item and its focus, new ones are appended in the
     // order they came, so nothing moves under the pointer. They come and go as rows do, and what lies below makes room
     // or closes the gap (motion.md:24).
-    // ponytail: the focus in a row that leaves goes with it; hand it on to the next control as Messages.remove() does,
-    // should that strand a keyboard user.
+    // The focus in a row that leaves goes to the next stream row that stays, at the end to the one before, and without
+    // any to the control before the rows (collections.md, "Removing entries").
+    function keepFocusPast(rows: var, going: var) {
+        const at = rows.findIndex(row => going.includes(row) && holds(row, Window.activeFocusItem));
+        if (at < 0)
+            return;
+        const staying = rows.filter(row => !going.includes(row));
+        const next = staying.find(row => rows.indexOf(row) > at) ?? staying[staying.length - 1];
+        const target = next ? next.nextItemInFocusChain(true) : rows[0].nextItemInFocusChain(false);
+        target?.forceActiveFocus(next ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+    }
+
+    function holds(row: Item, item: Item): bool {
+        for (let at = item; at; at = at.parent) {
+            if (at === row)
+                return true;
+        }
+        return false;
+    }
+
     function followStreams() {
         const ids = playing.map(node => node.id);
         if (String(ids) === String(streamIds))
@@ -247,6 +265,7 @@ Item {
         const going = rows.filter(row => !ids.includes(row.nodeId));
         const coming = ids.filter(id => !rows.some(row => row.nodeId === id));
         const staying = Array.from(soundLevel.rows).filter(item => item instanceof Item && !going.includes(item));
+        keepFocusPast(rows, going);
         streamPresence.change(going, staying, () => showStreams(ids), () => streamRows().filter(row => coming.includes(row.nodeId)), coming.length);
     }
 

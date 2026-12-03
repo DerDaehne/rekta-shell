@@ -488,9 +488,16 @@ TestCase {
         tryCompare(testCase, "listedIdsNow", ["systemsettings", "org.gone.app"]);
     }
 
-    function test_backspace_does_not_unpin() {
+    function test_backspace_unpins_the_row_with_the_focus_as_delete_does() {
         row("Dolphin").grip.forceActiveFocus();
         keyClick(Qt.Key_Backspace);
+        tryCompare(testCase, "listedIdsNow", ["systemsettings", "org.gone.app", "org.kde.konsole"]);
+        verify(row("org.gone.app").grip.activeFocus, "the focus goes to the next row");
+    }
+
+    function test_backspace_with_ctrl_unpins_nothing() {
+        row("Dolphin").grip.forceActiveFocus();
+        keyClick(Qt.Key_Backspace, Qt.ControlModifier);
         wait(50);
         compare(file.text, usersFile);
     }
