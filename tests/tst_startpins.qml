@@ -430,6 +430,17 @@ TestCase {
         verify(menu.open);
     }
 
+    function test_the_menu_on_an_alle_apps_tile_closes_when_its_app_is_renamed_in_place() {
+        openNow();
+        goToAllApps();
+        const kate = letterTile("Kate");
+        rightClick(kate, 30, 40);
+        verify(menu.open);
+        start.apps = installed.map(app => app.id === "org.kde.kate" ? installedApp(app.id, "Kate Editor") : app);
+        verify(letterTile("Kate Editor") === kate, "the same tile in its place");
+        verify(!menu.open, "what the menu offers was read from the app as it was");
+    }
+
     function test_the_menu_on_a_pinned_tile_stays_open_when_an_app_is_installed() {
         openNow();
         rightClick(pinnedTile("Dolphin"), 30, 40);

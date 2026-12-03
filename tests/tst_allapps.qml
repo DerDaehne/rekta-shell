@@ -840,6 +840,50 @@ TestCase {
         verify(tileOf("Gnome Boxes Pro") === kept, "a renamed app keeps its tile");
     }
 
+    function test_an_app_leaving_a_section_leaves_its_other_tiles_the_same_items() {
+        openOnAllApps(desktopApps, 1920, 1080);
+        const others = ["Kaddressbook", "Kalgebra", "KCalc", "KCharSelect", "Kdenlive"];
+        verify(others.every(name => sectionOfApp(name) === sectionOfApp("Kate")), "Kate shares their section");
+        const before = others.map(tileOf);
+        start.apps = start.apps.filter(app => app.name !== "Kate");
+        verifyFiled(start.apps.map(app => app.name));
+        others.forEach((name, k) => verify(tileOf(name) === before[k], `${name} stays the same item`));
+    }
+
+    function test_a_new_icon_reaches_the_tile_of_an_app_that_stays() {
+        openOnAllApps(desktopApps, 1920, 1080);
+        const gimp = tileOf("GIMP");
+        const blue = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+        verify(gimp.icon !== blue);
+        start.apps = start.apps.map(app => app.name === "GIMP" ? Object.assign({}, app, {
+                icon: blue
+            }) : app);
+        verify(tileOf("GIMP") === gimp, "the same tile");
+        compare(gimp.icon, blue);
+    }
+
+    // The tiles of every section stand in its reading order, none on another.
+    function verifyReadingOrder(label: string) {
+        for (const section of sections()) {
+            const tiles = section.tiles();
+            for (let k = 1; k < tiles.length; k++)
+                verify(tiles[k].y > tiles[k - 1].y || (tiles[k].y === tiles[k - 1].y && tiles[k].x > tiles[k - 1].x), `${label}: ${tiles[k].name} after ${tiles[k - 1].name} in ${section.title}`);
+        }
+    }
+
+    function test_a_tile_that_moves_inside_its_section_and_one_that_arrives_stand_in_reading_order() {
+        openOnAllApps(desktopApps, 1920, 1080);
+        const gimp = tileOf("GIMP");
+        start.apps = start.apps.map(app => app.name === "GIMP" ? Object.assign({}, app, {
+                name: "Hzz"
+            }) : app).sort((one, other) => one.name.toLowerCase().localeCompare(other.name.toLowerCase()));
+        verifyFiled(start.apps.map(app => app.name));
+        verify(tileOf("Hzz") === gimp, "the same tile, moved");
+        verifyReadingOrder("after a move");
+        start.apps = withApp("Gnome Boxes");
+        verifyReadingOrder("after an install");
+    }
+
     function test_an_app_that_regroups_the_first_sections_leaves_the_others_their_tiles() {
         openOnAllApps(desktopApps, 1920, 1080);
         const before = sections().map(section => section.tiles());

@@ -1328,11 +1328,18 @@ FocusScope {
         partApps.forEach((app, k) => {
             const row = model.get(k);
             if (row.name !== app.name)
-                model.setProperty(k, "name", app.name);
+                renameTile(model, k, app.name);
             if (row.icon !== app.icon)
                 model.setProperty(k, "icon", app.icon);
         });
         section.arrange();
+    }
+
+    // What an open menu offers was read under the old name, so it closes.
+    function renameTile(model: var, k: int, name: string) {
+        if (Rules.sameApp(model.get(k).appId, menuApp?.id ?? ""))
+            menu.close(false);
+        model.setProperty(k, "name", name);
     }
 
     // The app that stays in view when "alle apps" regroups: {id, focused}, or null without one.
