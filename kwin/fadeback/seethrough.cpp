@@ -49,6 +49,11 @@ static RectF drawnFrame(const EffectWindow *w, const WindowPaintData &data)
     return RectF(w->pos() + shift, QSizeF(frame.width() * data.xScale(), frame.height() * data.yScale()));
 }
 
+static Region insideCorners(EffectWindow *w, const RegionF &region)
+{
+    return w->window()->borderRadius().clip(region, w->frameGeometry()).roundedIn();
+}
+
 // Where the window lets nothing behind it show, in the screens' space: what its surfaces and its decoration call opaque,
 // less its rounded corners.
 static Region opaqueOf(EffectWindow *w)
@@ -62,7 +67,7 @@ static Region opaqueOf(EffectWindow *w)
             items.append(item->childItems());
         }
     }
-    return w->window()->borderRadius().clip(opaque, w->frameGeometry()).roundedIn();
+    return insideCorners(w, opaque);
 }
 
 // ponytail: a window that another effect fades or moves still hides what it covers at rest, and a see-through window
@@ -87,6 +92,19 @@ static void show(EffectWindow *w, Shade &shade, const Region &hidden)
         shade.behind->setZ(std::numeric_limits<int>::max());
     }
     shade.behind->setEffectBoundingRect(RectF(QPointF(), w->frameGeometry().size()));
+}
+
+// What a window keeps from view of the see-through windows under it: an opaque window its opaque parts, and one blurred
+// behind its whole frame, since its blur takes in all that lies below, see-through windows with what shows through them.
+static Region coverOf(EffectWindow *w, const Shade *shade)
+{
+    if (!hides(w)) {
+        return Region();
+    }
+    if (!shade) {
+        return opaqueOf(w);
+    }
+    return shade->shows.isEmpty() ? Region() : insideCorners(w, RegionF(w->frameGeometry()));
 }
 
 SeeThrough::SeeThrough(QObject *rules)
@@ -310,8 +328,8 @@ void SeeThrough::forgetBlurLater()
     }, Qt::QueuedConnection);
 }
 
-// From the top down: a see-through window shows where no opaque window over it hides its frame, and only there is
-// anything behind it to blur. A window wholly hidden costs nothing.
+// From the top down: a see-through window shows where no window over it hides its frame, and only there is anything
+// behind it to blur. A window wholly hidden costs nothing, also one wholly under a see-through window that is blurred.
 void SeeThrough::beginScreen(bool windowsYield)
 {
     m_windowsYield = windowsYield;
@@ -319,10 +337,13 @@ void SeeThrough::beginScreen(bool windowsYield)
     Region hidden;
     const QList<EffectWindow *> stacked = effects->stackingOrder();
     for (EffectWindow *w : stacked | std::views::reverse) {
-        if (auto it = m_shades.find(w); it != m_shades.end()) {
-            show(w, it->second, hidden);
-        } else if (!windowsYield && hides(w)) {
-            hidden |= opaqueOf(w);
+        const auto it = m_shades.find(w);
+        Shade *shade = it == m_shades.end() ? nullptr : &it->second;
+        if (shade) {
+            show(w, *shade, hidden);
+        }
+        if (!windowsYield) {
+            hidden |= coverOf(w, shade);
         }
     }
 }

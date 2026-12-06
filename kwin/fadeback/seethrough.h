@@ -31,7 +31,8 @@ struct Shade {
     ItemEffect held;
     // While the window is blurred behind: KWin repaints all of its frame with whatever changes behind or in it.
     std::unique_ptr<BackgroundEffectItem> behind;
-    // Where its frame shows what lies behind it: nowhere while it is opaque, nor under opaque windows over it.
+    // Where its frame shows what lies behind it: nowhere while it is opaque, nor under opaque windows over it, nor
+    // under see-through ones blurred behind, whose blur takes it in.
     Region shows;
     qreal from = 1;
     qreal to = 1;
