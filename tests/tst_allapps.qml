@@ -205,7 +205,7 @@ TestCase {
         const heading = findChild(section, "heading");
         compare(heading.mapToItem(section, 0, 0).y, Tokens.spaceXl);
         compare(findChild(section, "grid").mapToItem(section, 0, 0).y, Tokens.spaceXl + heading.height + Tokens.spaceL);
-        compare(findChild(section, "heading").font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeXl, start.width)));
+        compare(findChild(section, "heading").font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeLead, start.width)));
     }
 
     // Widths and rows

@@ -384,7 +384,7 @@ TestCase {
         const section = named("running");
         const heading = findChild(section, "heading");
         compare(heading.mapToItem(section, 0, 0).y, Tokens.spaceXl);
-        compare(heading.font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeXl, start.width)));
+        compare(heading.font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeLead, start.width)));
     }
 
     // Every open starts at the first section

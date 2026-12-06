@@ -2023,7 +2023,7 @@ FocusScope {
                     objectName: "running"
                     title: "läuft"
                     sectionWidth: 2 * start.unitStep
-                    headingToken: Tokens.fontSizeXl
+                    headingToken: Tokens.fontSizeLead
                     placeWidth: start.width
                     visible: runningModel.count > 0
                     enabled: start.wanted
@@ -2077,7 +2077,7 @@ FocusScope {
                     objectName: "pinned"
                     title: "angeheftet"
                     sectionWidth: start.pinnedUnits * start.unitStep
-                    headingToken: Tokens.fontSizeXl
+                    headingToken: Tokens.fontSizeLead
                     placeWidth: start.width
                     enabled: start.wanted
 
@@ -2143,7 +2143,7 @@ FocusScope {
                     objectName: "today"
                     title: "heute"
                     sectionWidth: 2 * start.unitStep
-                    headingToken: Tokens.fontSizeXl
+                    headingToken: Tokens.fontSizeLead
                     placeWidth: start.width
                     enabled: start.wanted
 
@@ -2168,7 +2168,7 @@ FocusScope {
                     objectName: "recent"
                     title: "zuletzt"
                     sectionWidth: 2 * start.unitStep
-                    headingToken: Tokens.fontSizeXl
+                    headingToken: Tokens.fontSizeLead
                     placeWidth: start.width
                     parent: start.showRecent ? panorama.sectionParent : null
                     enabled: start.wanted
@@ -2303,7 +2303,7 @@ FocusScope {
 
                     title: part.title
                     sectionWidth: part.units * start.unitStep
-                    headingToken: Tokens.fontSizeXl
+                    headingToken: Tokens.fontSizeLead
                     placeWidth: start.width
                     enabled: start.wanted
 
@@ -2346,7 +2346,7 @@ FocusScope {
                 id: headingMeasure
 
                 visible: false
-                sizeToken: Tokens.fontSizeXl
+                sizeToken: Tokens.fontSizeLead
                 placeWidth: start.width
                 text: "a"
             }

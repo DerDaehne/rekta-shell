@@ -306,7 +306,7 @@ TestCase {
         const names = tilesIn("pinned").map(tile => findChild(tile, "name"));
         const heading = findChild(named("pinned"), "heading");
         compare(active.font.weight, Tokens.fontWeightLight);
-        compare(heading.font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeXl, start.width)));
+        compare(heading.font.pixelSize, Math.floor(Tokens.fluid(Tokens.fontSizeLead, start.width)));
         compare(names[0].font.pixelSize, Tokens.fontSizeXs);
         verify(pivot.inactiveSize > heading.font.pixelSize, "the inactive title above the heading");
         verify(active.font.pixelSize > pivot.inactiveSize, "the active title above the inactive one");
