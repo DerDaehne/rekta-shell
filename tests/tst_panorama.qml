@@ -383,8 +383,8 @@ TestCase {
         const panorama = makePanorama(1, 100);
         const section = sectionAt(panorama, 0);
         compare(findChild(section, "heading").sizeToken, Tokens.fontSizeGroup);
-        section.headingToken = Tokens.fontSizeXl;
-        compare(findChild(section, "heading").sizeToken, Tokens.fontSizeXl);
+        section.headingToken = Tokens.fontSizeTitle;
+        compare(findChild(section, "heading").sizeToken, Tokens.fontSizeTitle);
     }
 
     Component {
