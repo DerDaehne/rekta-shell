@@ -2275,7 +2275,7 @@ TestCase {
         const group = showLevel("sound");
         const rows = streamRows();
         compare(shownRows(group), [rowOf(inSound("outputDevice")), rowOf(inSound("outputVolume")), ...rows, rowOf(inSound("inputDevice")), rowOf(inSound("inputVolume"))]);
-        compare(rows.map(row => row.label), ["Firefox · AudioStream", "Firefox · AudioStream", "Elisa · Gymnopédie No. 1"], "one row per stream, in the order they came, as the programs write them");
+        compare(rows.map(row => row.label), ["Firefox · AudioStream · 1", "Firefox · AudioStream · 2", "Elisa · Gymnopédie No. 1"], "one row per stream, in the order they came, the two alike numbered");
         for (const row of rows) {
             const words = findChild(row, "words");
             const button = findChild(row, "streamMute");
@@ -2296,6 +2296,49 @@ TestCase {
         compare(findChild(rows[2], "words").x, findChild(rows[0], "words").x, "its words start where the others do");
         compare(findChild(findChild(rows[1], "streamVolume"), "output").text, "40%");
         compare(findChild(findChild(rows[2], "streamVolume"), "output").text, "70%");
+    }
+
+    function test_streams_with_the_same_words_are_numbered_in_the_order_they_came_and_the_screen_reader_says_the_number() {
+        giveSound(controls);
+        giveStreams(controls);
+        showLevel("sound");
+        const rows = streamRows();
+        compare(findChild(rows[0], "streamVolume").Accessible.name, "lautstärke Firefox · AudioStream · 1");
+        compare(findChild(rows[1], "streamVolume").Accessible.name, "lautstärke Firefox · AudioStream · 2");
+        compare(findChild(rows[1], "streamMute").Accessible.name, "Firefox · AudioStream · 2 stumm schalten");
+        compare(findChild(rows[2], "streamVolume").Accessible.name, "lautstärke Elisa · Gymnopédie No. 1", "the stream alone is not numbered");
+    }
+
+    function test_when_the_first_of_two_alike_streams_ends_the_other_loses_its_number() {
+        giveSound(controls);
+        const streams = giveStreams(controls);
+        showLevel("sound");
+        Prefs.motion = "off";
+        controls.streams = [streams.otherTab, streams.music];
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream", "Elisa · Gymnopédie No. 1"]);
+    }
+
+    function test_when_the_first_of_three_alike_streams_ends_the_others_count_on_from_one() {
+        giveSound(controls);
+        const streams = giveStreams(controls);
+        const third = stream(54, { "application.name": "Firefox", "media.name": "AudioStream" }, 0.2);
+        controls.streams = [streams.tab, streams.otherTab, streams.music, third];
+        showLevel("sound");
+        Prefs.motion = "off";
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream · 1", "Firefox · AudioStream · 2", "Elisa · Gymnopédie No. 1", "Firefox · AudioStream · 3"]);
+        controls.streams = [streams.otherTab, streams.music, third];
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream · 1", "Elisa · Gymnopédie No. 1", "Firefox · AudioStream · 2"]);
+    }
+
+    function test_streams_that_differ_in_the_program_or_in_what_they_play_are_not_numbered() {
+        giveSound(controls);
+        controls.streams = [
+            stream(81, { "application.name": "Firefox", "media.name": "AudioStream" }, 0.5),
+            stream(82, { "application.name": "Firefox", "media.name": "Playback" }, 0.5),
+            stream(83, { "application.name": "Chromium", "media.name": "AudioStream" }, 0.5)
+        ];
+        showLevel("sound");
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream", "Firefox · Playback", "Chromium · AudioStream"]);
     }
 
     function test_a_stream_without_media_name_or_icons_shows_the_program_alone_with_its_words_at_the_start() {
@@ -2435,7 +2478,7 @@ TestCase {
         compare(going.to.opacity, 0, "with a fade");
         compare(going.duration, Geometry.leaveShare * Tokens.durationShort);
         compare(going.curve, Tokens.easeOut);
-        compare(leaving.label, "Firefox · AudioStream", "showing its words");
+        compare(leaving.label, "Firefox · AudioStream · 1", "showing its words");
         compare(findChild(findChild(leaving, "streamMute"), "glyph").name, "speaker-muted", "and its state");
         tryVerify(() => streamRows().length === 2, Tokens.durationShort * 4, "then it is gone");
         const closing = presence.moving.find(motion => motion.item === below);

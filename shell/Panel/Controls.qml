@@ -216,12 +216,36 @@ Item {
         return name === "" ? "" : iconFor(name);
     }
 
+    function streamName(node: var): string {
+        const program = node.properties["application.name"] || node.name;
+        return [program, node.properties["media.name"]].filter(word => word).join(" · ");
+    }
+
+    // The words of each stream by node id. Streams with the same words get their place among them as a last word, in the
+    // order they came, so their rows tell apart and a screen reader says which one; a stream alone has none.
+    function numberedWords(nodes: var): var {
+        const names = nodes.map(node => streamName(node));
+        const counted = {};
+        const words = {};
+        nodes.forEach((node, index) => {
+            const name = names[index];
+            counted[name] = (counted[name] ?? 0) + 1;
+            const shared = names.filter(other => other === name).length > 1;
+            words[node.id] = shared ? `${name} · ${counted[name]}` : name;
+        });
+        return words;
+    }
+
     // What a stream's row shows: the program's icon and "program · what it plays", both as the program writes them
     // (states.md:230–232), and the stream's volume.
+    // A stream the numbering no longer knows has ended, and its row keeps what it showed. Read from the list itself:
+    // a property derived from it may not have followed yet when the rows are made.
     function streamLook(node: var): var {
-        const program = node.properties["application.name"] || node.name;
+        const words = numberedWords(playing)[node.id];
+        if (words === undefined)
+            return null;
         return {
-            words: [program, node.properties["media.name"]].filter(word => word).join(" · "),
+            words,
             icon: streamIcon(node),
             volume: Math.min(1, node.audio.volume),
             muted: node.audio.muted
