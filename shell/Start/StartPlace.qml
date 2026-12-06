@@ -25,8 +25,9 @@ FocusScope {
 
     // The open windows: {uuid, title, icon, lastActivated, stackingOrder, active, minimized, activate()}.
     property var windows: []
-    // The window that had the keyboard when the Start opened; it gets it back unless a press chose where to go.
-    property var returnTo: null
+    // The UUID of the window that had the keyboard when the Start opened, empty when none did; it gets the keyboard back
+    // unless a press chose where to go. Not the window itself: the shell's model destroys that as the window closes.
+    property string returnTo: ""
     // A window has the keyboard: KWin reports one active.
     property bool windowHasKeyboard: false
     // KWin has given the Start the keyboard since it set out to open. A window it activates before is passing through:
@@ -227,7 +228,7 @@ FocusScope {
     function setOut(how: string) {
         quietly(() => turner.finish());
         endSearch();
-        returnTo = windows.find(window => window.active) ?? null;
+        returnTo = windows.find(window => window.active)?.uuid ?? "";
         hadKeyboard = false;
         handingBack = false;
         panorama.goTo(0, false, true);
@@ -356,7 +357,7 @@ FocusScope {
         quietly(() => turner.finish());
         turner.paused = false;
         body.visible = false;
-        returnTo = null;
+        returnTo = "";
         hide();
     }
 
@@ -504,7 +505,7 @@ FocusScope {
             return;
         phase = "closing";
         if (!options.back)
-            returnTo = null;
+            returnTo = "";
         if (waitForWindows.running) {
             waitForWindows.stop();
             partsOut();
@@ -574,9 +575,9 @@ FocusScope {
             glassOut.restart();
         else
             hide();
-        if (returnTo !== null)
+        if (returnTo !== "")
             giveKeyboardBack();
-        returnTo = null;
+        returnTo = "";
     }
 
     // To the window that had it; when that one has closed or been minimised meanwhile, to the most recent window that
@@ -584,7 +585,7 @@ FocusScope {
     // ponytail: windows on other virtual desktops count too; the shell follows no virtual desktops yet.
     function giveKeyboardBack() {
         const shown = running.filter(window => !window.minimized);
-        const next = shown.includes(returnTo) ? returnTo : shown[0];
+        const next = shown.find(window => window.uuid === returnTo) ?? shown[0];
         if (!next)
             return;
         handingBack = true;

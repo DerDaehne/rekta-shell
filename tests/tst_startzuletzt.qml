@@ -278,7 +278,7 @@ TestCase {
         mouseClick(rows()[1]);
         compare(calls, ["open file:///beispiel/dokumente/b.pdf"]);
         compare(start.phase, "closing");
-        verify(!start.holdsKeyboard || start.returnTo === null, "forward: no window gets the keyboard back");
+        verify(!start.holdsKeyboard || start.returnTo === "", "forward: no window gets the keyboard back");
     }
 
     function test_enter_and_space_open_the_focused_file() {
