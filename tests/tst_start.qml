@@ -21,6 +21,8 @@ TestCase {
     property var calls: []
     // The keys the Start left unused, which come on to its parent.
     property var passed: []
+    // The destroyable docs window has gone.
+    property bool docsGone: false
 
     Keys.onPressed: event => testCase.passed = [...testCase.passed, event.key]
 
@@ -133,6 +135,27 @@ TestCase {
         }
     }
 
+    // The docs with the keyboard, as an object that can be destroyed like the shell's own window entries.
+    Component {
+        id: closingWindow
+
+        QtObject {
+            property string uuid: "docs"
+            property string title: "Rekta Design — docs"
+            property string icon: testCase.blueIcon
+            property real lastActivated: 30
+            property int stackingOrder: 0
+            property bool active: true
+            property bool minimized: false
+
+            function activate() {
+                testCase.calls = [...testCase.calls, `activate ${title}`];
+            }
+
+            Component.onDestruction: testCase.docsGone = true
+        }
+    }
+
     // A window beside the Start's that draws only when asked: a frame asked of it after a change comes after any frame
     // that change asked of the Start's, as both wait the same time for their turn.
     Component {
@@ -195,6 +218,7 @@ TestCase {
         Prefs.motion = "off";
         calls = [];
         passed = [];
+        docsGone = false;
         start = createTemporaryObject(startComponent, testCase);
         turner = findChild(start, "turn");
         closedSpy.target = start;
@@ -454,6 +478,19 @@ TestCase {
         start.windows = windowsWithTheDocsActive();
         openNow();
         start.windows = start.windows.filter(window => window.title !== "Rekta Design — docs");
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["activate konsole: build"]);
+    }
+
+    // The shell's window model destroys a window's object as the window closes, which turns references to it into null.
+    function test_a_window_whose_object_goes_as_it_closes_while_the_start_is_open_leaves_the_keyboard_to_the_most_recent_window_that_shows() {
+        const docs = closingWindow.createObject(testCase);
+        start.windows = [fakeWindow("konsole: build", 10), docs];
+        openNow();
+        start.windows = start.windows.filter(window => window !== docs);
+        docs.destroy();
+        tryVerify(() => docsGone, 1000);
         keyClick(Qt.Key_Escape);
         tryVerify(() => closedSpy.count === 1, 3000);
         compare(calls, ["activate konsole: build"]);
