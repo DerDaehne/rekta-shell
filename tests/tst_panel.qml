@@ -2494,6 +2494,27 @@ TestCase {
         tryVerify(() => streamRows().length === 2, Tokens.durationShort * 4, "then the tab is gone");
     }
 
+    function test_two_streams_that_end_one_after_the_other_while_a_new_one_still_fades_in_leave_and_the_focus_ends_in_a_row_that_stays() {
+        giveSound(controls);
+        const streams = giveStreams(controls);
+        showLevel("sound");
+        Prefs.motion = "on";
+        const presence = findChild(controls, "streamPresence");
+        const player = stream(54, { "application.name": "Haruna", "media.name": "clip.mkv" }, 0.9);
+        controls.streams = [streams.tab, streams.otherTab, streams.music, player];
+        const coming = streamRows()[3];
+        findChild(streamRows()[0], "streamVolume").forceActiveFocus();
+        tryVerify(() => coming.opacity > 0 && coming.opacity < 1, Tokens.durationModerate * 4, "the new row fades in");
+        controls.streams = [streams.otherTab, streams.music, player];
+        tryVerify(() => streamRows().length === 3, Tokens.durationShort * 4, "the first is gone");
+        controls.streams = [streams.music, player];
+        tryVerify(() => streamRows().length === 2, Tokens.durationShort * 4, "then the second");
+        tryVerify(() => !presence.running, Tokens.durationModerate * 4, "and every row has come to rest");
+        compare(streamRows().map(row => row.label), ["Elisa · Gymnopédie No. 1", "Haruna · clip.mkv"]);
+        compare(coming.opacity, 1, "the new row whole");
+        verify(findChild(streamRows()[0], "streamMute").activeFocus, "the focus went on to the next row each time");
+    }
+
     function test_under_reduced_motion_streams_come_and_go_at_once() {
         giveSound(controls);
         const streams = giveStreams(controls);

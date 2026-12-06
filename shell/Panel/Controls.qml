@@ -264,7 +264,8 @@ Item {
         const rows = streamRows();
         const going = rows.filter(row => !ids.includes(row.nodeId));
         const coming = ids.filter(id => !rows.some(row => row.nodeId === id));
-        const staying = Array.from(soundLevel.rows).filter(item => item instanceof Item && !going.includes(item));
+        // Rows alone: Qt puts the layer of a fading row beside it, and that one is gone before the change is made.
+        const staying = Array.from(soundLevel.rows).filter(item => item instanceof PanelRow && !going.includes(item));
         keepFocusPast(rows, going);
         streamPresence.change(going, staying, () => showStreams(ids), () => streamRows().filter(row => coming.includes(row.nodeId)), coming.length);
     }
