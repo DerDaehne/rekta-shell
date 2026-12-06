@@ -561,7 +561,9 @@ in
 
   # Wiring no unit test can instantiate: the shell tells rekta-fadeback the see-through windows the settings choose
   # (tst_seethroughwindows.qml holds what it sends), and the turnstile's window (org.kde.kwin brings no types) turns
-  # showing as much of itself as rekta-fadeback draws of it (tst_seethrough.qml holds SeeThrough.shownOf).
+  # showing as much of itself as rekta-fadeback draws of it (tst_seethrough.qml holds SeeThrough.shownOf). The effect
+  # reads the blur's passes and offset from the Rekta module by name (tst_seethrough.qml holds the two) and blurs
+  # behind a window as it draws it, with the screen's paint region grown first.
   see-through-wiring = pkgs.runCommand "rekta-shell-see-through-wiring" { } ''
     shell=${../shell/shell.qml}
     for line in "effect: fadeBackEffect" "chosen: settingsFiles.value(\"seeThrough\")" "step: settingsFiles.value(\"seeThroughStep\")"; do
@@ -573,6 +575,14 @@ in
       echo "TurningWindow.qml: a part must show its arrival times as much of its window as rekta-fadeback draws" >&2
       exit 1
     fi
+    rules=${../kwin/fadeback/seethrough.cpp}
+    for name in blurPasses blurOffset; do
+      grep -qF "rules->property(\"$name\")" $rules || { echo "seethrough.cpp: the blur must read $name from the Rekta module" >&2; exit 1; }
+    done
+    effect=${../kwin/fadeback/fadeback.cpp}
+    for call in "m_seeThrough.withWholeBlurs(screen, viewport, deviceRegion, stepped)" "m_seeThrough.blurBehind(renderTarget, viewport, w, data, deviceRegion)"; do
+      grep -qF "$call" $effect || { echo "fadeback.cpp: must call $call" >&2; exit 1; }
+    done
     touch $out
   '';
 

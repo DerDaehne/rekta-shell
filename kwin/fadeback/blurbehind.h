@@ -33,6 +33,9 @@ class RenderViewport;
 // The scratch textures are one set per screen, in its size, which every window shares: nothing of an earlier frame
 // stays in them. So whoever draws with it has the screen repaint all of a blurred window with any part of it, and
 // nothing over the window hide from KWin what lies under it.
+//
+// ponytail: each screen blurs only what it shows itself, so where a window lies over the boundary of two screens what
+// lies behind it does not blur across that boundary. Should that show, copy from the other screen's last frame too.
 class BlurBehind
 {
 public:
@@ -64,7 +67,8 @@ private:
     Shader shader(const QString &fragment, const QByteArray &defines) const;
     std::vector<Level> *scratch(const RenderTarget &target, const RenderViewport &viewport);
     void filter(std::vector<Level> &levels, const std::vector<QSize> &sizes) const;
-    void pass(const Shader &shader, const Level &from, const QSize &fromSize, const Level &to, const QSize &toSize) const;
+    void pass(const Shader &shader, const Level &from, const QSize &fromSize, const Level &to, const QSize &toSize)
+        const;
     void fill(const RenderViewport &viewport, const Level &from, const QSize &fromSize, const Rect &copied,
               const RectF &frame, const BorderRadius &radius, const Region &deviceRegion, qreal strength) const;
     void use(const Shader &shader, const Level &from, const QSize &fromSize, const QMatrix4x4 &projection) const;

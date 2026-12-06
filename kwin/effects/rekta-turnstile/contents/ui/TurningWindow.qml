@@ -30,8 +30,8 @@ KWin.WindowThumbnail {
     width: rect.width
     height: rect.height
     z: window.stackingOrder
-    // ponytail: a see-through window turns without the blur behind it (about 0.4 s): a thumbnail passes by rekta-fadeback,
-    // which blurs only what KWin draws as a window. Should it show, blur behind the thumbnail here.
+    // ponytail: a see-through window turns without the blur behind it (about 0.4 s): a thumbnail passes by
+    // rekta-fadeback, which blurs only what KWin draws as a window. Should it show, blur behind the thumbnail here.
     opacity: presence * SeeThrough.shownOf(window)
 
     transform: Rotation {

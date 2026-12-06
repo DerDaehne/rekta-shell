@@ -2,6 +2,7 @@
 
 #include "blurbehind.h"
 #include "core/region.h"
+#include "scene/backgroundeffectitem.h"
 #include "scene/item.h"
 
 #include <QObject>
@@ -10,6 +11,7 @@
 
 #include <chrono>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <unordered_map>
 
@@ -27,6 +29,10 @@ class WindowPrePaintData;
 // no plane of its own, where it would show opaque, nor scans it out.
 struct Shade {
     ItemEffect held;
+    // While the window is blurred behind: KWin repaints all of its frame with whatever changes behind or in it.
+    std::unique_ptr<BackgroundEffectItem> behind;
+    // Where its frame shows what lies behind it: nowhere while it is opaque, nor under opaque windows over it.
+    Region shows;
     qreal from = 1;
     qreal to = 1;
     qreal opacity = 1;
@@ -56,12 +62,13 @@ public:
     void set(const QString &mode, qreal opacity);
     void advance(std::chrono::nanoseconds presentation);
     void repaintMoving() const;
-    // The windows are painted from the bottom up after this, on one screen.
-    void beginScreen();
+    // The windows are painted from the bottom up after this, on one screen. While `windowsYield`, to the Start or
+    // another surface over them all, they are not drawn where they lie and none hides another.
+    void beginScreen(bool windowsYield);
     void prePaint(EffectWindow *w, WindowPrePaintData &data);
     void paint(EffectWindow *w, WindowPaintData &data) const;
-    // `deviceRegion` grown by all of each blurred window it reaches on `screen`, whose frame is drawn where `transform`
-    // takes it this frame.
+    // `deviceRegion` grown by all of each blurred window it reaches where that shows on `screen`, whose frame is drawn
+    // where `transform` takes it this frame.
     Region withWholeBlurs(LogicalOutput *screen, const RenderViewport &viewport, const Region &deviceRegion,
                           const std::function<void(EffectWindow *, WindowPaintData &)> &transform);
     // What lies behind the window, blurred where it is drawn by `data`.
@@ -92,6 +99,7 @@ private:
     std::unordered_map<EffectWindow *, Shade> m_shades;
     // Where blurred windows lie under the window painted now, in the logical space.
     Region m_blurredBelow;
+    bool m_windowsYield = false;
     // The turnstile was last told of some window.
     bool m_shownAny = false;
 };

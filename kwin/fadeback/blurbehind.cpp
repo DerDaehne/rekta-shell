@@ -129,7 +129,8 @@ bool BlurBehind::load()
     m_onScreen = shader(QStringLiteral("up.frag"), QByteArrayLiteral("#define ON_SCREEN\n"));
     m_broken = m_passes < 1 || !m_down.program || !m_up.program || !m_onScreen.program;
     if (m_broken) {
-        qWarning("rekta-fadeback: no blur behind see-through windows: %s", m_passes < 1 ? "the Rekta module gives no passes" : "its shaders did not build");
+        const char *why = m_passes < 1 ? "the Rekta module gives no passes" : "its shaders did not build";
+        qWarning("rekta-fadeback: no blur behind see-through windows: %s", why);
         return false;
     }
     m_frame = m_onScreen.program->uniformLocation("frame");
@@ -142,8 +143,8 @@ bool BlurBehind::load()
 BlurBehind::Shader BlurBehind::shader(const QString &fragment, const QByteArray &defines) const
 {
     Shader shader;
-    shader.program = ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture, source(QStringLiteral("blur.vert")),
-                                                                     defines + source(fragment));
+    const QByteArray vertex = source(QStringLiteral("blur.vert"));
+    shader.program = ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture, vertex, defines + source(fragment));
     if (shader.program) {
         shader.projection = shader.program->uniformLocation("projection");
         shader.halfTexel = shader.program->uniformLocation("halfTexel");
@@ -160,7 +161,8 @@ std::vector<BlurBehind::Level> *BlurBehind::scratch(const RenderTarget &target, 
     const QSize size = viewport.renderRect().toAlignedRect().size();
     const GLenum format = target.texture() ? target.texture()->internalFormat() : GL_RGBA8;
     std::vector<Level> &levels = m_scratch[m_screen];
-    const bool fits = !levels.empty() && levels.front().texture->size() == size && levels.front().texture->internalFormat() == format;
+    const GLTexture *first = levels.empty() ? nullptr : levels.front().texture.get();
+    const bool fits = first && first->size() == size && first->internalFormat() == format;
     if (fits) {
         return &levels;
     }
@@ -198,7 +200,8 @@ void BlurBehind::filter(std::vector<Level> &levels, const std::vector<QSize> &si
 }
 
 // A level's texture is upright in GL's terms: its rows count up from the bottom, as the projection's do.
-void BlurBehind::pass(const Shader &shader, const Level &from, const QSize &fromSize, const Level &to, const QSize &toSize) const
+void BlurBehind::pass(const Shader &shader, const Level &from, const QSize &fromSize, const Level &to,
+                      const QSize &toSize) const
 {
     QMatrix4x4 projection;
     projection.ortho(0, to.texture->width(), 0, to.texture->height(), -1, 1);
@@ -237,8 +240,10 @@ void BlurBehind::fill(const RenderViewport &viewport, const Level &from, const Q
     const BorderRadius deviceRadius = radius.scaled(viewport.scale());
     use(m_onScreen, from, fromSize, viewport.projectionMatrix());
     GLShader *program = m_onScreen.program.get();
-    program->setUniform(m_frame, QVector4D(deviceFrame.center().x(), deviceFrame.center().y(), deviceFrame.width() / 2, deviceFrame.height() / 2));
-    program->setUniform(m_radii, QVector4D(deviceRadius.topLeft(), deviceRadius.topRight(), deviceRadius.bottomRight(), deviceRadius.bottomLeft()));
+    const QPointF centre = deviceFrame.center();
+    program->setUniform(m_frame, QVector4D(centre.x(), centre.y(), deviceFrame.width() / 2, deviceFrame.height() / 2));
+    program->setUniform(m_radii, QVector4D(deviceRadius.topLeft(), deviceRadius.topRight(), deviceRadius.bottomRight(),
+                                           deviceRadius.bottomLeft()));
     program->setUniform(m_strength, float(std::min<qreal>(strength, 1)));
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);

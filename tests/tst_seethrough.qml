@@ -120,6 +120,13 @@ TestCase {
         compare(SeeThrough.modeOf("all"), "all");
     }
 
+    function test_what_lies_behind_blurs_by_the_glass_passes_and_offset() {
+        verify(Geometry.glassBlurPasses >= 1, "a blur needs a pass");
+        verify(Geometry.glassBlurOffset > 0);
+        compare(SeeThrough.blurPasses, Geometry.glassBlurPasses);
+        compare(SeeThrough.blurOffset, Geometry.glassBlurOffset);
+    }
+
     function test_a_window_the_effect_names_shows_as_much_as_it_says_and_any_other_is_opaque() {
         SeeThrough.shown = {
             "{2b0f1f0e-6a52-4d3c-9d2b-7c1e0a4f5e61}": strong

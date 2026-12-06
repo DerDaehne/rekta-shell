@@ -12,6 +12,8 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <limits>
+#include <ranges>
 #include <vector>
 
 using namespace std::chrono_literals;
@@ -42,9 +44,49 @@ static bool seenThrough(EffectWindow *w)
 static RectF drawnFrame(const EffectWindow *w, const WindowPaintData &data)
 {
     const RectF frame = w->frameGeometry();
-    const QPointF shift(data.xTranslation(), data.yTranslation());
-    const QPointF corner = w->pos() + shift + QPointF((frame.x() - w->pos().x()) * data.xScale(), (frame.y() - w->pos().y()) * data.yScale());
-    return RectF(corner, QSizeF(frame.width() * data.xScale(), frame.height() * data.yScale()));
+    const QPointF inset = frame.topLeft() - w->pos();
+    const QPointF shift(data.xTranslation() + inset.x() * data.xScale(), data.yTranslation() + inset.y() * data.yScale());
+    return RectF(w->pos() + shift, QSizeF(frame.width() * data.xScale(), frame.height() * data.yScale()));
+}
+
+// Where the window lets nothing behind it show, in the screens' space: what its surfaces and its decoration call opaque,
+// less its rounded corners.
+static Region opaqueOf(EffectWindow *w)
+{
+    RegionF opaque;
+    QList<Item *> items{w->windowItem()};
+    while (!items.isEmpty()) {
+        Item *item = items.takeLast();
+        if (item->isVisible()) {
+            opaque |= item->mapToScene(item->opaque() & item->rect());
+            items.append(item->childItems());
+        }
+    }
+    return w->window()->borderRadius().clip(opaque, w->frameGeometry()).roundedIn();
+}
+
+// ponytail: a window that another effect fades or moves still hides what it covers at rest, and a see-through window
+// under it shows unblurred for as long. Should such an effect be turned on, ask its paint data instead.
+static bool hides(EffectWindow *w)
+{
+    return !w->isDeleted() && w->isVisible() && w->opacity() == 1;
+}
+
+// A window blurred behind shows where nothing in `hidden` covers its frame. While it shows anywhere, KWin repaints all
+// of its frame with whatever changes behind or in it: the item lies over the window's own surfaces to count theirs too.
+static void show(EffectWindow *w, Shade &shade, const Region &hidden)
+{
+    const bool blurred = shade.opacity < 1 && w->isVisible();
+    shade.shows = blurred ? Region(w->frameGeometry().toAlignedRect()) - hidden : Region();
+    if (shade.shows.isEmpty()) {
+        shade.behind.reset();
+        return;
+    }
+    if (!shade.behind) {
+        shade.behind = std::make_unique<BackgroundEffectItem>(w->windowItem());
+        shade.behind->setZ(std::numeric_limits<int>::max());
+    }
+    shade.behind->setEffectBoundingRect(RectF(QPointF(), w->frameGeometry().size()));
 }
 
 SeeThrough::SeeThrough(QObject *rules)
@@ -268,21 +310,37 @@ void SeeThrough::forgetBlurLater()
     }, Qt::QueuedConnection);
 }
 
-void SeeThrough::beginScreen()
+// From the top down: a see-through window shows where no opaque window over it hides its frame, and only there is
+// anything behind it to blur. A window wholly hidden costs nothing.
+void SeeThrough::beginScreen(bool windowsYield)
 {
+    m_windowsYield = windowsYield;
     m_blurredBelow = Region();
+    Region hidden;
+    const QList<EffectWindow *> stacked = effects->stackingOrder();
+    for (EffectWindow *w : stacked | std::views::reverse) {
+        if (auto it = m_shades.find(w); it != m_shades.end()) {
+            show(w, it->second, hidden);
+        } else if (!windowsYield && hides(w)) {
+            hidden |= opaqueOf(w);
+        }
+    }
 }
 
-// A window over a blurred one never hides from KWin what lies under it: the blur reads it, also near the edges of what
-// it covers.
+// A see-through window hides nothing from KWin, and neither does a window over one that shows: the blur reads what
+// lies under it, also near the edges of what it covers.
 void SeeThrough::prePaint(EffectWindow *w, WindowPrePaintData &data)
 {
     const Rect frame = w->frameGeometry().toAlignedRect();
     if (m_blurredBelow.intersects(frame)) {
         data.setTranslucent();
     }
-    if (auto it = m_shades.find(w); it != m_shades.end() && it->second.opacity < 1) {
-        data.setTranslucent();
+    const auto it = m_shades.find(w);
+    if (it == m_shades.end() || !(it->second.opacity < 1)) {
+        return;
+    }
+    data.setTranslucent();
+    if (!it->second.shows.isEmpty()) {
         m_blurredBelow |= frame;
     }
 }
@@ -295,42 +353,55 @@ void SeeThrough::paint(EffectWindow *w, WindowPaintData &data) const
 }
 
 // The scratch textures keep nothing of an earlier frame, so a blur is drawn from all that lies behind its window or not
-// at all: whatever repaints a part of a blurred window, from behind, over or in it, repaints all of it. That may in
-// turn reach another.
+// at all: whatever repaints a part of a blurred window where it shows, from behind, over or in it, repaints all of it.
+// That may in turn reach another. KWin has done so already for what changed behind or in the window; what is left is
+// what changed over it, where the rest of the frame is drawn again as it was.
 Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &viewport, const Region &deviceRegion,
                                   const std::function<void(EffectWindow *, WindowPaintData &)> &transform)
 {
     m_blur.paintOn(screen);
-    std::vector<Rect> wholes;
+    struct Blurred {
+        Region shows;
+        Rect whole;
+    };
+    std::vector<Blurred> blurred;
     for (const auto &[w, shade] : m_shades) {
-        if (shade.opacity < 1 && w->isVisible()) {
-            WindowPaintData data;
-            transform(w, data);
-            wholes.push_back(viewport.mapToDeviceCoordinatesAligned(drawnFrame(w, data)) & viewport.deviceRect());
+        if (shade.shows.isEmpty()) {
+            continue;
         }
+        WindowPaintData data;
+        transform(w, data);
+        const Rect whole = viewport.mapToDeviceCoordinatesAligned(drawnFrame(w, data)) & viewport.deviceRect();
+        blurred.push_back({m_windowsYield ? Region(whole) : viewport.mapToDeviceCoordinatesAligned(shade.shows), whole});
     }
     Region region = deviceRegion;
-    const auto reached = [&region](const Rect &whole) {
-        return region.intersects(whole);
+    const auto reached = [&region](const Blurred &window) {
+        return region.intersects(window.shows);
     };
-    for (auto it = std::ranges::find_if(wholes, reached); it != wholes.end(); it = std::ranges::find_if(wholes, reached)) {
-        region |= *it;
-        wholes.erase(it);
+    for (auto touched = std::ranges::find_if(blurred, reached); touched != blurred.end();
+         touched = std::ranges::find_if(blurred, reached)) {
+        region |= touched->whole;
+        blurred.erase(touched);
     }
     return region;
 }
 
-// Its corners as round as it shows them. As much of the blur shows as other effects leave of the window, so one that
-// fades the window out takes its blur along.
+// Only where the window shows, with its corners as round as it shows them. As much of the blur shows as other effects
+// leave of the window, so one that fades the window out takes its blur along.
 void SeeThrough::blurBehind(const RenderTarget &target, const RenderViewport &viewport, EffectWindow *w,
                             const WindowPaintData &data, const Region &deviceRegion)
 {
     const auto it = m_shades.find(w);
-    if (it == m_shades.end() || !(it->second.opacity < 1)) {
+    if (it == m_shades.end()) {
+        return;
+    }
+    const Shade &shade = it->second;
+    const bool repainted = m_windowsYield || deviceRegion.intersects(viewport.mapToDeviceCoordinatesAligned(shade.shows));
+    if (shade.shows.isEmpty() || !repainted) {
         return;
     }
     const BorderRadius radius = w->window()->borderRadius().scaled(data.xScale());
-    m_blur.draw(target, viewport, drawnFrame(w, data), radius, deviceRegion, data.opacity() / it->second.opacity);
+    m_blur.draw(target, viewport, drawnFrame(w, data), radius, deviceRegion, data.opacity() / shade.opacity);
 }
 
 void SeeThrough::forget(LogicalOutput *screen)

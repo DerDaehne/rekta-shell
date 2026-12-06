@@ -221,6 +221,7 @@ private:
     void fadeSheet(const QString &scope) const;
     bool stepsBack(const EffectWindow *w) const;
     void stepBack(EffectWindow *w, WindowPaintData &data) const;
+    bool windowsYield() const;
     bool moving() const;
     void holdSplash(EffectWindow *w);
     void keepKeyboardOnStart(EffectWindow *w);
@@ -545,6 +546,12 @@ bool FadeBackEffect::stepsBack(const EffectWindow *w) const
     return !layer && !w->window()->isInternal() && !w->isLockScreen() && !w->isInputMethod() && behind;
 }
 
+// To the Start, the surface that leaves or the splash: they step back or show through it.
+bool FadeBackEffect::windowsYield() const
+{
+    return m_start.active() || m_leave.active() || fading();
+}
+
 bool FadeBackEffect::moving() const
 {
     return m_start.moving() || m_leave.moving();
@@ -726,7 +733,7 @@ void FadeBackEffect::prePaintScreen(ScreenPrePaintData &data)
 {
     const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
     m_seeThrough.advance(presentation);
-    m_seeThrough.beginScreen();
+    m_seeThrough.beginScreen(windowsYield());
     if (data.screen == primaryScreen()) {
         if (moving()) {
             advance(m_start, presentation);
@@ -810,13 +817,13 @@ bool FadeBackEffect::drawWindow(const RenderTarget &renderTarget, const RenderVi
 
 bool FadeBackEffect::isActive() const
 {
-    return m_start.active() || m_leave.active() || fading() || m_seeThrough.active();
+    return windowsYield() || m_seeThrough.active();
 }
 
 // A see-through window keeps itself off planes and scanout, so at rest a full-screen game keeps its scanout.
 bool FadeBackEffect::blocksDirectScanout() const
 {
-    return m_start.active() || m_leave.active() || fading();
+    return windowsYield();
 }
 
 KWIN_EFFECT_FACTORY(FadeBackEffect, "metadata.json")

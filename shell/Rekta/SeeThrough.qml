@@ -8,8 +8,8 @@ QtObject {
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
     // How much of each window shows now, by KWin's internal id; a window not named is opaque.
     property var shown: ({})
-    // What lies behind a see-through window blurs as it does behind glass (shell.md, See-through windows: Blurred
-    // behind, as glass is).
+    // What lies behind a see-through window blurs as it does behind glass (shell.md:228–230, Blurred behind, as glass
+    // is); rekta-fadeback reads both by these names.
     readonly property int blurPasses: Geometry.glassBlurPasses
     readonly property real blurOffset: Geometry.glassBlurOffset
 
