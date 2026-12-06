@@ -6,7 +6,7 @@ import RektaShell.Picture
 import Settings
 import "../Panel/LookAndFeel.js" as LookAndFeel
 
-// The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:253–301),
+// The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:256–303),
 // each place a page of groups in two columns, one on a narrow window. A place change turns like Rekta's, and back goes
 // one place back through the places visited (navigation.md, "Places, history and back").
 FocusScope {
@@ -45,7 +45,7 @@ FocusScope {
     readonly property string windowTitle: `${places[place].title} · rekta einstellungen`
     // The same rule as the pivot's: sideways when wide and tall enough, else compact.
     readonly property int columns: Prefs.sizeClass(width, height) === "sideways" ? 2 : 1
-    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1167; Panorama.inset).
+    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1169; Panorama.inset).
     readonly property real inset: columns === 2 ? Tokens.spaceXl : Tokens.spaceM
     // Two columns of two tile units, with the gap between and the pivot's inset on both sides.
     readonly property real minimumWidth: 4 * Tokens.tileUnit + Tokens.spaceXl + 2 * Tokens.spaceXl
@@ -232,7 +232,7 @@ FocusScope {
     }
 
     // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
-    // (site/index.html:763) or while it cannot be shown.
+    // (site/index.html:766) or while it cannot be shown.
     function groundReason(index: int): string {
         return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
     }
@@ -477,7 +477,7 @@ FocusScope {
                         id: groundChoice
 
                         objectName: "background"
-                        // Segments only where their options fit on one line, else a Select (forms.md:114–115); the focus
+                        // Segments only where their options fit on one line, else a Select (forms.md:113–114); the focus
                         // goes along.
                         readonly property bool fits: optionsWidth <= parent.width
 
@@ -559,7 +559,7 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:760–771).
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:763–774).
             Button {
                 objectName: "choosePicture"
                 text: "bild wählen…"
@@ -691,7 +691,7 @@ FocusScope {
         onSelected: index => view.showPlace(index)
     }
 
-    // Compact, the strip has a hairline below it across the whole place; sideways it has none (rekta.css:1186–1189, :1554).
+    // Compact, the strip has a hairline below it across the whole place; sideways it has none (rekta.css:1188–1191, :1555).
     Hairline {
         objectName: "underPivot"
         visible: view.columns === 1
@@ -735,7 +735,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1170); sideways they stand space-xl apart (layout.md:92).
+                    // Each group carries its own space-xl above and below (rekta.css:1172); sideways they stand space-xl apart (layout.md:92).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -750,7 +750,7 @@ FocusScope {
 
                             objectName: `group-${modelData}`
                             width: page.columnWidth
-                            // A section: space-xl above and below, its title space-l above what follows (layout.md:76–96; rekta.css:1170, :1173).
+                            // A section: space-xl above and below, its title space-l above what follows (layout.md:76–96; rekta.css:1172, :1175).
                             topPadding: Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
@@ -765,7 +765,7 @@ FocusScope {
                                 sourceComponent: view.contents[group.modelData] ?? comingSoon
                             }
 
-                            // Compact, a hairline parts a stacked section from the one above (layout.md:92; rekta.css:1171, :1548); it stands outside the column's flow.
+                            // Compact, a hairline parts a stacked section from the one above (layout.md:92; rekta.css:1173, :1549); it stands outside the column's flow.
                             Hairline {
                                 objectName: `hairline-${group.modelData}`
                                 parent: grid.parent
@@ -781,7 +781,7 @@ FocusScope {
         }
     }
 
-    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1206–1220, :1468).
+    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1207–1221, :1469).
     Toaster {
         id: toaster
 

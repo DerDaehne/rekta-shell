@@ -33,8 +33,9 @@ const SKY_ACCENTS = {
 	},
 };
 
-// Documentation, not values: descriptions, and the hooks (runtime custom properties of the web stylesheet).
-const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hooks']);
+// Documentation, not values: descriptions, the hooks (runtime custom properties of the web stylesheet) and the list of
+// deprecated aliases (their values stay in their own groups).
+const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hooks', 'deprecated']);
 
 // QML reads a property named on<Capital> as a signal handler, so such tokens need another QML name.
 const QML_NAMES = { 'on-accent': 'textOnAccent' };
@@ -117,6 +118,7 @@ function typography(entries) {
 		if (name in FONT_METRICS) return property('real', name, number(FONT_METRICS[name], name));
 		if (name.startsWith('font-weight-')) return property('int', name, number(value, name));
 		if (name.startsWith('line-height-')) return property('real', name, number(value, name));
+		if (name === 'pivot-scale') return property('real', name, number(value, name));
 		if (name.startsWith('font-size-') && isFluid(value)) {
 			return property('var', name, `({ min: ${value.min}, max: ${value.max}, viewport: ${value.viewport} })`);
 		}

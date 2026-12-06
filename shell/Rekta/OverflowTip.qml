@@ -1,7 +1,7 @@
 import QtQuick
 
-// The whole of a text its box cuts off, as the text's tip (navigation.md:515–517, behaviour.md:1138–1139; rekta.js
-// :3107–3110). Declared in a text that elides or stops at maximumLineCount, it offers all of the text's words while the
+// The whole of a text its box cuts off, as the text's tip (navigation.md:515–517, behaviour.md:1139–1140; rekta.js
+// :3097–3100). Declared in a text that elides or stops at maximumLineCount, it offers all of the text's words while the
 // text is cut: under a resting mouse or pen as every tip comes, and at once on show(), which a control whose one text
 // this is calls when the keyboard brings it focus. Cut or not counts while the tip shows or waits: it follows new
 // words and goes once they fit. It offers only inside a host that sets `overflowTips` (the side panel, states.md

@@ -756,7 +756,7 @@ TestCase {
         compare(Window.activeFocusItem.objectName, name);
     }
 
-    // scroll-padding-block: the ring's reach (rekta.css:1547), and no more scroll than that needs.
+    // scroll-padding-block: the ring's reach (rekta.css:1548), and no more scroll than that needs.
     function test_a_control_tab_scrolls_into_a_short_sheet_stands_the_rings_reach_from_the_edge_it_came_in_at() {
         Prefs.motion = "off";
         sheet.show();

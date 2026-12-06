@@ -1,11 +1,11 @@
 import QtQuick
 
-// A panorama section (layout.md:76–96; rekta.css `.rk-sec`, :1167–1174, :1547): a heading and what belongs to it,
+// A panorama section (layout.md:76–96; rekta.css `.rk-sec`, :1169–1176, :1548): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
-// its content's height and a hairline separates it from the section above (rekta.css:1171).
+// its content's height and a hairline separates it from the section above (rekta.css:1173).
 // Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
-// where the section stands (rekta.css:1543–1547); stacked nothing clips.
+// where the section stands (rekta.css:1544–1548); stacked nothing clips.
 Item {
     id: section
 
@@ -39,7 +39,7 @@ Item {
     Flickable {
         id: scroller
 
-        // The scroll padding of a focus brought into view (rekta.css:1547 `scroll-padding-block`).
+        // The scroll padding of a focus brought into view (rekta.css:1548 `scroll-padding-block`).
         readonly property real ringRoom: section.ringReach
 
         x: -section.ringReach
@@ -68,7 +68,7 @@ Item {
                 id: column
 
                 y: Tokens.spaceXl
-                // Sideways a section keeps space-s clear on the right for its scrollbar (rekta.css:1547).
+                // Sideways a section keeps space-s clear on the right for its scrollbar (rekta.css:1548).
                 width: section.width - (section.stacked ? 0 : Tokens.spaceS)
                 spacing: Tokens.spaceL
 

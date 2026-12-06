@@ -3,12 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One notification in the centre, a row on a hairline (rekta.css:77–79): the picture or the app's icon, square with a
+// One notification in the centre, a row on a hairline (rekta.css:80–82): the picture or the app's icon, square with a
 // tile's corners, the summary in semibold, the sender's name and how long ago ("Kalender · 3 min", the name left out
 // when none is known) and a quiet "entfernen" button at the end, one line of the body, cut, and under it up to two of
 // the notification's actions as quiet buttons. A click, Enter or Space presses the row, tinted on hover and press like a
 // toast's text. A removable row always has the button; Delete, or pulling it towards the trailing edge, are shortcuts
-// to it (collections.md:234–236). Let go past half its width the pulled row leaves, else it glides back. Leaving, it
+// to it (collections.md:236–238). Let go past half its width the pulled row leaves, else it glides back. Leaving, it
 // fades and drifts as a row that leaves a list does, a pulled row on to its full width (motion.md, "Arriving,
 // leaving"); then it has gone.
 Item {
@@ -45,7 +45,7 @@ Item {
     // Runs from 0 to 1 as it leaves.
     property real leaving: 0
     readonly property bool going: leaving > 0 || goingOut.running
-    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3698–3701).
+    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3688–3691).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
 
@@ -187,7 +187,7 @@ Item {
             id: when
 
             objectName: "time"
-            // The parts of a row stand space-m apart (rekta.css:78).
+            // The parts of a row stand space-m apart (rekta.css:81).
             x: (row.removable ? remove.x - Tokens.spaceM : row.width) - width
             anchors.baseline: heading.baseline
             text: row.time
@@ -211,7 +211,7 @@ Item {
             OverflowTip {}
         }
 
-        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1266).
+        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1267).
         Rectangle {
             objectName: "tint"
             anchors.fill: parent

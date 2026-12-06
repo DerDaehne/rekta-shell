@@ -380,8 +380,8 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1134): what stands above the grid,
-    // at least space-m free, then the grid (rekta.css:1156–1157).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1136): what stands above the grid,
+    // at least space-m free, then the grid (rekta.css:1158–1159).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
     Component.onCompleted: followStreams()
@@ -430,8 +430,8 @@ Item {
                 BrightnessRow {}
             }
 
-            // Each a toggle button (forms.md:54–69: do not disturb, dark appearance), in two columns space-s apart as a
-            // row of buttons is (rekta.css:376). The details of "nicht stören" are how long it lasts, unfolded below the
+            // Each a toggle button (forms.md:53–68: do not disturb, dark appearance), in two columns space-s apart as a
+            // row of buttons is (rekta.css:378). The details of "nicht stören" are how long it lasts, unfolded below the
             // buttons. Escape folds them and gives the focus back to the button (behaviour.md:876).
             Column {
                 objectName: "toggles"
@@ -1000,7 +1000,7 @@ Item {
 
         present: node !== null
 
-        // A field's label above its control, space-xs apart (forms.md:5; rekta.css:409–410).
+        // A field's label above its control, space-xs apart (forms.md:5; rekta.css:411–412).
         Column {
             spacing: Tokens.spaceXs
 
@@ -1013,7 +1013,7 @@ Item {
                 id: picker
 
                 objectName: `${deviceRow.kind}Device`
-                // As wide as the row (rekta.css:411, an input is 100% wide).
+                // As wide as the row (rekta.css:413, an input is 100% wide).
                 implicitWidth: deviceRow.width
                 label: deviceRow.name
                 options: deviceRow.devices.map(node => ({ text: controls.deviceName(node), value: node }))
@@ -1104,7 +1104,7 @@ Item {
         required property string glyph
         required property real volume
         required property bool muted
-        // What a press does, as the button's tip; its name says what it sets too (forms.md:309–314).
+        // What a press does, as the button's tip; its name says what it sets too (forms.md:308–313).
         readonly property string pressWord: muted ? "ton an" : "stumm schalten"
 
         implicitHeight: Math.max(muteButton.implicitHeight, volumeSlider.implicitHeight)
@@ -1125,7 +1125,7 @@ Item {
             }
         }
 
-        // The rest of the line, space-m after the button as the value is after the track (rekta.css:550).
+        // The rest of the line, space-m after the button as the value is after the track (rekta.css:552).
         Slider {
             id: volumeSlider
 
@@ -1247,7 +1247,7 @@ Item {
     }
 
     // The rows of a list in a level, one under another as a menu's rows, on the panel's ground without room before or
-    // after them (`.rk-rows`, rekta.css:77–78): a press on one, or Enter or Space on it, says so in `activated`; a held
+    // after them (`.rk-rows`, rekta.css:80–81): a press on one, or Enter or Space on it, says so in `activated`; a held
     // key acts once.
     component ListRows: Column {
         id: listRows

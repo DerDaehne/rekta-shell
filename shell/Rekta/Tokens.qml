@@ -489,21 +489,29 @@ QtObject {
     readonly property int fontWeightRegular: 400
     readonly property int fontWeightMedium: 500
     readonly property int fontWeightSemibold: 600
-    readonly property int fontWeightBold: 700
+    readonly property int fontWeightBold: 600
+    readonly property real fontSizeMeta: 12
+    readonly property real fontSizeSmall: 13
+    readonly property real fontSizeBody: 15
+    readonly property real fontSizeSub: 18
+    readonly property var fontSizeLead: ({ min: 22, max: 28, viewport: 0.015 })
+    readonly property var fontSizeTitle: ({ min: 30, max: 48, viewport: 0.028 })
+    readonly property var fontSizeNav: ({ min: 40, max: 72, viewport: 0.042 })
+    readonly property var fontSizeHero: ({ min: 60, max: 96, viewport: 0.056 })
+    readonly property var fontSizeDisplay: ({ min: 80, max: 144, viewport: 0.084 })
     readonly property real fontSizeXxs: 12
     readonly property real fontSizeXs: 13
     readonly property real fontSizeS: 15
     readonly property real fontSizeM: 18
     readonly property var fontSizeL: ({ min: 22, max: 28, viewport: 0.015 })
-    readonly property var fontSizeXl: ({ min: 26, max: 34, viewport: 0.02 })
-    readonly property var fontSizeXxl: ({ min: 30, max: 44, viewport: 0.026 })
+    readonly property var fontSizeXl: ({ min: 22, max: 28, viewport: 0.015 })
+    readonly property var fontSizeGroup: ({ min: 22, max: 28, viewport: 0.015 })
+    readonly property var fontSizeXxl: ({ min: 30, max: 48, viewport: 0.028 })
+    readonly property var fontSizePivotActive: ({ min: 30, max: 48, viewport: 0.028 })
     readonly property var fontSizeNavActive: ({ min: 40, max: 72, viewport: 0.042 })
-    readonly property var fontSizeNavInactive: ({ min: 22, max: 32, viewport: 0.019 })
-    readonly property var fontSizeDisplay: ({ min: 80, max: 144, viewport: 0.084 })
-    readonly property var fontSizePivotActive: ({ min: 28, max: 42, viewport: 0.026 })
-    readonly property var fontSizePivotInactive: ({ min: 20, max: 26, viewport: 0.016 })
-    readonly property var fontSizeGroup: ({ min: 22, max: 30, viewport: 0.017 })
-    readonly property var fontSizeTitle: ({ min: 30, max: 48, viewport: 0.028 })
+    readonly property var fontSizePivotInactive: ({ min: 18, max: 28.8, viewport: 0.0168 })
+    readonly property var fontSizeNavInactive: ({ min: 24, max: 43.2, viewport: 0.0252 })
+    readonly property real pivotScale: 0.6
     readonly property real fontAscent: 0.984
     readonly property real fontDescent: 0.316
     readonly property real lineHeightBody: 1.5

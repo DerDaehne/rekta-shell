@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The app bar (navigation.md, "App bar"; rekta.css:821–887, :1463; rekta.js appbar(), :2784–2900): along the bottom,
+// The app bar (navigation.md, "App bar"; rekta.css:823–889, :1464; rekta.js appbar(), :2774–2890): along the bottom,
 // frosted glass under a hairline, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half
@@ -29,7 +29,7 @@ Rectangle {
     default property alias content: strip.data
     // One of the content items, centred in the bar.
     property Item centre: null
-    // Sideways (the viewport wide and tall enough) the bar takes desktop padding (rekta.css:1461–1463).
+    // Sideways (the viewport wide and tall enough) the bar takes desktop padding (rekta.css:1462–1464).
     property real viewportHeight: Window.height
     // The window "more" has to fit in; the bar runs along its bottom.
     property size area: Qt.size(Window.width, Window.height)
@@ -54,7 +54,7 @@ Rectangle {
     property bool ready: false
     // The room the bar last laid itself out in (roomKey()).
     property string laidOutIn: ""
-    // Where the menu rises, in the bar's coordinates: above "more" at the trailing edge (rekta.css:883–887).
+    // Where the menu rises, in the bar's coordinates: above "more" at the trailing edge (rekta.css:885–889).
     readonly property var menuPlace: floatPlace(moreButton, Qt.size(moreMenu.width, moreMenu.height))
 
     // Where a floating surface of one of the bar's controls goes, in the bar's coordinates (Placement.float in `area`).

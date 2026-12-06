@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A pivot (navigation.md, "Pivot"; rekta.css:253–301): titles in a fixed order, exactly one active. Along the top, a
+// A pivot (navigation.md, "Pivot"; rekta.css:256–303): titles in a fixed order, exactly one active. Along the top, a
 // strip that does not fit glides by the active title's place in the order, and only the old and the new active title
 // change size, scaled from one fixed line box, so the strip's height never changes. Down the side, the title in sight
 // steps in by space-m. Compact, a side pivot is the strip along the top again, and a nav strip takes the facet sizes.
@@ -201,7 +201,7 @@ Item {
         // The width the title takes at the active size; an inactive one takes this times the ratio.
         readonly property real restingWidth: word.implicitWidth
         readonly property real ratio: pivot.down ? 1 : pivot.inactiveSize / pivot.activeSize
-        // A title under the pointer darkens like the active one (rekta.css:1378).
+        // A title under the pointer darkens like the active one (rekta.css:1379).
         readonly property bool lit: active || hover.hovered
 
         objectName: `title-${index}`
@@ -261,7 +261,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
         }
 
-        // Each title's hit area is at least touch-target tall (rekta.css:278–280).
+        // Each title's hit area is at least touch-target tall (rekta.css:281–283).
         TapHandler {
             margin: Math.max(0, (Tokens.touchTarget - title.height) / 2)
             onTapped: {

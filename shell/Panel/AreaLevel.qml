@@ -3,10 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:342–357; rekta.css:1150–1158). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:342–357; rekta.css:1152–1160). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own, and scrolls when it is
 // longer than that room. It starts with the back row "zurück · name", then the area's rows space-m apart, without the
-// group's heading, as in Rekta's own panel (site/index.html:1042–1045). It grows out of its tile and, leaving, the tile
+// group's heading, as in Rekta's own panel (site/index.html:1045–1048). It grows out of its tile and, leaving, the tile
 // grows back out of it (motion.md, "Growing into a level"); the focus goes in as it opens, to its first control, and back
 // to its tile as it leaves, at once (states.md:351–353): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:285–296, :346–347): a list it opens (a PanelLevel among its `levels`)
@@ -26,7 +26,7 @@ Flickable {
     property color fillFrom: "transparent"
     property real contentOpacity: 1
 
-    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2010–2027).
+    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :1999–2016).
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
@@ -42,7 +42,7 @@ Flickable {
         focusFirst();
     }
 
-    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2028–2036).
+    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2017–2025).
     function leave() {
         if (!open)
             return;
@@ -62,7 +62,7 @@ Flickable {
         open = false;
     }
 
-    // Its first control after the back row, else the back row (rekta.js:2009).
+    // Its first control after the back row, else the back row (rekta.js:1998).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
         (first && isMine(first) ? first : back).forceActiveFocus(Qt.TabFocusReason);
@@ -108,7 +108,7 @@ Flickable {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1155), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1157), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -118,7 +118,7 @@ Flickable {
         color: Qt.tint(Tokens.color.bg, level.fillFrom)
     }
 
-    // At the panel's content edge, space-m below its head as a sheet's parts stand (rekta.css:1110, :1158).
+    // At the panel's content edge, space-m below its head as a sheet's parts stand (rekta.css:1112, :1160).
     Column {
         id: column
 
@@ -129,7 +129,7 @@ Flickable {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1144–1148): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1146–1150): at the rows' edge.
         MenuItem {
             id: back
 

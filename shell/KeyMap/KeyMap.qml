@@ -5,7 +5,7 @@ import Rekta
 import Start
 
 // The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:548–549): a sheet
-// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:958–981). The
+// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:961–984). The
 // keys of the session's shortcuts are read from kglobalaccel as it opens, so what the user bound shows; a shortcut with
 // no key bound has no row. `?` outside a text field asks for it (navigation.md:543).
 Sheet {
@@ -122,7 +122,7 @@ Sheet {
 
     Component.onDestruction: removeLayer()
 
-    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:77–79).
+    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:80–82).
     Column {
         id: rowList
 
@@ -151,8 +151,8 @@ Sheet {
         }
     }
 
-    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:78), the key centred beside
-    // the words (site.css:61).
+    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:81), the key centred beside
+    // the words (site.css:63).
     component ShortcutRow: Item {
         id: row
 
