@@ -2372,6 +2372,23 @@ TestCase {
         verify(tiles.every(tile => tile.opacity === 1));
     }
 
+    function test_a_window_whose_tile_still_fades_in_when_the_hits_follow_leaves_with_the_place_and_only_parts_of_the_place_move() {
+        Prefs.motion = "on";
+        openWithApps();
+        const presence = named("presence");
+        holdHits();
+        keyClick("k");
+        const before = tilesIn("running");
+        start.windows = [...start.windows, fakeWindow("dolphin", 40)];
+        tryVerify(() => tilesIn("running").some(tile => !before.includes(tile) && tile.opacity > 0 && tile.opacity < 1), 1000, "the new window's tile fades in");
+        letHitsFollow();
+        verify(presence.moving.length > 0, "the place leaves");
+        verify(presence.moving.every(motion => motion.item !== null), "and nothing but its parts moves");
+        tryVerify(() => named("results").visible, 1000);
+        tryVerify(() => !presence.running, 1000);
+        verify(start.hitTiles().every(tile => tile.opacity === 1));
+    }
+
     function test_a_later_letter_stands_in_the_title_at_once_and_its_hits_follow_from_the_next_frame_too() {
         openWithApps();
         typeNow("k");

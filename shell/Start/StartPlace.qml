@@ -803,9 +803,11 @@ FocusScope {
         askHits();
     }
 
-    // The place's parts leave and the hits arrive below the title.
+    // The place's parts leave and the hits arrive below the title. A tile may have come since the letter: the parts
+    // are taken with nothing moving, as in swap().
     function giveWayToHits(matched: var) {
         placeGivenWay = true;
+        presence.complete();
         const shown = matched.tiles;
         const going = partsIn(body).filter(part => !isIn(part, searchTitle));
         presence.change(going, [], () => {
