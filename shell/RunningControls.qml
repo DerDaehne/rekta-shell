@@ -74,8 +74,8 @@ Repeater {
         words: title !== "" ? `${text}, ${title}` : text
         tip: title
         running: true
-        current: window !== null && window === host.front
-        priority: current ? -1 : -2
+        inFront: window !== null && window === host.front
+        priority: inFront ? -1 : -2
         present: window !== null
 
         function leaveOnceGone() {

@@ -28,9 +28,9 @@ Item {
     // An image URL shown as a picture icon instead of the glyph, such as a program's icon.
     property string picture
     // A running thing (navigation.md, "Running things in the bar"; rekta.css:847–849): no wider than two tile units, its
-    // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`current`).
+    // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`inFront`).
     property bool running: false
-    property bool current: false
+    property bool inFront: false
     // Higher stays longer when the bar is full; the least important moves into "more" first (rekta.js appbar()).
     property int priority: 0
     // Shown instead of the glyph and the word, from the padding on, such as a clock's two lines; `text` still names it.
@@ -67,7 +67,7 @@ Item {
     readonly property bool disabled: disabledReason !== ""
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
-    readonly property color ink: disabled ? Tokens.color.disabled : running && !current ? Tokens.color.textContrastHigh : Tokens.color.textPrimary
+    readonly property color ink: disabled ? Tokens.color.disabled : running && !inFront ? Tokens.color.textContrastHigh : Tokens.color.textPrimary
     readonly property real maxWidth: running ? 2 * Tokens.tileUnit : Infinity
 
     signal clicked
@@ -92,7 +92,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: words
     Accessible.description: disabledReason
-    Accessible.selected: current
+    Accessible.selected: inFront
     Accessible.onPressAction: click()
 
     ExpandedState {
