@@ -238,8 +238,7 @@ Item {
 
     // What a stream's row shows: the program's icon and "program · what it plays", both as the program writes them
     // (states.md:230–232), and the stream's volume.
-    // A stream the numbering no longer knows has ended, and its row keeps what it showed. Read from the list itself:
-    // a property derived from it may not have followed yet when the rows are made.
+    // Read from the list itself: a property derived from it may not have followed yet when the rows are made.
     function streamLook(node: var): var {
         return {
             words: numberedWords(inRowOrder(playing))[node.id],
