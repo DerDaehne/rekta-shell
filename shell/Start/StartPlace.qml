@@ -2015,8 +2015,8 @@ FocusScope {
                         pivot.select(1);
                 }
 
-                // The sections take Rekta's spaces (layout.md:76–96) and headings one step up from Rekta's: the Start is
-                // larger than a compact panorama (rekta.css:59, :56).
+                // The sections take Rekta's spaces (layout.md:76–96) and headings in Rekta's group size
+                // (rekta.css:59).
                 Section {
                     id: runningSection
 
@@ -2278,8 +2278,8 @@ FocusScope {
                 }
             }
 
-            // A section of "alle apps": its part of the apps, as wide as its units, with the start place's headings, larger
-            // than Rekta's (rekta.css:59, :56). Stacked it is as wide as the panorama, its tiles stretched.
+            // A section of "alle apps": its part of the apps, as wide as its units, with the start place's headings, in Rekta's group size
+            // (rekta.css:59). Stacked it is as wide as the panorama, its tiles stretched.
             Component {
                 id: letterSection
 
