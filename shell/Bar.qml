@@ -141,7 +141,7 @@ PanelWindow {
         }
 
         RunningControls {
-            bar: bar
+            appBar: bar
             windows: panel.recent
             front: panel.windows?.frontOn(panel.modelData) ?? null
         }

@@ -19,7 +19,7 @@ Repeater {
     // The window in front on this screen, or null.
     required property var front
     // The bar they stand in; it lays out again when they change places.
-    required property AppBar bar
+    required property AppBar appBar
     readonly property var wanted: windows.map(window => window.uuid)
 
     function keys(): var {
@@ -44,7 +44,7 @@ Repeater {
             }
         });
         if (moved)
-            bar.order++;
+            appBar.order++;
     }
 
     // A control that has faded out goes, unless its window came back meanwhile.

@@ -53,6 +53,13 @@ TestCase {
         compare(title(middle), "step 9");
     }
 
+    function test_with_the_front_window_named_in_the_bar_the_line_says_its_title_alone() {
+        const middle = make(windowTitled("week plan"));
+        compare(middle.line.parts, ["Konsole", "week plan"]);
+        middle.frontNamed = true;
+        compare(middle.line.parts, ["week plan"]);
+    }
+
     function test_the_first_change_after_quiet_shows_at_once() {
         const window = windowTitled("start");
         const middle = make(window);

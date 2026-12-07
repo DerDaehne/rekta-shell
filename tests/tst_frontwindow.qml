@@ -17,6 +17,7 @@ TestCase {
             onAllDesktops: false,
             desktops: ["one"],
             lastActivated: lastActivated,
+            stackingOrder: 0,
             isOn: other => other === screen
         }, overrides ?? {});
     }
@@ -83,5 +84,31 @@ TestCase {
 
     function test_a_screen_without_windows_has_none_in_front() {
         verify(Front.windowOn(desk(), { name: "third" }, "one") === null);
+    }
+
+    function recentTitles(windows, screen, desktop) {
+        return Front.recentOn(windows, screen, desktop ?? "one", 3).map(window => window.title).join(",");
+    }
+
+    function test_the_three_windows_used_last_on_a_screen_come_with_the_one_used_last_first() {
+        const windows = desk().concat([window("editor", primary, 2500), window("files", primary, 1500)]);
+        compare(recentTitles(windows, primary), "game,editor,browser");
+        compare(recentTitles(windows, portrait), "chat");
+    }
+
+    function test_a_minimised_window_counts_among_the_windows_used_last() {
+        compare(recentTitles(desk({ minimized: true }), primary), "game,browser,launcher");
+    }
+
+    function test_only_windows_on_the_current_desktop_or_on_every_desktop_count_among_those_used_last() {
+        const windows = desk({ desktops: ["two"] });
+        windows[0].onAllDesktops = true;
+        compare(recentTitles(windows, primary, "one"), "browser,launcher");
+        compare(recentTitles(windows, primary, "two"), "game,launcher");
+    }
+
+    function test_windows_never_seen_activated_follow_in_stacking_order_the_topmost_first() {
+        const windows = [window("lower", primary, 0, { stackingOrder: 1 }), window("upper", primary, 0, { stackingOrder: 5 }), window("used", primary, 1000)];
+        compare(recentTitles(windows, primary), "used,upper,lower");
     }
 }

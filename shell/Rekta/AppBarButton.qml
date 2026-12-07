@@ -72,6 +72,11 @@ Item {
 
     signal clicked
 
+    // It is no longer there and has yet to fade out: true before its fade begins too, which `fading` is not.
+    function leavingUnfaded(): bool {
+        return !present && visible && animated && opacity > 0 && Tokens.durationShort > 0;
+    }
+
     // Every way of pressing the control ends here; it acts only when it may.
     function click() {
         if (!disabled)

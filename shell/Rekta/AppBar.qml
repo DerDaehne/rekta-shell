@@ -286,7 +286,8 @@ Rectangle {
         // The words are counted a moment after they change, and the bar lays out with them once they are.
         if (words && !words.counted(plan.statusLimit))
             return;
-        if (!settling) {
+        // A control may have gone before its fade began, as when the bar hears of the change first.
+        if (!settling && !buttons().some(control => control.leavingUnfaded())) {
             layOut(still);
             laidOutIn = room;
         }

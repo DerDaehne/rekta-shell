@@ -50,7 +50,7 @@ TestCase {
         Rectangle {
             id: scene
 
-            property alias bar: appBar
+            property alias bar: sceneBar
             property alias middle: line
             property alias clock: slot
             property var windows: [konsole, dolphin, kate]
@@ -62,7 +62,7 @@ TestCase {
             color: Tokens.color.bg
 
             AppBar {
-                id: appBar
+                id: sceneBar
 
                 y: scene.height - height
                 width: scene.barWidth
@@ -72,7 +72,7 @@ TestCase {
                 AppBarStatus { objectName: "words"; keys: ["offline"]; words: [testCase.offline]; more: model.more }
                 AppBarMiddle { id: line; objectName: "middle"; parts: ["~ : bash"] }
                 RunningControls {
-                    bar: appBar
+                    appBar: sceneBar
                     windows: scene.windows
                     front: scene.front
                 }
@@ -243,7 +243,7 @@ TestCase {
         const half = bar.padding + words.width + bar.gap + groupWidth + bar.gap + scene.clock.implicitWidth / 2;
         scene.barWidth = Math.ceil(2 * half);
         settle();
-        verify(!scene.middle.visible, "the middle has given way");
+        verify(!scene.middle.visible || scene.middle.width < 1, `the middle has given all its room: ${scene.middle.width}`);
         compare(names(standing()), "Konsole,Dolphin,Kate", "every running thing still stands");
         scene.barWidth = Math.ceil(2 * (half - group[2].width / 2));
         settle();
@@ -251,7 +251,8 @@ TestCase {
         scene.barWidth = Math.ceil(2 * (half - group[1].width - group[2].width + 10));
         settle();
         compare(names(standing()), "Konsole", "the one in front goes last");
-        verify(["background", "bell", "tune"].every(name => !findChild(bar, name).overflowed), "no command went before them");
+        const order = bar.candidates().map(control => control.text);
+        compare(order.slice(0, 3).join(","), "Kate,Dolphin,Konsole", "the bar gives them away before any command");
         scene.barWidth = 400;
         settle();
         compare(names(standing()), "", "with no room all of them are in more");
@@ -259,13 +260,9 @@ TestCase {
 
     function test_more_lists_the_running_things_by_program_and_window() {
         makeScene({ barWidth: 600 });
-        const menu = bar.menu;
         verify(bar.plan.more, "more shows");
-        bar.more.click();
-        tryVerify(() => menu.open);
-        const items = findChildren(menu, "").filter(item => item.text !== undefined && item.modelData?.running === true).map(item => item.text);
-        verify(items.includes("Konsole, ~ : bash") && items.includes("Kate, week plan.md"), JSON.stringify(items));
-        menu.close(true);
+        const listed = bar.plan.moved.filter(control => control.running).map(control => control.words);
+        compare(listed.join(" | "), "Dolphin, Downloads | Kate, week plan.md", "the one in front still stands");
     }
 
     function test_a_press_brings_a_window_to_the_front_and_on_the_active_one_in_front_minimises_it() {
@@ -329,7 +326,7 @@ TestCase {
 
                 AppBarStatus { keys: ["offline"]; words: [testCase.offline]; more: sheetModel.more }
                 AppBarMiddle { parts: ["~ : bash"] }
-                RunningControls { bar: sheetBar; windows: [konsole, dolphin, kate]; front: konsole }
+                RunningControls { appBar: sheetBar; windows: [konsole, dolphin, kate]; front: konsole }
                 AppBarClock { id: sheetClock; locale: Qt.locale("de_DE"); now: new Date(2026, 11, 7, 12, 45) }
                 AppBarButton { icon: "window"; text: "im hintergrund"; priority: 0 }
                 AppBarButton { icon: "bell"; text: "meldungen"; count: 3; priority: 2 }

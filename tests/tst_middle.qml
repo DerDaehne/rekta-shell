@@ -20,6 +20,12 @@ TestCase {
         compare(Middle.windowParts("System Settings", "System and Settings"), ["System Settings", "System and Settings"]);
     }
 
+    function test_a_window_whose_app_the_bar_names_already_shows_its_title_alone() {
+        compare(Middle.windowParts("Kate", "week plan.md", true), ["week plan.md"]);
+        compare(Middle.windowParts("Kate", "", true), [], "an untitled one says nothing twice");
+        compare(Middle.windowParts("Kate", "week plan.md", false), ["Kate", "week plan.md"]);
+    }
+
     function test_a_window_lacking_name_or_title_shows_the_other() {
         compare(Middle.windowParts("Dolphin", ""), ["Dolphin"]);
         compare(Middle.windowParts("", "Untitled"), ["Untitled"]);
