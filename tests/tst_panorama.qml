@@ -382,9 +382,12 @@ TestCase {
     function test_a_section_takes_its_heading_size_from_its_place_with_rektas_as_the_default() {
         const panorama = makePanorama(1, 100);
         const section = sectionAt(panorama, 0);
-        compare(findChild(section, "heading").sizeToken, Tokens.fontSizeGroup);
+        const heading = findChild(section, "heading");
+        const sizeOf = token => Math.floor(Tokens.fluid(token, section.placeWidth));
+        verify(sizeOf(Tokens.fontSizeTitle) !== sizeOf(Tokens.fontSizeGroup), "the place's size differs from Rekta's");
+        compare(heading.font.pixelSize, sizeOf(Tokens.fontSizeGroup));
         section.headingToken = Tokens.fontSizeTitle;
-        compare(findChild(section, "heading").sizeToken, Tokens.fontSizeTitle);
+        compare(heading.font.pixelSize, sizeOf(Tokens.fontSizeTitle));
     }
 
     Component {
