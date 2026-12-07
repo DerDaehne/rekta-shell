@@ -570,6 +570,30 @@ TestCase {
         };
     }
 
+    // A stream whose properties can change after the controls have it, as Quickshell's node reports them.
+    Component {
+        id: reportingStreamComponent
+
+        QtObject {
+            property int id
+            property string name
+            property var properties
+            property var audio
+        }
+    }
+
+    function reportingStream(id: int, properties: var): var {
+        return createTemporaryObject(reportingStreamComponent, testCase, {
+            id,
+            name: `node-${id}`,
+            properties: Object.assign({
+                "media.class": "Stream/Output/Audio",
+                "application.process.id": "4242"
+            }, properties),
+            audio: createTemporaryObject(audioComponent, testCase, { volume: 0.5 })
+        });
+    }
+
     // Two tabs of a browser and a music player, as the host hands them to the controls; only the browser names an icon
     // the theme has.
     function giveStreams(target: var): var {
@@ -2309,11 +2333,35 @@ TestCase {
         compare(findChild(rows[2], "streamVolume").Accessible.name, "lautstärke Elisa · Gymnopédie No. 1", "the stream alone is not numbered");
     }
 
+    function test_a_stream_listed_earlier_that_starts_playing_along_later_takes_the_next_number_like_its_row() {
+        giveSound(controls);
+        controls.ownProcessId = 1000;
+        const alike = { "application.name": "Firefox", "media.name": "AudioStream" };
+        const first = reportingStream(93, Object.assign({ "media.role": "notification" }, alike));
+        controls.streams = [first, reportingStream(94, alike), reportingStream(95, alike)];
+        showLevel("sound");
+        first.properties = Object.assign({}, first.properties, { "media.role": "Music" });
+        tryVerify(() => streamRows().length === 3);
+        compare(streamRows().map(row => row.nodeId), [94, 95, 93]);
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream · 1", "Firefox · AudioStream · 2", "Firefox · AudioStream · 3"]);
+    }
+
+    function test_a_sound_or_the_shells_own_stream_with_the_same_words_gives_a_lone_row_no_number() {
+        giveSound(controls);
+        controls.ownProcessId = 1000;
+        controls.streams = [
+            stream(84, { "application.name": "Firefox", "media.name": "AudioStream", "media.role": "event" }, 0.5),
+            stream(85, { "application.name": "Firefox", "media.name": "AudioStream", "application.process.id": "1000" }, 0.5),
+            stream(86, { "application.name": "Firefox", "media.name": "AudioStream" }, 0.5)
+        ];
+        showLevel("sound");
+        compare(streamRows().map(row => row.label), ["Firefox · AudioStream"]);
+    }
+
     function test_when_the_first_of_two_alike_streams_ends_the_other_loses_its_number() {
         giveSound(controls);
         const streams = giveStreams(controls);
         showLevel("sound");
-        Prefs.motion = "off";
         controls.streams = [streams.otherTab, streams.music];
         compare(streamRows().map(row => row.label), ["Firefox · AudioStream", "Elisa · Gymnopédie No. 1"]);
     }
@@ -2324,7 +2372,6 @@ TestCase {
         const third = stream(54, { "application.name": "Firefox", "media.name": "AudioStream" }, 0.2);
         controls.streams = [streams.tab, streams.otherTab, streams.music, third];
         showLevel("sound");
-        Prefs.motion = "off";
         compare(streamRows().map(row => row.label), ["Firefox · AudioStream · 1", "Firefox · AudioStream · 2", "Elisa · Gymnopédie No. 1", "Firefox · AudioStream · 3"]);
         controls.streams = [streams.otherTab, streams.music, third];
         compare(streamRows().map(row => row.label), ["Firefox · AudioStream · 1", "Elisa · Gymnopédie No. 1", "Firefox · AudioStream · 2"]);

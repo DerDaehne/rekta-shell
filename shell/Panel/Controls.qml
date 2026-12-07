@@ -241,15 +241,18 @@ Item {
     // A stream the numbering no longer knows has ended, and its row keeps what it showed. Read from the list itself:
     // a property derived from it may not have followed yet when the rows are made.
     function streamLook(node: var): var {
-        const words = numberedWords(playing)[node.id];
-        if (words === undefined)
-            return null;
         return {
-            words,
+            words: numberedWords(inRowOrder(playing))[node.id],
             icon: streamIcon(node),
             volume: Math.min(1, node.audio.volume),
             muted: node.audio.muted
         };
+    }
+
+    // Streams in the order of their rows (those without one yet last), so the numbers follow the rows.
+    function inRowOrder(nodes: var): var {
+        const place = node => streamIds.includes(node.id) ? streamIds.indexOf(node.id) : streamIds.length;
+        return nodes.slice().sort((a, b) => place(a) - place(b));
     }
 
     function streamRows(): list<Item> {
@@ -280,7 +283,8 @@ Item {
     }
 
     function followStreams() {
-        const ids = playing.map(node => node.id);
+        const now = playing.map(node => node.id);
+        const ids = streamIds.filter(id => now.includes(id)).concat(now.filter(id => !streamIds.includes(id)));
         if (String(ids) === String(streamIds))
             return;
         streamIds = ids;
