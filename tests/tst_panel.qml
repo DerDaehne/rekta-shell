@@ -2824,6 +2824,21 @@ TestCase {
         verify(inSound("outputDevice").activeFocus, "the level of ton, on its output");
     }
 
+    // The words "akku …" lead to the level that holds the energy profile, with the focus on it.
+    function test_revealing_the_battery_opens_the_level_with_the_energy_profile_in_focus() {
+        side.show(0);
+        side.reveal(controls.places.battery);
+        verify(findChild(controls, "session").open, "without a battery, sitzung");
+        verify(control("powerProfile").activeFocus);
+        side.close();
+        tryVerify(() => !side.open);
+        giveBattery(controls);
+        side.show(0);
+        side.reveal(controls.places.battery);
+        verify(findChild(controls, "battery").open, "with one, akku");
+        verify(findChild(controls, "batteryProfile").activeFocus);
+    }
+
     function test_revealing_nicht_stoeren_opens_its_level_with_the_focus_on_its_switch() {
         side.show(0);
         side.reveal(controls.places.doNotDisturb);
