@@ -76,8 +76,7 @@ Repeater {
         running: true
         current: window !== null && window === host.front
         priority: current ? -1 : -2
-        // It arrives once the bar has it as a child, so the others make room first.
-        present: false
+        present: window !== null
 
         function leaveOnceGone() {
             if (!present && !fading)
@@ -95,10 +94,6 @@ Repeater {
         }
         onPresentChanged: Qt.callLater(leaveOnceGone)
         onFadingChanged: Qt.callLater(leaveOnceGone)
-        Component.onCompleted: {
-            present = Qt.binding(() => window !== null);
-            Qt.callLater(leaveOnceGone);
-        }
 
         Binding on text {
             when: control.window !== null
