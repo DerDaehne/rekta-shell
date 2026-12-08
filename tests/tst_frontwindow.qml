@@ -108,7 +108,10 @@ TestCase {
     }
 
     function test_windows_never_seen_activated_follow_in_stacking_order_the_topmost_first() {
-        const windows = [window("lower", primary, 0, { stackingOrder: 1 }), window("upper", primary, 0, { stackingOrder: 5 }), window("used", primary, 1000)];
-        compare(recentTitles(windows, primary), "used,upper,lower");
+        const lower = window("lower", primary, 0, { stackingOrder: 1 });
+        const upper = window("upper", primary, 0, { stackingOrder: 5 });
+        const used = window("used", primary, 1000);
+        compare(recentTitles([lower, upper, used], primary), "used,upper,lower");
+        compare(recentTitles([upper, lower, used], primary), "used,upper,lower", "whatever order the model lists them in");
     }
 }

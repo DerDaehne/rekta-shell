@@ -258,6 +258,11 @@ TestCase {
         compare(names(standing()), "", "with no room all of them are in more");
     }
 
+    function test_the_one_in_front_gives_way_last_also_when_it_is_not_the_one_used_last() {
+        makeScene({ front: dolphin });
+        compare(bar.candidates().slice(0, 3).map(control => control.text).join(","), "Kate,Konsole,Dolphin");
+    }
+
     function test_more_lists_the_running_things_by_program_and_window() {
         makeScene({ barWidth: 600 });
         verify(bar.plan.more, "more shows");
