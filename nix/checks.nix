@@ -577,6 +577,7 @@ in
   # The bar's running things no unit test can instantiate in it: the windows used last on its own screen, as many as
   # Rekta allows, with that screen's window in front, and the middle says the title alone while that window stands
   # among them (tst_windows.qml holds recentOn and frontOn, tst_runningcontrols.qml and tst_middleline.qml the rest).
+  # The task model stays unsorted, which its stand-in cannot show.
   running-things-wiring = pkgs.runCommand "rekta-shell-running-things-wiring" { } ''
     bar=${../shell/Bar.qml}
     for line in \
@@ -586,6 +587,11 @@ in
       "            front: panel.windows?.frontOn(panel.modelData) ?? null"; do
       grep -qxF "$line" $bar || { echo "Bar.qml: must have $line" >&2; exit 1; }
     done
+    windows=${../shell/services/Windows.qml}
+    grep -qxF "        sortMode: TaskManager.TasksModel.SortDisabled" $windows || {
+      echo "Windows.qml: the task model must keep its rows unsorted, or a row takes another window on every switch" >&2
+      exit 1
+    }
     touch $out
   '';
 

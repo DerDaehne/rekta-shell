@@ -544,6 +544,24 @@ TestCase {
         compare(names(standing()), "Konsole,Dolphin,Kate");
     }
 
+    // A press that lands while its row shows another window brings nothing forward.
+    function test_a_press_on_a_control_whose_row_shows_another_window_does_nothing() {
+        makeScene();
+        const rows = [konsole, dolphin];
+        const was = rows.map(row => ({ uuid: row.uuid, app: row.app, title: row.title }));
+        try {
+            Object.assign(konsole, was[1]);
+            Object.assign(dolphin, was[0]);
+            konsole.active = false;
+            const first = standing()[0];
+            verify(!first.inFront, "it no longer claims the front its row now holds for another window");
+            first.click();
+            compare(konsole.activations + konsole.minimisings + dolphin.activations + dolphin.minimisings, 0, "no window is asked");
+        } finally {
+            rows.forEach((row, i) => Object.assign(row, was[i]));
+        }
+    }
+
     // Quick switches among more windows than the bar shows: controls come and go while others still fade and glide.
     function test_quick_switches_among_four_windows_end_in_the_last_three_without_a_binding_loop() {
         makeScene();
