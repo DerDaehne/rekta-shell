@@ -1459,6 +1459,12 @@ TestCase {
         return control("groundAdvice").text;
     }
 
+    // The space between the ground's choice (segments, or the select where they do not fit) and the advice under it.
+    function adviceGapBelowChoice(): real {
+        const choice = control("background").visible ? control("background") : control("backgroundSelect");
+        return control("groundAdvice").mapToItem(choice, 0, 0).y - choice.height;
+    }
+
     function test_bild_waehlen_asks_for_the_platforms_file_dialog_by_pointer_and_keys() {
         const button = control("choosePicture");
         compare(button.text, "bild wählen…");
@@ -1508,8 +1514,8 @@ TestCase {
             compare(adviceOn(file), words);
             const advice = control("groundAdvice");
             verify(advice.visible);
-            const choice = control("background").visible ? control("background") : control("backgroundSelect");
-            compare(advice.mapToItem(choice, 0, 0).y, choice.height + Tokens.spaceXs, "right beneath the choice");
+            // The column lays its children out in the next polish, so the choice may have grown (its words wrapping) before the advice moved.
+            tryVerify(() => Math.abs(adviceGapBelowChoice() - Tokens.spaceXs) < 0.01, 5000, "right beneath the choice");
             compare(written().background, "picture", `${words}: the choice stands`);
             compare(written().backgroundPicture, view.groundCheck.pathOf(file));
             compare(announcedSpy.count, 1, `${words}: said once`);
