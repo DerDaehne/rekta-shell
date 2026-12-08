@@ -545,6 +545,17 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the Start knows when the side panel has the keyboard, so closing back hands it
+  # on to a window (tst_start.qml holds what StartPlace makes of it).
+  start-knows-the-panel-keyboard = pkgs.runCommand "rekta-shell-start-knows-the-panel-keyboard" { } ''
+    if ! grep -qxF "        panelHasKeyboard: sidePanel.hasKeyboard" ${../shell/shell.qml} ||
+      ! grep -qxF "        panelHasKeyboard: surface.panelHasKeyboard" ${../shell/StartSurface.qml}; then
+      echo "shell.qml, StartSurface.qml: the Start must know when the side panel has the keyboard" >&2
+      exit 1
+    fi
+    touch $out
+  '';
+
   # The bar's window no unit test can instantiate either: its middle shows MiddleLine's line for the window on its own
   # screen, which holds that window's title to once a second (tst_middleline.qml holds the throttle).
   middle-is-throttled = pkgs.runCommand "rekta-shell-middle-is-throttled" { } ''
