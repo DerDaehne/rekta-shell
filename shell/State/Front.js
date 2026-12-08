@@ -16,10 +16,13 @@ function windowOn(windows, screen, desktop) {
         .reduce((front, window) => front === null || window.lastActivated > front.lastActivated ? window : front, null);
 }
 
-// The `count` windows used last on `screen` and `desktop`, minimised ones too, the one used last first. After the shell
-// starts only the active window has a time; the others follow in stacking order, the topmost first.
+// The windows, the one used last first. After the shell starts only the active window has a time; the others follow in
+// stacking order, the topmost first.
+function lastUsedFirst(windows) {
+    return windows.slice().sort((a, b) => (b.lastActivated - a.lastActivated) || (b.stackingOrder - a.stackingOrder));
+}
+
+// The `count` windows used last on `screen` and `desktop`, minimised ones too, the one used last first.
 function recentOn(windows, screen, desktop, count) {
-    return windows.filter(window => standsOn(window, screen, desktop))
-        .sort((a, b) => (b.lastActivated - a.lastActivated) || (b.stackingOrder - a.stackingOrder))
-        .slice(0, count);
+    return lastUsedFirst(windows.filter(window => standsOn(window, screen, desktop))).slice(0, count);
 }

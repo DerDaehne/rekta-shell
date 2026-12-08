@@ -8,7 +8,7 @@ ListModel {
     }
 
     enum SortMode {
-        SortLastActivated
+        SortDisabled
     }
 
     property int groupMode

@@ -78,8 +78,8 @@ TestCase {
             VirtualDesktops: "one", ScreenGeometry: here, LastActivated: new Date(0), StackingOrder: 0, display: title }, more);
         tasks.clear();
         tasks.append(row("older", { LastActivated: new Date(2000) }));
-        tasks.append(row("other screen", { LastActivated: new Date(9000), ScreenGeometry: Qt.rect(screen.x + 1600, screen.y, 800, 600) }));
-        tasks.append(row("front", { IsActive: true, LastActivated: new Date(5000) }));
+        tasks.append(row("other screen", { LastActivated: new Date(9000), StackingOrder: 2, ScreenGeometry: Qt.rect(screen.x + 1600, screen.y, 800, 600) }));
+        tasks.append(row("front", { LastActivated: new Date(5000) }));
         tasks.append(row("other desktop", { LastActivated: new Date(9000), VirtualDesktops: "two" }));
         tasks.append(row("minimised", { IsMinimized: true, LastActivated: new Date(6000) }));
         tasks.append(row("on all desktops", { IsOnAllVirtualDesktops: true, VirtualDesktops: "", LastActivated: new Date(1000) }));
@@ -97,6 +97,19 @@ TestCase {
         compare(titles(windows.recentOn(screen, Geometry.appBarRecentRuns)), "minimised, front, older", "the bar asks for at most three");
         compare(titles(windows.recentOn(screen, 4)), "minimised, front, older, on all desktops");
         compare(titles(windows.recentOn(screen, 1)), "minimised");
+    }
+
+    function test_every_window_is_listed_once_the_one_used_last_first_and_never_launch_notices() {
+        listWindows();
+        compare(titles(windows.all), "other screen, other desktop, minimised, front, older, on all desktops");
+    }
+
+    // The task model keeps its rows where they are and announces only that a window became active, not its new time.
+    function test_a_window_that_becomes_active_comes_first_and_in_front() {
+        const tasks = listWindows();
+        tasks.setProperty(0, "IsActive", true);
+        compare(titles(windows.all), "older, other screen, other desktop, minimised, front, on all desktops");
+        compare(windows.frontOn(screen)?.title, "older");
     }
 
     function test_the_window_in_front_on_a_screen_is_the_one_used_last_there_that_is_not_minimised() {

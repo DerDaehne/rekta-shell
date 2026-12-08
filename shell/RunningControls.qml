@@ -21,8 +21,8 @@ Repeater {
     // The bar they stand in; it lays out again when they change places.
     required property AppBar appBar
     readonly property var wanted: windows.map(window => window.uuid)
-    // Each window by its uuid as of the last follow(). A window is a row of the task model, which on a re-sort shows
-    // other windows for a moment, one property at a time: a control reads its window from here, not from the rows.
+    // Each window by its uuid as of the last follow(): a list that lacks a window for a moment leaves its control
+    // standing.
     property var settled: []
 
     function keys(): var {
@@ -70,7 +70,13 @@ Repeater {
 
         required property string key
         readonly property var window: host.settled.find(pair => pair.key === key)?.window ?? null
-        // Kept while it fades out after its window has gone.
+        // The row it holds still shows its window: a row that has taken another window is neither read nor pressed
+        // until the bar follows the list again.
+        readonly property bool ownRow: window !== null && window.uuid === key
+        // What it says of its window while the row shows that window. Without it the control keeps what it said last:
+        // while it fades out after its window has gone, and while its row shows another window.
+        readonly property var says: ownRow ? ({ app: window.app, title: window.title, icon: window.icon }) : null
+        // Its window's title as it said it last.
         property string title
 
         // The bar's glyph for a window stands in while the program has no picture icon.
@@ -78,9 +84,17 @@ Repeater {
         words: title !== "" ? `${text}, ${title}` : text
         tip: title
         running: true
-        inFront: window !== null && window === host.front
+        inFront: ownRow && window === host.front
         priority: inFront ? -1 : -2
         present: window !== null
+
+        function say() {
+            if (!says)
+                return;
+            text = says.app;
+            title = says.title;
+            picture = says.icon;
+        }
 
         function leaveOnceGone() {
             if (!present && !fading)
@@ -89,7 +103,7 @@ Repeater {
 
         // Choosing the one in front that has the keyboard minimises it; any other comes to the front.
         onClicked: {
-            if (!window)
+            if (!ownRow)
                 return;
             if (window.active && !window.minimized)
                 window.toggleMinimized();
@@ -99,20 +113,7 @@ Repeater {
         onPresentChanged: Qt.callLater(leaveOnceGone)
         onFadingChanged: Qt.callLater(leaveOnceGone)
 
-        Binding on text {
-            when: control.window !== null
-            value: control.window?.app ?? ""
-            restoreMode: Binding.RestoreNone
-        }
-        Binding on title {
-            when: control.window !== null
-            value: control.window?.title ?? ""
-            restoreMode: Binding.RestoreNone
-        }
-        Binding on picture {
-            when: control.window !== null
-            value: control.window?.icon ?? ""
-            restoreMode: Binding.RestoreNone
-        }
+        onSaysChanged: say()
+        Component.onCompleted: say()
     }
 }

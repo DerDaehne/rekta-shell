@@ -483,4 +483,89 @@ TestCase {
             rows.forEach((row, i) => Object.assign(row, was[i]));
         }
     }
+
+    Component {
+        id: lateWindowComponent
+
+        FakeWindow {}
+    }
+
+    // Rows re-sorted by another screen's switch: this screen keeps its order, but each of its windows sits in another row.
+    function test_rows_that_swap_windows_without_changing_this_screen_s_order_keep_names_and_presses_right() {
+        makeScene();
+        const rows = [konsole, dolphin];
+        const was = rows.map(row => ({ uuid: row.uuid, app: row.app, title: row.title }));
+        try {
+            Object.assign(konsole, was[1]);
+            Object.assign(dolphin, was[0]);
+            scene.windows = [dolphin, konsole, kate];
+            scene.front = dolphin;
+            tryVerify(() => standing()[0].window === dolphin, 1000, "the first control reads its window's new row");
+            settle();
+            compare(names(standing()), "Konsole,Dolphin,Kate");
+            compare(standing()[0].words, "Konsole, ~ : bash");
+            const first = standing()[0];
+            dolphin.activations = 0;
+            konsole.activations = 0;
+            dolphin.active = false;
+            mouseClick(first, first.width / 2, first.height / 2);
+            compare(dolphin.activations, 1, "the row now holding Konsole is asked");
+            compare(konsole.activations, 0);
+        } finally {
+            rows.forEach((row, i) => Object.assign(row, was[i]));
+        }
+    }
+
+    // A window that comes and is closed before the bar follows the list never stands.
+    function test_a_window_closed_before_the_bar_follows_gets_no_control() {
+        makeScene();
+        const late = createTemporaryObject(lateWindowComponent, testCase, { uuid: "l", app: "Late", title: "brief" });
+        scene.windows = [late, konsole, dolphin];
+        late.destroy();
+        scene.windows = [konsole, dolphin, kate];
+        wait(50);
+        settle();
+        compare(names(standing()), "Konsole,Dolphin,Kate");
+        verify(!runs().some(control => control.key === "l"), "no control for it");
+    }
+
+    // A standing window whose row goes away before the bar follows: its control fades out under its own name.
+    function test_a_window_closed_while_it_stands_fades_out_under_its_name() {
+        const late = createTemporaryObject(lateWindowComponent, testCase, { uuid: "l", app: "Late", title: "brief" });
+        makeScene({ windows: [late, konsole, dolphin] });
+        const control = standing()[0];
+        compare(control.text, "Late");
+        late.destroy();
+        scene.windows = [konsole, dolphin, kate];
+        let names_ = [];
+        tryVerify(() => { if (!runs().includes(control)) return true; names_.push(findChild(control, "label").text); return false; }, 3000, "its control goes");
+        verify(names_.every(name => name === "Late"), `its name while it went: ${[...new Set(names_)].join("|")}`);
+        settle();
+        compare(names(standing()), "Konsole,Dolphin,Kate");
+    }
+
+    // While the rows take other windows, each control goes on naming its own window: no frame shows another's name.
+    function test_rows_that_take_other_windows_during_a_re_sort_never_rename_a_control() {
+        makeScene();
+        const spies = standing().map(control => createTemporaryObject(spyComponent, testCase, { target: control, signalName: "textChanged" }));
+        const rows = [konsole, dolphin];
+        const was = rows.map(row => ({ uuid: row.uuid, app: row.app, title: row.title }));
+        try {
+            konsole.uuid = was[1].uuid;
+            konsole.app = was[1].app;
+            konsole.title = was[1].title;
+            dolphin.uuid = was[0].uuid;
+            dolphin.app = was[0].app;
+            dolphin.title = was[0].title;
+            compare(names(standing()), "Konsole,Dolphin,Kate", "before the list is handed over");
+            scene.windows = [konsole, dolphin, kate];
+            scene.front = konsole;
+            tryVerify(() => bar.gliding, 1000, "the controls glide");
+            settle();
+            compare(names(standing()), "Dolphin,Konsole,Kate");
+            compare(spies.map(spy => spy.count), [0, 0, 0], "no control was renamed");
+        } finally {
+            rows.forEach((row, i) => Object.assign(row, was[i]));
+        }
+    }
 }

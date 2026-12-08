@@ -7,8 +7,8 @@ import org.kde.taskmanager as TaskManager
 import State
 
 // The running windows, one model for every surface that shows them: libtaskmanager's TasksModel over KWin's window
-// management, every window on its own row, sorted by when the shell saw each activated: after the shell starts only the
-// active window has that time.
+// management, every window on its own row. The rows keep the order KWin gives: a sorted model would hand its rows other
+// windows on every switch, one property at a time, and whatever shows a row would show another window for a moment.
 Scope {
     id: windows
 
@@ -23,7 +23,8 @@ Scope {
     }
     // The id of the current virtual desktop.
     readonly property var desktop: desktopInfo.currentDesktop
-    // Every window, without the launch notices the model lists beside them.
+    // Every window, without the launch notices the model lists beside them, the one used last first (Front.lastUsedFirst).
+    // It sorts again only when a window comes or goes, or when one is activated or raised; a title changes nothing here.
     readonly property list<Entry> all: {
         const found = [];
         for (let i = 0; i < entries.count; i++) {
@@ -31,7 +32,7 @@ Scope {
             if (entry?.isWindow)
                 found.push(entry);
         }
-        return found;
+        return Front.lastUsedFirst(found);
     }
 
     // An image URL for the icon of the app Plasma's task manager names by `appId`: by its desktop file ID where it knows
@@ -77,8 +78,9 @@ Scope {
         readonly property bool fullScreen: model.IsFullScreen === true
         // The geometry of the screen the window is on.
         readonly property rect screen: model.ScreenGeometry ?? Qt.rect(0, 0, 0, 0)
-        // When the shell saw it activated, in ms since the epoch; 0 when it has not.
-        readonly property real lastActivated: model.LastActivated?.getTime() || 0
+        // When the shell saw it activated, in ms since the epoch; 0 when it has not. libtaskmanager keeps this time but
+        // announces only that the window became active, so the time is taken anew then.
+        property real lastActivated: model.LastActivated?.getTime() || 0
         readonly property int stackingOrder: model.StackingOrder ?? 0
         // The window's UUID, which its live preview asks for.
         readonly property string uuid: model.WinIdList?.[0] ?? ""
@@ -100,6 +102,11 @@ Scope {
         function toggleMinimized() {
             tasks.requestToggleMinimized(tasks.makeModelIndex(index));
         }
+
+        onActiveChanged: {
+            if (active)
+                lastActivated = Date.now();
+        }
     }
 
     TaskManager.VirtualDesktopInfo {
@@ -110,7 +117,7 @@ Scope {
         id: tasksModel
 
         groupMode: TaskManager.TasksModel.GroupDisabled
-        sortMode: TaskManager.TasksModel.SortLastActivated
+        sortMode: TaskManager.TasksModel.SortDisabled
     }
 
     Instantiator {
