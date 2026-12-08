@@ -28,7 +28,6 @@ TestCase {
     property var chosenDevices: []
     // The brightness the sliders asked for, as [display, value], oldest first.
     property var brightnessSets: []
-    // The options chosen in a level, by index.
     // How often "sitzung …" asked for the session banner.
     property int sessionAsked: 0
     // The Bluetooth switches asked for, whether the adapter takes them, and how often pairing was asked for.
@@ -3258,6 +3257,34 @@ TestCase {
         side.reveal(level);
         verify(!control("networks").open, "the level opens on its own rows");
         verify(control("wifiSwitch").activeFocus);
+    }
+
+    function test_the_list_of_all_networks_comes_in_from_the_trailing_edge_and_the_rows_come_back_from_the_leading_edge() {
+        giveNetworks(controls);
+        const level = showLevel("network");
+        Prefs.motion = "on";
+        const parts = findChild(level, "parts");
+        const shift = findChild(parts, "shift");
+        compare(shift.x, 0, "the rows stand at first");
+        mouseClick(control("allNetworks"));
+        verify(control("networks").open);
+        compare(shift.x, Tokens.slideDistance, "forward, from the trailing edge");
+        verify(findChild(parts, "holder").opacity < 1, "with a fade");
+        tryCompare(shift, "x", 0, Tokens.durationModerate * 4);
+        keyClick(Qt.Key_Escape);
+        compare(shift.x, -Tokens.slideDistance, "back, from the leading edge");
+        tryCompare(shift, "x", 0, Tokens.durationModerate * 4);
+    }
+
+    function test_revealing_nothing_scrolls_a_scrolled_facet_back_to_the_top() {
+        giveSound(controls);
+        scene.height = 360;
+        showSettled(0);
+        const scroller = named("scroller");
+        scroller.contentY = 80;
+        verify(scroller.contentY > 0, "premise: the facet is scrolled");
+        side.reveal(null);
+        compare(scroller.contentY, 0);
     }
 
     function test_a_network_row_tells_what_it_is_and_its_signal_in_percent() {

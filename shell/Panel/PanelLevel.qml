@@ -3,28 +3,24 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// A deeper level of a group: a list to choose one from, which stands in the group's place while it is open (the
-// group slides it in). It starts with a back row, "zurück · name"; its options are rows of a menu, the current one
-// with a filled square (states.md, "Floating surfaces"). Choosing one, the back row, Escape and ← go back, and the
-// focus goes back to the control that opened it. MenuItems declared in it follow the options as rows of their own:
-// pressing one says so in `activated` and the level stays open.
+// A deeper level of a group: a list that stands in the group's place while it is open. It starts with a back row,
+// "zurück · name", then the MenuItems declared in it, rows of a menu (states.md, "Floating surfaces"). The back row,
+// Escape and ← go back, and the focus goes back to the control that opened it. Pressing a row says so in `activated`
+// and the level stays open.
 Column {
     id: level
 
     property string name
-    property list<string> options
-    property int currentIndex: -1
     property bool open: false
     // What opened it; the focus goes back there.
     property Item opener
 
-    signal chosen(int index)
     signal activated(MenuItem row)
 
     function show(from: Item) {
         opener = from;
         open = true;
-        (choices()[currentIndex] ?? rows()[0] ?? back).forceActiveFocus(Qt.TabFocusReason);
+        (rows()[0] ?? back).forceActiveFocus(Qt.TabFocusReason);
     }
 
     function leave() {
@@ -43,22 +39,12 @@ Column {
             leave();
             return;
         }
-        const index = choices().indexOf(row);
-        if (index < 0) {
-            activated(row as MenuItem);
-            return;
-        }
-        leave();
-        chosen(index);
+        activated(row as MenuItem);
     }
 
-    // The rows below the back row, the options first.
+    // The rows below the back row.
     function rows(): list<MenuItem> {
         return Array.from(children).filter(row => row instanceof MenuItem && row !== back);
-    }
-
-    function choices(): list<MenuItem> {
-        return Array.from({ length: optionRows.count }, (_, index) => optionRows.itemAt(index));
     }
 
     width: parent ? parent.width : 0
@@ -99,22 +85,6 @@ Column {
         inset: 0
         text: `zurück · ${level.name}`
         activeFocusOnTab: true
-    }
-
-    Repeater {
-        id: optionRows
-
-        model: level.options
-
-        MenuItem {
-            required property string modelData
-            required property int index
-
-            kind: "radio"
-            text: modelData
-            checked: index === level.currentIndex
-            activeFocusOnTab: true
-        }
     }
 
     TapHandler {
