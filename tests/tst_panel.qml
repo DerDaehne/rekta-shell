@@ -3259,6 +3259,18 @@ TestCase {
         verify(control("wifiSwitch").activeFocus);
     }
 
+    function test_a_list_of_all_without_rows_puts_the_focus_on_its_back_row() {
+        const networks = giveNetworks(controls);
+        showLevel("network");
+        networks.device.networks.values = [];
+        waitForRendering(side);
+        const all = control("networks");
+        compare(all.rows().length, 0, "premise: no row besides the back row");
+        all.show(control("wifiSwitch"));
+        verify(all.open);
+        verify(findChild(all, "back").activeFocus, "the back row takes the focus");
+    }
+
     function test_the_list_of_all_networks_comes_in_from_the_trailing_edge_and_the_rows_come_back_from_the_leading_edge() {
         giveNetworks(controls);
         const level = showLevel("network");

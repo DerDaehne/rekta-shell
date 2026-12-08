@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// A deeper level of a group: a list that stands in the group's place while it is open. It starts with a back row,
+// A deeper level inside an area's level, such as the list of all networks: it stands in place of the level's rows while it is open. It starts with a back row,
 // "zurück · name", then the MenuItems declared in it, rows of a menu (states.md, "Floating surfaces"). The back row,
 // Escape and ← go back, and the focus goes back to the control that opened it. Pressing a row says so in `activated`
 // and the level stays open.
