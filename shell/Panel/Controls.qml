@@ -5,18 +5,19 @@ import Rekta
 import State
 
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
-// are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, akku, anzeige: a tile says how its area
-// stands and opens the area's level, which covers the panel below its head (states.md:306–357); a tile never changes
-// data. What is used most stands above the grid, from the top: what a media player plays while it plays, the output's
-// mute button and volume, each display's brightness, "nicht stören" and "dunkel" as toggle buttons, then the group that
-// has no tile, sitzung. The free space lies between the two, and a panel taller than its room scrolls as one, the grid
-// last. The host runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select
-// of its devices, then a button that mutes before the volume slider; between the output and the input each stream
-// another program plays has a row with a button and a slider of its own; in anzeige each display that can be dimmed has
-// a slider. netz and bluetooth start with their toggle switch (states.md:313–315); while it is on, the strongest
-// wireless networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them
-// all. A secured network the system does not know asks for its password in a sheet. akku (only with a battery) shows
-// the stand, its state and the time left or until full, then the energy profile, which stands in sitzung without one.
+// are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, anzeige, sitzung:
+// a tile says how its area stands and opens the area's level, which covers the panel below its head
+// (states.md:306–357); a tile never changes data. What is used most stands above the grid, from the top: what a media
+// player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
+// button. The free space lies between the two, and a panel taller than its room scrolls as one, the grid last. The host
+// runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
+// then a button that mutes before the volume slider; between the output and the input each stream another program
+// plays has a row with a button and a slider of its own; in anzeige each display that can be dimmed has a slider. netz,
+// bluetooth and "nicht stören" start with their toggle switch (states.md:313–315); while it is on, the strongest wireless
+// networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them all; how
+// long "nicht stören" lasts follows its switch. A secured network the system does not know asks for its password in a
+// sheet. akku (only with a battery) shows the stand, its state and the time left or until full, then the energy profile,
+// which stands in sitzung without one, before "sperren" and "sitzung …".
 Item {
     id: controls
 
@@ -122,10 +123,14 @@ Item {
     // The density as the shell has it: auto, comfortable or compact.
     property string density: "auto"
     readonly property list<string> densityWords: ["automatisch", "bequem", "kompakt"]
+    // The name the user logs in with, which the tile of the session says.
+    property string userName
     // What each area's tile says of it (states.md:319–324): ton the output's name, "stumm" while it is muted, the input's
-    // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; anzeige the density.
+    // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; "nicht stören" "aus", its end or "an";
+    // anzeige the density.
     readonly property string soundWord: output ? (output.audio?.muted ? "stumm" : deviceName(output)) : deviceName(input)
     readonly property string displayWord: `dichte ${densityWords[Math.max(0, densities.indexOf(density))]}`
+    readonly property string quietWord: !quiet.on ? "aus" : quiet.endWord || "an"
 
     // A command for the host to run on the session.
     signal run(var command)
@@ -153,7 +158,7 @@ Item {
     // A secured network joins with the password the sheet asked for.
     signal passwordChosen(var network, string password)
 
-    // The dark and the quiet buttons do this; the Start's commands too.
+    // The dark button and the switch of "nicht stören" do this; the Start's commands too.
     function setDark(on: bool) {
         run(LookAndFeel.command(on, kdeglobals));
     }
@@ -398,12 +403,12 @@ Item {
 
     readonly property list<string> densities: ["auto", "comfortable", "compact"]
     // Where a status word of the app bar leads, by name: "offline" to the level of netz while there is a network device;
-    // the battery's level while there is a battery, else the group of the session.
+    // the battery's level while there is a battery, else the level of the session.
     readonly property var places: ({
             sound: soundLevel,
             connections: hasNetwork ? networkLevel : null,
-            doNotDisturb: quietButton,
-            battery: battery.exists ? batteryLevel : sessionGroup
+            doNotDisturb: quietLevel,
+            battery: battery.exists ? batteryLevel : sessionLevel
         })
 
     width: parent ? parent.width : 0
@@ -457,106 +462,19 @@ Item {
                 BrightnessRow {}
             }
 
-            // Each a toggle button (forms.md:53–68: do not disturb, dark appearance), in two columns space-s apart as a
-            // row of buttons is (rekta.css:379). The details of "nicht stören" are how long it lasts, unfolded below the
-            // buttons. Escape folds them and gives the focus back to the button (behaviour.md:878).
-            Column {
-                objectName: "toggles"
-                width: parent.width
-                spacing: Tokens.spaceS
+            // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
+            // row of two space-s apart (forms.md:53–68; rekta.css:379).
+            ToggleButton {
+                id: darkButton
 
-                Grid {
-                    id: quickSettings
-
-                    readonly property real cellWidth: (width - spacing) / 2
-
-                    objectName: "quickSettings"
-                    width: parent ? parent.width : 0
-                    columns: 2
-                    spacing: Tokens.spaceS
-
-                    // A plain press switches it on without an end; the details choose how long it lasts.
-                    ToggleButton {
-                        id: quietButton
-
-                        objectName: "doNotDisturb"
-                        width: quickSettings.cellWidth
-                        icon: "bell"
-                        text: "nicht stören"
-                        onWord: "an"
-                        offWord: "aus"
-                        value: controls.quiet.endWord
-                        checked: controls.quiet.on
-                        details: true
-                        onToggled: {
-                            controls.setDoNotDisturb(checked);
-                            checked = Qt.binding(() => controls.quiet.on);
-                        }
-                        onDetailsAsked: quietBranch.expandFocused(quietButton)
-                    }
-
-                    ToggleButton {
-                        id: darkButton
-
-                        objectName: "dark"
-                        width: quickSettings.cellWidth
-                        icon: "theme"
-                        text: "dunkel"
-                        onWord: "an"
-                        offWord: "aus"
-                        checked: controls.dark
-                        onToggled: controls.setDark(checked)
-                    }
-                }
-
-                // A press on a length switches it on at once with that end.
-                PanelBranch {
-                    id: quietBranch
-
-                    objectName: "quietBranch"
-                    opener: quietLength
-
-                    Segments {
-                        id: quietLength
-
-                        objectName: "quietLength"
-                        options: ["bis aus", "1 stunde", "bis morgen"]
-                        currentIndex: controls.quiet.chosen
-                        onActivated: index => {
-                            controls.quiet.choose(controls.quiet.choices[index]);
-                            currentIndex = Qt.binding(() => controls.quiet.chosen);
-                        }
-                    }
-                }
-            }
-        }
-
-        PanelGroup {
-            id: sessionGroup
-
-            objectName: "session"
-            title: "sitzung"
-
-            // Without a battery there is no level to hold it.
-            ProfileRow {
-                segmentsName: "powerProfile"
-                present: controls.hasPowerProfiles && !controls.battery.exists
-            }
-
-            PanelRow {
-                Button {
-                    objectName: "lock"
-                    text: "sperren"
-                    onClicked: controls.lockAsked()
-                }
-            }
-
-            PanelRow {
-                Button {
-                    objectName: "sessionActions"
-                    text: "sitzung …"
-                    onClicked: controls.sessionAsked()
-                }
+                objectName: "dark"
+                width: (parent.width - Tokens.spaceS) / 2
+                icon: "theme"
+                text: "dunkel"
+                onWord: "an"
+                offWord: "aus"
+                checked: controls.dark
+                onToggled: controls.setDark(checked)
             }
         }
     }
@@ -606,6 +524,16 @@ Item {
         }
 
         OpenerTile {
+            id: quietTile
+
+            objectName: "quietTile"
+            glyph: "bell"
+            name: "nicht stören"
+            stateWord: controls.quietWord
+            onActivated: quietLevel.show()
+        }
+
+        OpenerTile {
             id: batteryTile
 
             objectName: "batteryTile"
@@ -641,6 +569,16 @@ Item {
             name: "anzeige"
             stateWord: controls.displayWord
             onActivated: displayLevel.show()
+        }
+
+        OpenerTile {
+            id: sessionTile
+
+            objectName: "sessionTile"
+            glyph: "user"
+            name: "sitzung"
+            stateWord: controls.userName
+            onActivated: sessionLevel.show()
         }
     }
 
@@ -853,6 +791,43 @@ Item {
         }
     }
 
+    // Switching it on lasts until it is switched off; a length switches it on at once with that end.
+    AreaLevel {
+        id: quietLevel
+
+        objectName: "quiet"
+        parent: controls.levels
+        name: "nicht stören"
+        tile: quietTile
+
+        Toggle {
+            objectName: "doNotDisturb"
+            width: parent.width
+            label: "nicht stören"
+            onWord: "an"
+            offWord: "aus"
+            checked: controls.quiet.on
+            onToggled: {
+                controls.setDoNotDisturb(checked);
+                checked = Qt.binding(() => controls.quiet.on);
+            }
+        }
+
+        PanelRow {
+            label: "dauer"
+
+            Segments {
+                objectName: "quietLength"
+                options: ["bis aus", "1 stunde", "bis morgen"]
+                currentIndex: controls.quiet.chosen
+                onActivated: index => {
+                    controls.quiet.choose(controls.quiet.choices[index]);
+                    currentIndex = Qt.binding(() => controls.quiet.chosen);
+                }
+            }
+        }
+    }
+
     AreaLevel {
         id: batteryLevel
 
@@ -926,6 +901,37 @@ Item {
         }
     }
 
+    // Without a battery there is no level of akku to hold the energy profile.
+    AreaLevel {
+        id: sessionLevel
+
+        objectName: "session"
+        parent: controls.levels
+        name: "sitzung"
+        tile: sessionTile
+
+        ProfileRow {
+            segmentsName: "powerProfile"
+            present: controls.hasPowerProfiles && !controls.battery.exists
+        }
+
+        PanelRow {
+            Button {
+                objectName: "lock"
+                text: "sperren"
+                onClicked: controls.lockAsked()
+            }
+        }
+
+        PanelRow {
+            Button {
+                objectName: "sessionActions"
+                text: "sitzung …"
+                onClicked: controls.sessionAsked()
+            }
+        }
+    }
+
     // A choice made here shows at once; a change from elsewhere (System Settings, another tool) shows as it comes.
     // ponytail: a command that fails leaves the choice showing until the system changes next; follow the command's
     // exit once the host reports it.
@@ -936,12 +942,10 @@ Item {
             darkButton.checked = controls.dark;
         }
 
-        // Out of sight the lengths of "nicht stören" come back folded, and the password sheet goes.
+        // Out of sight the password sheet goes.
         function onVisibleChanged() {
-            if (controls.visible)
-                return;
-            quietBranch.fold();
-            passwordSheet.close("cancel");
+            if (!controls.visible)
+                passwordSheet.close("cancel");
         }
 
         // Opening starts the list afresh; closing leaves its rows to go with the level.

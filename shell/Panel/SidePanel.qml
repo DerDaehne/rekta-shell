@@ -464,8 +464,8 @@ FocusScope {
                 contentWidth: width
                 contentHeight: facetHolder.height + Tokens.spaceL
                 // Under an open level the facet takes no focus, press or wheel, and a screen reader finds it unavailable.
-                // ponytail: unavailable, not hidden, as Qt Quick has no inert and a hidden facet would fold its branches
-                // and close its levels; a screen reader's review still lists it. Hide it once those close on the panel
+                // ponytail: unavailable, not hidden, as Qt Quick has no inert and a hidden facet would close its levels and
+                // its lists chosen in place; a screen reader's review still lists it. Hide it once those close on the panel
                 // going rather than on hiding.
                 enabled: sidePanel.openLevel === null
                 interactive: contentHeight > height
@@ -542,7 +542,7 @@ FocusScope {
             Tooltip {
                 id: tip
 
-                // Placed again when the facet's content changes its height (a branch unfolds, a second player comes),
+                // Placed again when the facet's content changes its height (a second player comes, a display goes),
                 // which moves the controls in it.
                 readonly property var place: target && facetHolder.height >= 0 ? Placement.tip(parent.mapFromItem(target, 0, 0, target.width, target.height), Qt.size(width, height), area) : null
 

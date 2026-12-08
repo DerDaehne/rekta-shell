@@ -33,7 +33,7 @@ QtObject {
         storageFull ? Object.assign(word("storage", "speicher", "warning", "storage", "belegung"), { reason: storageRemedy ? "" : "Die Meldung dazu ist geschlossen." }) : null,
         batteryNote !== "" ? word("batteryNote", batteryNote, "", "battery", "akku") : null,
         muted ? word("muted", "stumm", "", "sound", "ton") : null,
-        doNotDisturb ? word("doNotDisturb", "nicht stören", "", "doNotDisturb", "steuerung") : null
+        doNotDisturb ? word("doNotDisturb", "nicht stören", "", "doNotDisturb", "nicht stören") : null
     ].filter(deviation => deviation !== null)
 
     // The word for the deviations a bar has no room for; it opens the controls at the top, and has the error square when

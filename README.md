@@ -133,9 +133,10 @@ what you see on screen.
   a touchpad.
 - Sound output and input with volume and mute, and a row for each app that plays.
 - Wi-Fi networks and Bluetooth devices in place, with a sheet for a network's password.
-- What is playing, with its controls; quick switches for dark mode, do not disturb, Wi-Fi
-  and Bluetooth; density; the battery with its state and the time left or until full, and
-  the power profile.
+- What is playing, with its controls, and a quick switch for dark mode; below them a tile
+  for each area that opens its level: sound, network, Bluetooth, do not disturb (for how
+  long), the battery with its state and the time left or until full, the display's
+  density, and the session (power profile, lock, session actions).
 
 ### Lock screen and session
 

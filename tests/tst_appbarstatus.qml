@@ -23,7 +23,7 @@ TestCase {
     readonly property var offline: ({ key: "offline", word: "offline", status: "error", opens: "connections", name: "offline, öffnet netz" })
     readonly property var storageClosed: ({ key: "storage", word: "speicher", status: "warning", opens: "storage", name: "speicher, öffnet belegung", reason: "Die Meldung dazu ist geschlossen." })
     readonly property var muted: ({ key: "muted", word: "stumm", status: "", opens: "sound", name: "stumm, öffnet ton" })
-    readonly property var quiet: ({ key: "doNotDisturb", word: "nicht stören", status: "", opens: "doNotDisturb", name: "nicht stören, öffnet steuerung" })
+    readonly property var quiet: ({ key: "doNotDisturb", word: "nicht stören", status: "", opens: "doNotDisturb", name: "nicht stören, öffnet nicht stören" })
     readonly property var everything: [microphone, battery, offline, muted, quiet]
     // The clock text is the widest on "mo 16. märz" and the narrowest on "fr 3. juli" (tabular figures keep the time as wide as any).
     readonly property date widestClock: new Date(2026, 2, 16, 20, 8)

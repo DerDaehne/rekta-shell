@@ -289,40 +289,28 @@ TestCase {
         id: networkComponent
         FakeNetwork {}
     }
-    // A branch below the fold of a scroller.
+    // An MPRIS player as Quickshell has it, playing (1 is Playing).
     Component {
-        id: scrolledBranchComponent
+        id: playerComponent
 
-        Flickable {
-            property alias branch: lowBranch
-            property alias spacer: above
-            property alias lateRow: late
-
-            width: 300
-            height: 200
-            contentHeight: column.height
-
-            Column {
-                id: column
-
-                width: parent.width
-
-                Item {
-                    id: above
-
-                    width: parent.width
-                    height: 400
-                }
-
-                PanelBranch {
-                    id: lowBranch
-
-                    MenuItem { text: "one" }
-                    MenuItem { text: "two" }
-                    MenuItem { text: "three" }
-                    MenuItem { id: late; text: "late"; visible: false }
-                }
-            }
+        QtObject {
+            property string identity: "Elisa"
+            property int playbackState: 1
+            readonly property bool isPlaying: playbackState === 1
+            property string trackTitle: "Teardrop"
+            property string trackArtist: "Massive Attack"
+            property string trackAlbum: "Mezzanine"
+            property string trackArtUrl: ""
+            property bool positionSupported: true
+            property real position: 134
+            property bool lengthSupported: true
+            property real length: 243
+            property real rate: 1
+            property bool canGoPrevious: true
+            property bool canGoNext: true
+            property bool canTogglePlaying: true
+            property bool canPause: true
+            property bool canControl: true
         }
     }
 
@@ -509,6 +497,7 @@ TestCase {
     }
 
     function cleanup() {
+        testCase.height = 720;
         Prefs.ground = "normal";
         Prefs.contrast = "system";
         Tips.hide();
@@ -960,7 +949,7 @@ TestCase {
         pullSideways(0.4 * side.panelWidth, true)();
         tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
         verify(side.open, "it stays");
-        verify(control("doNotDisturb").activeFocus, "with the focus where it was");
+        verify(control("dark").activeFocus, "with the focus where it was");
     }
 
     function test_a_finger_moved_towards_the_leading_edge_leaves_the_panel_at_its_place() {
@@ -1056,8 +1045,8 @@ TestCase {
         tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
         verify(side.open);
         compare(side.currentIndex, 0);
-        verify(control("doNotDisturb").activeFocus, "the first control holds the focus");
-        compare(ringsShowing(control("doNotDisturb")), 0, "without a ring, as after a pointer");
+        verify(control("dark").activeFocus, "the first control holds the focus");
+        compare(ringsShowing(control("dark")), 0, "without a ring, as after a pointer");
     }
 
     function test_a_swipe_let_go_before_half_its_width_has_the_panel_go_and_give_the_focus_back() {
@@ -1095,7 +1084,7 @@ TestCase {
         side.drawIn(0.2);
         side.show(0);
         compare(side.entry, 1);
-        verify(control("doNotDisturb").activeFocus);
+        verify(control("dark").activeFocus);
         side.letGoIn();
         verify(side.open);
         compare(side.entry, 1);
@@ -1194,7 +1183,7 @@ TestCase {
         verify(findChild(side, "comingIn").running, "it comes back");
         tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
         verify(side.open);
-        verify(control("doNotDisturb").activeFocus, "with the focus where it was");
+        verify(control("dark").activeFocus, "with the focus where it was");
     }
 
     function test_each_swipe_is_let_go_only_by_its_own_letting_go() {
@@ -1248,7 +1237,7 @@ TestCase {
     }
 
     function test_escape_closes_it_from_every_control() {
-        for (const name of ["dark", "doNotDisturb", "powerProfile", "lock", "sessionActions", "displayTile"]) {
+        for (const name of ["dark", "quietTile", "displayTile", "sessionTile"]) {
             side.show(0);
             control(name).forceActiveFocus();
             keyClick(Qt.Key_Escape);
@@ -1315,26 +1304,26 @@ TestCase {
         verify(findChild(side, "shift").x > 0, "forward, from the trailing edge");
     }
 
-    function test_the_toggle_buttons_and_the_grid_stand_in_the_facets_scroll_and_the_panel_has_no_edge_of_its_own() {
+    function test_the_toggle_button_and_the_grid_stand_in_the_facets_scroll_and_the_panel_has_no_edge_of_its_own() {
         showSettled(0);
         const facets = findChild(side, "facets");
-        verify(side.within(facets, control("toggles")), "the toggle buttons");
+        verify(side.within(facets, control("dark")), "the toggle button");
         verify(side.within(facets, control("areas")), "the grid");
         compare(side.edge, undefined, "no holder at the edge");
     }
 
     function test_on_their_way_in_the_quick_settings_are_cut_off_at_the_ground_and_leave_the_hairline_a_hairline() {
-        controls.setDoNotDisturb(true);
         Prefs.motion = "on";
         showSettled(1);
+        control("dark").checked = true;
         side.show(0);
         // Held at the start of the way, past the ground's edge, at full opacity so that a pixel over the hairline shows.
         findChild(side, "enter").stop();
         findChild(side, "shift").x = -Tokens.slideDistance;
         findChild(side, "holder").opacity = 1;
         waitForRendering(scene);
-        const quiet = control("doNotDisturb");
-        verify(quiet.checked, "nicht stören on, an ink fill");
+        const quiet = control("dark");
+        verify(quiet.checked, "dunkel on, an ink fill");
         verify(quiet.mapToItem(findChild(side, "ground"), 0, 0).x < 0, "the row reaches past the ground");
         const hairline = findChild(side, "panel").mapToItem(scene, 0, 0);
         const besideQuiet = quiet.mapToItem(scene, 0, quiet.height / 2);
@@ -1343,7 +1332,7 @@ TestCase {
 
     function test_the_focus_ring_of_a_quick_setting_at_the_grounds_padding_is_not_cut_off() {
         showSettled(0);
-        const quiet = control("doNotDisturb");
+        const quiet = control("dark");
         quiet.forceActiveFocus(Qt.TabFocusReason);
         waitForRendering(scene);
         const ring = findChild(quiet, "ring");
@@ -1368,7 +1357,7 @@ TestCase {
 
     function test_focus_starts_at_the_first_control_and_on_an_empty_facet_at_the_pivot() {
         side.show(0);
-        verify(control("doNotDisturb").activeFocus, "the first control in steuerung");
+        verify(control("dark").activeFocus, "the first control in steuerung");
         side.close();
         side.show(1);
         verify(findChild(side, "pivot").activeFocus, "meldungen has none yet");
@@ -1380,11 +1369,11 @@ TestCase {
 
     function test_opened_by_a_pointer_no_control_shows_a_focus_ring_until_a_key_is_pressed() {
         side.show(0, true);
-        verify(control("doNotDisturb").activeFocus, "the focus is on the first control all the same");
-        compare(ringsShowing(control("doNotDisturb")), 0);
+        verify(control("dark").activeFocus, "the focus is on the first control all the same");
+        compare(ringsShowing(control("dark")), 0);
         keyClick(Qt.Key_Tab);
-        verify(control("dark").activeFocus);
-        compare(ringsShowing(control("dark")), 1, "the keyboard brings the ring");
+        verify(control("quietTile").activeFocus);
+        compare(ringsShowing(control("quietTile")), 1, "the keyboard brings the ring");
     }
 
     // The focus rings that show inside an item.
@@ -1480,40 +1469,9 @@ TestCase {
 
     function test_opened_by_the_keyboard_the_first_control_shows_its_focus_ring() {
         side.show(0, false);
-        compare(ringsShowing(control("doNotDisturb")), 1);
+        compare(ringsShowing(control("dark")), 1);
     }
 
-    // As they stand: the toggle buttons, the groups, the grid at the foot as one stop, then the close button.
-    function test_tab_and_the_arrows_reach_every_control_in_order() {
-        giveBluetooth(controls);
-        side.show(0);
-        const names = ["doNotDisturb", "dark", "powerProfile", "lock", "sessionActions", "bluetoothTile", "close"];
-        const order = names.map(name => findChild(side, name));
-        verify(order[0].activeFocus);
-        for (let k = 1; k < order.length; k++) {
-            keyClick(Qt.Key_Tab);
-            verify(order[k].activeFocus, `Tab to ${names[k]}`);
-        }
-        for (let k = order.length - 2; k >= 0; k--) {
-            keyClick(Qt.Key_Tab, Qt.ShiftModifier);
-            verify(order[k].activeFocus, `Shift+Tab to ${names[k]}`);
-        }
-        keyClick(Qt.Key_Down);
-        verify(order[1].activeFocus, "↓ to the next");
-        order[0].forceActiveFocus();
-        keyClick(Qt.Key_Up);
-        verify(findChild(side, "pivot").activeFocus, "↑ from the first to the pivot");
-        keyClick(Qt.Key_Down);
-        verify(order[0].activeFocus, "↓ from the pivot to the first");
-        order[4].forceActiveFocus();
-        keyClick(Qt.Key_Down);
-        verify(order[5].activeFocus, "↓ from the last row into the grid");
-        keyClick(Qt.Key_Down);
-        verify(order[5].activeFocus, "the grid's arrows stay at its edge");
-        keyClick(Qt.Key_Tab);
-        keyClick(Qt.Key_Down);
-        verify(findChild(side, "close").activeFocus, "the arrows never leave the panel");
-    }
 
     Component {
         id: otherWindow
@@ -1547,10 +1505,10 @@ TestCase {
         scene.height = 360;
         showSettled(0);
         const scroller = named("scroller");
-        control("powerProfile").forceActiveFocus(Qt.TabFocusReason);
+        control("sessionTile").forceActiveFocus(Qt.TabFocusReason);
         verify(scroller.contentY > 0, "the focus scrolled the facet");
         scroller.contentY = 0;
-        returnTheWindow(control("powerProfile"));
+        returnTheWindow(control("sessionTile"));
         compare(scroller.contentY, 0);
     }
 
@@ -1585,6 +1543,7 @@ TestCase {
         scene.height = 360;
         showSettled(0);
         const names = [];
+        let followed = 0;
         for (const modifier of [Qt.NoModifier, Qt.ShiftModifier]) {
             if (modifier === Qt.ShiftModifier) {
                 control("soundTile").forceActiveFocus();
@@ -1596,13 +1555,14 @@ TestCase {
                 if (!side.holds(focused) || focused === findChild(side, "pivot"))
                     break;
                 names.push(focused.objectName);
+                followed = Math.max(followed, named("scroller").contentY);
                 // The close button stands at the top corner, always in sight.
                 verify(focused === findChild(side, "close") || shownWhole(focused), `${focused.objectName} in sight`);
             }
         }
-        for (const name of ["outputVolume", "dark", "lock", "sessionActions", "soundTile"])
+        for (const name of ["outputVolume", "dark", "soundTile"])
             verify(names.includes(name), `Tab reached ${name}`);
-        verify(named("scroller").contentY > 0, "the view followed the focus");
+        verify(followed > 0, "the view followed the focus");
     }
 
     function test_a_focus_that_scrolls_its_control_into_sight_keeps_the_tip_it_brought() {
@@ -1622,14 +1582,24 @@ TestCase {
         controls.hasPerformanceProfile = true;
         controls.kdeglobals = "";
         side.show(0);
-        verify(control("doNotDisturb").activeFocus);
-        keyClick(Qt.Key_Space);
-        verify(controls.doNotDisturb, "nicht stören");
-        keyClick(Qt.Key_Tab);
+        verify(control("dark").activeFocus);
         keyClick(Qt.Key_Return);
         compare(commands, [["plasma-apply-lookandfeel", "--apply", "org.kde.breezedark.desktop"]], "dunkel");
         keyClick(Qt.Key_Tab);
-        verify(control("powerProfile").activeFocus);
+        verify(control("quietTile").activeFocus, "the grid, its first tile");
+        keyClick(Qt.Key_Return);
+        verify(control("doNotDisturb").activeFocus, "nicht stören's level, its switch");
+        keyClick(Qt.Key_Space);
+        verify(controls.doNotDisturb, "nicht stören");
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Right);
+        compare(controls.quiet.choice, "hour", "dauer, where the arrows choose");
+        keyClick(Qt.Key_Escape);
+        verify(control("quietTile").activeFocus, "back on its tile");
+        keyClick(Qt.Key_End);
+        verify(control("sessionTile").activeFocus);
+        keyClick(Qt.Key_Return);
+        verify(control("powerProfile").activeFocus, "sitzung's level, its first control");
         keyClick(Qt.Key_Right);
         compare(chosenProfiles, [2], "energieprofil, where the arrows choose");
         keyClick(Qt.Key_Tab);
@@ -1638,7 +1608,10 @@ TestCase {
         keyClick(Qt.Key_Tab);
         keyClick(Qt.Key_Return);
         compare(sessionAsked, 1, "sitzung …");
-        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Escape);
+        verify(control("sessionTile").activeFocus);
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Right);
         keyClick(Qt.Key_Return);
         verify(control("density").activeFocus, "anzeige's level, its first control");
         keyClick(Qt.Key_Right);
@@ -1697,20 +1670,6 @@ TestCase {
         compare(findChild(control("dark"), "state").text, "aus");
     }
 
-    function test_with_nicht_stoeren_only_critical_notifications_toast_and_the_others_go_quietly_into_the_list() {
-        showSettled(0);
-        mouseClick(control("doNotDisturb"));
-        verify(controls.doNotDisturb);
-        notify({ summary: "anna" });
-        compare(toaster.open, null, "no toast");
-        compare(board.rows.length, 1, "but in the list");
-        verify(board.rows[0].unseen);
-        notify({ summary: "battery low", urgency: NoticeBoard.Critical });
-        verify(toaster.open !== null, "a critical one toasts");
-        compare(toaster.open.title, "battery low");
-        mouseClick(control("doNotDisturb"));
-        verify(!board.quiet, "off again");
-    }
 
     function test_the_power_profile_segments_set_the_profile_and_offer_leistung_only_where_the_machine_has_it() {
         side.show(0);
@@ -1748,11 +1707,11 @@ TestCase {
     }
 
     function test_without_the_power_profile_daemon_its_row_is_gone() {
-        side.show(0);
+        showLevel("session");
         verify(rowOf(control("powerProfile")).visible);
         controls.hasPowerProfiles = false;
         verify(!rowOf(control("powerProfile")).visible);
-        verify(findChild(controls, "session").visible, "sperren still stands in sitzung");
+        verify(rowOf(control("lock")).visible, "sperren still stands in sitzung");
     }
 
     // A laptop battery as UPower reports it, with the values `values` over them.
@@ -1766,22 +1725,23 @@ TestCase {
     function test_without_a_battery_there_is_no_akku_tile_and_the_energy_profile_stays_in_sitzung() {
         showSettled(0);
         verify(!control("batteryTile").visible, "a desktop has no akku");
-        verify(rowOf(control("powerProfile")).visible, "the profile stays in the group");
-        verify(!rowOf(findChild(controls, "batteryProfile")).visible);
         compare(controls.places.battery, findChild(side, "session"));
+        showLevel("session");
+        verify(rowOf(control("powerProfile")).visible, "the profile stays in sitzung");
     }
 
-    function test_with_a_battery_the_akku_tile_stands_before_anzeige_and_the_energy_profile_moves_into_its_level() {
+    function test_with_a_battery_the_akku_tile_stands_after_nicht_stoeren_and_the_energy_profile_moves_into_its_level() {
         giveBattery(controls);
         showSettled(0);
         const tile = control("batteryTile");
         verify(tile.visible);
         compare(tile.glyph, "battery");
         compare(tile.name, "akku");
-        compare(control("areas").shownTiles(), [tile, control("displayTile")]);
-        verify(!rowOf(control("powerProfile")).visible, "no longer in sitzung");
-        verify(findChild(controls, "session").visible, "sperren still stands there");
+        compare(control("areas").shownTiles(), [control("quietTile"), tile, control("displayTile"), control("sessionTile")]);
         compare(controls.places.battery, findChild(controls, "battery"));
+        showLevel("session");
+        verify(!rowOf(control("powerProfile")).visible, "no longer in sitzung");
+        verify(rowOf(control("lock")).visible, "sperren still stands there");
         const level = showLevel("battery");
         verify(side.within(level, rowOf(findChild(controls, "batteryProfile"))));
         verify(rowOf(findChild(controls, "batteryProfile")).visible);
@@ -1844,8 +1804,9 @@ TestCase {
         giveBattery(controls, { kind: 3 });
         showSettled(0);
         verify(!control("batteryTile").visible, "a UPS is no akku");
-        verify(rowOf(control("powerProfile")).visible, "the profile stays reachable in sitzung");
         compare(controls.places.battery, findChild(side, "session"));
+        showLevel("session");
+        verify(rowOf(control("powerProfile")).visible, "the profile stays reachable in sitzung");
     }
 
     function test_the_akku_tile_reads_akku_the_stand_and_that_it_charges() {
@@ -1918,8 +1879,9 @@ TestCase {
         showSettled(0);
         controls.battery.present = false;
         verify(!control("batteryTile").visible);
-        verify(rowOf(control("powerProfile")).visible);
         compare(controls.places.battery, findChild(side, "session"));
+        showLevel("session");
+        verify(rowOf(control("powerProfile")).visible, "the profile back in sitzung");
     }
 
     // The level of akku in both themes: charging with an estimate, and low.
@@ -1949,17 +1911,17 @@ TestCase {
     }
 
     function test_sperren_locks_the_session() {
-        showSettled(0);
+        showLevel("session");
         mouseClick(control("lock"));
         compare(locksAsked, 1);
         compare(commands, []);
     }
 
     function test_sitzung_asks_for_the_session_banner_below_sperren() {
-        showSettled(0);
+        showLevel("session");
         const sessionActions = control("sessionActions");
         compare(sessionActions.text, "sitzung …");
-        verify(rowOf(sessionActions).y > rowOf(control("lock")).y, "in the group sitzung, below sperren");
+        verify(rowOf(sessionActions).y > rowOf(control("lock")).y, "in the level sitzung, below sperren");
         mouseClick(sessionActions);
         compare(sessionAsked, 1);
         compare(commands, [], "it runs nothing itself");
@@ -2735,48 +2697,6 @@ TestCase {
         verify(!side.open, "a third, on its tile, closes the panel");
     }
 
-    // A branch unfolded as a pointer's press on its opener does: the focus stays where it was, outside it.
-    function unfoldByPointer(): var {
-        const branch = control("quietBranch");
-        branch.expand();
-        verify(branch.expanded);
-        return branch;
-    }
-
-    function test_escape_folds_a_branch_a_pointer_unfolded_without_focus_and_only_a_second_escape_closes_the_panel() {
-        showSettled(0);
-        const branch = unfoldByPointer();
-        verify(!side.within(branch, side.Window.activeFocusItem), "the focus is not in the branch");
-        Tips.show(control("dark"), "dunkel");
-        keyClick(Qt.Key_Escape);
-        verify(!Tips.target, "a tip takes Escape before the branch");
-        verify(branch.expanded);
-        keyClick(Qt.Key_Escape);
-        verify(!branch.expanded, "Escape folds the branch first");
-        verify(side.open, "the panel stays");
-        keyClick(Qt.Key_Escape);
-        verify(!side.open, "a second Escape closes the panel");
-    }
-
-    function test_escape_in_another_window_leaves_an_open_branch_open() {
-        showSettled(0);
-        const branch = unfoldByPointer();
-        const elsewhere = createTemporaryObject(windowedComponent, testCase).first;
-        verify(!branch.foldOnEscape({ key: Qt.Key_Escape }, elsewhere));
-        verify(branch.expanded);
-    }
-
-    function test_another_key_or_a_sheet_over_it_leaves_an_open_branch_open() {
-        showSettled(0);
-        const branch = unfoldByPointer();
-        const focused = side.Window.activeFocusItem;
-        verify(!branch.foldOnEscape({ key: Qt.Key_Down }, focused), "only Escape");
-        KeyLayers.opened(side.sheets);
-        verify(!branch.foldOnEscape({ key: Qt.Key_Escape }, focused), "a sheet over it is nearer");
-        KeyLayers.closed(side.sheets);
-        verify(branch.expanded);
-    }
-
     function test_the_selects_list_closes_with_the_panel() {
         giveSound(controls);
         showLevel("sound");
@@ -2829,7 +2749,7 @@ TestCase {
     function test_revealing_a_place_from_a_closed_panel_scrolls_to_it_once_the_facet_has_laid_out() {
         giveSound(controls);
         scene.height = 360;
-        const row = controls.places.battery;
+        const row = control("soundTile");
         side.show(0);
         side.reveal(row);
         const scroller = findChild(side, "scroller");
@@ -2845,11 +2765,11 @@ TestCase {
         side.show(0);
         waitForRendering(side);
         const scroller = findChild(side, "scroller");
-        side.reveal(controls.places.battery);
+        side.reveal(control("soundTile"));
         tryVerify(() => scroller.contentY > 0);
         side.reveal(null);
         compare(scroller.contentY, 0);
-        side.reveal(controls.places.battery);
+        side.reveal(control("soundTile"));
         mouseWheel(scroller, 10, 10, 0, 120);
         verify(side.revealed === null, "the wheel takes the view");
     }
@@ -2858,14 +2778,14 @@ TestCase {
         giveNetworks(controls);
         compare(controls.places.sound, findChild(side, "sound"));
         compare(controls.places.connections, findChild(side, "network"), "offline to the level of netz");
-        compare(controls.places.doNotDisturb, control("doNotDisturb"), "nicht stören is its button");
-        compare(controls.places.battery, findChild(side, "session"), "without a battery the group of the session");
+        compare(controls.places.doNotDisturb, findChild(side, "quiet"), "nicht stören to its level");
+        compare(controls.places.battery, findChild(side, "session"), "without a battery the level of the session");
         giveBattery(controls);
         compare(controls.places.battery, findChild(side, "battery"), "with one its level");
     }
 
     function test_revealing_a_place_after_a_pointer_open_shows_no_ring_on_its_control_until_a_key() {
-        const place = controls.places.doNotDisturb;
+        const place = control("quietTile");
         side.show(0, true);
         side.reveal(place);
         verify(place.activeFocus, "the focus is on the place's control all the same");
@@ -2875,7 +2795,7 @@ TestCase {
     }
 
     function test_revealing_a_place_after_a_keyboard_open_shows_the_ring_on_its_control_at_once() {
-        const place = controls.places.doNotDisturb;
+        const place = control("quietTile");
         side.show(0, false);
         side.reveal(place);
         verify(place.activeFocus);
@@ -2883,7 +2803,7 @@ TestCase {
     }
 
     function test_a_second_pointer_open_of_a_place_after_closing_shows_no_ring_either() {
-        const place = controls.places.doNotDisturb;
+        const place = control("quietTile");
         side.show(0, true);
         side.reveal(place);
         side.close();
@@ -2904,52 +2824,31 @@ TestCase {
         verify(inSound("outputDevice").activeFocus, "the level of ton, on its output");
     }
 
-    function test_revealing_nicht_stoeren_puts_the_focus_on_its_button_at_the_top_of_the_view() {
-        giveSound(controls);
-        scene.height = 360;
+    function test_revealing_nicht_stoeren_opens_its_level_with_the_focus_on_its_switch() {
         side.show(0);
-        const scroller = findChild(side, "scroller");
         side.reveal(controls.places.doNotDisturb);
-        const button = control("doNotDisturb");
-        verify(button.activeFocus, "the button itself");
-        compare(side.revealed, button, "held in view");
-        tryVerify(() => atTopOfView(button, scroller));
-        verify(scroller.contentY > 0);
+        verify(findChild(controls, "quiet").open, "its level stands");
+        verify(control("doNotDisturb").activeFocus, "the switch first");
     }
 
     function test_the_place_is_let_go_once_the_facet_has_laid_out() {
         giveSound(controls);
         scene.height = 360;
         side.show(0);
-        side.reveal(controls.places.battery);
+        side.reveal(control("soundTile"));
         verify(side.revealed !== null);
         tryVerify(() => side.revealed === null);
-    }
-
-    function test_a_branch_unfolding_after_a_jump_scrolls_itself_whole_into_view() {
-        giveSound(controls);
-        scene.height = 360;
-        side.show(0);
-        side.reveal(controls.places.battery);
-        tryVerify(() => side.revealed === null);
-        const scroller = findChild(side, "scroller");
-        verify(scroller.contentY > 0, "the jump scrolled the view past the toggle buttons");
-        const branch = control("quietBranch");
-        branch.expand();
-        const top = () => branch.mapToItem(scroller, 0, 0).y;
-        const bottom = () => top() + branch.height;
-        tryVerify(() => branch.unfolded === 1 && top() >= -0.5 && bottom() <= scroller.height + 0.5, 3000, `the lengths from ${top()} to ${bottom()} in a view ${scroller.height} high`);
     }
 
     function test_a_later_change_of_the_content_does_not_pull_the_view_back_to_the_place() {
         giveSound(controls);
         scene.height = 360;
         side.show(0);
-        side.reveal(controls.places.battery);
+        side.reveal(control("soundTile"));
         tryVerify(() => side.revealed === null);
         const scroller = findChild(side, "scroller");
         scroller.contentY = 0;
-        controls.hasPowerProfiles = false;
+        giveDisplays(controls);
         waitForRendering(side);
         wait(100);
         compare(scroller.contentY, 0);
@@ -3214,10 +3113,10 @@ TestCase {
     function test_the_cut_word_or_state_of_a_quick_setting_shows_whole_in_a_tip_and_keyboard_focus_shows_neither() {
         const long = "until the end of the meeting in the room by the lake, second floor";
         showSettled(0);
-        const quiet = control("doNotDisturb");
+        const quiet = control("dark");
         quiet.value = long;
         compare(tipOver(findChild(quiet, "state")), long, "its state");
-        compare(tipOver(findChild(quiet, "word")), "", "nicht stören fits");
+        compare(tipOver(findChild(quiet, "word")), "", "dunkel fits");
         quiet.text = "do not disturb, not even with the quiet ones";
         compare(tipOver(findChild(quiet, "word")), "do not disturb, not even with the quiet ones", "its word");
         mouseMove(scene, 1, 1);
@@ -4108,49 +4007,8 @@ TestCase {
         compare(named("scroller").contentY, 0, "the facet at its top");
     }
 
-    // Above the grid, from the top (states.md:334–341): the output's volume, each display's brightness, the toggle buttons,
-    // then the group that has no tile; at the foot the tiles in their fixed order, ton, netz, bluetooth, anzeige
-    // (states.md:328–333).
-    function test_above_the_grid_stand_volume_brightness_toggle_buttons_and_sitzung_in_order_and_the_tiles_go_ton_netz_bluetooth_anzeige() {
-        giveSound(controls);
-        giveDisplays(controls);
-        giveNetworks(controls);
-        giveBluetooth(controls);
-        showSettled(0);
-        const parts = [rowOf(control("outputVolume")), rowOf(control("display0Brightness")), rowOf(control("display1Brightness")), control("toggles"), findChild(controls, "session")];
-        const tops = parts.map(part => part.mapToItem(controls, 0, 0).y);
-        for (let k = 1; k < parts.length; k++)
-            verify(tops[k] > tops[k - 1], `part ${k} below part ${k - 1}`);
-        verify(side.within(control("quick"), parts[0]) && side.within(control("quick"), parts[2]), "volume and brightness above the grid, out of their groups");
-        compare(findChild(findChild(controls, "session"), "heading").text, "sitzung");
-        const grid = control("areas");
-        const session = findChild(controls, "session");
-        verify(grid.mapToItem(controls, 0, 0).y >= session.mapToItem(controls, 0, session.height).y + Tokens.spaceM, "the grid last");
-        const tiles = ["soundTile", "networkTile", "bluetoothTile", "displayTile"].map(name => control(name));
-        compare(grid.shownTiles(), tiles, "ton, netz, bluetooth, anzeige");
-        compare(tiles.map(tile => [tile.x, tile.y]), [[0, 0], [tiles[0].width + Tokens.spaceS, 0], [0, Tokens.tileUnit + Tokens.spaceS], [tiles[0].width + Tokens.spaceS, Tokens.tileUnit + Tokens.spaceS]], "two to a row, in reading order");
-    }
 
-    function test_an_area_without_its_devices_has_no_tile() {
-        side.show(0);
-        verify(findChild(controls, "session").visible);
-        verify(!control("soundTile").visible, "ton without audio devices");
-        verify(!control("networkTile").visible, "netz without a network device");
-        verify(!control("bluetoothTile").visible, "bluetooth without an adapter");
-        compare(control("areas").shownTiles(), [control("displayTile")]);
-    }
 
-    // Its rows are a form's controls, not a list (forms.md); groups stand apart by their headings and space.
-    function test_the_rows_of_a_group_and_of_a_level_stand_space_m_apart_on_no_hairline() {
-        giveSound(controls);
-        showLevel("sound");
-        const session = findChild(controls, "session");
-        verify(session.visible);
-        compare(hairlinesIn(session).length, 0);
-        const device = rowOf(inSound("outputDevice"));
-        const volume = rowOf(inSound("outputVolume"));
-        compare(volume.y - (device.y + device.height), Tokens.spaceM, "a level's parts are space-m apart");
-    }
 
     function test_a_group_whose_rows_are_all_absent_falls_away() {
         const group = createTemporaryObject(absentGroupComponent, testCase);
@@ -4159,16 +4017,6 @@ TestCase {
         verify(group.visible);
     }
 
-    function test_a_group_takes_space_xl_above_and_below_and_its_heading_stands_space_l_above_its_rows() {
-        side.show(0);
-        const group = findChild(controls, "session");
-        const heading = findChild(group, "heading");
-        const rows = findChild(group, "rows");
-        waitForRendering(side);
-        compare(heading.mapToItem(group, 0, 0).y, Tokens.spaceXl);
-        compare(rows.mapToItem(group, 0, 0).y, Tokens.spaceXl + heading.height + Tokens.spaceL);
-        compare(group.height, Tokens.spaceXl + heading.height + Tokens.spaceL + rows.height + Tokens.spaceXl);
-    }
 
     function test_a_row_has_its_words_at_the_start_and_its_control_at_the_end() {
         controls.wiredDevice = createTemporaryObject(wiredDeviceComponent, testCase);
@@ -4200,130 +4048,306 @@ TestCase {
         compare(words.lineCount, 1);
     }
 
-    // The way from "steuerung" in the app bar at the bottom to them stays short.
-    function test_the_toggle_buttons_nicht_stoeren_and_dunkel_stand_in_two_columns_above_the_grid_in_the_scroll_without_a_heading() {
-        giveNetworks(controls);
+
+
+    // As they stand: dunkel, the grid at the foot as one stop, then the close button.
+    function test_tab_and_the_arrows_reach_every_control_in_order() {
         giveBluetooth(controls);
-        showSettled(0);
-        const toggles = control("toggles");
-        const ground = findChild(side, "ground");
-        const buttons = ["doNotDisturb", "dark"].map(name => control(name));
-        const cell = (side.contentWidth - Tokens.spaceS) / 2;
-        const at = button => button.mapToItem(ground, 0, 0);
-        for (const button of buttons) {
-            verify(button instanceof ToggleButton);
-            verify(side.within(toggles, button), `${button.objectName} among the toggle buttons`);
-            compare(button.width, cell, `${button.objectName}: half the width, space-s between`);
+        side.show(0);
+        const names = ["dark", "bluetoothTile", "close"];
+        const order = names.map(name => findChild(side, name));
+        verify(order[0].activeFocus);
+        for (let k = 1; k < order.length; k++) {
+            keyClick(Qt.Key_Tab);
+            verify(order[k].activeFocus, `Tab to ${names[k]}`);
         }
-        compare(buttons.map(button => button.text), ["nicht stören", "dunkel"]);
-        compare(buttons.map(button => button.icon), ["bell", "theme"]);
-        compare(at(buttons[0]).x, Tokens.spaceM);
-        compare(at(buttons[1]).x, Tokens.spaceM + cell + Tokens.spaceS);
-        compare(at(buttons[1]).y, at(buttons[0]).y);
-        compare(control("quickSettings").height, buttons[0].height, "one line");
-        verify(at(buttons[1]).y + buttons[1].height < at(control("areas")).y, "above the grid");
-        verify(!findChild(control("quick"), "heading"), "no heading over them");
-        verify(side.within(findChild(side, "scroller"), buttons[0]), "in the scroll");
+        for (let k = order.length - 2; k >= 0; k--) {
+            keyClick(Qt.Key_Tab, Qt.ShiftModifier);
+            verify(order[k].activeFocus, `Shift+Tab to ${names[k]}`);
+        }
+        keyClick(Qt.Key_Up);
+        verify(findChild(side, "pivot").activeFocus, "↑ from the first to the pivot");
+        keyClick(Qt.Key_Down);
+        verify(order[0].activeFocus, "↓ from the pivot to the first");
+        keyClick(Qt.Key_Down);
+        verify(order[1].activeFocus, "↓ from dunkel into the grid");
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Down);
+        verify(findChild(side, "close").activeFocus, "the arrows never leave the panel");
     }
 
-    // wlan and bluetooth are switched in their levels, the switch first (states.md:313–315, :334–341): above the grid
-    // stands neither a group verbindungen nor a toggle button of theirs.
-    function test_above_the_grid_stand_no_group_verbindungen_and_no_toggle_button_wlan_or_bluetooth() {
+    // Every item of a type inside an item, its own included.
+    function allOf(item: var, type: var): var {
+        return (item instanceof type ? [item] : []).concat(...Array.from(item.children).map(child => allOf(child, type)));
+    }
+
+    // Above the grid, from the top (states.md:334–341): the output's volume, each display's brightness and dunkel, nothing
+    // more; at the foot the tiles in their fixed order (states.md:328–333).
+    function test_above_the_grid_stand_only_volume_brightness_and_dunkel_and_the_tiles_go_ton_netz_bluetooth_nicht_stoeren_akku_anzeige_sitzung() {
         giveSound(controls);
+        giveDisplays(controls);
         giveNetworks(controls);
         giveBluetooth(controls);
-        controls.wiredDevice = createTemporaryObject(wiredDeviceComponent, testCase);
+        giveBattery(controls);
         showSettled(0);
-        const all = (item, type) => (item instanceof type ? [item] : []).concat(...Array.from(item.children).map(child => all(child, type)));
+        const quick = control("quick");
+        const parts = [rowOf(control("outputVolume")), rowOf(control("display0Brightness")), rowOf(control("display1Brightness")), control("dark")];
+        const tops = parts.map(part => part.mapToItem(controls, 0, 0).y);
+        for (let k = 1; k < parts.length; k++)
+            verify(tops[k] > tops[k - 1], `part ${k} below part ${k - 1}`);
+        verify(parts.every(part => side.within(quick, part)), "all in the section above the grid");
         const above = control("above");
-        compare(all(above, PanelGroup).filter(group => group.visible).map(group => group.title), ["sitzung"], "the one group without a tile");
-        compare(all(above, ToggleButton).filter(button => button.visible).map(button => button.text), ["nicht stören", "dunkel"]);
-        compare(all(above, Toggle).length, 0, "no toggle switch either");
-        verify(side.within(findChild(controls, "network"), control("wifiSwitch")), "wlan in the level of netz");
-        verify(side.within(findChild(controls, "bluetooth"), control("bluetoothSwitch")), "bluetooth in its level");
+        compare(allOf(above, ToggleButton).filter(button => button.visible).map(button => button.text), ["dunkel"], "the one toggle button");
+        compare(allOf(above, PanelGroup).length, 0, "no group");
+        compare(allOf(above, Toggle).length, 0, "no toggle switch");
+        compare(allOf(above, Segments).length, 0, "no segments");
+        const grid = control("areas");
+        const dark = control("dark");
+        verify(grid.mapToItem(controls, 0, 0).y >= dark.mapToItem(controls, 0, dark.height).y + Tokens.spaceM, "the grid last");
+        const names = ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "displayTile", "sessionTile"];
+        compare(grid.shownTiles().map(tile => tile.objectName), names, "ton, netz, bluetooth, nicht stören, akku, anzeige, sitzung");
     }
 
-    function test_nicht_stoeren_switches_with_a_press_and_follows_a_switch_from_elsewhere() {
-        showSettled(0);
-        const quiet = control("doNotDisturb");
-        mouseClick(quiet);
-        verify(controls.doNotDisturb);
-        compare(findChild(quiet, "state").text, "an");
-        controls.setDoNotDisturb(false);
-        verify(!quiet.checked, "as the Start's command does");
-        verify(!controls.doNotDisturb);
+    function test_nicht_stoeren_anzeige_and_sitzung_always_have_a_tile_and_an_area_without_its_devices_has_none() {
+        side.show(0);
+        verify(!control("soundTile").visible, "ton without audio devices");
+        verify(!control("networkTile").visible, "netz without a network device");
+        verify(!control("bluetoothTile").visible, "bluetooth without an adapter");
+        verify(!control("batteryTile").visible, "akku without a battery");
+        compare(control("areas").shownTiles(), [control("quietTile"), control("displayTile"), control("sessionTile")]);
     }
 
-    // The rows show only once the branch does, a frame after it starts to unfold.
-    function test_unfolding_with_motion_the_focus_goes_to_the_first_row_once_it_shows() {
-        Prefs.motion = "on";
+    // A state that is only on or off has no tile (states.md:339–341): a toggle button, half the content wide.
+    function test_dunkel_alone_is_a_toggle_button_half_the_content_wide_above_the_grid_in_the_scroll_without_a_heading() {
+        giveNetworks(controls);
+        giveBluetooth(controls);
         showSettled(0);
-        mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);
-        tryVerify(() => control("quietBranch").visible && control("quietLength").activeFocus, 4 * Tokens.durationShort);
+        const dark = control("dark");
+        const ground = findChild(side, "ground");
+        verify(dark instanceof ToggleButton);
+        compare(dark.text, "dunkel");
+        compare(dark.icon, "theme");
+        compare(dark.width, (side.contentWidth - Tokens.spaceS) / 2, "half the width, as one of two space-s apart");
+        compare(dark.mapToItem(ground, 0, 0).x, Tokens.spaceM, "at the content's edge");
+        verify(dark.mapToItem(ground, 0, dark.height).y < control("areas").mapToItem(ground, 0, 0).y, "above the grid");
+        verify(!findChild(control("quick"), "heading"), "no heading over it");
+        verify(side.within(findChild(side, "scroller"), dark), "in the scroll");
     }
 
-    function test_a_plain_press_on_nicht_stoeren_switches_it_on_without_an_end() {
-        showSettled(0);
+    // Its rows are a form's controls, not a list (forms.md); they stand space-m apart in a level.
+    function test_the_rows_of_a_level_stand_space_m_apart_on_no_hairline() {
+        showLevel("session");
+        const lock = rowOf(control("lock"));
+        const actions = rowOf(control("sessionActions"));
+        compare(hairlinesIn(lock).length + hairlinesIn(actions).length, 0);
+        compare(actions.y - (lock.y + lock.height), Tokens.spaceM, "a level's parts are space-m apart");
+        compare(findChild(lock, "holder").x, 0, "a row without words has its control at the start");
+    }
+
+    function test_a_group_takes_space_xl_above_and_below_and_its_heading_stands_space_l_above_its_rows() {
+        const group = findChild(showLevelPanel(), "networks");
+        const heading = findChild(group, "heading");
+        const rows = findChild(group, "rows");
+        waitForRendering(group);
+        compare(heading.mapToItem(group, 0, 0).y, Tokens.spaceXl);
+        compare(rows.mapToItem(group, 0, 0).y, Tokens.spaceXl + heading.height + Tokens.spaceL);
+        compare(group.height, Tokens.spaceXl + heading.height + Tokens.spaceL + rows.height + Tokens.spaceXl);
+    }
+
+    function test_with_nicht_stoeren_only_critical_notifications_toast_and_the_others_go_quietly_into_the_list() {
+        showLevel("quiet");
         mouseClick(control("doNotDisturb"));
-        compare(controls.quiet.choice, "open");
-        compare(controls.quiet.middleParts, [], "no time left to show");
-        compare(findChild(control("doNotDisturb"), "state").text, "an");
-        verify(!control("quietBranch").expanded, "the details stay folded");
+        verify(controls.doNotDisturb);
+        notify({ summary: "anna" });
+        compare(toaster.open, null, "no toast");
+        compare(board.rows.length, 1, "but in the list");
+        verify(board.rows[0].unseen);
+        notify({ summary: "battery low", urgency: NoticeBoard.Critical });
+        verify(toaster.open !== null, "a critical one toasts");
+        compare(toaster.open.title, "battery low");
+        mouseClick(control("doNotDisturb"));
+        verify(!board.quiet, "off again");
     }
 
-    function quietOptions(): var {
-        return Array.from(findChild(control("quietLength"), "options").children).filter(item => item instanceof Rectangle);
-    }
-
-    function test_the_details_of_nicht_stoeren_unfold_its_lengths_below_the_buttons_and_a_press_on_one_switches_it_on() {
+    // 13:00 UTC is 14:00 on a wall clock an hour east of UTC.
+    function setQuietClock() {
         controls.quiet.clock = () => Date.UTC(2026, 10, 8, 13, 0);
         controls.quiet.zoneOffset = () => 60;
+    }
+
+    function test_the_tile_nicht_stoeren_says_aus_its_end_or_an_and_reads_name_and_word() {
+        setQuietClock();
         showSettled(0);
+        const tile = control("quietTile");
+        compare(tile.glyph, "bell");
+        compare(tile.name, "nicht stören");
+        compare(stateOf("quietTile"), "aus");
+        controls.setDoNotDisturb(true);
+        compare(stateOf("quietTile"), "an", "on without an end");
+        controls.quiet.choose("hour");
+        compare(stateOf("quietTile"), "bis 15:00", "its end");
+        compare(tile.Accessible.name, "nicht stören, bis 15:00");
+        controls.quiet.choose("morning");
+        compare(stateOf("quietTile"), "bis 07:00");
+        controls.setDoNotDisturb(false);
+        compare(stateOf("quietTile"), "aus");
+    }
+
+    function test_the_level_nicht_stoeren_has_its_switch_first_then_dauer_whose_lengths_switch_it_on_with_their_end() {
+        setQuietClock();
+        const level = showLevel("quiet");
         const quiet = control("doNotDisturb");
-        verify(findChild(quiet, "chevron").visible);
-        mouseClick(quiet, 10, 10, Qt.RightButton);
-        verify(control("quietBranch").expanded);
-        verify(!controls.doNotDisturb, "opening the details alone does not switch it");
         const lengths = control("quietLength");
-        verify(lengths.activeFocus, "the focus on the lengths");
+        verify(quiet instanceof Toggle);
+        verify(quiet.activeFocus, "the focus on the switch");
+        compare(quiet.label, "nicht stören");
+        verify(rowOf(lengths).mapToItem(level, 0, 0).y > quiet.mapToItem(level, 0, 0).y, "dauer below the switch");
+        compare(rowOf(lengths).label, "dauer");
         compare(lengths.options, ["bis aus", "1 stunde", "bis morgen"]);
         compare(lengths.currentIndex, -1, "none chosen while off");
-        const buttons = control("quickSettings");
-        tryVerify(() => Math.abs(control("quietBranch").mapToItem(control("toggles"), 0, 0).y - buttons.height - Tokens.spaceS) < 0.01, 1000, "below the buttons, space-s apart");
-        waitForFrame(side);
         mouseClick(quietOptions()[1]);
         verify(controls.doNotDisturb, "on at once");
         compare(controls.quiet.choice, "hour");
         compare(lengths.currentIndex, 1);
-        compare(findChild(quiet, "state").text, "bis 15:00", "the state word is its end");
-        compare(quiet.Accessible.name, "nicht stören bis 15:00");
-        compare(controls.quiet.middleParts, ["nicht stören", "bis 15:00"]);
-        keyClick(Qt.Key_Escape);
-        verify(!control("quietBranch").expanded);
-        verify(quiet.activeFocus, "Escape gives the focus back to the button");
+        verify(quiet.checked, "the switch follows");
+        compare(stateOf("quietTile"), "bis 15:00");
         mouseClick(quiet);
-        verify(!controls.doNotDisturb, "a press switches it off");
-        compare(findChild(quiet, "state").text, "aus");
+        verify(!controls.doNotDisturb, "the switch turns it off");
+        compare(lengths.currentIndex, -1);
+        compare(stateOf("quietTile"), "aus");
     }
 
-    function test_the_keys_choose_a_length_of_nicht_stoeren_at_once() {
-        showSettled(0);
-        control("doNotDisturb").forceActiveFocus();
-        keyClick(Qt.Key_Menu);
-        verify(control("quietLength").activeFocus);
+    // The bar's middle, the Start's command and a restart of the shell all change it from elsewhere.
+    function test_an_end_set_from_elsewhere_shows_in_the_switch_the_lengths_and_the_tile() {
+        setQuietClock();
+        showLevel("quiet");
+        const quiet = control("doNotDisturb");
+        const lengths = control("quietLength");
+        controls.quiet.choose("morning");
+        verify(quiet.checked);
+        compare(lengths.currentIndex, 2);
+        compare(stateOf("quietTile"), "bis 07:00");
+        const saved = controls.quiet.saved;
+        controls.quiet.stop();
+        verify(!quiet.checked);
+        compare(lengths.currentIndex, -1);
+        controls.quiet.restore(saved);
+        verify(quiet.checked, "back after a restart");
+        compare(lengths.currentIndex, 2);
+        compare(stateOf("quietTile"), "bis 07:00");
+        controls.setDoNotDisturb(true);
+        compare(lengths.currentIndex, 0, "the Start's command: until switched off");
+        compare(stateOf("quietTile"), "an");
+    }
+
+    function test_the_keys_choose_a_length_of_nicht_stoeren_at_once_and_its_ring_shows_whole() {
+        showLevel("quiet");
+        keyClick(Qt.Key_Tab);
+        const lengths = control("quietLength");
+        verify(lengths.activeFocus);
         keyClick(Qt.Key_Right);
         compare(controls.quiet.choice, "open", "the first length");
         keyClick(Qt.Key_End);
         compare(controls.quiet.choice, "morning");
         verify(controls.quiet.endWord.startsWith("bis "));
+        waitForFrame(side);
+        compare(ringsShowing(lengths), 1);
+        compare(RingCut.side(RingCut.cut(lengths)), "");
     }
 
-    function test_dunkel_has_no_details() {
+    function test_the_switch_of_nicht_stoeren_reads_its_name_and_its_state() {
+        showLevel("quiet");
+        const quiet = control("doNotDisturb");
+        compare(quiet.Accessible.role, Accessible.Switch);
+        compare(quiet.Accessible.name, "nicht stören");
+        verify(!quiet.Accessible.checked);
+        controls.setDoNotDisturb(true);
+        verify(quiet.Accessible.checked);
+    }
+
+    function test_the_tile_sitzung_says_the_login_name_and_its_level_holds_energieprofil_sperren_and_sitzung() {
+        controls.userName = "robin";
         showSettled(0);
-        verify(!findChild(control("dark"), "chevron").visible);
-        mouseClick(control("dark"), 10, 10, Qt.RightButton);
-        verify(!control("dark").checked, "a right click does nothing");
-        compare(commands, []);
+        const tile = control("sessionTile");
+        compare(tile.glyph, "user");
+        compare(tile.name, "sitzung");
+        compare(stateOf("sessionTile"), "robin");
+        compare(tile.Accessible.name, "sitzung, robin");
+        const level = showLevel("session");
+        compare(findChild(level, "back").text, "zurück · sitzung");
+        const rows = [rowOf(control("powerProfile")), rowOf(control("lock")), rowOf(control("sessionActions"))];
+        verify(rows.every(row => row.visible && side.within(level, row)), "all three in the level");
+        verify(rows[0].y < rows[1].y && rows[1].y < rows[2].y, "energieprofil, sperren, sitzung …");
+        verify(control("powerProfile").activeFocus, "the focus on its first control");
+    }
+
+    // Orca reads each tile as "name, word" (states.md:319–324).
+    function test_each_tile_reads_its_name_and_its_word() {
+        giveSound(controls);
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        controls.userName = "robin";
+        showSettled(0);
+        const names = control("areas").shownTiles().map(tile => tile.Accessible.name);
+        compare(names, ["ton, Speakers", "netz, Home", "bluetooth, Headphones", "nicht stören, aus", "anzeige, dichte automatisch", "sitzung, robin"]);
+    }
+
+    // A screen 1080 px high less the app bar, comfortable, one screen that can be dimmed, no player, no battery: the
+    // section above the grid, the free space and three rows of tiles fit without a scroll.
+    function test_on_a_1080_px_screen_the_panel_fits_without_a_scroll() {
+        Prefs.density = "comfortable";
+        scene.height = 1024;
+        giveSound(controls);
+        const model = createTemporaryObject(displayModelComponent, testCase);
+        model.append({ name: "display0", title: "Built-in Screen", brightness: 51, max: 255 });
+        controls.displays = model;
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        controls.userName = "robin";
+        showSettled(0);
+        const scroller = named("scroller");
+        const needed = control("above").height + Tokens.spaceM + control("areas").height + Tokens.spaceL;
+        console.info(`steuerung at 1024 px: needs ${needed} px of ${scroller.height}`);
+        compare(control("areas").shownTiles().length, 6);
+        verify(!scroller.interactive, `no scroll: ${scroller.contentHeight} in ${scroller.height}`);
+    }
+
+    // With a player and two screens it may no longer fit: then it scrolls as one, the grid last (states.md:330–332).
+    function test_on_a_1080_px_screen_with_a_player_and_two_screens_it_scrolls_as_one_with_the_grid_last() {
+        Prefs.density = "comfortable";
+        scene.height = 1024;
+        giveSound(controls);
+        giveDisplays(controls);
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        controls.choice.players = [createTemporaryObject(playerComponent, testCase)];
+        showSettled(0);
+        const scroller = named("scroller");
+        const grid = control("areas");
+        verify(control("nowPlaying").visible, "läuft gerade stands first");
+        console.info(`steuerung at 1024 px with a player: ${scroller.contentHeight} in ${scroller.height}`);
+        verify(scroller.interactive, "one scroll for all");
+        compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last");
+    }
+
+    function test_nicht_stoeren_switches_with_a_press_on_its_switch_and_follows_a_switch_from_elsewhere() {
+        showLevel("quiet");
+        const quiet = control("doNotDisturb");
+        mouseClick(quiet);
+        verify(controls.doNotDisturb);
+        verify(quiet.checked);
+        compare(controls.quiet.choice, "open", "on until it is switched off");
+        compare(controls.quiet.middleParts, [], "no time left to show");
+        controls.setDoNotDisturb(false);
+        verify(!quiet.checked, "as the Start's command does");
+        verify(!controls.doNotDisturb);
+        controls.setDoNotDisturb(true);
+        verify(quiet.checked);
+        compare(control("quietLength").currentIndex, 0, "bis aus");
+    }
+
+    function quietOptions(): var {
+        return Array.from(findChild(control("quietLength"), "options").children).filter(item => item instanceof Rectangle);
     }
 
     // The grid of opener tiles at the foot of steuerung and the levels its tiles open (states.md:306–357).
@@ -4361,7 +4385,7 @@ TestCase {
         const grid = control("areas");
         verify(scroller.interactive, "one scroll for all");
         compare(grid.y, control("above").height + Tokens.spaceM, "space-m after what stands above it");
-        verify(side.within(scroller, grid) && side.within(scroller, control("toggles")), "the toggle buttons and the grid scroll along");
+        verify(side.within(scroller, grid) && side.within(scroller, control("dark")), "the toggle button and the grid scroll along");
         compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last, then the sheet's padding");
     }
 
@@ -4370,17 +4394,20 @@ TestCase {
         showSettled(0);
         const grid = control("areas");
         const ton = control("soundTile");
+        const quiet = control("quietTile");
         const display = control("displayTile");
         const half = (side.contentWidth - Tokens.spaceS) / 2;
         compare(grid.width, side.contentWidth);
         compare(grid.mapToItem(findChild(side, "ground"), 0, 0).x, Tokens.spaceM, "at the content's edge");
-        for (const tile of [ton, display]) {
+        for (const tile of [ton, quiet, display]) {
             compare(tile.width, half, `${tile.name}: half the content`);
             compare(tile.height, Tokens.tileUnit, `${tile.name}: a tile unit high`);
         }
         compare(ton.x, 0);
-        compare(display.x, half + Tokens.spaceS, "space-s apart");
-        compare(display.y, ton.y, "on one row");
+        compare(quiet.x, half + Tokens.spaceS, "space-s apart");
+        compare(quiet.y, ton.y, "on one row");
+        compare(display.x, 0);
+        compare(display.y, ton.y + Tokens.tileUnit + Tokens.spaceS, "the next row space-s below");
     }
 
     function test_the_grid_is_one_tab_stop_its_arrows_go_to_the_next_tile_and_stay_at_its_edge_and_home_and_end_go_to_its_ends() {
@@ -4388,27 +4415,29 @@ TestCase {
         showSettled(0);
         const grid = control("areas");
         const ton = control("soundTile");
-        const display = control("displayTile");
-        control("sessionActions").forceActiveFocus(Qt.TabFocusReason);
+        const quiet = control("quietTile");
+        const session = control("sessionTile");
+        control("dark").forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Tab);
         verify(ton.activeFocus, "Tab reaches the first tile");
         verify(grid.handleKey(arrow(Qt.Key_Right)), "→ is the grid's");
-        verify(display.activeFocus, "the next tile that way");
+        verify(quiet.activeFocus, "the next tile that way");
         verify(grid.handleKey(arrow(Qt.Key_Right)), "at the edge the grid still takes it");
-        verify(display.activeFocus, "and the focus stays");
+        verify(quiet.activeFocus, "and the focus stays");
         verify(grid.handleKey(arrow(Qt.Key_Down)));
-        verify(grid.handleKey(arrow(Qt.Key_Up)));
-        verify(display.activeFocus, "no row above or below: ↑ and ↓ stay");
+        verify(session.activeFocus, "↓ to the tile below");
+        verify(grid.handleKey(arrow(Qt.Key_Down)));
+        verify(session.activeFocus, "no row below: ↓ stays");
         verify(grid.handleKey(arrow(Qt.Key_Home)));
         verify(ton.activeFocus, "Home: the first tile");
         verify(grid.handleKey(arrow(Qt.Key_End)));
-        verify(display.activeFocus, "End: the last");
+        verify(session.activeFocus, "End: the last");
         keyClick(Qt.Key_Tab);
         verify(findChild(side, "close").activeFocus, "the next Tab leaves the grid");
         keyClick(Qt.Key_Tab, Qt.ShiftModifier);
-        verify(display.activeFocus, "Shift+Tab comes back to the tile last focused");
+        verify(session.activeFocus, "Shift+Tab comes back to the tile last focused");
         keyClick(Qt.Key_Tab, Qt.ShiftModifier);
-        verify(control("sessionActions").activeFocus, "and the next leaves it the other way");
+        verify(control("dark").activeFocus, "and the next leaves it the other way");
         ton.forceActiveFocus();
         keyClick(Qt.Key_Up);
         verify(ton.activeFocus, "a real ↑ on the first row stays in the grid");
@@ -4565,11 +4594,6 @@ TestCase {
         scene.height = 400;
         showSettled(0);
         const scroller = named("scroller");
-        const branch = control("quietBranch");
-        control("doNotDisturb").forceActiveFocus(Qt.TabFocusReason);
-        keyClick(Qt.Key_Menu);
-        verify(branch.expanded, "the lengths of nicht stören unfolded");
-        tryVerify(() => !branch.revealing, 1000, "and scrolled into view");
         const dark = control("dark");
         const ton = control("soundTile");
         ton.forceActiveFocus(Qt.TabFocusReason);
@@ -4582,7 +4606,7 @@ TestCase {
         verify(level.open);
         waitForFrame(side);
         verify(!scroller.enabled, "the facet under it takes no focus, press, hover or wheel");
-        for (const covered of [dark, control("quietLength"), ton, control("lock")])
+        for (const covered of [dark, ton, control("sessionTile")])
             verify(!covered.enabled, `${covered.objectName}: unavailable, to a screen reader too`);
         mouseClick(dark, dark.width / 2, dark.height / 2);
         compare(commands, [], "a press where dunkel lies does not reach it");
@@ -4603,7 +4627,6 @@ TestCase {
         verify(near(ton.mapToItem(scene, 0, 0), tonAt), "the same place");
         verify(near(dark.mapToItem(scene, 0, 0), darkAt));
         verify(scroller.enabled && dark.enabled);
-        verify(branch.expanded, "and what it covered as it was: the lengths still unfolded");
     }
 
     function test_a_level_longer_than_its_room_scrolls() {
@@ -4725,15 +4748,15 @@ TestCase {
     // As the host's openAt does for "nicht stören", "offline" or a banner's remedy while a level stands.
     function test_a_word_that_leads_to_a_place_of_the_facet_while_a_level_stands_closes_the_level_and_puts_the_focus_on_the_place() {
         giveSound(controls);
-        scene.height = 500;
+        scene.height = 360;
         const level = showLevel("sound");
         const scroller = named("scroller");
         side.show(0, true);
-        side.reveal(controls.places.doNotDisturb);
+        side.reveal(control("soundTile"));
         verify(!level.open, "the level gives way");
         verify(scroller.enabled, "the facet is in reach again");
-        verify(control("doNotDisturb").activeFocus, "the place takes the focus");
-        verify(shownWhole(control("doNotDisturb")), "whole in view, ring included");
+        verify(control("soundTile").activeFocus, "the place takes the focus");
+        verify(shownWhole(control("soundTile")), "whole in view, ring included");
         verify(scroller.contentY > 0, "the view went to it");
         showLevel("sound");
         side.reveal(null);
@@ -4892,7 +4915,7 @@ TestCase {
     // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
     function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
         giveSound(controls);
-        scene.height = 500;
+        scene.height = 400;
         showSettled(0);
         const ton = control("soundTile");
         const level = findChild(controls, "sound");
@@ -5261,7 +5284,10 @@ TestCase {
     }
 
     // rekta.css:1164, motion.md:36: what the level grows over stays where it was and shows unchanged beside its box.
+    // Tall enough for the grid to stand well below the panel's head.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
+        testCase.height = 960;
+        scene.height = 900;
         giveSound(controls);
         showSettled(0);
         const scroller = named("scroller");
@@ -5320,9 +5346,10 @@ TestCase {
 
     // The panel follows the one current theme and density, so the contact sheet is drawn once per pair. On a screen 1440
     // px high it holds all it has without scrolling: the grid at its foot, the free space above it; then the level of ton
-    // stands over it, its output select open, and the level of anzeige; the level of netz with the joined network, one
-    // that failed, one on its way and the cable, then all networks chosen in place and the password sheet over them; the
-    // level of bluetooth with devices connected, on their way and not, then all devices chosen in place.
+    // stands over it, its output select open, then the levels of anzeige, of "nicht stören" for an hour and of sitzung; the
+    // level of netz with the joined network, one that failed, one on its way and the cable, then all networks chosen in
+    // place and the password sheet over them; the level of bluetooth with devices connected, on their way and not, then
+    // all devices chosen in place.
     function test_contact_sheet_of_the_panel_in_both_themes_and_densities() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");
@@ -5342,6 +5369,10 @@ TestCase {
                 panel.controls.wiredDevice = createTemporaryObject(wiredDeviceComponent, testCase);
                 giveBluetooth(panel.controls).speaker.state = Controls.Connecting;
                 givePairedDevices(panel.controls, 7);
+                panel.controls.userName = "robin";
+                panel.controls.quiet.clock = () => Date.UTC(2026, 10, 8, 13, 0);
+                panel.controls.quiet.zoneOffset = () => 60;
+                panel.controls.quiet.choose("hour");
                 panel.show(0, true);
                 waitForRendering(contact);
                 verify(!findChild(panel, "scroller").interactive, `${theme} ${density}: no scroll`);
@@ -5358,11 +5389,23 @@ TestCase {
                 keyClick(Qt.Key_Escape);
                 keyClick(Qt.Key_Escape);
                 verify(findChild(contact, "soundTile").activeFocus);
-                keyClick(Qt.Key_End);
+                findChild(contact, "displayTile").forceActiveFocus();
                 keyClick(Qt.Key_Return);
                 waitForRendering(contact);
                 grabImage(contact).save(`panel-display-sheet-${theme}-${density}.png`);
                 verify(findChild(contact, "display").open);
+                keyClick(Qt.Key_Escape);
+                findChild(contact, "quietTile").forceActiveFocus();
+                keyClick(Qt.Key_Return);
+                waitForRendering(contact);
+                grabImage(contact).save(`panel-quiet-level-sheet-${theme}-${density}.png`);
+                verify(findChild(contact, "quiet").open);
+                keyClick(Qt.Key_Escape);
+                findChild(contact, "sessionTile").forceActiveFocus();
+                keyClick(Qt.Key_Return);
+                waitForRendering(contact);
+                grabImage(contact).save(`panel-session-level-sheet-${theme}-${density}.png`);
+                verify(findChild(contact, "session").open);
                 keyClick(Qt.Key_Escape);
                 findChild(contact, "networkTile").forceActiveFocus();
                 keyClick(Qt.Key_Return);
@@ -5409,36 +5452,4 @@ TestCase {
         testCase.height = 720;
     }
 
-    // Rekta hides a branch's overflow only while it unfolds or folds (rekta.js:3424, :3427).
-    function test_a_control_in_an_unfolded_branch_shows_its_focus_ring_whole() {
-        showSettled(0);
-        mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);
-        const branch = control("quietBranch");
-        tryVerify(() => branch.unfolded === 1, 1000, "unfolded");
-        const lengths = control("quietLength");
-        verify(lengths.activeFocus, "the focus on the lengths");
-        keyClick(Qt.Key_Tab);
-        keyClick(Qt.Key_Tab, Qt.ShiftModifier);
-        verify(lengths.activeFocus, "back on the lengths by the keyboard");
-        compare(ringsShowing(branch), 1, "the keyboard brings the ring");
-        compare(RingCut.side(RingCut.cut(branch)), "");
-    }
-
-    function test_a_branch_hides_its_overflow_only_while_it_unfolds() {
-        Prefs.motion = "on";
-        showSettled(0);
-        const branch = control("quietBranch");
-        const midway = [];
-        const record = () => {
-            if (branch.unfolded > 0 && branch.unfolded < 1)
-                midway.push(branch.clip);
-        };
-        branch.unfoldedChanged.connect(record);
-        mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);
-        tryVerify(() => branch.unfolded === 1, 1000, "unfolded");
-        branch.unfoldedChanged.disconnect(record);
-        verify(midway.length > 0, "it showed midway");
-        verify(midway.every(clipped => clipped), `hidden overflow midway: ${midway}`);
-        verify(!branch.clip, "at rest it hides nothing");
-    }
 }

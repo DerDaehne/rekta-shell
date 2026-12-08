@@ -69,7 +69,7 @@ TestCase {
     function test_every_word_names_what_it_opens() {
         compare(make({ muted: true }).deviations[0].name, "stumm, öffnet ton");
         compare(make({ offline: true }).deviations[0].name, "offline, öffnet netz");
-        compare(make({ doNotDisturb: true }).deviations[0].name, "nicht stören, öffnet steuerung");
+        compare(make({ doNotDisturb: true }).deviations[0].name, "nicht stören, öffnet nicht stören");
     }
 
     function test_the_battery_words_open_the_battery_s_level_by_the_name_the_tile_has() {
