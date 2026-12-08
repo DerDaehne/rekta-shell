@@ -515,6 +515,26 @@ TestCase {
         compare(calls, []);
     }
 
+    // The side panel goes as the Start opens; KWin would hand the keyboard on to the most recent window as it went.
+    function test_opened_while_the_side_panel_had_the_keyboard_closing_gives_it_to_the_most_recent_window_that_shows() {
+        start.windows = [fakeWindow("konsole: build", 10), fakeWindow("Rekta Design — docs", 30), fakeWindow("player", 20)];
+        start.windows[1].minimized = true;
+        start.panelHasKeyboard = true;
+        openNow();
+        start.panelHasKeyboard = false;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["activate player"]);
+    }
+
+    function test_opened_while_the_side_panel_had_the_keyboard_a_choice_activates_no_other_window() {
+        start.panelHasKeyboard = true;
+        openNow();
+        mouseClick(tilesIn("pinned")[1]);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["launch dolphin"]);
+    }
+
     function test_after_a_launch_or_a_window_choice_the_window_that_had_the_keyboard_is_not_activated() {
         start.windows = windowsWithTheDocsActive();
         Prefs.motion = "off";
