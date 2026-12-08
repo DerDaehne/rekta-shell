@@ -5,7 +5,7 @@
 #   --yes    let dnf answer its questions (also the one about the COPR) with yes
 # Downloads run as you; only dnf runs through sudo. The RPMs are not signed: each file is checked against the
 # release's SHA256SUMS before dnf sees it. The script sends no data about you or your machine.
-# REKTA_UPDATE_API replaces the URL of the release list (for tests).
+# REKTA_UPDATE_API (tests only) replaces the URL of the release list; only https:// and file:// are accepted.
 set -eu
 
 api=${REKTA_UPDATE_API:-https://api.github.com/repos/DerDaehne/rekta-shell/releases?per_page=1}
@@ -18,8 +18,20 @@ die() {
 	exit 1
 }
 
+# Gives up on a silent server: no connection in 15 s, or under 1 KB/s for 30 s.
 fetch() {
-	curl --fail --silent --show-error --location --retry 2 --user-agent rekta-update "$@"
+	curl --fail --silent --show-error --location --retry 2 --user-agent rekta-update \
+		--connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+		--proto "=$protocols" --proto-redir =https "$@"
+}
+
+# Downloads run over https only; a file:// release list (tests) may also name file:// downloads.
+choose_protocols() {
+	case $api in
+	https://*) protocols=https ;;
+	file://*) protocols=file,https ;;
+	*) die "REKTA_UPDATE_API accepts only https:// and file:// URLs." ;;
+	esac
 }
 
 as_root() {
@@ -35,6 +47,7 @@ usage() {
 	echo "Installs or updates rekta-shell and rekta-shell-backgrounds from the newest GitHub release."
 	echo "  --force  install the release again even when it is installed"
 	echo "  --yes    let dnf answer its questions with yes"
+	echo "The environment variable REKTA_UPDATE_API is for tests only."
 	exit 0
 }
 
@@ -59,7 +72,7 @@ asset_url() {
 download_asset() {
 	url=$(asset_url "$1")
 	[ -n "$url" ] || die "the newest release ($tag) has no file for Fedora $fedora on $arch."
-	fetch --output "$work/${url##*/}" "$url"
+	fetch --output "$work/${url##*/}" "$url" || die "could not download ${url##*/}; nothing was installed. Try again later."
 	echo "${url##*/}"
 }
 
@@ -78,12 +91,16 @@ installed_version() {
 	rpm -q --qf '%{version}-%{release}' "$1" 2>/dev/null || true
 }
 
-# Whether the release's RPM is newer than what is installed, or nothing is.
-needs_install() {
+# Prints missing, older, same or newer: the installed package against the release's RPM.
+installed_state() {
 	have=$(installed_version "$1")
-	[ -n "$have" ] || return 0
+	[ -n "$have" ] || { echo missing; return; }
 	want=$(rpm -qp --qf '%{version}-%{release}' "$2" 2>/dev/null)
-	[ "$(rpm --eval "%{lua: print(rpm.vercmp('$want', '$have'))}")" = 1 ]
+	case $(rpm --eval "%{lua: print(rpm.vercmp('$want', '$have'))}") in
+	1) echo older ;;
+	-1) echo newer ;;
+	*) echo same ;;
+	esac
 }
 
 # The RPM requires the exact KWin it was built against; dnf would stop with a long solver report if no repository offers it.
@@ -124,7 +141,8 @@ main() {
 	trap 'rm -rf "$work"' EXIT
 	trap 'exit 1' INT TERM
 
-	release=$(fetch "$api") || die "could not read the release list."
+	choose_protocols
+	release=$(fetch "$api") || die "could not read the release list (GitHub may limit requests); try again in an hour."
 	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
 	[ -n "$tag" ] || die "no release found."
 	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
@@ -132,9 +150,17 @@ main() {
 	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
 	verify_checksums "$shell_rpm" "$backgrounds_rpm"
 
+	states="$(installed_state rekta-shell "$work/$shell_rpm") $(installed_state rekta-shell-backgrounds "$work/$backgrounds_rpm")"
+	case $states in
+	*newer*)
+		echo "the installed rekta-shell ($(installed_version rekta-shell)) is newer than release $tag; nothing was changed."
+		exit 0
+		;;
+	esac
 	need=
-	needs_install rekta-shell "$work/$shell_rpm" && need=1
-	needs_install rekta-shell-backgrounds "$work/$backgrounds_rpm" && need=1
+	case $states in
+	*missing* | *older*) need=1 ;;
+	esac
 	if [ -z "$need" ] && [ -z "$force" ]; then
 		echo "rekta-shell is already up to date ($(installed_version rekta-shell), release $tag)."
 		exit 0

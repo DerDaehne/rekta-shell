@@ -1052,8 +1052,9 @@ in
         touch $out
       '';
 
-  # rekta-update checks every download against SHA256SUMS before dnf is called, and says "up to date" for what is installed.
-  # rpm, dnf and sudo are stand-ins that log; curl reads the release from files.
+  # rekta-update checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
+  # gives up on a stalled server with a message, and leaves a newer installed version alone.
+  # rpm, dnf, sudo and id are stand-ins that log; curl reads the release from files.
   rekta-update-checks-before-dnf =
     pkgs.runCommand "rekta-shell-rekta-update-checks-before-dnf"
       {
@@ -1063,12 +1064,14 @@ in
         ];
       }
       ''
-        mkdir bin release && cd release
+        update=${../packaging/fedora/rekta-update}
+        mkdir bin hang release && cd release
         printf shell > rekta-shell-1.0-1.fc45.x86_64.rpm
         printf backgrounds > rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
         sha256sum *.rpm > SHA256SUMS
         { printf '{"tag_name":"v1.0","assets":['; for f in *; do printf '{"browser_download_url":"file://%s/%s"},' "$PWD" "$f"; done; printf '{}]}'; } > ../api.json
         cd ..
+        cp -r release pristine
         cat > bin/rpm <<'STUB'
         #!/bin/sh
         case "$*" in
@@ -1076,32 +1079,97 @@ in
         -qp*--requires*) [ -z "''${FAKE_PIN:-}" ] || echo "kwin-libs(x86-64) = $FAKE_PIN" ;;
         -qp*) printf 1.0-1 ;;
         -q*) [ -n "''${FAKE_INSTALLED:-}" ] && printf 1.0-1 || exit 1 ;;
-        --eval*) echo 0 ;;
+        --eval*) echo "''${FAKE_CMP:-0}" ;;
         esac
         STUB
-        printf '#!/bin/sh\necho "$*" >> "$DNF_LOG"\n' > bin/dnf
-        printf '#!/bin/sh\nexec "$@"\n' > bin/sudo
-        chmod +x bin/*
-        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log REKTA_UPDATE_API=file://$PWD/api.json
+        cat > bin/dnf <<'STUB'
+        #!/bin/sh
+        echo "''${SUDO:+sudo }dnf $*" >> "$DNF_LOG"
+        for a; do case $a in /*) test -f "$a" || exit 1 ;; esac; done
+        STUB
+        printf '#!/bin/sh\nexec env SUDO=1 "$@"\n' > bin/sudo
+        printf '#!/bin/sh\necho "''${FAKE_UID:-1000}"\n' > bin/id
+        cat > hang/curl <<'STUB'
+        #!/bin/sh
+        echo "$*" >> "$CURL_LOG"
+        [ -z "''${FAIL_LIST:-}" ] || exit 28
+        case "$*" in *--output*) exit 28 ;; esac
+        cat "''${REKTA_UPDATE_API#file://}"
+        STUB
+        chmod +x bin/* hang/*
+        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
         : > dnf.log
 
-        sh ${../packaging/fedora/rekta-update} --yes
-        grep -- "--enablerepo=updates-testing install .*rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
+        # dnf gets both local RPMs, through sudo, with -y exactly when asked
+        sh $update --yes
+        sed 's|/[^ ]*/||g' dnf.log > got
+        cat > want <<'WANT'
+        dnf -q repolist --enabled
+        dnf copr --help
+        sudo dnf -y copr enable errornointernet/quickshell
+        sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
+        WANT
+        diff want got
+        : > dnf.log
+        sh $update
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        : > dnf.log
+        FAKE_UID=0 sh $update --yes
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
 
         : > dnf.log
-        FAKE_INSTALLED=1 sh ${../packaging/fedora/rekta-update} --yes | grep "already up to date"
+        FAKE_INSTALLED=1 sh $update --yes | grep "already up to date"
         test ! -s dnf.log
 
-        : > dnf.log
-        FAKE_PIN=6.8.9 sh ${../packaging/fedora/rekta-update} --yes 2> error.log && exit 1
+        # an installed version newer than the release is left alone, also with --force
+        for args in --yes "--yes --force"; do
+          FAKE_INSTALLED=1 FAKE_CMP=-1 sh $update $args > out.log
+          grep "is newer than release v1.0" out.log
+          if grep "up to date" out.log; then exit 1; fi
+          test ! -s dnf.log
+        done
+
+        FAKE_PIN=6.8.9 sh $update --yes 2> error.log && exit 1
         grep "built for KWin 6.8.9" error.log
         grep -v repoquery dnf.log && exit 1
 
-        : > dnf.log
+        # every downloaded file has its own tampered and its own missing-entry case
+        refuses() {
+          : > dnf.log
+          if sh $update --yes 2> error.log; then exit 1; fi
+          grep -F "$1" error.log
+          test ! -s dnf.log
+          cp pristine/* release/
+        }
         printf tampered >> release/rekta-shell-1.0-1.fc45.x86_64.rpm
-        if sh ${../packaging/fedora/rekta-update} --yes 2> error.log; then exit 1; fi
-        grep "does not match SHA256SUMS" error.log
-        test ! -s dnf.log
+        refuses "does not match SHA256SUMS"
+        printf tampered >> release/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
+        refuses "does not match SHA256SUMS"
+        grep -v 'rekta-shell-1.0-1' pristine/SHA256SUMS > release/SHA256SUMS
+        refuses "exactly one checksum"
+        grep -v 'backgrounds' pristine/SHA256SUMS > release/SHA256SUMS
+        refuses "exactly one checksum"
+        cat pristine/SHA256SUMS pristine/SHA256SUMS > release/SHA256SUMS
+        refuses "exactly one checksum"
+
+        # a stalled or limited server ends with a message, curl is told to give up and to stay on https
+        : > curl.log
+        if FAIL_LIST=1 PATH=$PWD/hang:$PATH REKTA_UPDATE_API=https://api.invalid/releases sh $update --yes 2> error.log; then exit 1; fi
+        grep "could not read the release list" error.log
+        grep "try again in an hour" error.log
+        for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =https --proto-redir =https"; do
+          grep -F -e "$flag" curl.log
+        done
+        if PATH=$PWD/hang:$PATH sh $update --yes 2> error.log; then exit 1; fi
+        grep "could not download rekta-shell-1.0-1.fc45.x86_64.rpm" error.log
+        grep -F -e "--proto =file,https --proto-redir =https" curl.log
+
+        # only https and file lists are accepted
+        : > curl.log
+        if REKTA_UPDATE_API=http://example.invalid/releases sh $update --yes 2> error.log; then exit 1; fi
+        grep "accepts only https:// and file://" error.log
+        test ! -s curl.log
+        sh $update --help | grep "REKTA_UPDATE_API is for tests only"
         touch $out
       '';
 
