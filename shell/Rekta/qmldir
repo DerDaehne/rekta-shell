@@ -103,6 +103,7 @@ LongList 1.0 LongList.qml
 internal ListRow ListRow.qml
 Reveal 1.0 Reveal.js
 Section 1.0 Section.qml
+ThinScrollbar 1.0 ThinScrollbar.qml
 RowArrival 1.0 RowArrival.qml
 RowsMakeRoom 1.0 RowsMakeRoom.qml
 internal RowSlidesIn RowSlidesIn.qml

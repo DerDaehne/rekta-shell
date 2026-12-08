@@ -102,4 +102,9 @@ Item {
             }
         }
     }
+
+    ThinScrollbar {
+        view: scroller
+        visible: !section.stacked
+    }
 }
