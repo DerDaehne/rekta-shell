@@ -23,15 +23,19 @@ import State
 FocusScope {
     id: start
 
-    // The open windows: {uuid, title, icon, lastActivated, stackingOrder, active, minimized, activate()}.
+    // The open windows: {uuid, title, icon, lastActivated, stackingOrder, active, minimized, onAllDesktops, desktops (ids),
+    // isOn(screen), activate()}.
     property var windows: []
-    // The UUID of the window that had the keyboard when the Start opened, or of the most recent one when the side
-    // panel had it; empty when none did. It gets the keyboard back unless a press chose where to go. Not the window
+    // The UUID of the window that had the keyboard when the Start opened, or of the one KWin would hand it on to when the
+    // side panel had it; empty when none did. It gets the keyboard back unless a press chose where to go. Not the window
     // itself: the shell's model destroys that as the window closes.
     property string returnTo: ""
-    // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on to the most recent
-    // window as it went: the Start does so when it closes back.
+    // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on as it went: the
+    // Start does so when it closes back (keyboardOwner).
     property bool panelHasKeyboard: false
+    // The screen the side panel shows on, and the id of the current virtual desktop.
+    property var panelScreen: null
+    property var desktop: ""
     // A window has the keyboard: KWin reports one active.
     property bool windowHasKeyboard: false
     // KWin has given the Start the keyboard since it set out to open. A window it activates before is passing through:
@@ -597,13 +601,14 @@ FocusScope {
         next.activate();
     }
 
-    // The window that has the keyboard, or the most recent one, which KWin would hand it on to as the side panel goes
-    // (giveKeyboardBack passes over a minimised one).
+    // The window that has the keyboard, or the one KWin hands it on to as the side panel goes: the most recently activated
+    // that is not minimised, on the current virtual desktop and on the panel's screen (Workspace::activateNextWindow).
+    // ponytail: assumes KWin's default separate screen focus; with it off KWin would also take a window of another screen.
     function keyboardOwner(): var {
         const active = windows.find(window => window.active);
         if (active || !panelHasKeyboard)
             return active;
-        return running[0];
+        return Front.windowOn(windows, panelScreen, desktop);
     }
 
     function showPlace(index: int) {

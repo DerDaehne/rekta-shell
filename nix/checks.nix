@@ -545,12 +545,16 @@ in
     touch $out
   '';
 
-  # Wiring no unit test can instantiate: the Start knows when the side panel has the keyboard, so closing back hands it
-  # on to a window (tst_start.qml holds what StartPlace makes of it).
+  # Wiring no unit test can instantiate: the Start knows when the side panel has the keyboard, its screen and the current
+  # virtual desktop, so closing back hands the keyboard on as KWin would (tst_start.qml holds what StartPlace makes of it).
   start-knows-the-panel-keyboard = pkgs.runCommand "rekta-shell-start-knows-the-panel-keyboard" { } ''
     if ! grep -qxF "        panelHasKeyboard: sidePanel.hasKeyboard" ${../shell/shell.qml} ||
-      ! grep -qxF "        panelHasKeyboard: surface.panelHasKeyboard" ${../shell/StartSurface.qml}; then
-      echo "shell.qml, StartSurface.qml: the Start must know when the side panel has the keyboard" >&2
+      ! grep -qxF "        panelHasKeyboard: surface.panelHasKeyboard" ${../shell/StartSurface.qml} ||
+      ! grep -qxF "        panelScreen: sidePanel.shownOn" ${../shell/shell.qml} ||
+      ! grep -qxF "        panelScreen: surface.panelScreen" ${../shell/StartSurface.qml} ||
+      ! grep -qxF "        desktop: surface.windows.desktop" ${../shell/StartSurface.qml} ||
+      ! grep -qxF "    readonly property var desktop: desktopInfo.currentDesktop" ${../shell/services/Windows.qml}; then
+      echo "shell.qml, StartSurface.qml: the Start must know the side panel's keyboard and screen, and the desktop" >&2
       exit 1
     fi
     touch $out

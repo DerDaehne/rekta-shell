@@ -21,6 +21,8 @@ Scope {
         }
         return null;
     }
+    // The id of the current virtual desktop.
+    readonly property var desktop: desktopInfo.currentDesktop
     // Every window, without the launch notices the model lists beside them.
     readonly property list<Entry> all: {
         const found = [];
