@@ -598,6 +598,11 @@ in
     for call in "m_seeThrough.withWholeBlurs(screen, viewport, deviceRegion, stepped)" "m_seeThrough.blurBehind(renderTarget, viewport, w, data, deviceRegion)"; do
       grep -qF "$call" $effect || { echo "fadeback.cpp: must call $call" >&2; exit 1; }
     done
+    if ! grep -A1 -F "m_seeThrough.beginScreen(windowsYield(), [this](EffectWindow *w) {" $effect |
+      grep -qxF "        return stepsBack(w) ? w->screen() : nullptr;"; then
+      echo "fadeback.cpp: a window must hide only windows that step back about the same screen as it" >&2
+      exit 1
+    fi
     touch $out
   '';
 

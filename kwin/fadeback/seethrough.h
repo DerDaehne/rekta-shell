@@ -64,8 +64,9 @@ public:
     void advance(std::chrono::nanoseconds presentation);
     void repaintMoving() const;
     // The windows are painted from the bottom up after this, on one screen. While `windowsYield`, to the Start or
-    // another surface over them all, they are not drawn where they lie and none hides another.
-    void beginScreen(bool windowsYield);
+    // another surface over them all, they are not drawn where they lie: `steppedAbout` names the screen whose centre a
+    // window steps back about, or none, and a window hides only those that step back about the same.
+    void beginScreen(bool windowsYield, const std::function<LogicalOutput *(EffectWindow *)> &steppedAbout);
     void prePaint(EffectWindow *w, WindowPrePaintData &data);
     void paint(EffectWindow *w, WindowPaintData &data) const;
     // `deviceRegion` grown by all of each blurred window it reaches where that shows on `screen`, whose frame is drawn

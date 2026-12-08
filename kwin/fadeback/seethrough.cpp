@@ -330,21 +330,21 @@ void SeeThrough::forgetBlurLater()
 
 // From the top down: a see-through window shows where no window over it hides its frame, and only there is anything
 // behind it to blur. A window wholly hidden costs nothing, also one wholly under a see-through window that is blurred.
-void SeeThrough::beginScreen(bool windowsYield)
+// Windows stepping back about one screen's centre shrink alike, so there one hides another as it does at rest.
+void SeeThrough::beginScreen(bool windowsYield, const std::function<LogicalOutput *(EffectWindow *)> &steppedAbout)
 {
     m_windowsYield = windowsYield;
     m_blurredBelow = Region();
-    Region hidden;
+    std::unordered_map<LogicalOutput *, Region> hidden;
     const QList<EffectWindow *> stacked = effects->stackingOrder();
     for (EffectWindow *w : stacked | std::views::reverse) {
         const auto it = m_shades.find(w);
         Shade *shade = it == m_shades.end() ? nullptr : &it->second;
+        Region &hiddenAlike = hidden[steppedAbout(w)];
         if (shade) {
-            show(w, *shade, hidden);
+            show(w, *shade, hiddenAlike);
         }
-        if (!windowsYield) {
-            hidden |= coverOf(w, shade);
-        }
+        hiddenAlike |= coverOf(w, shade);
     }
 }
 

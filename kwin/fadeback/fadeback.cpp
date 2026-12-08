@@ -733,7 +733,9 @@ void FadeBackEffect::prePaintScreen(ScreenPrePaintData &data)
 {
     const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
     m_seeThrough.advance(presentation);
-    m_seeThrough.beginScreen(windowsYield());
+    m_seeThrough.beginScreen(windowsYield(), [this](EffectWindow *w) {
+        return stepsBack(w) ? w->screen() : nullptr;
+    });
     if (data.screen == primaryScreen()) {
         if (moving()) {
             advance(m_start, presentation);
