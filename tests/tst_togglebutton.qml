@@ -34,7 +34,7 @@ TestCase {
     Component {
         id: sheetComponent
 
-        // Off and on, with a value, with details, focused, and disabled off and on, on the current theme's ground.
+        // Off and on, with a value, focused, and disabled off and on, on the current theme's ground.
         Rectangle {
             width: grid.width + 2 * Tokens.spaceL
             height: grid.height + 2 * Tokens.spaceL
@@ -52,10 +52,9 @@ TestCase {
                     model: [
                         { name: "off", text: "bluetooth", icon: "bluetooth" },
                         { name: "on", text: "dunkel", icon: "theme", checked: true },
-                        { name: "value", text: "wlan", icon: "wireless", checked: true, value: "Home", details: true },
-                        { name: "details", text: "bluetooth", icon: "bluetooth", details: true },
+                        { name: "value", text: "wlan", icon: "wireless", checked: true, value: "Home" },
                         { name: "focused", text: "nicht stören", icon: "bell", checked: true },
-                        { name: "long", text: "wlan", icon: "wireless", checked: true, value: "The network of the guest room upstairs", details: true },
+                        { name: "long", text: "wlan", icon: "wireless", checked: true, value: "The network of the guest room upstairs" },
                         { name: "disabledOff", text: "bluetooth", icon: "bluetooth", disabledReason: "funk gesperrt" },
                         { name: "disabledOn", text: "wlan", icon: "wireless", checked: true, disabledReason: "funk gesperrt" }
                     ]
@@ -71,7 +70,6 @@ TestCase {
                         offWord: "aus"
                         checked: modelData.checked ?? false
                         value: modelData.value ?? ""
-                        details: modelData.details ?? false
                         disabledReason: modelData.disabledReason ?? ""
                     }
                 }
@@ -226,13 +224,11 @@ TestCase {
         }
     }
 
-    function test_words_too_long_for_its_place_are_cut() {
-        const button = make({ value: "The network of the guest room upstairs, next to the stairs", details: true });
+    function test_words_too_long_for_its_place_are_cut_at_its_padding() {
+        const button = make({ value: "The network of the guest room upstairs, next to the stairs" });
         const state = findChild(button, "state");
         verify(state.truncated);
-        compare(state.mapToItem(button, 0, 0).x + state.width, findChild(button, "chevron").x - Tokens.spaceS, "they end before the chevron");
-        button.details = false;
-        compare(state.mapToItem(button, 0, 0).x + state.width, button.width - Geometry.buttonBorder - Tokens.controlPadding, "else at the padding");
+        compare(state.mapToItem(button, 0, 0).x + state.width, button.width - Geometry.buttonBorder - Tokens.controlPadding);
     }
 
     function test_disabled_it_keeps_its_state_greys_and_says_why_below() {
@@ -261,53 +257,19 @@ TestCase {
         verify(!why.visible);
     }
 
-    function test_with_details_a_chevron_ends_it_and_a_press_there_asks_for_them_without_switching() {
-        const button = make({ details: true });
-        const asked = spy(button, "detailsAsked");
-        const chevron = findChild(button, "chevron");
-        verify(chevron.visible);
-        compare(chevron.x, button.width - Geometry.buttonBorder - Tokens.controlPadding - Geometry.iconSize, "at the end, inside the padding");
-        compare(chevron.color, findChild(button, "word").color);
-        mouseClick(button, chevron.x + chevron.width / 2, button.height / 2);
-        compare(asked.count, 1);
-        verify(!button.checked, "the details part does not switch");
-        mouseClick(button, button.detailsStart - 2, button.height / 2);
-        verify(button.checked, "before it, a press switches");
-        compare(asked.count, 1);
-    }
-
-    function test_a_right_click_and_the_menu_key_ask_for_the_details() {
-        const button = make({ details: true });
-        const asked = spy(button, "detailsAsked");
-        mouseClick(findChild(button, "box"), 10, 10, Qt.RightButton);
-        compare(asked.count, 1);
-        verify(!button.checked);
-        button.forceActiveFocus();
-        keyClick(Qt.Key_Menu);
-        compare(asked.count, 2);
-        verify(!button.checked);
-    }
-
-    function test_without_details_there_is_no_chevron_and_a_right_click_does_nothing() {
+    function test_it_has_one_action_so_its_end_switches_like_the_rest_and_a_right_click_or_the_menu_key_does_nothing() {
         const button = make();
-        const asked = spy(button, "detailsAsked");
-        verify(!findChild(button, "chevron").visible);
-        mouseClick(findChild(button, "box"), button.width - 10, 10);
+        const toggled = spy(button, "toggled");
+        compare(findChild(button, "chevron"), null, "no chevron");
+        mouseClick(findChild(button, "box"), button.width - 4, button.height / 2);
         verify(button.checked, "the end switches like the rest");
         mouseClick(findChild(button, "box"), 10, 10, Qt.RightButton);
-        button.forceActiveFocus();
-        keyClick(Qt.Key_Menu);
-        compare(asked.count, 0);
-        verify(button.checked, "nor does it switch");
-    }
-
-    function test_disabled_it_opens_no_details() {
-        const button = make({ details: true, disabledReason: "funk gesperrt" });
-        const asked = spy(button, "detailsAsked");
-        mouseClick(findChild(button, "box"), 10, 10, Qt.RightButton);
-        button.forceActiveFocus();
-        keyClick(Qt.Key_Menu);
-        compare(asked.count, 0);
+        verify(button.checked, "a right click does not switch it");
+        const menu = { key: Qt.Key_Menu, isAutoRepeat: false, accepted: false };
+        button.handleKey(menu);
+        verify(!menu.accepted, "the menu key is left to others");
+        verify(button.checked);
+        compare(toggled.count, 1);
     }
 
     // The buttons follow the one current theme and density, so the sheet is drawn once per pair.

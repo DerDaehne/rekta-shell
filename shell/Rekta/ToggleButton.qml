@@ -5,7 +5,8 @@ import QtQuick
 // ground-coloured words whatever the accent, as a chosen segment does (colour.md:267–274); not pressed, it is a quiet
 // button. The fill eases in and out like every button's background (rekta.css:350). Focus and a disabled reason are
 // every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a disabled fill) and
-// says why below. Its place gives its width; words too long for it are cut.
+// says why below. Its place gives its width; words too long for it are cut. It has one action: what belongs to the state
+// (the networks behind wireless) is in the level its area opens, never a second part of the button (forms.md:60–64).
 Item {
     id: toggleButton
 
@@ -18,9 +19,6 @@ Item {
     // as the pressed state says them.
     property string value
     property string disabledReason
-    // ponytail: Rekta has no part yet for what belongs to the state (its networks, its devices); until it has, a chevron
-    // at the end opens it, and so do a right click and the menu key. A screen reader learns of it only by the menu key.
-    property bool details: false
     readonly property bool disabled: disabledReason !== ""
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
@@ -34,11 +32,8 @@ Item {
     }
     // From the outer edge to the content: the frame and the padding (rekta.css:348).
     readonly property real inner: Geometry.buttonBorder + Tokens.controlPadding
-    // Where the chevron's part begins: a press from there on opens the details.
-    readonly property real detailsStart: width - inner - Geometry.iconSize - Tokens.spaceS
 
     signal toggled
-    signal detailsAsked
 
     function toggle() {
         if (disabled)
@@ -47,18 +42,8 @@ Item {
         toggled();
     }
 
-    function askDetails() {
-        if (details && !disabled)
-            detailsAsked();
-    }
-
     // Untyped, so a test can hand it a held key.
     function handleKey(event: var) {
-        if (event.key === Qt.Key_Menu && details) {
-            event.accepted = true;
-            askDetails();
-            return;
-        }
         if (![Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key))
             return;
         event.accepted = true;
@@ -67,7 +52,7 @@ Item {
             toggle();
     }
 
-    implicitWidth: 2 * inner + Geometry.iconSize + Tokens.spaceS + Math.max(word.implicitWidth, stateLine.implicitWidth) + (details ? Tokens.spaceS + Geometry.iconSize : 0)
+    implicitWidth: 2 * inner + Geometry.iconSize + Tokens.spaceS + Math.max(word.implicitWidth, stateLine.implicitWidth)
     implicitHeight: box.height + (disabled ? Tokens.spaceXs + why.height : 0)
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -145,7 +130,7 @@ Item {
         Column {
             x: toggleButton.inner + Geometry.iconSize + Tokens.spaceS
             anchors.verticalCenter: parent.verticalCenter
-            width: (toggleButton.details ? toggleButton.detailsStart : toggleButton.width - toggleButton.inner) - x
+            width: toggleButton.width - toggleButton.inner - x
 
             TextRole {
                 id: word
@@ -177,16 +162,6 @@ Item {
             }
         }
 
-        Icon {
-            objectName: "chevron"
-            x: toggleButton.width - toggleButton.inner - Geometry.iconSize
-            anchors.verticalCenter: parent.verticalCenter
-            visible: toggleButton.details
-            size: Geometry.iconSize
-            name: "chevron-right"
-            color: toggleButton.ink
-        }
-
         FocusRing {
             objectName: "ring"
             shown: toggleButton.activeFocus
@@ -195,16 +170,10 @@ Item {
         TapHandler {
             id: tap
 
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
             // A slow click is still a click.
             longPressThreshold: 0
 
-            onTapped: (eventPoint, button) => {
-                if (button === Qt.RightButton || (toggleButton.details && eventPoint.position.x >= toggleButton.detailsStart))
-                    toggleButton.askDetails();
-                else
-                    toggleButton.toggle();
-            }
+            onTapped: toggleButton.toggle()
         }
 
         HoverHandler {
