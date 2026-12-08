@@ -10,10 +10,9 @@ function standsOn(window, screen, desktop) {
 
 // The window in front on `screen`: the one last activated there that is not minimised and stands on `desktop`. It
 // stays in front while another screen or a surface of the shell has the keyboard; only another window activated on
-// the same screen takes its place.
+// the same screen takes its place. Windows with the same time (none seen activated yet) go by stacking order.
 function windowOn(windows, screen, desktop) {
-    return windows.filter(window => standsOn(window, screen, desktop) && !window.minimized)
-        .reduce((front, window) => front === null || window.lastActivated > front.lastActivated ? window : front, null);
+    return lastUsedFirst(windows.filter(window => standsOn(window, screen, desktop) && !window.minimized))[0] ?? null;
 }
 
 // The windows, the one used last first. After the shell starts only the active window has a time; the others follow in
