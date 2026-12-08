@@ -41,6 +41,9 @@ TestCase {
             stackingOrder: 0,
             active: active,
             minimized: false,
+            desktops: ["desktop-1"],
+            onAllDesktops: false,
+            isOn: screen => screen === "screen-1",
             activate: () => testCase.calls = [...testCase.calls, `activate ${title}`]
         };
     }
@@ -52,6 +55,8 @@ TestCase {
             width: testCase.width
             height: testCase.height
             windows: [testCase.fakeWindow("konsole", true), testCase.fakeWindow("dolphin", false)]
+            desktop: "desktop-1"
+            panelScreen: "screen-1"
             pinned: [testCase.fakeApp("systemsettings"), testCase.fakeApp("dolphin"), testCase.fakeApp("konsole")]
             showRecent: false
         }
@@ -161,6 +166,21 @@ TestCase {
         compare(keyboardSpy.count, 0, "the Start never asked for the keyboard");
         compare(calls, []);
         verify(!named("body").visible);
+    }
+
+    // The side panel goes as the Start opens; KWin would hand the keyboard on to the most recent window as it went.
+    function test_opened_by_fingers_while_the_side_panel_had_the_keyboard_closing_gives_it_to_the_most_recent_window() {
+        const recent = fakeWindow("dolphin", false);
+        recent.lastActivated = 2;
+        start.windows = [fakeWindow("konsole", false), recent];
+        start.panelHasKeyboard = true;
+        start.followSwipe(0.5);
+        start.letFingerGo();
+        start.panelHasKeyboard = false;
+        tryCompare(start, "phase", "open", 2000);
+        start.close(null);
+        tryCompare(start, "phase", "closed", 3000);
+        compare(calls, ["activate dolphin"]);
     }
 
     function test_three_fingers_up_over_the_open_start_do_nothing() {

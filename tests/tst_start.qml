@@ -32,16 +32,22 @@ TestCase {
     // 128 × 128, larger than a launch tile's largest icon, as an icon theme offers it.
     readonly property string largeIcon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAACWElEQVR42u3dUU7DQAwEUJ+ME3JQbgG/VCBoaRJsz6vk/92Z1wjRZFNvL6910LybS+eQ3pQejkHx4RAUHw5B8eEQlB+OQPnhCJQfjkD54QiUH44AAACUn4wAAACUn4wAAACUn4wAAAAASAcgiOABAAAhAGAAMACsnkc/AASVnYyilJ6NoRSfDaGUno2hlJ+NoBSfDaEUnw2hlJ+NoJSfjaCUn42glJ+NoJSfjaBSyp++ntUAJgS8FUFtK996BwGYHOQWBDW9/C1XMAAG/yEFQHD50/c0EsDWf19HANj+69q0/ZVwsvc5BkDSnUsALLnxEoDg8qfsGwAAhJC8fwAA6BmA5xWXAEj/9nfPoXz7s68CAAAAAAAAAKD8TAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgR+DAAAAAAAAAMBNoW4KdRVwW7irgAdDAAAAAg+HAgAABA6IcESMI2IcEuWQKAgcEwfBxH05KjZ8Tw6LDt+L4+LD9+GFEYFrbwPg6CCvCHPaetsDOCPUM4KdsMaxAM4K+Jmwu61nPYArQu/y6ZS5V8cGl98SwGYEHbP2+vjg8lsD2ISgc8atAWxA0D3f9gCmQpiS6xgAUyBMy3McgM4IJmY5EkAnDNPzGw/gvyBsyW0NgCswbMxqJYAjUKTkEgPAAGAAMAAYAMwtAAhypwAAAAAAIIgsHwAAbgBAEFY+AAB8AQBBUPkAAPAtAAhCyv8JAAQB5f8GAILl5d8DAILF5d8LAIKl5T8CAIRlxf8VAAhLin8WAAjDiz8KAAwDS/88H4wqiKkZ03rgAAAAAElFTkSuQmCC"
 
+    // On the first desktop and screen, where the side panel shows.
     function fakeWindow(title: string, lastActivated: real): var {
-        return {
+        const window = {
             uuid: title,
             title: title,
             icon: testCase.blueIcon,
             lastActivated: lastActivated,
             stackingOrder: 0,
             active: false,
+            desktops: ["desktop-1"],
+            onAllDesktops: false,
+            screen: "screen-1",
             activate: () => testCase.calls = [...testCase.calls, `activate ${title}`]
         };
+        window.isOn = screen => window.screen === screen;
+        return window;
     }
 
     // Konsole and the docs, the docs with the keyboard.
@@ -71,6 +77,8 @@ TestCase {
             width: testCase.width
             height: testCase.height
             windows: [testCase.fakeWindow("konsole: build", 10), testCase.fakeWindow("Rekta Design — docs", 30)]
+            desktop: "desktop-1"
+            panelScreen: "screen-1"
             pinned: [testCase.fakeApp("systemsettings", 1), testCase.fakeApp("dolphin", 2), testCase.fakeApp("konsole", 1)]
         }
     }
@@ -525,6 +533,52 @@ TestCase {
         keyClick(Qt.Key_Escape);
         tryVerify(() => closedSpy.count === 1, 3000);
         compare(calls, ["activate player"]);
+    }
+
+    // KWin hands the keyboard on only within the current virtual desktop: on an empty one it activates none.
+    function test_opened_while_the_side_panel_had_the_keyboard_on_an_empty_desktop_closing_activates_no_window_of_another_desktop() {
+        start.desktop = "desktop-2";
+        start.panelHasKeyboard = true;
+        openNow();
+        start.panelHasKeyboard = false;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, []);
+    }
+
+    function test_opened_while_the_side_panel_had_the_keyboard_closing_gives_it_to_the_most_recent_window_on_this_desktop() {
+        start.windows = [fakeWindow("konsole: build", 10), fakeWindow("Rekta Design — docs", 30)];
+        start.windows[1].desktops = ["desktop-2"];
+        start.panelHasKeyboard = true;
+        openNow();
+        start.panelHasKeyboard = false;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["activate konsole: build"]);
+    }
+
+    function test_opened_while_the_side_panel_had_the_keyboard_closing_gives_it_to_a_window_on_every_desktop() {
+        start.windows = [fakeWindow("konsole: build", 10), fakeWindow("Rekta Design — docs", 30)];
+        start.windows[1].desktops = [];
+        start.windows[1].onAllDesktops = true;
+        start.panelHasKeyboard = true;
+        openNow();
+        start.panelHasKeyboard = false;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["activate Rekta Design — docs"]);
+    }
+
+    // KWin's default separate screen focus: the next window stands on the screen of the one that went.
+    function test_opened_while_the_side_panel_had_the_keyboard_closing_gives_it_to_the_most_recent_window_on_the_panels_screen() {
+        start.windows = [fakeWindow("konsole: build", 10), fakeWindow("Rekta Design — docs", 30)];
+        start.windows[1].screen = "screen-2";
+        start.panelHasKeyboard = true;
+        openNow();
+        start.panelHasKeyboard = false;
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, ["activate konsole: build"]);
     }
 
     function test_opened_while_the_side_panel_had_the_keyboard_a_choice_activates_no_other_window() {
