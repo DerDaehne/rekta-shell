@@ -179,6 +179,7 @@ TestCase {
         wait(50);
         compare(board.rows.length, 0);
         compare(toaster.open, null);
+        compare(Object.keys(views.jobs), [], "and it is forgotten");
     }
 
     function test_pause_resume_and_cancel_reach_the_program_at_its_job_path() {
@@ -282,6 +283,7 @@ TestCase {
         const { path, row } = copying(3);
         row.notification.dismiss();
         tryVerify(() => board.rows.length === 0);
+        compare(Object.keys(views.jobs), [], "forgotten");
         update(path, { percent: 90 });
         compare(board.rows.length, 0);
     }
