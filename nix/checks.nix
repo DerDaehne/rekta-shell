@@ -518,6 +518,16 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the session level's name comes from the environment's USER, which the nested
+  # session leaves out of its allow-list, so it falls back to an empty name there.
+  panel-user-name = pkgs.runCommand "rekta-shell-panel-user-name" { } ''
+    grep -qF 'userName: Quickshell.env("USER") ?? ""' ${../shell/ControlPanel.qml} || {
+      echo "ControlPanel.qml: the session level's name must come from Quickshell.env(\"USER\") with an empty fallback" >&2
+      exit 1
+    }
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: the shell and the settings app both take the accent their settings' ground
   # brings and the theme they name (tst_skyaccent.qml and tst_dusk.qml hold what Layers and Prefs make of them).
   colours-follow-the-settings = pkgs.runCommand "rekta-shell-colours-follow-the-settings" { } ''

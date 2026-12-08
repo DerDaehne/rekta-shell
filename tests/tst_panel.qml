@@ -29,7 +29,6 @@ TestCase {
     // The brightness the sliders asked for, as [display, value], oldest first.
     property var brightnessSets: []
     // The options chosen in a level, by index.
-    property var chosenOptions: []
     // How often "sitzung …" asked for the session banner.
     property int sessionAsked: 0
     // The Bluetooth switches asked for, whether the adapter takes them, and how often pairing was asked for.
@@ -337,71 +336,6 @@ TestCase {
         }
     }
 
-    // A panel with a group whose button opens a level in place of its rows, as a list of networks would.
-    Component {
-        id: levelPanelComponent
-
-        SidePanel {
-            width: 900
-            height: 640
-            titles: ["steuerung"]
-
-            Column {
-                width: parent ? parent.width : 0
-
-                PanelGroup {
-                    objectName: "networks"
-                    title: "verbindungen"
-                    levels: [
-                        PanelLevel {
-                            id: networks
-
-                            objectName: "level"
-                            name: "wlan"
-                            options: ["home", "office"]
-                            currentIndex: 0
-                            onChosen: index => testCase.chosenOptions = [...testCase.chosenOptions, index]
-                        }
-                    ]
-
-                    PanelRow {
-                        label: "wlan · home"
-
-                        Button {
-                            id: chooser
-
-                            objectName: "chooseNetwork"
-                            text: "wählen"
-                            onClicked: networks.show(chooser)
-                        }
-                    }
-
-                    PanelRow {
-                        label: "an"
-
-                        Toggle {}
-                    }
-                }
-            }
-        }
-    }
-
-    // A group whose one row is absent, such as one waiting for a service.
-    Component {
-        id: absentGroupComponent
-
-        PanelGroup {
-            title: "verbindungen"
-
-            PanelRow {
-                label: "wlan"
-                present: false
-
-                Toggle {}
-            }
-        }
-    }
-
     Component {
         id: contactComponent
 
@@ -469,7 +403,6 @@ TestCase {
         chosenDensities = [];
         chosenDevices = [];
         brightnessSets = [];
-        chosenOptions = [];
         sessionAsked = 0;
         bluetoothSwitches = [];
         bluetoothTakes = true;
@@ -711,19 +644,6 @@ TestCase {
 
     function inSound(name: string): var {
         return inLevel("sound", name);
-    }
-
-    // The level panel, open and drawn.
-    function showLevelPanel(): var {
-        const panel = createTemporaryObject(levelPanelComponent, testCase);
-        panel.show(0);
-        waitForRendering(panel);
-        return panel;
-    }
-
-    // The rows of a level: the back row first, then one per option.
-    function levelRows(level: var): var {
-        return Array.from(level.children).filter(row => row instanceof MenuItem);
     }
 
     // The words a pointer coming to rest on a text brings up, "" for none; coming on from another tip, they show at once.
@@ -2742,38 +2662,6 @@ TestCase {
         verify(select.expanded);
     }
 
-    function atTopOfView(item: var, scroller: var): bool {
-        return Math.abs(item.mapToItem(scroller, 0, 0).y) < 0.5 || scroller.contentY + scroller.height >= scroller.contentHeight - 0.5;
-    }
-
-    function test_revealing_a_place_from_a_closed_panel_scrolls_to_it_once_the_facet_has_laid_out() {
-        giveSound(controls);
-        scene.height = 360;
-        const row = control("soundTile");
-        side.show(0);
-        side.reveal(row);
-        const scroller = findChild(side, "scroller");
-        tryVerify(() => atTopOfView(row, scroller));
-        verify(scroller.contentY > 0);
-        wait(200);
-        verify(atTopOfView(row, scroller), "and stays there");
-    }
-
-    function test_revealing_nothing_scrolls_back_to_the_top_and_a_hand_on_the_view_lets_the_place_go() {
-        giveSound(controls);
-        scene.height = 360;
-        side.show(0);
-        waitForRendering(side);
-        const scroller = findChild(side, "scroller");
-        side.reveal(control("soundTile"));
-        tryVerify(() => scroller.contentY > 0);
-        side.reveal(null);
-        compare(scroller.contentY, 0);
-        side.reveal(control("soundTile"));
-        mouseWheel(scroller, 10, 10, 0, 120);
-        verify(side.revealed === null, "the wheel takes the view");
-    }
-
     function test_a_word_leads_to_its_place_in_the_controls() {
         giveNetworks(controls);
         compare(controls.places.sound, findChild(side, "sound"));
@@ -2785,32 +2673,35 @@ TestCase {
     }
 
     function test_revealing_a_place_after_a_pointer_open_shows_no_ring_on_its_control_until_a_key() {
-        const place = control("quietTile");
+        const place = controls.places.doNotDisturb;
+        const toggle = control("doNotDisturb");
         side.show(0, true);
         side.reveal(place);
-        verify(place.activeFocus, "the focus is on the place's control all the same");
-        compare(ringsShowing(place), 0, "no ring and so no tip");
+        verify(toggle.activeFocus, "the focus is on the switch all the same");
+        compare(ringsShowing(toggle), 0, "no ring and so no tip");
         keyClick(Qt.Key_Tab);
         compare(ringsShowing(scene), 1, "the keyboard brings the ring");
     }
 
     function test_revealing_a_place_after_a_keyboard_open_shows_the_ring_on_its_control_at_once() {
-        const place = control("quietTile");
+        const place = controls.places.doNotDisturb;
+        const toggle = control("doNotDisturb");
         side.show(0, false);
         side.reveal(place);
-        verify(place.activeFocus);
-        compare(ringsShowing(place), 1);
+        verify(toggle.activeFocus);
+        compare(ringsShowing(toggle), 1);
     }
 
     function test_a_second_pointer_open_of_a_place_after_closing_shows_no_ring_either() {
-        const place = control("quietTile");
+        const place = controls.places.doNotDisturb;
+        const toggle = control("doNotDisturb");
         side.show(0, true);
         side.reveal(place);
         side.close();
         tryVerify(() => !side.open);
         side.show(0, true);
         side.reveal(place);
-        compare(ringsShowing(place), 0);
+        compare(ringsShowing(toggle), 0);
     }
 
     function test_revealing_a_place_puts_the_focus_on_its_first_control() {
@@ -2846,34 +2737,10 @@ TestCase {
         verify(control("doNotDisturb").activeFocus, "the switch first");
     }
 
-    function test_the_place_is_let_go_once_the_facet_has_laid_out() {
-        giveSound(controls);
-        scene.height = 360;
-        side.show(0);
-        side.reveal(control("soundTile"));
-        verify(side.revealed !== null);
-        tryVerify(() => side.revealed === null);
-    }
-
-    function test_a_later_change_of_the_content_does_not_pull_the_view_back_to_the_place() {
-        giveSound(controls);
-        scene.height = 360;
-        side.show(0);
-        side.reveal(control("soundTile"));
-        tryVerify(() => side.revealed === null);
-        const scroller = findChild(side, "scroller");
-        scroller.contentY = 0;
-        giveDisplays(controls);
-        waitForRendering(side);
-        wait(100);
-        compare(scroller.contentY, 0);
-    }
-
     function test_revealing_a_place_that_is_not_there_leaves_the_view_at_the_top() {
         side.show(0);
         side.reveal(controls.places.connections);
         compare(findChild(side, "scroller").contentY, 0);
-        compare(side.revealed, null);
     }
 
     function test_a_long_device_name_is_cut_in_its_select_and_in_its_row() {
@@ -2885,177 +2752,6 @@ TestCase {
         mouseClick(findChild(select, "box"));
         waitForRendering(side);
         verify(findChild(optionRows(select)[0], "label").truncated, "in its row");
-    }
-
-    function test_a_level_opens_in_place_of_its_groups_rows_headed_by_zurück() {
-        const panel = showLevelPanel();
-        const group = findChild(panel, "networks");
-        const level = findChild(panel, "level");
-        mouseClick(findChild(panel, "chooseNetwork"));
-        verify(level.open);
-        verify(level.visible);
-        verify(!findChild(group, "rows").visible, "the list replaces the rows");
-        compare(findChild(group, "heading").text, "verbindungen", "under the group's heading");
-        const rows = levelRows(level);
-        compare(rows.map(row => row.text), ["zurück · wlan", "home", "office"]);
-        compare(rows[0].isBack, true);
-        compare(rows.slice(1).map(row => row.kind), ["radio", "radio"]);
-        compare(rows.slice(1).map(row => row.checked), [true, false], "the current one is marked as a chosen menu option");
-        waitForRendering(panel);
-        mouseClick(rows[2]);
-        compare(chosenOptions, [1], "a click chooses");
-        verify(!level.open, "and goes back");
-        verify(findChild(group, "rows").visible);
-    }
-
-    function test_the_back_row_of_a_level_has_a_chevron_back_and_a_hairline_and_the_options_start_at_the_edge() {
-        const panel = showLevelPanel();
-        const level = findChild(panel, "level");
-        mouseClick(findChild(panel, "chooseNetwork"));
-        waitForRendering(panel);
-        const rows = levelRows(level);
-        verify(findChild(rows[0], "chevron").visible, "a chevron pointing back");
-        compare(findChild(rows[0], "chevron").rotation, Geometry.chevronBackTurn);
-        verify(!findChild(rows[0], "glyph").visible, "in place of the icon");
-        verify(findChild(rows[0], "hairline").visible, "a hairline below");
-        compare(findChild(rows[0], "label").font.weight, Tokens.fontWeightSemibold);
-        const stand = findChild(rows[1], "label").x;
-        compare(stand, rows[1].inset + rows[1].checkSpace, "the options do not make room for an icon");
-    }
-
-    function test_the_back_row_goes_back_without_choosing() {
-        const panel = showLevelPanel();
-        const level = findChild(panel, "level");
-        mouseClick(findChild(panel, "chooseNetwork"));
-        waitForRendering(panel);
-        mouseClick(levelRows(level)[0]);
-        verify(!level.open);
-        compare(chosenOptions, []);
-    }
-
-    function test_from_the_keyboard_a_level_opens_an_option_is_chosen_and_the_focus_goes_back() {
-        const panel = showLevelPanel();
-        const opener = findChild(panel, "chooseNetwork");
-        verify(opener.activeFocus, "the first control");
-        keyClick(Qt.Key_Space);
-        const level = findChild(panel, "level");
-        verify(level.open);
-        const rows = levelRows(level);
-        verify(rows[1].activeFocus, "the focus starts on the current option");
-        keyClick(Qt.Key_Down);
-        verify(rows[2].activeFocus, "↓ to the next");
-        keyClick(Qt.Key_Up);
-        keyClick(Qt.Key_Up);
-        verify(rows[0].activeFocus, "↑ to the back row");
-        keyClick(Qt.Key_Down);
-        keyClick(Qt.Key_Down);
-        keyClick(Qt.Key_Return);
-        compare(chosenOptions, [1], "Enter chooses");
-        verify(!level.open, "and goes back");
-        verify(opener.activeFocus, "to the control that opened it");
-    }
-
-    function test_escape_and_left_leave_a_level_and_the_panel_open() {
-        const panel = showLevelPanel();
-        const opener = findChild(panel, "chooseNetwork");
-        const level = findChild(panel, "level");
-        for (const key of [Qt.Key_Escape, Qt.Key_Left]) {
-            opener.forceActiveFocus();
-            keyClick(Qt.Key_Return);
-            verify(level.open);
-            keyClick(key);
-            verify(!level.open, `${key} goes back`);
-            verify(panel.open, "the panel stays");
-            verify(opener.activeFocus);
-        }
-        opener.forceActiveFocus();
-        keyClick(Qt.Key_Return);
-        keyClick(Qt.Key_Up);
-        keyClick(Qt.Key_Return);
-        verify(!level.open, "Enter on the back row goes back");
-        compare(chosenOptions, []);
-    }
-
-    function test_a_level_comes_in_from_the_trailing_edge_and_the_rows_come_back_from_the_leading_edge() {
-        Prefs.motion = "on";
-        const panel = showLevelPanel();
-        tryCompare(panel, "entry", 1, Tokens.durationModerate * 4);
-        const group = findChild(panel, "networks");
-        const enter = findChild(group, "enter");
-        compare(enter.duration, 0.75 * Tokens.durationModerate, "the next item, same place");
-        compare(enter.animations[0].easing.bezierCurve, Tokens.easeOut);
-        const shift = findChild(group, "shift");
-        compare(shift.x, 0, "the rows stand at first");
-        findChild(panel, "chooseNetwork").forceActiveFocus();
-        keyClick(Qt.Key_Return);
-        compare(shift.x, Tokens.slideDistance, "forward, from the trailing edge");
-        compare(findChild(group, "holder").opacity, 0, "with a fade");
-        tryCompare(shift, "x", 0, Tokens.durationModerate * 4);
-        keyClick(Qt.Key_Escape);
-        compare(shift.x, -Tokens.slideDistance, "back, from the leading edge");
-        tryCompare(shift, "x", 0, Tokens.durationModerate * 4);
-    }
-
-    function test_under_reduced_motion_a_level_changes_at_once() {
-        const panel = showLevelPanel();
-        const group = findChild(panel, "networks");
-        findChild(panel, "chooseNetwork").forceActiveFocus();
-        keyClick(Qt.Key_Return);
-        verify(findChild(panel, "level").visible, "in at once");
-        compare(findChild(group, "shift").x, 0);
-        compare(findChild(group, "holder").opacity, 1);
-        keyClick(Qt.Key_Escape);
-        verify(findChild(group, "rows").visible, "and back at once");
-        compare(findChild(group, "shift").x, 0);
-    }
-
-    function test_the_panel_opens_again_on_the_groups_rows() {
-        const panel = showLevelPanel();
-        mouseClick(findChild(panel, "chooseNetwork"));
-        verify(findChild(panel, "level").open);
-        panel.close();
-        panel.show(0);
-        verify(!findChild(panel, "level").open);
-        verify(findChild(findChild(panel, "networks"), "rows").visible);
-        verify(findChild(panel, "chooseNetwork").activeFocus);
-    }
-
-    function test_a_long_option_is_cut_in_a_level() {
-        const panel = showLevelPanel();
-        findChild(panel, "level").options = ["home", "Navi 21/23 HDMI/DP Audio Controller Digital Stereo (HDMI 3) guest network"];
-        mouseClick(findChild(panel, "chooseNetwork"));
-        waitForRendering(panel);
-        const row = levelRows(findChild(panel, "level"))[2];
-        const label = findChild(row, "label");
-        verify(label.truncated);
-        verify(label.x + label.width <= row.width - Tokens.spaceM);
-    }
-
-    function test_a_cut_option_of_a_level_shows_whole_in_a_tip_under_the_pointer_and_at_once_for_keyboard_focus() {
-        const long = "Navi 21/23 HDMI/DP Audio Controller Digital Stereo (HDMI 3) guest network";
-        const panel = showLevelPanel();
-        const level = findChild(panel, "level");
-        level.options = ["home", long];
-        findChild(panel, "chooseNetwork").forceActiveFocus();
-        keyClick(Qt.Key_Space);
-        verify(level.open);
-        waitForRendering(panel);
-        const rows = levelRows(level);
-        verify(rows[1].activeFocus);
-        compare(Tips.target, null, "home fits");
-        keyClick(Qt.Key_Down);
-        compare(Tips.target, findChild(rows[2], "label"), "keyboard focus on a cut option");
-        compare(Tips.text, long);
-        verify(findChild(panel, "tip").visible, "drawn in the panel");
-        keyClick(Qt.Key_Up);
-        compare(Tips.target, null, "the focus leaving takes it away");
-        compare(tipOver(findChild(rows[2], "label")), long, "a resting pointer");
-        compare(tipOver(findChild(rows[1], "label")), "");
-        mouseMove(scene, 1, 1);
-        Tips.hide();
-        panel.ringsHidden = true;
-        rows[2].forceActiveFocus();
-        compare(Tips.target, null, "focus a pointer gave shows none");
     }
 
     function test_a_cut_network_name_in_netz_shows_whole_in_a_tip_under_the_pointer_and_for_keyboard_focus() {
@@ -4025,13 +3721,6 @@ TestCase {
 
 
 
-    function test_a_group_whose_rows_are_all_absent_falls_away() {
-        const group = createTemporaryObject(absentGroupComponent, testCase);
-        verify(!group.visible);
-        group.rows[0].present = true;
-        verify(group.visible);
-    }
-
 
     function test_a_row_has_its_words_at_the_start_and_its_control_at_the_end() {
         controls.wiredDevice = createTemporaryObject(wiredDeviceComponent, testCase);
@@ -4113,7 +3802,6 @@ TestCase {
         verify(parts.every(part => side.within(quick, part)), "all in the section above the grid");
         const above = control("above");
         compare(allOf(above, ToggleButton).filter(button => button.visible).map(button => button.text), ["dunkel"], "the one toggle button");
-        compare(allOf(above, PanelGroup).length, 0, "no group");
         compare(allOf(above, Toggle).length, 0, "no toggle switch");
         compare(allOf(above, Segments).length, 0, "no segments");
         const grid = control("areas");
@@ -4157,16 +3845,6 @@ TestCase {
         compare(hairlinesIn(lock).length + hairlinesIn(actions).length, 0);
         compare(actions.y - (lock.y + lock.height), Tokens.spaceM, "a level's parts are space-m apart");
         compare(findChild(lock, "holder").x, 0, "a row without words has its control at the start");
-    }
-
-    function test_a_group_takes_space_xl_above_and_below_and_its_heading_stands_space_l_above_its_rows() {
-        const group = findChild(showLevelPanel(), "networks");
-        const heading = findChild(group, "heading");
-        const rows = findChild(group, "rows");
-        waitForRendering(group);
-        compare(heading.mapToItem(group, 0, 0).y, Tokens.spaceXl);
-        compare(rows.mapToItem(group, 0, 0).y, Tokens.spaceXl + heading.height + Tokens.spaceL);
-        compare(group.height, Tokens.spaceXl + heading.height + Tokens.spaceL + rows.height + Tokens.spaceXl);
     }
 
     function test_with_nicht_stoeren_only_critical_notifications_toast_and_the_others_go_quietly_into_the_list() {
@@ -4761,22 +4439,18 @@ TestCase {
     }
 
     // As the host's openAt does for "nicht stören", "offline" or a banner's remedy while a level stands.
-    function test_a_word_that_leads_to_a_place_of_the_facet_while_a_level_stands_closes_the_level_and_puts_the_focus_on_the_place() {
+    function test_a_word_that_leads_to_a_place_while_a_level_stands_closes_that_level_and_opens_the_place() {
         giveSound(controls);
-        scene.height = 360;
         const level = showLevel("sound");
-        const scroller = named("scroller");
         side.show(0, true);
-        side.reveal(control("soundTile"));
+        side.reveal(controls.places.doNotDisturb);
         verify(!level.open, "the level gives way");
-        verify(scroller.enabled, "the facet is in reach again");
-        verify(control("soundTile").activeFocus, "the place takes the focus");
-        verify(shownWhole(control("soundTile")), "whole in view, ring included");
-        verify(scroller.contentY > 0, "the view went to it");
+        verify(findChild(controls, "quiet").open, "the place's level stands");
+        verify(control("doNotDisturb").activeFocus, "its switch takes the focus");
         showLevel("sound");
         side.reveal(null);
         verify(!level.open, "revealing nothing closes it too");
-        compare(scroller.contentY, 0, "the view at the top");
+        compare(named("scroller").contentY, 0, "the view at the top");
         verify(side.holds(side.Window.activeFocusItem), "the focus stays in the panel");
         verify(control("outputMute").activeFocus, "on its first control");
     }

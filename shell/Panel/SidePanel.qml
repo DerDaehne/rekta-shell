@@ -30,10 +30,6 @@ FocusScope {
     readonly property bool overflowTips: true
     // Where the lists of its selects float (FloatAnchor).
     readonly property Item floatLayer: floats
-    // The item of the facet that stays at the top of the view, until a hand moves it.
-    property Item revealed: null
-    property real settledHeight: 0
-    property int quietFrames: 0
     // Runs from 0 to 1 as it comes in, and back to 0 as it leaves.
     property real entry: 1
     // A swipe draws it in from away, or out from open, until it lets go.
@@ -73,12 +69,9 @@ FocusScope {
     }
 
     // Opens the level of an area, which grows out of its tile in the open panel (states.md:342–350) and stands as the
-    // panel comes in with it, as a first display does (motion.md:17); or scrolls the facet so an item of it stands at the
-    // top, or to the top without one, and puts the focus on the item's first control. The facet lays itself out when it
-    // first shows, which moves the item and grows the content: the item is kept at the top through the frames that change
-    // the content, and let go after two frames without a change or when a hand moves the view. An item that does not show
-    // leaves the view at the top. A level that stood gives way first, as the facet under it takes no focus; the focus it
-    // held goes to the item, else to the facet's first control, since Qt leaves the focus on a hidden item.
+    // panel comes in with it, as a first display does (motion.md:17); without one the facet goes to the top. A level that
+    // stood gives way first, as the facet under it takes no focus; the focus it held goes to the facet's first control,
+    // since Qt leaves the focus on a hidden item.
     function reveal(item: Item) {
         const level = item as AreaLevel;
         // Asked for again, an open level stays as it shows.
@@ -96,45 +89,9 @@ FocusScope {
             level.show();
             return;
         }
-        const shown = item?.visible ?? false;
-        revealed = shown && within(scroller, item) ? item : null;
-        settledHeight = scroller.contentHeight;
-        quietFrames = 0;
-        keepRevealed();
-        if (shown)
-            focusIn(item);
-        else if (fromLevel)
+        scroller.contentY = 0;
+        if (fromLevel)
             focusFirst();
-    }
-
-    // A frame has been drawn: content that changed takes the place again; two frames in a row without a change end the
-    // hold (one may be a frame from before the panel showed, which reaches this thread late).
-    function settle() {
-        if (scroller.contentHeight !== settledHeight) {
-            settledHeight = scroller.contentHeight;
-            quietFrames = 0;
-            keepRevealed();
-        } else if (++quietFrames >= 2) {
-            revealed = null;
-            return;
-        }
-        Window.window.update();
-    }
-
-    function keepRevealedIfAny() {
-        if (revealed)
-            keepRevealed();
-    }
-
-    function keepRevealed() {
-        scroller.contentY = revealed ? Math.max(0, Math.min(revealed.mapToItem(scroller.contentItem, 0, 0).y, scroller.contentHeight - scroller.height)) : 0;
-    }
-
-    // The item itself where it is a control, else the first control inside it, if it has one.
-    function focusIn(item: Item) {
-        const first = item.activeFocusOnTab ? item : item.nextItemInFocusChain(true);
-        if (first && within(item, first))
-            first.forceActiveFocus(Qt.TabFocusReason);
     }
 
     // Shows on a facet from wholly beyond the trailing edge, keeping where the focus was to give it back.
@@ -266,7 +223,6 @@ FocusScope {
 
     function gone() {
         open = false;
-        revealed = null;
         closeLevels();
         // The focus goes back only to something that still shows (rekta.js:2973).
         if (memo.focused?.visible)
@@ -346,14 +302,6 @@ FocusScope {
         Keys.onPressed: event => {
             sidePanel.ringsHidden = false;
             event.accepted = false;
-        }
-    }
-
-    Connections {
-        target: sidePanel.revealed ? sidePanel.Window.window : null
-
-        function onFrameSwapped() {
-            sidePanel.settle();
         }
     }
 
@@ -470,9 +418,7 @@ FocusScope {
                 enabled: sidePanel.openLevel === null
                 interactive: contentHeight > height
                 boundsBehavior: Flickable.StopAtBounds
-                onContentHeightChanged: sidePanel.keepRevealedIfAny()
                 onContentYChanged: Tips.hide()
-                onMovementStarted: sidePanel.revealed = null
                 clip: true
 
                 Facets {

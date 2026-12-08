@@ -134,8 +134,6 @@ QtObject {
     // `.rk-menu-item:focus-visible { outline-offset: -2px }` (rekta.css:1054), the active row of a long list's
     // (rekta.css:658) and the grip's (rekta.css:643)
     readonly property real focusRingInsetInRow: 2
-    // A tree branch closes in 0.7 of the time it opens in: `duration: d * 0.7` (rekta.js:3427)
-    readonly property real branchCloseShare: 0.7
     // A long list's row: `padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s))` (rekta.css:654); chosen, a
     // checkmark in that padding: `left: var(--rk-space-xs); top: 50%; width: 11px; height: 6px; margin-top: -5px;
     // border-left: 2px …; border-bottom: 2px …; transform: rotate(-45deg)` (rekta.css:659–661)
