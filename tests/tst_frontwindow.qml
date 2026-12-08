@@ -114,4 +114,11 @@ TestCase {
         compare(recentTitles([lower, upper, used], primary), "used,upper,lower");
         compare(recentTitles([upper, lower, used], primary), "used,upper,lower", "whatever order the model lists them in");
     }
+
+    function test_windows_never_seen_activated_leave_the_topmost_in_front_whatever_order_the_model_lists_them_in() {
+        const lower = window("lower", primary, 0, { stackingOrder: 1 });
+        const upper = window("upper", primary, 0, { stackingOrder: 5 });
+        compare(frontTitle([lower, upper], primary), "upper");
+        compare(frontTitle([upper, lower], primary), "upper");
+    }
 }
