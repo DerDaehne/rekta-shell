@@ -19,4 +19,7 @@ ListModel {
 
     function requestActivate(index: int) {
     }
+
+    function requestToggleMinimized(index: int) {
+    }
 }

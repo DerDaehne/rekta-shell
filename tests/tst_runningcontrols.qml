@@ -1,0 +1,345 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtTest
+import Rekta
+import State
+import "../shell"
+import "ContactSheets.js" as ContactSheets
+
+TestCase {
+    id: testCase
+
+    name: "RunningControls"
+    // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
+    visible: true
+    when: windowShown
+    width: 1400
+    height: 400
+
+    readonly property var offline: ({ key: "offline", word: "offline", status: "warning", name: "offline", reason: "" })
+
+    // A window as the shell's window model has it.
+    component FakeWindow: QtObject {
+        property string uuid
+        property string app
+        property string title
+        property string icon
+        property bool active: false
+        property bool minimized: false
+        property int activations: 0
+        property int minimisings: 0
+
+        function activate() {
+            activations++;
+        }
+
+        function toggleMinimized() {
+            minimisings++;
+        }
+    }
+
+    FakeWindow { id: konsole; uuid: "k"; app: "Konsole"; title: "~ : bash"; active: true }
+    FakeWindow { id: dolphin; uuid: "d"; app: "Dolphin"; title: "Downloads" }
+    FakeWindow { id: kate; uuid: "t"; app: "Kate"; title: "week plan.md" }
+    FakeWindow { id: firefox; uuid: "f"; app: "Firefox"; title: "Rekta Design" }
+
+    Component {
+        id: sceneComponent
+
+        Rectangle {
+            id: scene
+
+            property alias bar: appBar
+            property alias middle: line
+            property alias clock: slot
+            property var windows: [konsole, dolphin, kate]
+            property var front: konsole
+            property real barWidth: 1400
+
+            width: 1400
+            height: 120
+            color: Tokens.color.bg
+
+            AppBar {
+                id: appBar
+
+                y: scene.height - height
+                width: scene.barWidth
+                area: Qt.size(scene.barWidth, 400)
+                centre: slot
+
+                AppBarStatus { objectName: "words"; keys: ["offline"]; words: [testCase.offline]; more: model.more }
+                AppBarMiddle { id: line; objectName: "middle"; parts: ["~ : bash"] }
+                RunningControls {
+                    bar: appBar
+                    windows: scene.windows
+                    front: scene.front
+                }
+                AppBarClock { id: slot; locale: Qt.locale("de_DE"); now: new Date(2026, 11, 7, 12, 45) }
+                AppBarButton { objectName: "background"; icon: "window"; text: "im hintergrund"; priority: 0 }
+                AppBarButton { objectName: "bell"; icon: "bell"; text: "meldungen"; priority: 2 }
+                AppBarButton { objectName: "tune"; icon: "tune"; text: "steuerung"; priority: 1 }
+
+                StatusWords { id: model }
+            }
+        }
+    }
+
+    Component {
+        id: spyComponent
+
+        SignalSpy {}
+    }
+
+    property var scene
+    property AppBar bar
+
+    function init() {
+        failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        Prefs.motion = "on";
+        for (const window of [konsole, dolphin, kate, firefox]) {
+            window.activations = 0;
+            window.minimisings = 0;
+            window.active = window === konsole;
+        }
+    }
+
+    function cleanup() {
+        Prefs.theme = "system";
+        Prefs.motion = "system";
+        Tips.hide();
+    }
+
+    function makeScene(properties) {
+        scene = createTemporaryObject(sceneComponent, testCase, properties ?? {});
+        bar = scene.bar;
+        settle();
+        return scene;
+    }
+
+    function settle() {
+        tryVerify(() => bar.ready && !bar.settling && !bar.gliding && runs().every(control => !control.held && control.opacity === 1 || !control.visible), 3000);
+    }
+
+    // The running controls the bar holds, fading ones too, in their order among its children.
+    function runs(): var {
+        return bar.buttons().filter(control => control.running);
+    }
+
+    // Those standing in the bar, from its leading edge.
+    function standing(): var {
+        return runs().filter(control => control.visible && !control.overflowed).sort((a, b) => a.x - b.x);
+    }
+
+    function names(controls: var): string {
+        return controls.map(control => control.text).join(",");
+    }
+
+    function test_the_three_windows_used_last_stand_in_that_order_as_one_group_against_the_clock() {
+        makeScene();
+        compare(names(standing()), "Konsole,Dolphin,Kate");
+        const group = standing();
+        group.slice(1).forEach((control, i) => compare(control.x, group[i].x + group[i].width + bar.gap, `${control.text} stands space-xs after the one before`));
+        const last = group[group.length - 1];
+        compare(last.x + last.width + bar.gap, scene.clock.x, "the last one stands space-xs before the clock");
+        compare(scene.clock.x, Math.round((bar.width - scene.clock.implicitWidth) / 2), "the clock stays in the centre");
+    }
+
+    function test_the_state_words_keep_the_leading_edge_and_the_middle_line_stands_between_them_and_the_group() {
+        makeScene();
+        const words = findChild(bar, "words");
+        compare(words.x, bar.padding, "the state words at the bar's leading edge");
+        verify(scene.middle.visible, "the middle line shows");
+        verify(scene.middle.x >= words.x + words.width, "the middle line after the state words");
+        verify(scene.middle.x + scene.middle.width <= standing()[0].x, "the middle line ends before the group");
+    }
+
+    function test_each_shows_its_program_and_is_read_and_listed_as_program_and_window() {
+        makeScene();
+        const control = standing()[2];
+        compare(findChild(control, "label").text, "Kate");
+        compare(control.words, "Kate, week plan.md");
+        compare(control.Accessible.name, "Kate, week plan.md");
+        compare(control.tip, "week plan.md");
+    }
+
+    function test_the_window_title_shows_as_tooltip_when_focus_reaches_the_control() {
+        makeScene();
+        const control = standing()[1];
+        control.forceActiveFocus(Qt.TabFocusReason);
+        compare(Tips.text, "Downloads");
+        compare(Tips.target, findChild(control, "box"));
+    }
+
+    function test_the_one_in_front_is_in_the_primary_colour_and_selected_the_others_stand_back() {
+        makeScene({ front: dolphin });
+        const [first, second, third] = standing();
+        compare(second.ink, Tokens.color.textPrimary);
+        verify(second.Accessible.selected, "the one in front is the selected one");
+        for (const other of [first, third]) {
+            compare(other.ink, Tokens.color.textContrastHigh, `${other.text} stands back`);
+            verify(!other.Accessible.selected, `${other.text} is not selected`);
+        }
+    }
+
+    function test_a_long_program_name_is_cut_at_two_tile_units() {
+        konsole.app = "A program with a very long name that would never fit into one control of the bar";
+        try {
+            makeScene();
+            const control = standing()[0];
+            compare(control.width, 2 * Tokens.tileUnit);
+            verify(findChild(control, "label").truncated, "its name ends in an ellipsis");
+        } finally {
+            konsole.app = "Konsole";
+        }
+    }
+
+    function test_a_switch_glides_the_chosen_one_to_the_front_with_its_control_and_focus() {
+        makeScene();
+        const chosen = standing()[2];
+        chosen.forceActiveFocus(Qt.TabFocusReason);
+        const from = chosen.x;
+        scene.windows = [kate, konsole, dolphin];
+        tryVerify(() => bar.gliding, 1000, "the controls glide");
+        bar.reflow.run.pause();
+        bar.reflow.progress = 0.5;
+        verify(chosen.x < from && chosen.x > standing()[0].x - 1, "halfway the chosen one is on its way to the front");
+        bar.reflow.run.resume();
+        settle();
+        compare(names(standing()), "Kate,Konsole,Dolphin");
+        compare(standing()[0], chosen, "the same control stands in front");
+        verify(chosen.activeFocus, "the focus stays on it");
+    }
+
+    function test_a_window_that_drops_out_fades_out_and_one_that_comes_in_fades_in_after_the_others_made_room() {
+        makeScene();
+        const leaving = standing()[2];
+        scene.windows = [firefox, konsole, dolphin];
+        tryVerify(() => leaving.fading, 1000, "Kate fades out first");
+        verify(!bar.gliding, "nothing glides while it fades");
+        tryVerify(() => bar.gliding, 2000, "then the others make room");
+        const coming = runs().find(control => control.text === "Firefox");
+        verify(!coming.visible, "Firefox waits unseen while they glide");
+        settle();
+        compare(names(standing()), "Firefox,Konsole,Dolphin");
+        tryVerify(() => runs().length === 3, 3000, "Kate's control is let go");
+    }
+
+    function test_a_closed_window_lets_its_control_go_once_it_has_faded() {
+        makeScene();
+        scene.windows = [konsole, dolphin];
+        tryVerify(() => runs().length === 2, 3000, "Kate's control is gone");
+        settle();
+        compare(names(standing()), "Konsole,Dolphin");
+    }
+
+    function test_when_the_bar_is_full_the_middle_gives_way_first_then_the_one_used_longest_ago_and_the_one_in_front_last() {
+        makeScene();
+        const group = standing();
+        const groupWidth = group[2].x + group[2].width - group[0].x;
+        const words = findChild(bar, "words");
+        // The leading side holds the words and the group with nothing to spare.
+        const half = bar.padding + words.width + bar.gap + groupWidth + bar.gap + scene.clock.implicitWidth / 2;
+        scene.barWidth = Math.ceil(2 * half);
+        settle();
+        verify(!scene.middle.visible, "the middle has given way");
+        compare(names(standing()), "Konsole,Dolphin,Kate", "every running thing still stands");
+        scene.barWidth = Math.ceil(2 * (half - group[2].width / 2));
+        settle();
+        compare(names(standing()), "Konsole,Dolphin", "Kate, used longest ago, went first");
+        scene.barWidth = Math.ceil(2 * (half - group[1].width - group[2].width + 10));
+        settle();
+        compare(names(standing()), "Konsole", "the one in front goes last");
+        verify(["background", "bell", "tune"].every(name => !findChild(bar, name).overflowed), "no command went before them");
+        scene.barWidth = 400;
+        settle();
+        compare(names(standing()), "", "with no room all of them are in more");
+    }
+
+    function test_more_lists_the_running_things_by_program_and_window() {
+        makeScene({ barWidth: 600 });
+        const menu = bar.menu;
+        verify(bar.plan.more, "more shows");
+        bar.more.click();
+        tryVerify(() => menu.open);
+        const items = findChildren(menu, "").filter(item => item.text !== undefined && item.modelData?.running === true).map(item => item.text);
+        verify(items.includes("Konsole, ~ : bash") && items.includes("Kate, week plan.md"), JSON.stringify(items));
+        menu.close(true);
+    }
+
+    function test_a_press_brings_a_window_to_the_front_and_on_the_active_one_in_front_minimises_it() {
+        makeScene();
+        const [front, second] = standing();
+        mouseClick(second, second.width / 2, second.height / 2);
+        compare(dolphin.activations, 1, "a press brings Dolphin to the front");
+        compare(dolphin.minimisings, 0);
+        mouseClick(front, front.width / 2, front.height / 2);
+        compare(konsole.minimisings, 1, "a press on the active one in front minimises it");
+        compare(konsole.activations, 0);
+        konsole.active = false;
+        mouseClick(front, front.width / 2, front.height / 2);
+        compare(konsole.activations, 1, "without the keyboard it comes to the front instead");
+    }
+
+    function test_enter_and_space_press_the_focused_control() {
+        makeScene();
+        const third = standing()[2];
+        third.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Space);
+        compare(kate.activations, 2);
+    }
+
+    function test_a_title_change_changes_the_words_and_lays_nothing_out_again() {
+        makeScene();
+        const spy = createTemporaryObject(spyComponent, testCase, { target: bar, signalName: "planChanged" });
+        kate.title = "week plan.md *";
+        compare(standing()[2].words, "Kate, week plan.md *");
+        compare(spy.count, 0, "the bar keeps its plan");
+        kate.title = "week plan.md";
+    }
+
+    // The bar at 1400 and 760 px with three windows, the one in front first, in light and dark.
+    function test_contact_sheet() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        for (const theme of ["light", "dark"]) {
+            Prefs.theme = theme;
+            const sheet = createTemporaryObject(sheetComponent, testCase);
+            waitForRendering(sheet);
+            wait(Tokens.durationModerate + Tokens.durationShort + 100);
+            grabImage(sheet).save(`runningcontrols-sheet-${theme}.png`);
+        }
+    }
+
+    Component {
+        id: sheetComponent
+
+        Rectangle {
+            width: 1400
+            height: 160
+            color: Tokens.color.bg
+
+            component SheetBar: AppBar {
+                id: sheetBar
+
+                area: Qt.size(width, 160)
+                centre: sheetClock
+
+                AppBarStatus { keys: ["offline"]; words: [testCase.offline]; more: sheetModel.more }
+                AppBarMiddle { parts: ["~ : bash"] }
+                RunningControls { bar: sheetBar; windows: [konsole, dolphin, kate]; front: konsole }
+                AppBarClock { id: sheetClock; locale: Qt.locale("de_DE"); now: new Date(2026, 11, 7, 12, 45) }
+                AppBarButton { icon: "window"; text: "im hintergrund"; priority: 0 }
+                AppBarButton { icon: "bell"; text: "meldungen"; count: 3; priority: 2 }
+                AppBarButton { icon: "tune"; text: "steuerung"; priority: 1 }
+
+                StatusWords { id: sheetModel }
+            }
+
+            SheetBar { width: 1400; y: 16 }
+            SheetBar { width: 760; y: 96 }
+        }
+    }
+}

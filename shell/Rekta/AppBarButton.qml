@@ -19,8 +19,18 @@ Item {
     property int count: 0
     // How long the count's peek waits for its step among the tiles with news at once, in ms.
     property real peekWait: 0
-    readonly property string words: count > 0 ? `${text} ${count}` : text
+    // What it is called where it is read: by assistive technology and in "more".
+    property string words: count > 0 ? `${text} ${count}` : text
     property string disabledReason
+    // Shown when the pointer rests on it or focus reaches it, as a disabled control shows its reason.
+    property string tip
+    readonly property string tipText: disabled ? disabledReason : tip
+    // An image URL shown as a picture icon instead of the glyph, such as a program's icon.
+    property string picture
+    // A running thing (navigation.md, "Running things in the bar"; rekta.css:847–849): no wider than two tile units, its
+    // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`current`).
+    property bool running: false
+    property bool current: false
     // Higher stays longer when the bar is full; the least important moves into "more" first (rekta.js appbar()).
     property int priority: 0
     // Shown instead of the glyph and the word, from the padding on, such as a clock's two lines; `text` still names it.
@@ -57,7 +67,8 @@ Item {
     readonly property bool disabled: disabledReason !== ""
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
-    readonly property color ink: disabled ? Tokens.color.disabled : Tokens.color.textPrimary
+    readonly property color ink: disabled ? Tokens.color.disabled : running && !current ? Tokens.color.textContrastHigh : Tokens.color.textPrimary
+    readonly property real maxWidth: running ? 2 * Tokens.tileUnit : Infinity
 
     signal clicked
 
@@ -76,6 +87,7 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: words
     Accessible.description: disabledReason
+    Accessible.selected: current
     Accessible.onPressAction: click()
 
     ExpandedState {
@@ -160,12 +172,12 @@ Item {
         peekRun.restart();
     }
 
-    // Focus comes only from the keyboard, so the reason shows at once.
+    // Focus comes only from the keyboard, so the tip shows at once.
     onActiveFocusChanged: {
-        if (!disabled)
+        if (tipText === "")
             return;
         if (activeFocus)
-            Tips.show(box, disabledReason);
+            Tips.show(box, tipText);
         else
             Tips.leave(box);
     }
@@ -187,12 +199,12 @@ Item {
     Item {
         id: box
 
-        readonly property real glyph: control.icon !== "" && !control.face ? Geometry.appBarGlyph + Geometry.appBarControlGap : 0
+        readonly property real glyph: (control.icon !== "" || control.picture !== "") && !control.face ? Geometry.appBarGlyph + Geometry.appBarControlGap : 0
         readonly property real content: control.face ? control.face.implicitWidth : glyph + label.implicitWidth + figure.implicitWidth
 
         objectName: "box"
         // Whole pixels, so the bar sets its controls on whole pixels.
-        implicitWidth: Math.ceil(Math.max(Geometry.appBarControl, content + 2 * Geometry.appBarControlPadding))
+        implicitWidth: Math.ceil(Math.min(control.maxWidth, Math.max(Geometry.appBarControl, content + 2 * Geometry.appBarControlPadding)))
         // As wide as the control: the bar glides it from the old width to the new while the content stands as it will be.
         width: control.width
         height: Geometry.appBarControl
@@ -245,10 +257,20 @@ Item {
                 objectName: "glyph"
                 x: Geometry.appBarControlPadding
                 anchors.verticalCenter: parent.verticalCenter
-                visible: box.glyph > 0
+                visible: box.glyph > 0 && control.picture === ""
                 name: control.icon
                 size: Geometry.appBarGlyph
                 color: control.ink
+            }
+
+            PictureIcon {
+                objectName: "picture"
+                x: Geometry.appBarControlPadding
+                anchors.verticalCenter: parent.verticalCenter
+                width: Geometry.appBarGlyph
+                height: Geometry.appBarGlyph
+                visible: control.picture !== "" && !control.face
+                source: control.picture
             }
 
             Text {
@@ -259,6 +281,9 @@ Item {
                 x: Geometry.appBarControlPadding + box.glyph
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
+                // Cut where the control reaches its widest (rekta.css:848).
+                width: Math.min(implicitWidth, control.maxWidth - x - Geometry.appBarControlPadding)
+                elide: Text.ElideRight
                 font.family: Tokens.fontSans
                 font.pixelSize: Tokens.fontSizeXs
                 font.weight: Tokens.fontWeightSemibold
@@ -325,10 +350,10 @@ Item {
 
             // A finger brings the reason with a tap instead, which stays (Tips.showTapped).
             onHoveredChanged: {
-                if (!control.disabled)
+                if (control.tipText === "")
                     return;
                 if (hovered)
-                    Tips.rest(box, control.disabledReason);
+                    Tips.rest(box, control.tipText);
                 else
                     Tips.leave(box);
             }

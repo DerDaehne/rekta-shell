@@ -12,10 +12,10 @@ import "services"
 
 // The app bar on one screen (navigation.md, "App bar"): along the bottom edge, full width, and windows keep clear of
 // it. The status words lead where Rekta's live state stands, the middle with what runs or the active window follows
-// them, the clock stands in the centre, the background apps (gone while none runs), messages and controls trail, each
-// opening the side panel on this screen on its facet; those whose features come later stand disabled, their reason in
-// their tooltip. Under a full-screen window it slides down out of sight and comes back the same way; after login it
-// comes that way once the splash has gone.
+// them, the three windows used last stand as one group against the clock, the clock stands in the centre, the
+// background apps (gone while none runs), messages and controls trail, each opening the side panel on this screen on
+// its facet; those whose features come later stand disabled, their reason in their tooltip. Under a full-screen window
+// it slides down out of sight and comes back the same way; after login it comes that way once the splash has gone.
 PanelWindow {
     id: panel
 
@@ -43,6 +43,8 @@ PanelWindow {
     readonly property bool showsToasts: modelData === primaryScreen
     // The active window, when it is on this screen.
     readonly property var front: windows?.active?.isOn(modelData) ? windows.active : null
+    // The windows used last here, as the bar shows them.
+    readonly property var recent: windows?.recentOn(modelData, Geometry.appBarRecentRuns) ?? []
     // The open Start does not move the bar: its surface lies over it, and the bar is reached by closing the Start.
     readonly property bool away: !arrived || (windows?.fullScreenOn(modelData) ?? false)
     readonly property var middleLine: lineOfMiddle.line
@@ -53,6 +55,7 @@ PanelWindow {
         musicPosition: panel.media?.position ?? 0
         musicLength: panel.media?.length ?? 0
         front: panel.front
+        frontNamed: panel.recent.includes(panel.front)
     }
     readonly property bool floatOpen: bar.menu.open || background.menu.open || clock.calendar.open || tip.open
     readonly property bool panelOpenHere: controlPanel.visible && controlPanel.screen === modelData
@@ -135,6 +138,12 @@ PanelWindow {
             figuresPart: panel.middleLine.figuresPart
 
             onTapped: panel.controlPanel.toggle(panel.modelData, 0, true)
+        }
+
+        RunningControls {
+            bar: bar
+            windows: panel.recent
+            front: panel.windows?.frontOn(panel.modelData) ?? null
         }
 
         AppBarClock {

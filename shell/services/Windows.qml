@@ -41,12 +41,22 @@ Scope {
         return entry ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
+    // The window in front on this screen and the current virtual desktop, or null (Front.windowOn).
+    function frontOn(shellScreen: ShellScreen): Entry {
+        return Front.windowOn(Array.from(all), shellScreen, desktopInfo.currentDesktop);
+    }
+
+    // The `count` windows used last on this screen and the current virtual desktop, the one used last first.
+    function recentOn(shellScreen: ShellScreen, count: int): list<Entry> {
+        return Front.recentOn(Array.from(all), shellScreen, desktopInfo.currentDesktop, count);
+    }
+
     // Whether the window in front on this screen fills it: the bar and the toasts give way to it, the display stands
     // alone. It stays in front while a surface of the shell has the keyboard: a bar or Start mapped over it would then
     // be the window under the pointer that KWin hands the keyboard back to (mouse precedence), which takes none, and the
     // window would stay below the bar.
     function fullScreenOn(shellScreen: ShellScreen): bool {
-        return Front.windowOn(Array.from(all), shellScreen, desktopInfo.currentDesktop)?.fullScreen ?? false;
+        return frontOn(shellScreen)?.fullScreen ?? false;
     }
 
     // One window as the surfaces need it.
@@ -84,6 +94,11 @@ Scope {
         // Brings it to the front, on its virtual desktop, out of minimised.
         function activate() {
             tasks.requestActivate(tasks.makeModelIndex(index));
+        }
+
+        // Minimises it, or brings it back when it is minimised.
+        function toggleMinimized() {
+            tasks.requestToggleMinimized(tasks.makeModelIndex(index));
         }
     }
 

@@ -50,6 +50,9 @@ Rectangle {
     // While the controls glide to their new places.
     readonly property bool gliding: motion.running
     readonly property alias reflow: motion
+    // Raised by content that moves its items among themselves, as a Repeater does on a model's move: Qt tells that as no
+    // change of the children, and the bar lays out again by it.
+    property int order: 0
     // True once the bar has laid itself out; before that nothing glides or fades.
     property bool ready: false
     // The room the bar last laid itself out in (roomKey()).
@@ -108,7 +111,8 @@ Rectangle {
 
     // The leading and trailing side around the centre item, or the whole bar; "more" ends the last.
     function regions(): var {
-        const items = Array.from(strip.children).filter(item => item === centre || (item as AppBarButton)?.present === true || (item as AppBarMiddle) !== null || (item as AppBarStatus)?.present === true);
+        const children = order >= 0 ? Array.from(strip.children) : [];
+        const items = children.filter(item => item === centre || (item as AppBarButton)?.present === true || (item as AppBarMiddle) !== null || (item as AppBarStatus)?.present === true);
         const at = centre ? items.indexOf(centre) : -1;
         if (at < 0)
             return [{ items, start: padding, end: width - padding, packEnd: false, more: true }];

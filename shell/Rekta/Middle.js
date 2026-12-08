@@ -4,8 +4,10 @@
 // What the middle of the app bar says (navigation.md, "The middle of the bar"): what runs leads, the window follows.
 
 // The window's words: the app's name, unless the title already holds it as whole words ("KCharSelect" under
-// "KCharSelect"), then the title alone.
-function windowParts(app, title) {
+// "KCharSelect") or the bar names the app already (`appNamed`: its running thing stands there), then the title alone.
+function windowParts(app, title, appNamed) {
+    if (appNamed)
+        return [title].filter(part => part !== "");
     const appWords = Match.words(app);
     const titleWords = Match.words(title);
     const named = appWords.length > 0 && titleWords.some((_, start) => appWords.every((word, i) => titleWords[start + i] === word));
