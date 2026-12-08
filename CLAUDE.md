@@ -187,8 +187,8 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into
   `plasma-workspace.target`. A drop-in on `plasma-kwin_wayland.service` runs Plasma's
   KWin command through `libexec/rekta-kwin`, which only in the rekta session puts the
-  `rekta-kwin` directories (`kwin/`: effects, kwinrc defaults, `rekta-fadeback`,
-  `rekta-metahold`), the
+  `rekta-kwin` directories (`kwin/`: effects, the window switcher `tabbox/rekta-recent` (its `ShellLook` reads the
+  shell's look from `rekta.State1`), kwinrc defaults, `rekta-fadeback`, `rekta-metahold`), the
   Rekta module, `RektaShell.DBus`, the `org.kde.desktop` controls style and
   `PLASMA_DEFAULT_SHELL=rekta-lockscreen` into KWin's environment; the
   `kwin-drop-in-follows-plasma` check fails once Plasma's command changes. In the same way

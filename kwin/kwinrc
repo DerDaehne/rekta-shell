@@ -42,3 +42,10 @@ RemainActiveOnFullscreen=true
 # KWin's ElectricNone: no corner. The overview stays on its shortcut.
 [Effect-overview]
 BorderActivate=9
+
+# Switching windows is Rekta's recent stack, whichever of KWin's keys calls it up (Alt+Tab and Meta+Tab by default);
+# the windows behind it stay as they are while the focus moves. The keys and the alternative switcher stay the person's.
+[TabBox]
+LayoutName[$i]=rekta-recent
+ShowTabBox[$i]=true
+HighlightWindows[$i]=false

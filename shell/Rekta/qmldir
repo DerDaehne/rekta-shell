@@ -40,6 +40,8 @@ Button 1.0 Button.qml
 LiveMore 1.0 LiveMore.qml
 IconButton 1.0 IconButton.qml
 Tile 1.0 Tile.qml
+PreviewTile 1.0 PreviewTile.qml
+RecentStack 1.0 RecentStack.qml
 TileGrid 1.0 TileGrid.qml
 OpenerTile 1.0 OpenerTile.qml
 Pivot 1.0 Pivot.qml

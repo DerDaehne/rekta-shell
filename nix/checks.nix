@@ -12,6 +12,7 @@ let
       ../shell
       ../settings
       ../lockscreen
+      ../kwin/tabbox/rekta-recent/contents/ui
       ../tests
     ];
   };
@@ -181,6 +182,42 @@ in
         test "$(XDG_CONFIG_DIRS=$session kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength)" = 3 \
               || { echo "a locked key keeps the person's blur strength from counting" >&2; exit 1; }
             touch $out
+      '';
+
+  # KWin's window switcher is Rekta's recent stack in the rekta session alone: the layout lies where only that session's
+  # KWin looks, and its kwinrc locks the layout and the switcher's look over the person's own; without the session's file
+  # the person's choice counts.
+  kwin-window-switcher-is-rekta-only =
+    pkgs.runCommand "rekta-shell-kwin-window-switcher-is-rekta-only"
+      {
+        nativeBuildInputs = [
+          qt.kconfig
+          pkgs.jq
+        ];
+      }
+      ''
+        session=${rekta-shell}/share/rekta-kwin/kwin
+        layout=$session/tabbox/rekta-recent
+        test "$(jq -r .KPackageStructure $layout/metadata.json)" = KWin/WindowSwitcher
+        test "$(jq -r .KPlugin.Id $layout/metadata.json)" = rekta-recent
+        test -f $layout/contents/ui/main.qml
+        test -f $layout/contents/ui/ShellLook.qml
+        stray=$(find ${rekta-shell} -name rekta-recent -not -path "$session/*")
+        test -z "$stray" || { echo "the layout also lies at $stray, where another session may find it" >&2; exit 1; }
+        mkdir -p home/.config
+        printf '[TabBox]\nLayoutName=thumbnail_grid\nShowTabBox=false\nHighlightWindows=true\nDelayTime=40\n' > home/.config/kwinrc
+        export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
+        read_key() { XDG_CONFIG_DIRS=$1 kreadconfig6 --file kwinrc --group TabBox --key "$2"; }
+        expect() {
+          test "$(read_key "$1" "$2")" = "$3" || { echo "TabBox $2 reads '$(read_key "$1" "$2")' with XDG_CONFIG_DIRS=$1, not $3" >&2; exit 1; }
+        }
+        expect $session LayoutName rekta-recent
+        expect $session ShowTabBox true
+        expect $session HighlightWindows false
+        expect $session DelayTime 40
+        expect /nonexistent LayoutName thumbnail_grid
+        expect /nonexistent HighlightWindows true
+        touch $out
       '';
 
   # The settings app is found by its desktop entry in every session, so the entry and the wrapper must be there, and the
@@ -638,7 +675,8 @@ in
   '';
 
   qmllint = pkgs.runCommand "rekta-shell-qmllint" { LANG = "C.UTF-8"; } ''
-    find ${qml} -name '*.qml' -print0 | xargs -0 ${pkgs.lib.getExe rekta-qmllint} -I ${qml}/shell
+    # The window switcher's main.qml and its test use types that exist only inside KWin (tests/stand-ins plays them), so qmllint cannot know them.
+    find ${qml} -name '*.qml' -not -path '*/rekta-recent/contents/ui/main.qml' -not -name tst_windowswitcher.qml -print0 | xargs -0 ${pkgs.lib.getExe rekta-qmllint} -I ${qml}/shell
     touch $out
   '';
 

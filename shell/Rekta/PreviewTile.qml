@@ -1,16 +1,18 @@
 import QtQuick
 import Rekta
 
-// A running window in the Start as Rekta's preview tile (tiles.md:124–133; rekta.css:153–157), two units wide: the
-// window's live preview fills the top, and the foot holds its app's icon and its title on the tile's surface, so no text
-// ever stands on the window's colours. Until a preview shows, or without one, the top is the tile's surface too. A press
-// brings the window to the front.
+// Rekta's preview tile (tiles.md:124–133; rekta.css:153–157), two units wide unless set otherwise: a running item's
+// live preview fills the top, and the foot holds its program's icon and its title on the tile's surface, so no text ever
+// stands on the item's colours. Until a preview shows, or without one, the top is the tile's surface too. A press brings
+// the item to the front.
 Tile {
     id: tile
 
     property string title
-    // An image URL for the app's icon, empty for none.
-    property string icon
+    // The program's icon: an image URL, empty for none, or what iconPicture draws.
+    property var icon: ""
+    // Draws the icon in the foot from its `source`, filling the item it gets; null for a picture of an image URL.
+    property Component iconPicture: null
     // Draws the preview; it gets `window`, fills the item the tile sizes for it and reports the size of its picture as
     // `pictureSize`, 0 × 0 before the first one. Null for none.
     property Component preview
@@ -54,6 +56,19 @@ Tile {
         }
     }
 
+    Component {
+        id: defaultIcon
+
+        PictureIcon {}
+    }
+
+    Binding {
+        target: footIcon.item
+        property: "source"
+        value: tile.icon
+        when: footIcon.item !== null
+    }
+
     Binding {
         target: previewLoader.item
         property: "window"
@@ -75,12 +90,14 @@ Tile {
         bottomPadding: Tokens.spaceS
         spacing: Tokens.spaceS
 
-        PictureIcon {
+        Loader {
             id: footIcon
 
             objectName: "icon"
             anchors.verticalCenter: parent.verticalCenter
-            source: tile.icon
+            width: Geometry.iconSize
+            height: Geometry.iconSize
+            sourceComponent: tile.iconPicture ?? defaultIcon
         }
 
         Body {

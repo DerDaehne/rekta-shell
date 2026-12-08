@@ -58,7 +58,7 @@ configure_file(session/systemd/plasma-kded6.service.d/rekta-session.conf
 # KWin's parts live under rekta-kwin and kded's under rekta-kded, where only the rekta session looks; nothing goes into
 # share/kwin, etc/xdg or the plugin directory of Qt, which every session reads.
 install(DIRECTORY shell/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-shell)
-install(DIRECTORY kwin/effects DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
+install(DIRECTORY kwin/effects kwin/tabbox DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
 install(FILES kwin/kwinrc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
 install(FILES session/kded5rc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kded)
 install(DIRECTORY lockscreen/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/plasma/shells/rekta-lockscreen)

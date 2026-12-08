@@ -159,6 +159,8 @@ what you see on screen.
 ### Keyboard, touch and touchpad
 
 - Everything works from the keyboard. Hold Meta, or press `?`, to see the key map.
+- Meta+Tab or Alt+Tab, held, shows the windows you used last as live tiles side by side; Tab or the arrows move
+  along, letting go brings the marked one to the front, Escape leaves everything as it was.
 - Touch: swipe up from the bottom edge for the Start and draw it down to close it; swipe
   in from the right edge for the side panel; long-press for a tile's menu.
 - Touchpad: three fingers up and down for the Start, left and right for the side panel.
@@ -348,7 +350,7 @@ configuration does.
   other session. The rekta session adds its own KWin defaults (its desktop
   switch, blur strength, no open animation) through a drop-in that only acts
   in rekta; your own `kwinrc` settings win over them,
-  except the effects named below.
+  except the effects and the window switcher named below.
 - **KWin effects the session fixes:** Rekta defines the motion of a window opening and closing
   (`glide`, `scale`, `fade`), minimising (`squash`, `magiclamp`), maximising and full screen (`maximize`,
   `fullscreen`), a workspace change (`slide`, `fadedesktop`), a program's popup (`fadingpopups`, `slidingpopups`) and
@@ -356,6 +358,9 @@ configuration does.
   marks their keys immutable (`[$i]`), so KConfig ignores yours, in rekta only, since Plasma never reads that file.
   System Settings still shows their switches and accepts a click, but the setting does not hold: after the next login the effect is off again.
   Every other value, such as blur strength, tiling, gaps and shortcuts, stays yours.
+- **Window switcher:** in rekta KWin's window switcher is Rekta's recent stack, and the windows behind it are not
+  highlighted; the session locks `[TabBox]` `LayoutName`, `ShowTabBox` and `HighlightWindows` the same way. Which keys
+  call it up, and the alternative switcher, stay yours.
 - **Your own KWin values:** put them in `~/.config/kwinrc`, which wins over
   the session's defaults and applies in Plasma too. On Fedora and anywhere
   else, edit it or run `kwriteconfig6 --file kwinrc --group <group> --key

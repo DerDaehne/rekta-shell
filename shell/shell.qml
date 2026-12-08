@@ -331,6 +331,10 @@ ShellRoot {
         id: readableState
 
         dark: sidePanel.dark
+        dusk: Prefs.dusk
+        black: Prefs.black
+        moreContrast: Prefs.moreContrast
+        reducedTransparency: Prefs.reducedTransparency
         doNotDisturb: sidePanel.doNotDisturb
         doNotDisturbEnds: sidePanel.quiet.endsAt
         unseen: notifications.board.unseen

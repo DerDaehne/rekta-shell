@@ -5,6 +5,7 @@ import QtTest
 import DBusCounterpart
 import Rekta
 import "../shell/services"
+import "../kwin/tabbox/rekta-recent/contents/ui"
 
 TestCase {
     id: testCase
@@ -28,6 +29,10 @@ TestCase {
 
     // The sources, as the shell binds them.
     property bool dark: false
+    property bool dusk: false
+    property bool black: false
+    property bool moreContrast: false
+    property bool reducedTransparency: false
     property bool doNotDisturb: false
     property real doNotDisturbEnds: 0
     property int unseen: 0
@@ -57,6 +62,10 @@ TestCase {
 
         ShellState {
             dark: testCase.dark
+            dusk: testCase.dusk
+            black: testCase.black
+            moreContrast: testCase.moreContrast
+            reducedTransparency: testCase.reducedTransparency
             doNotDisturb: testCase.doNotDisturb
             doNotDisturbEnds: testCase.doNotDisturbEnds
             unseen: testCase.unseen
@@ -87,6 +96,10 @@ TestCase {
         toaster.dismiss();
         tryCompare(toaster, "open", null);
         dark = false;
+        dusk = false;
+        black = false;
+        moreContrast = false;
+        reducedTransparency = false;
         doNotDisturb = false;
         doNotDisturbEnds = 0;
         unseen = 0;
@@ -179,9 +192,9 @@ TestCase {
         const xml = introspect();
         verify(xml.includes(`<interface name="rekta.Actions1">`), xml);
         const state = stateXml(xml);
-        compare(state.match(/<property name="[^"]*" type="[^"]*"/g), [`<property name="Version" type="u"`, `<property name="Dark" type="b"`, `<property name="DoNotDisturb" type="b"`, `<property name="DoNotDisturbEnds" type="x"`, `<property name="Open" type="as"`, `<property name="Focus" type="s"`, `<property name="Toast" type="s"`, `<property name="UnseenNotifications" type="u"`]);
+        compare(state.match(/<property name="[^"]*" type="[^"]*"/g), [`<property name="Version" type="u"`, `<property name="Dark" type="b"`, `<property name="Dusk" type="b"`, `<property name="Black" type="b"`, `<property name="MoreContrast" type="b"`, `<property name="ReducedTransparency" type="b"`, `<property name="DoNotDisturb" type="b"`, `<property name="DoNotDisturbEnds" type="x"`, `<property name="Open" type="as"`, `<property name="Focus" type="s"`, `<property name="Toast" type="s"`, `<property name="UnseenNotifications" type="u"`]);
         compare(state.match(/<(method|signal) /g), null, "the state has no methods and no signals of its own");
-        compare(state.match(/EmitsChangedSignal" value="[a-z]*"/g), [`EmitsChangedSignal" value="const"`, ...Array(7).fill(`EmitsChangedSignal" value="invalidates"`)], "each property says how it changes, as busctl reads only a property's own annotation");
+        compare(state.match(/EmitsChangedSignal" value="[a-z]*"/g), [`EmitsChangedSignal" value="const"`, ...Array(11).fill(`EmitsChangedSignal" value="invalidates"`)], "each property says how it changes, as busctl reads only a property's own annotation");
         const actionsVersion = callShell(properties, "Get", ["rekta.Actions1", "Version"]);
         compare(actionsVersion.values, [1], "a property of the actions is still the actions' own");
         compare(callShell("rekta.Actions1", "ListActions", []).values, [[]]);
@@ -192,6 +205,10 @@ TestCase {
         compare(readAll(), {
             Version: 1,
             Dark: false,
+            Dusk: false,
+            Black: false,
+            MoreContrast: false,
+            ReducedTransparency: false,
             DoNotDisturb: false,
             DoNotDisturbEnds: 0,
             Open: [],
@@ -202,6 +219,10 @@ TestCase {
         compare(counterpart.replyVariantTypes, {
             Version: "uint",
             Dark: "bool",
+            Dusk: "bool",
+            Black: "bool",
+            MoreContrast: "bool",
+            ReducedTransparency: "bool",
             DoNotDisturb: "bool",
             DoNotDisturbEnds: "qlonglong",
             Open: "QStringList",
@@ -223,6 +244,109 @@ TestCase {
         doNotDisturb = false;
         compare(read("DoNotDisturb"), false);
         compare(read("DoNotDisturbEnds"), 0, "an end that has passed is no end");
+    }
+
+    function test_the_look_follows_its_sources_and_announces_each_change() {
+        exportFor("rekta");
+        for (const [name, set] of [["Dusk", () => dusk = true], ["Black", () => black = true], ["MoreContrast", () => moreContrast = true], ["ReducedTransparency", () => reducedTransparency = true]]) {
+            const count = heard.length;
+            compare(read(name), false, name);
+            set();
+            compare(read(name), true, name);
+            compare(nextChange(count).values[2], [name]);
+        }
+    }
+
+    Component {
+        id: lookComponent
+
+        ShellLook {}
+    }
+
+    function test_the_window_switcher_takes_the_shell_s_look_and_lets_go_of_it_once_the_shell_is_gone() {
+        const exporter = exportFor("rekta");
+        const look = createTemporaryObject(lookComponent, testCase);
+        tryVerify(() => look.told !== null, 5000, "asked as it loads");
+        compare([Prefs.theme, Prefs.ground, Prefs.contrast, Prefs.transparency], ["light", "normal", "normal", "normal"]);
+        dark = true;
+        black = true;
+        moreContrast = true;
+        reducedTransparency = true;
+        tryVerify(() => Prefs.contrast === "more", 5000, "asked again on PropertiesChanged");
+        compare([Prefs.theme, Prefs.ground, Prefs.transparency, Prefs.black, Prefs.reducedTransparency], ["dark", "black", "reduce", true, true]);
+        dusk = true;
+        tryCompare(Prefs, "theme", "dusk");
+        compare(Prefs.resolvedTheme, "dark", "dusk in the variant the shell shows");
+        exporter.destroy();
+        tryVerify(() => look.told === null, 5000, "the name's owner went");
+        compare([Prefs.theme, Prefs.ground, Prefs.contrast, Prefs.transparency], ["system", "normal", "system", "system"]);
+    }
+
+    function test_another_name_s_owner_leaving_does_not_make_the_window_switcher_forget_the_look() {
+        const exporter = exportFor("rekta");
+        const look = createTemporaryObject(lookComponent, testCase);
+        tryVerify(() => look.told !== null, 5000, "asked as it loads");
+        let forgot = false;
+        look.toldChanged.connect(() => forgot = forgot || look.told === null);
+        verify(counterpart.takeName("org.example.Elsewhere"));
+        counterpart.releaseName("org.example.Elsewhere");
+        tryVerify(() => counterpart.nameOwner("org.example.Elsewhere") === "");
+        dark = true;
+        tryVerify(() => look.told.dark, 5000, "the shell's own change still arrives after the other name has gone");
+        verify(!forgot, "only the shell's name going makes it forget");
+        exporter.destroy();
+    }
+
+    function test_only_a_change_naming_a_property_of_the_look_asks_the_shell_again() {
+        const look = createTemporaryObject(lookComponent, testCase);
+        for (const name of ["Dark", "Dusk", "Black", "MoreContrast", "ReducedTransparency"]) {
+            verify(look.changesLook(["rekta.State1", {}, [name]]), name + " invalidated");
+            verify(look.changesLook(["rekta.State1", {
+                    [name]: true
+                }, []]), name + " with its value");
+        }
+        for (const name of ["Version", "DoNotDisturb", "DoNotDisturbEnds", "Open", "Focus", "Toast", "UnseenNotifications"])
+            verify(!look.changesLook(["rekta.State1", {}, [name]]), name);
+        verify(!look.changesLook(["rekta.State1", {}, []]));
+        verify(!look.changesLook(["rekta.Actions1", {}, ["Dark"]]), "another interface");
+    }
+
+    function test_the_shell_is_asked_again_for_a_change_of_the_look_and_not_for_one_of_what_is_open() {
+        tryVerify(() => counterpart.nameOwner(service) === "");
+        verify(counterpart.takeName(service));
+        counterpart.answerAt(path, [{
+                Dark: true
+            }]);
+        const look = createTemporaryObject(lookComponent, testCase);
+        tryVerify(() => look.told !== null, 5000, "asked as it loads");
+        counterpart.forgetCalls();
+        let answers = 0;
+        look.toldChanged.connect(() => answers++);
+        counterpart.emitSignal(path, properties, "PropertiesChanged", ["rekta.State1", {}, ["Open", "Focus", "Toast"]]);
+        counterpart.emitSignal(path, properties, "PropertiesChanged", ["rekta.State1", {}, ["Dusk"]]);
+        tryVerify(() => answers >= 1, 5000, "asked about the look");
+        compare(counterpart.callsTo("GetAll"), 1, "once, for the look");
+        counterpart.releaseName(service);
+    }
+
+    function test_only_real_booleans_from_the_bus_count_for_the_look() {
+        const look = createTemporaryObject(lookComponent, testCase);
+        look.take({
+            Dark: "true",
+            Dusk: 1,
+            Black: true,
+            MoreContrast: [true],
+            ReducedTransparency: null
+        });
+        compare(look.told, {
+            dark: false,
+            dusk: false,
+            black: true,
+            moreContrast: false,
+            reducedTransparency: false
+        });
+        look.take(null);
+        compare(look.told.black, false);
     }
 
     function test_open_names_each_surface_that_shows_once_in_a_fixed_order_and_nothing_else() {

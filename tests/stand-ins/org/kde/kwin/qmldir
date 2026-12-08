@@ -1,0 +1,4 @@
+module org.kde.kwin
+TabBoxSwitcher 1.0 TabBoxSwitcher.qml
+WindowThumbnail 1.0 WindowThumbnail.qml
+singleton Workspace 1.0 Workspace.qml

@@ -20,6 +20,11 @@ Sheet {
             action: "start"
         },
         {
+            text: "zwischen fenstern wechseln",
+            component: "kwin",
+            action: "Walk Through Windows"
+        },
+        {
             text: "die steuerung öffnen",
             component: "rekta-shell",
             action: "controls"

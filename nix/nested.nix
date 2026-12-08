@@ -348,8 +348,9 @@ writeShellApplication {
     printf '%s\n' "''${session[@]}" "WAYLAND_DISPLAY=$socket" >"$home/session.env"
 
     echo "rekta-nested: shell from $shell_dir, HOME $home"
-    # The effects take their values from the shell's Rekta module, and KWin's animation speed through KDE's Kirigami units.
-    env -i "''${session[@]}" "''${host_display[@]}" QML_IMPORT_PATH="$shell_dir" QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
+    # The effects and the window switcher take their values from the shell's Rekta module, and KWin's animation speed
+    # through KDE's Kirigami units; the switcher reads the shell's look through its D-Bus module, as libexec/rekta-kwin has it.
+    env -i "''${session[@]}" "''${host_display[@]}" QML_IMPORT_PATH="$shell_dir:${rekta-shell}/lib/qt-6/qml" QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
       QT_PLUGIN_PATH=${rekta-shell}/lib/rekta-kwin/plugins kwin_wayland "''${backend[@]}" --socket "$socket" \
       --width "''${size%x*}" --height "''${size#*x}" --output-count "$outputs" \
       --no-lockscreen "''${global_shortcuts[@]}" --no-kactivities \

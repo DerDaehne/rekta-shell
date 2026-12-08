@@ -7,6 +7,11 @@ import QtQuick
 // the properties whose value differs from the one last announced, once per turn of the event loop.
 QtObject {
     required property bool dark
+    // The rest of its look as Rekta's preferences resolve it, so a window KWin draws for the shell looks as it does.
+    required property bool dusk
+    required property bool black
+    required property bool moreContrast
+    required property bool reducedTransparency
     required property bool doNotDisturb
     // When "nicht stören" ends, in ms since the epoch; 0 for no end.
     required property real doNotDisturbEnds
@@ -24,6 +29,10 @@ QtObject {
     readonly property var values: ({
             Version: 1,
             Dark: dark,
+            Dusk: dusk,
+            Black: black,
+            MoreContrast: moreContrast,
+            ReducedTransparency: reducedTransparency,
             DoNotDisturb: doNotDisturb,
             DoNotDisturbEnds: doNotDisturb ? Math.round(doNotDisturbEnds) : 0,
             Open: surfaceNames.filter(name => surfaces.some(surface => surface.name === name && surface.open)),
@@ -43,6 +52,18 @@ QtObject {
             <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="const"/>
           </property>
           <property name="Dark" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="Dusk" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="Black" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="MoreContrast" type="b" access="read">
+            <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
+          </property>
+          <property name="ReducedTransparency" type="b" access="read">
             <annotation name="org.freedesktop.DBus.Property.EmitsChangedSignal" value="invalidates"/>
           </property>
           <property name="DoNotDisturb" type="b" access="read">

@@ -83,7 +83,7 @@ FocusScope {
     property var copy: null
     // The locale's decimal separator, which a calculation writes its numbers with.
     property string decimalPoint: Qt.locale().decimalPoint
-    // Draws a window's preview on its tile (RunningTile.preview); null for none.
+    // Draws a window's preview on its tile (PreviewTile.preview); null for none.
     property Component preview: null
     // What "heute" shows: the notifications and the choice of player.
     property NoticeBoard board: null
@@ -1103,7 +1103,7 @@ FocusScope {
             rows: pin?.rows ?? 1,
             sized: inPinned && pin !== null
         };
-        menuWindow = (tile as RunningTile)?.window ?? null;
+        menuWindow = (tile as PreviewTile)?.window ?? null;
         sizeRows().forEach((row, k) => row.checked = Rules.pinSizes[k].columns === menuApp.columns && Rules.pinSizes[k].rows === menuApp.rows);
         menu.close(false);
         menu.control = tile;
@@ -2063,7 +2063,7 @@ FocusScope {
                                 id: runningModel
                             }
 
-                            delegate: RunningTile {
+                            delegate: PreviewTile {
                                 id: runningTile
 
                                 required property string uuid

@@ -27,6 +27,9 @@ rpm -q --requires rekta-shell | grep -Fx "kwin-libs(x86-64) = $(rpm -q --qf '%{v
 test "$(rpm -q --qf '%{version}' rekta-shell)" = "$(sh packaging/version.sh rpm)"
 # The session's KWin defaults are the source tree's.
 cmp kwin/kwinrc /usr/share/rekta-kwin/kwin/kwinrc
+# The window switcher's layout is among the session's KWin parts and not where every session's KWin looks.
+test -f /usr/share/rekta-kwin/kwin/tabbox/rekta-recent/contents/ui/main.qml
+test ! -e /usr/share/kwin/tabbox/rekta-recent
 # The shell reports the package's version, in the form of the tag.
 test "$(rekta-shell --version)" = "rekta-shell $(sh packaging/version.sh tag)"
 # The wallpapers are in KDE's format, with the license in the metadata.

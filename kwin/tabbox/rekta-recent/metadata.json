@@ -1,0 +1,10 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "The most recently used windows as preview tiles side by side, as Rekta Design's recent stack",
+        "Id": "rekta-recent",
+        "License": "MIT",
+        "Name": "Rekta recent stack"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}
