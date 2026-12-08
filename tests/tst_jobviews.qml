@@ -296,6 +296,32 @@ TestCase {
         compare(job.progress, 0.4);
     }
 
+    function test_a_press_on_a_job_brings_its_app_forward_and_the_row_stays() {
+        const { row } = copying(3);
+        const wanted = createTemporaryObject(spyComponent, testCase, { target: board, signalName: "appWanted" });
+        board.press(row);
+        compare(wanted.count, 1);
+        compare(wanted.signalArguments[0][0], "org.kde.dolphin");
+        compare(board.rows.length, 1);
+        verify(row.notification !== null, "still a running job");
+    }
+
+    function test_a_passing_job_that_has_done_its_work_leaves_without_a_word() {
+        const path = requestView(3, { transient: true });
+        update(path, { title: "Vorschau laden", percent: 10 });
+        tryVerify(() => board.rows.length === 1);
+        terminate(path, 0, "");
+        tryVerify(() => board.rows.length === 0);
+    }
+
+    function test_a_job_that_fails_before_it_told_anything_still_says_why() {
+        const path = requestView(3);
+        terminate(path, 111, "Das Ziel ist schreibgeschützt.");
+        tryVerify(() => board.rows.length === 1);
+        compare(board.rows[0].notification.status, "error");
+        compare(board.rows[0].summary, "Das Ziel ist schreibgeschützt.", "without a title its reason is its one sentence");
+    }
+
     // The bar's title has the same throttle (Throttled): the first change after quiet at once, then the newest once a second.
     function test_many_updates_in_a_second_land_once_and_as_the_newest() {
         const { path, job } = copying(3);
