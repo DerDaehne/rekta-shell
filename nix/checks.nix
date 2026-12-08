@@ -1043,6 +1043,68 @@ in
     touch $out
   '';
 
+  # The packaging scripts are POSIX sh and shellcheck-clean; the one users run on their machines most of all.
+  packaging-scripts-shellcheck =
+    pkgs.runCommand "rekta-shell-packaging-scripts-shellcheck"
+      { nativeBuildInputs = [ pkgs.shellcheck ]; }
+      ''
+        shellcheck --shell=sh ${../packaging/fedora}/ci-*.sh ${../packaging/fedora/rekta-update} ${../packaging/version.sh}
+        touch $out
+      '';
+
+  # rekta-update checks every download against SHA256SUMS before dnf is called, and says "up to date" for what is installed.
+  # rpm, dnf and sudo are stand-ins that log; curl reads the release from files.
+  rekta-update-checks-before-dnf =
+    pkgs.runCommand "rekta-shell-rekta-update-checks-before-dnf"
+      {
+        nativeBuildInputs = [
+          pkgs.curl
+          pkgs.gawk
+        ];
+      }
+      ''
+        mkdir bin release && cd release
+        printf shell > rekta-shell-1.0-1.fc45.x86_64.rpm
+        printf backgrounds > rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
+        sha256sum *.rpm > SHA256SUMS
+        { printf '{"tag_name":"v1.0","assets":['; for f in *; do printf '{"browser_download_url":"file://%s/%s"},' "$PWD" "$f"; done; printf '{}]}'; } > ../api.json
+        cd ..
+        cat > bin/rpm <<'STUB'
+        #!/bin/sh
+        case "$*" in
+        "-E %fedora") echo 45 ;;
+        -qp*--requires*) [ -z "''${FAKE_PIN:-}" ] || echo "kwin-libs(x86-64) = $FAKE_PIN" ;;
+        -qp*) printf 1.0-1 ;;
+        -q*) [ -n "''${FAKE_INSTALLED:-}" ] && printf 1.0-1 || exit 1 ;;
+        --eval*) echo 0 ;;
+        esac
+        STUB
+        printf '#!/bin/sh\necho "$*" >> "$DNF_LOG"\n' > bin/dnf
+        printf '#!/bin/sh\nexec "$@"\n' > bin/sudo
+        chmod +x bin/*
+        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log REKTA_UPDATE_API=file://$PWD/api.json
+        : > dnf.log
+
+        sh ${../packaging/fedora/rekta-update} --yes
+        grep -- "--enablerepo=updates-testing install .*rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
+
+        : > dnf.log
+        FAKE_INSTALLED=1 sh ${../packaging/fedora/rekta-update} --yes | grep "already up to date"
+        test ! -s dnf.log
+
+        : > dnf.log
+        FAKE_PIN=6.8.9 sh ${../packaging/fedora/rekta-update} --yes 2> error.log && exit 1
+        grep "built for KWin 6.8.9" error.log
+        grep -v repoquery dnf.log && exit 1
+
+        : > dnf.log
+        printf tampered >> release/rekta-shell-1.0-1.fc45.x86_64.rpm
+        if sh ${../packaging/fedora/rekta-update} --yes 2> error.log; then exit 1; fi
+        grep "does not match SHA256SUMS" error.log
+        test ! -s dnf.log
+        touch $out
+      '';
+
   # The release script keeps the base and orders session releases for dnf; rpm's own comparison is the judge.
   release-schema =
     pkgs.runCommand "rekta-shell-release-schema"

@@ -94,6 +94,7 @@ picker finds them too. rekta-shell takes its ground "sky" from here.
 %cmake_install
 install -d %{buildroot}%{_sysconfdir}/rekta-shell
 printf '{ "background": "solid" }\n' > %{buildroot}%{_sysconfdir}/rekta-shell/defaults.json
+install -Dpm755 packaging/fedora/rekta-update %{buildroot}%{_bindir}/rekta-update
 install -d %{buildroot}%{_datadir}/wallpapers
 cp -pr backgrounds/rekta-sky %{buildroot}%{_datadir}/wallpapers/
 
@@ -158,6 +159,7 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %doc README.md
 %{_bindir}/rekta-shell
 %{_bindir}/rekta-settings
+%{_bindir}/rekta-update
 %{_libexecdir}/rekta-session
 %{_libexecdir}/rekta-kwin
 %{_libexecdir}/rekta-kded

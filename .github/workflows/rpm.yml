@@ -13,6 +13,15 @@ jobs:
   privacy:
     uses: ./.github/workflows/privacy.yml
 
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # ubuntu-latest ships shellcheck; rekta-update runs on users' machines
+      - run: shellcheck --shell=sh packaging/fedora/ci-*.sh packaging/fedora/rekta-update packaging/version.sh
+
   releases:
     runs-on: ubuntu-latest
     outputs:
@@ -70,7 +79,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [privacy, build, install-test]
+    needs: [privacy, shellcheck, build, install-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -90,15 +99,16 @@ jobs:
         shell: bash
         run: |
           sh packaging/fedora/ci-safe-names.sh rpms
+          cp packaging/fedora/rekta-update rpms/
           cd rpms
           srpms=(*.src.rpm)
           srpm=${srpms[-1]} # the newest Fedora release sorts last
           binaries=()
           for f in *.rpm; do [[ $f == *.src.rpm ]] || binaries+=("$f"); done
-          sha256sum "${binaries[@]}" "$srpm" > SHA256SUMS
+          sha256sum "${binaries[@]}" "$srpm" rekta-update > SHA256SUMS
           sha256sum --check SHA256SUMS
           # versions 0.x.y are pre-releases; the first stable one is 1.0.0
           flags=()
           [[ $GITHUB_REF_NAME == v0.* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" --verify-tag \
-            --title "$GITHUB_REF_NAME" --notes-from-tag "${flags[@]}" "${binaries[@]}" "$srpm" SHA256SUMS
+            --title "$GITHUB_REF_NAME" --notes-from-tag "${flags[@]}" "${binaries[@]}" "$srpm" rekta-update SHA256SUMS

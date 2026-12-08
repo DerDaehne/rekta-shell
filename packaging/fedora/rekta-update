@@ -1,0 +1,149 @@
+#!/bin/sh
+# Installs or updates rekta-shell and rekta-shell-backgrounds on Fedora from the newest GitHub release,
+# pre-releases included. Usage: rekta-update [--force] [--yes] | --help
+#   --force  install the release again even when it is installed
+#   --yes    let dnf answer its questions (also the one about the COPR) with yes
+# Downloads run as you; only dnf runs through sudo. The RPMs are not signed: each file is checked against the
+# release's SHA256SUMS before dnf sees it. The script sends no data about you or your machine.
+# REKTA_UPDATE_API replaces the URL of the release list (for tests).
+set -eu
+
+api=${REKTA_UPDATE_API:-https://api.github.com/repos/DerDaehne/rekta-shell/releases?per_page=1}
+copr=errornointernet/quickshell
+# Plasma 6.8 is in updates-testing only; drop this together with the one in ci-build.sh once Fedora ships it as stable.
+testing=--enablerepo=updates-testing
+
+die() {
+	echo "rekta-update: $*" >&2
+	exit 1
+}
+
+fetch() {
+	curl --fail --silent --show-error --location --retry 2 --user-agent rekta-update "$@"
+}
+
+as_root() {
+	if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi
+}
+
+dnf_root() {
+	if [ -n "$assume_yes" ]; then as_root dnf -y "$@"; else as_root dnf "$@"; fi
+}
+
+usage() {
+	echo "Usage: rekta-update [--force] [--yes]"
+	echo "Installs or updates rekta-shell and rekta-shell-backgrounds from the newest GitHub release."
+	echo "  --force  install the release again even when it is installed"
+	echo "  --yes    let dnf answer its questions with yes"
+	exit 0
+}
+
+check_platform() {
+	for tool in curl rpm dnf sha256sum; do
+		command -v "$tool" >/dev/null || die "$tool is needed and was not found."
+	done
+	fedora=$(rpm -E %fedora)
+	case $fedora in
+	'' | *[!0-9]*) die "this is not a Fedora system; rekta-update installs the Fedora RPMs." ;;
+	esac
+	arch=$(uname -m)
+}
+
+# The download URL of the newest release's file whose name matches the extended regular expression.
+asset_url() {
+	printf '%s\n' "$release" |
+		grep -oE '"browser_download_url": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' |
+		grep -E "/$1\$" | head -n 1 || true
+}
+
+download_asset() {
+	url=$(asset_url "$1")
+	[ -n "$url" ] || die "the newest release ($tag) has no file for Fedora $fedora on $arch."
+	fetch --output "$work/${url##*/}" "$url"
+	echo "${url##*/}"
+}
+
+verify_checksums() {
+	: >"$work/wanted"
+	for name in "$@"; do
+		awk -v name="$name" '$2 == name' "$work/SHA256SUMS" >>"$work/wanted"
+	done
+	[ "$(wc -l <"$work/wanted")" -eq "$#" ] ||
+		die "SHA256SUMS does not list exactly one checksum for each downloaded file; nothing was installed."
+	(cd "$work" && sha256sum --check --status wanted) ||
+		die "a downloaded file does not match SHA256SUMS; nothing was installed."
+}
+
+installed_version() {
+	rpm -q --qf '%{version}-%{release}' "$1" 2>/dev/null || true
+}
+
+# Whether the release's RPM is newer than what is installed, or nothing is.
+needs_install() {
+	have=$(installed_version "$1")
+	[ -n "$have" ] || return 0
+	want=$(rpm -qp --qf '%{version}-%{release}' "$2" 2>/dev/null)
+	[ "$(rpm --eval "%{lua: print(rpm.vercmp('$want', '$have'))}")" = 1 ]
+}
+
+# The RPM requires the exact KWin it was built against; dnf would stop with a long solver report if no repository offers it.
+check_kwin_pin() {
+	pin=$(rpm -qp --requires "$1" 2>/dev/null | sed -n 's/^kwin-libs.* = //p')
+	[ -n "$pin" ] || return 0
+	[ "$(rpm -q --qf '%{version}' kwin-libs 2>/dev/null)" != "$pin" ] || return 0
+	dnf -q repoquery "$testing" --available --qf '%{version}\n' kwin-libs 2>/dev/null | grep -qFx "$pin" && return 0
+	die "release $tag was built for KWin $pin, which your repositories do not offer (Fedora's KWin has moved on). Nothing was changed; run rekta-update again once a release for your KWin is out."
+}
+
+enable_copr() {
+	dnf -q repolist --enabled | grep -qF "${copr%/*}:${copr#*/}" && return 0
+	dnf copr --help >/dev/null 2>&1 || dnf_root install dnf5-plugins
+	echo "Enabling the third-party Quickshell repository $copr (rekta-shell needs Quickshell 0.3)."
+	dnf_root copr enable "$copr"
+}
+
+install_rpms() {
+	action=install
+	if [ -z "$need" ]; then action=reinstall; fi
+	dnf_root "$testing" "$action" "$@"
+}
+
+main() {
+	force=
+	assume_yes=
+	for arg in "$@"; do
+		case $arg in
+		--force) force=1 ;;
+		--yes) assume_yes=1 ;;
+		--help | -h) usage ;;
+		*) die "unknown option $arg; see rekta-update --help." ;;
+		esac
+	done
+	check_platform
+	work=$(mktemp -d)
+	trap 'rm -rf "$work"' EXIT
+	trap 'exit 1' INT TERM
+
+	release=$(fetch "$api") || die "could not read the release list."
+	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
+	[ -n "$tag" ] || die "no release found."
+	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
+	backgrounds_rpm=$(download_asset "rekta-shell-backgrounds-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
+	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
+	verify_checksums "$shell_rpm" "$backgrounds_rpm"
+
+	need=
+	needs_install rekta-shell "$work/$shell_rpm" && need=1
+	needs_install rekta-shell-backgrounds "$work/$backgrounds_rpm" && need=1
+	if [ -z "$need" ] && [ -z "$force" ]; then
+		echo "rekta-shell is already up to date ($(installed_version rekta-shell), release $tag)."
+		exit 0
+	fi
+
+	check_kwin_pin "$work/$shell_rpm"
+	enable_copr
+	install_rpms "$work/$shell_rpm" "$work/$backgrounds_rpm"
+	echo "rekta-shell $(installed_version rekta-shell) is installed. Log out and pick \"rekta\" in the login manager."
+}
+
+main "$@"

@@ -379,6 +379,35 @@ configuration does.
 Fedora is supported as an x86_64 RPM. Requirements: a Fedora release that ships
 Plasma 6.8 or newer, and Quickshell 0.3, which Fedora does not package yet.
 
+**With the script.** `rekta-update` installs rekta-shell and rekta-shell-backgrounds from
+the newest release, pre-releases included, and later updates them. Download it from the
+[latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
+every release), check it against that release's `SHA256SUMS` and run it:
+
+```sh
+curl -fLO https://github.com/DerDaehne/rekta-shell/releases/download/<tag>/rekta-update
+curl -fLO https://github.com/DerDaehne/rekta-shell/releases/download/<tag>/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+sh rekta-update
+```
+
+The RPM installs the same script as `/usr/bin/rekta-update`, so an update is the one
+command `rekta-update`; `rekta-update --force` installs the newest release again, and
+`--yes` answers dnf's questions with yes. It does the steps below for you: it finds the
+newest release for your Fedora version, downloads the RPMs as you (only `dnf` runs
+through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
+a file does not match, enables the Quickshell COPR if it is missing (dnf asks first), and
+takes Plasma 6.8 from `updates-testing` for that one run. It says so when everything
+is already up to date. When Fedora's KWin is newer than the one the release was built
+against, it explains that in one sentence and changes nothing; run it again once a newer
+release is out. It sends nothing about you or your machine, only plain requests to GitHub.
+
+The RPMs are not signed, so neither `dnf` nor the script can verify who built them: the
+check is the `SHA256SUMS` of the same release, fetched over HTTPS from GitHub. That
+catches a damaged or swapped download, not a release that GitHub itself serves wrongly.
+
+**By hand**, the same in steps:
+
 1. Enable the Quickshell repository first. It is a third-party COPR and not part
    of this project:
 
@@ -443,7 +472,7 @@ until a rekta-shell RPM built against the new KWin is installed.
   `systemctl --user restart rekta-shell` or the next login. A changed file is
   kept on updates (the new one arrives as `defaults.json.rpmnew`) and on
   removal (as `defaults.json.rpmsave`).
-- **Update:** install the newer RPM the same way as above. `dnf upgrade` does
+- **Update:** run `rekta-update`, or install the newer RPM by hand as above. `dnf upgrade` does
   not find a new rekta-shell by itself, since a release RPM brings no
   repository. The new shell starts with the next rekta login; inside a running
   rekta session, `systemctl --user restart rekta-shell` picks it up at once.

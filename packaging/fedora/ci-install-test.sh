@@ -41,3 +41,6 @@ rpm -q --requires rekta-shell-backgrounds | grep -Fx qt6-qtimageformats
 test -e /usr/lib64/qt6/plugins/imageformats/libqwebp.so
 # The shell brings both: its ground "sky" is offered in every install.
 rpm -q --requires rekta-shell | grep -Fx "rekta-shell-backgrounds = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
+# The update script is the package's and the release's one file, and runs on this system.
+cmp packaging/fedora/rekta-update /usr/bin/rekta-update
+rekta-update --help | grep -F 'Usage: rekta-update'
