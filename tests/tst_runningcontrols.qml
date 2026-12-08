@@ -92,6 +92,20 @@ TestCase {
         SignalSpy {}
     }
 
+    // Hands the bar a list of windows again the moment its target has faded out.
+    Component {
+        id: comebackComponent
+
+        Connections {
+            property var windows
+
+            function onFadingChanged() {
+                if (!(target as AppBarButton).fading)
+                    testCase.scene.windows = windows;
+            }
+        }
+    }
+
     property var scene
     property AppBar bar
 
@@ -343,5 +357,104 @@ TestCase {
             SheetBar { width: 1400; y: 16 }
             SheetBar { width: 760; y: 96 }
         }
+    }
+
+    function test_the_window_title_shows_as_tooltip_when_the_pointer_rests_on_the_control() {
+        makeScene();
+        const box = findChild(standing()[1], "box");
+        mouseMove(testCase, 5, 5);
+        mouseMove(box);
+        tryCompare(Tips, "target", box, Tokens.durationTipDelay * 2);
+        compare(Tips.text, "Downloads");
+        mouseMove(testCase, 5, 5);
+    }
+
+    function test_each_shows_its_program_s_picture_icon_in_place_of_the_bar_s_glyph() {
+        kate.icon = Qt.resolvedUrl("pictures/blue-32.png");
+        try {
+            makeScene();
+            const control = standing()[2];
+            const picture = findChild(control, "picture");
+            verify(picture.visible, "the program's icon shows");
+            tryCompare(picture, "status", Image.Ready);
+            compare(picture.width, Geometry.appBarGlyph);
+            verify(!findChild(control, "glyph").visible, "the bar's glyph gives way to it");
+            verify(findChild(standing()[0], "glyph").visible, "a program without a picture icon keeps the glyph");
+        } finally {
+            kate.icon = "";
+        }
+    }
+
+    function test_a_long_program_name_ends_at_the_control_s_padding() {
+        konsole.app = "A program with a very long name that would never fit into one control of the bar";
+        try {
+            makeScene();
+            const control = standing()[0];
+            const label = findChild(control, "label");
+            verify(label.truncated, "its name ends in an ellipsis");
+            compare(label.mapToItem(control, label.width, 0).x, control.width - Geometry.appBarControlPadding);
+        } finally {
+            konsole.app = "Konsole";
+        }
+    }
+
+    function test_a_control_keeps_its_program_s_name_and_width_while_it_fades_out() {
+        makeScene();
+        const leaving = standing()[2];
+        const width = leaving.width;
+        scene.windows = [konsole, dolphin];
+        tryVerify(() => leaving.fading, 1000, "Kate fades out");
+        compare(findChild(leaving, "label").text, "Kate");
+        compare(leaving.width, width);
+    }
+
+    function test_a_window_that_comes_back_while_its_control_fades_out_keeps_its_control() {
+        makeScene();
+        const leaving = standing()[2];
+        scene.windows = [firefox, konsole, dolphin];
+        tryVerify(() => leaving.fading, 1000, "Kate fades out");
+        scene.windows = [kate, firefox, konsole];
+        tryVerify(() => names(standing()) === "Kate,Firefox,Konsole", 3000, `stands: ${names(standing())}`);
+        settle();
+        compare(names(standing()), "Kate,Firefox,Konsole");
+        verify(runs().includes(leaving), "Kate keeps her control");
+    }
+
+    function test_under_reduced_motion_a_switch_and_a_window_dropping_out_stand_at_once() {
+        Prefs.motion = "off";
+        makeScene();
+        const spy = createTemporaryObject(spyComponent, testCase, { target: bar, signalName: "glidingChanged" });
+        scene.windows = [kate, konsole, dolphin];
+        tryVerify(() => names(standing()) === "Kate,Konsole,Dolphin", 1000);
+        scene.windows = [firefox, kate, konsole];
+        tryVerify(() => runs().length === 3 && names(standing()) === "Firefox,Kate,Konsole", 1000, `stands: ${names(standing())}`);
+        compare(spy.count, 0, "nothing glides");
+    }
+
+    // The window model re-sorts on every switch, and while it does the bar's list of windows can lack one for a moment.
+    function test_a_window_missing_from_the_list_for_a_moment_keeps_its_control_standing() {
+        makeScene();
+        const staying = standing()[1];
+        const spy = createTemporaryObject(spyComponent, testCase, { target: staying, signalName: "showingChanged" });
+        scene.windows = [kate, konsole];
+        scene.windows = [kate, konsole, dolphin];
+        scene.front = kate;
+        tryVerify(() => bar.gliding, 1000, "the controls glide");
+        compare(staying.opacity, 1, "Dolphin does not fade");
+        settle();
+        compare(names(standing()), "Kate,Konsole,Dolphin");
+        compare(spy.count, 0, "Dolphin neither went nor came");
+    }
+
+    // Its window is back before the bar has followed the list again: the control it had stays.
+    function test_a_window_back_the_moment_its_control_has_faded_out_keeps_that_control() {
+        makeScene();
+        const leaving = standing()[2];
+        createTemporaryObject(comebackComponent, testCase, { target: leaving, windows: [kate, konsole, dolphin] });
+        scene.windows = [konsole, dolphin];
+        tryVerify(() => leaving.fading, 1000, "Kate fades out");
+        tryVerify(() => names(standing()) === "Kate,Konsole,Dolphin", 3000, `stands: ${names(standing())}`);
+        settle();
+        verify(runs().includes(leaving), "Kate keeps her control");
     }
 }
