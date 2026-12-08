@@ -20,7 +20,7 @@ function float(control, size, window, align = "start") {
     return { x: Math.round(x), y: Math.round(y), side: side };
 }
 
-// A tooltip (navigation.md, "Tooltips"; rekta.js placeTip(), :3102–3110): centred above its control, below it when
+// A tooltip (navigation.md, "Tooltips"; rekta.js placeTip(), :3113–3121): centred above its control, below it when
 // there is no room above, kept from the window's sides.
 function tip(control, size, window) {
     const gap = Rekta.Tokens.tipGap;
@@ -44,7 +44,7 @@ function leadingX(control, size, window) {
     return fits ? Math.max(edge, control.left) : Math.max(edge, Math.min(control.right, window.width - edge) - size.width);
 }
 
-// A context menu at a point (rekta.js placeAt(), :3184–3191): its top leading corner there, turned to the other side
+// A context menu at a point (rekta.js placeAt(), :3195–3202): its top leading corner there, turned to the other side
 // of the point on each axis where it would come within space-m of the window's edge.
 function at(point, size, window) {
     const edge = Rekta.Tokens.spaceM;

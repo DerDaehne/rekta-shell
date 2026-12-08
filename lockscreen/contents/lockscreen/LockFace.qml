@@ -173,7 +173,7 @@ Rectangle {
             anchors.margins: Tokens.spaceXl
 
             // What is going on as figures and words, right-aligned, new messages before what is playing
-            // (site/index.html:738); it takes no room while it holds nothing. Unsized, the figures stand in one row.
+            // (site/index.html:757); it takes no room while it holds nothing. Unsized, the figures stand in one row.
             Figures {
                 objectName: "status"
                 x: parent.width - width
@@ -199,7 +199,7 @@ Rectangle {
                     icon: "music"
                     // ponytail: Rekta does not say how a long title is held as a figure's value; it ends on one
                     // line in an ellipsis, at the room beside the sign-in, as far from it as the showcase's status
-                    // from its account (space-l, site/site.css:208). Follow Rekta's answer once it has one.
+                    // from its account (space-l, site/site.css:224). Follow Rekta's answer once it has one.
                     maximumWidth: face.width - 2 * Tokens.spaceXl - signIn.width - Tokens.spaceL
                         - (face.unseen > 0 ? notices.width + Tokens.spaceM : 0)
                 }

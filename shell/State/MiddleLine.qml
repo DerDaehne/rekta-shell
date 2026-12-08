@@ -14,7 +14,7 @@ QtObject {
     // The active window on this screen, with `app` and `title`, or null.
     property var front: null
     // The bar names the front window's app already, as one of its running things: the line says the title alone
-    // (navigation.md, "A few running things, by last use", :379–388 in Rekta Design's pull request 197).
+    // (navigation.md, "A few running things, by last use", :379–388).
     property bool frontNamed: false
 
     readonly property Throttled frontTitle: Throttled {

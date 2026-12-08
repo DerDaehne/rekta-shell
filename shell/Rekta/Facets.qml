@@ -4,7 +4,7 @@ import QtQuick
 // from the trailing edge going forward, from the leading edge going back, by slide-distance with a fade, over
 // 0.75 × duration-moderate; the one left goes at once.
 //
-// With a `facetStrip` and from pivot-wide up (navigation.md:57–69; rekta.css:305–320; rekta.js pivot(), :1226–1268)
+// With a `facetStrip` and from pivot-wide up (navigation.md:57–69; rekta.css:306–321; rekta.js pivot(), :1226–1268)
 // every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays, follows the scroll
 // (the facet scrolled into view is the one chosen) and jumps to a facet; Tab on the strip enters the facet chosen. A
 // facet taller than the row brings its own scroller. A pivot that picks the place never goes wide.

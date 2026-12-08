@@ -1,6 +1,6 @@
 import QtQuick
 
-// The label above a field's control: xs semibold in text-contrast-high (rekta.css:412).
+// The label above a field's control: xs semibold in text-contrast-high (rekta.css:413).
 Text {
     textFormat: Text.PlainText
     font.family: Tokens.fontSans

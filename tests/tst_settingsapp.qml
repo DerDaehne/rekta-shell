@@ -534,7 +534,7 @@ TestCase {
         return test_tab_and_shift_tab_scroll_the_focus_with_its_ring_into_the_view_data();
     }
 
-    // scroll-padding-block: the ring's reach (rekta.css:1548), and no more scroll than that needs.
+    // scroll-padding-block: the ring's reach (rekta.css:1555), and no more scroll than that needs.
     function test_a_control_scrolled_in_stands_the_rings_reach_from_the_edge_it_came_in_at(data) {
         Prefs.motion = "off";
         view.parent.width = data.width;

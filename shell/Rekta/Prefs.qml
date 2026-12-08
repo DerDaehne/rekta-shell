@@ -30,7 +30,7 @@ QtObject {
     // Light or dark: dusk shows the variant the system picks (colour.md:207–209), so what asks for dark counts dusk's dark.
     readonly property string resolvedTheme: theme === "light" || theme === "dark" ? theme : systemColorScheme === Qt.ColorScheme.Dark ? "dark" : "light"
     readonly property bool dusk: theme === "dusk"
-    // The black ground lies under a dark theme only, dusk's dark included; a light one keeps its own (platforms.md:76).
+    // The black ground lies under a dark theme only, dusk's dark included; a light one keeps its own (platforms.md:77).
     readonly property bool black: resolvedTheme === "dark" && ground === "black"
     readonly property string resolvedDensity: density === "comfortable" || density === "compact" ? density : systemHasTouch ? "comfortable" : "compact"
     readonly property bool reducedMotion: motion === "off" || (motion === "system" && systemReducedMotion)

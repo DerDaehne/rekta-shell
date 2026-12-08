@@ -2,7 +2,7 @@ import QtQuick
 import Rekta
 
 // Rows that unfold below the row that opened them and push what stands below down; nothing floats. It unfolds and folds
-// as a tree branch does (motion.md, "Tree branch"; rekta.js:3413, :3416): the height grows with a fade, in
+// as a tree branch does (motion.md, "Tree branch"; rekta.js:3424, :3427): the height grows with a fade, in
 // duration-short on ease-in, and closes in 0.7 of that on ease-out. Its rows are MenuItems; pressing one, or Enter or
 // Space on it, says so in `activated`. Escape folds it and the focus goes back to what opened it; opened from elsewhere,
 // the focus goes to its first row. While it unfolds it keeps itself in view in the scroller it stands in; once open it
@@ -117,7 +117,7 @@ Item {
     visible: unfolded > 0
     onVisibleChanged: focusFirstRowOnceShown()
     opacity: unfolded
-    // Only while it unfolds or folds: at rest the focus ring of a control in it shows whole (rekta.js:3413, :3416).
+    // Only while it unfolds or folds: at rest the focus ring of a control in it shows whole (rekta.js:3424, :3427).
     clip: unfolded < 1
     Keys.onPressed: event => event.accepted = handleKey(event)
     Component.onCompleted: removeEscapeLayer = KeyLayers.on(40, (event, focusItem) => foldOnEscape(event, focusItem))

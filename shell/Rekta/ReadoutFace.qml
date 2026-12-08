@@ -1,8 +1,8 @@
 import QtQuick
 
-// What a short display shows, in one line as Rekta's own indicator in the bar (site.js:997–1009, site.css:206): its
-// icon, the meter a tile unit wide (rekta.css:880–882) and the value, medium in tabular figures, at least 4ch wide and
-// end-aligned (rekta.css:1285), space-s apart within the padding of the control it stands in for. Without a level the
+// What a short display shows, in one line as Rekta's own indicator in the bar (site.js:1047–1059, site.css:222): its
+// icon, the meter a tile unit wide (rekta.css:887–889) and the value, medium in tabular figures, at least 4ch wide and
+// end-aligned (rekta.css:1292), space-s apart within the padding of the control it stands in for. Without a level the
 // icon and the value alone. The word is only heard. Laid out by hand: a Row would size itself only at polish.
 Item {
     id: face

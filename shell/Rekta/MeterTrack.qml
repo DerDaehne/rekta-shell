@@ -1,6 +1,6 @@
 import QtQuick
 
-// Rekta's meter itself, without its head (`.rk-meter`, rekta.css:737–738): a 6px track that fills to the value, and
+// Rekta's meter itself, without its head (`.rk-meter`, rekta.css:738–739): a 6px track that fills to the value, and
 // glides to a new one.
 Rectangle {
     id: track

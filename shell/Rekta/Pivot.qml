@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A pivot (navigation.md, "Pivot"; rekta.css:256–303): titles in a fixed order, exactly one active. Along the top, a
+// A pivot (navigation.md, "Pivot"; rekta.css:257–304): titles in a fixed order, exactly one active. Along the top, a
 // strip that does not fit glides by the active title's place in the order, and only the old and the new active title
 // change size, scaled from one fixed line box, so the strip's height never changes. Down the side, the title in sight
 // steps in by space-m. Compact, a side pivot is the strip along the top again, and a nav strip takes the facet sizes.
@@ -111,7 +111,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        // Alt+Left is back (platforms.md:217–220), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
+        // Alt+Left is back (platforms.md:218–221), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
         if (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier))
             return;
         const count = titles.length;
@@ -135,7 +135,7 @@ Item {
     Flickable {
         id: strip
 
-        // The focus ring stands outside the title (rekta.css:44): the clipped view reaches that far past the pivot
+        // The focus ring stands outside the title (rekta.css:45): the clipped view reaches that far past the pivot
         // on every side, and the titles sit inside it, so only titles further away are cut at the pivot's edges.
         readonly property real ringRoom: Geometry.focusRingOffset + Geometry.focusRingWidth
 
@@ -201,7 +201,7 @@ Item {
         // The width the title takes at the active size; an inactive one takes this times the ratio.
         readonly property real restingWidth: word.implicitWidth
         readonly property real ratio: pivot.down ? 1 : pivot.inactiveSize / pivot.activeSize
-        // A title under the pointer darkens like the active one (rekta.css:1379).
+        // A title under the pointer darkens like the active one (rekta.css:1386).
         readonly property bool lit: active || hover.hovered
 
         objectName: `title-${index}`
@@ -261,7 +261,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
         }
 
-        // Each title's hit area is at least touch-target tall (rekta.css:281–283).
+        // Each title's hit area is at least touch-target tall (rekta.css:282–284).
         TapHandler {
             margin: Math.max(0, (Tokens.touchTarget - title.height) / 2)
             onTapped: {

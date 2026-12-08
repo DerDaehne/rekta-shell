@@ -174,7 +174,7 @@ Column {
         }
     }
 
-    // What is empty, in a sentence on the first hairline (states.md, "Data states"; rekta.css:918).
+    // What is empty, in a sentence on the first hairline (states.md, "Data states"; rekta.css:925).
     Item {
         objectName: "empty"
         width: messages.width

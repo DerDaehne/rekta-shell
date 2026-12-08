@@ -3,10 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1103), the full height
+// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1110), the full height
 // of its host at the trailing edge, on the ground with a hairline along its leading edge. It slides all the way in from
 // the trailing edge over duration-moderate with ease-out and leaves the way it came in 0.8 × that, as a sheet leaves
-// (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1131–1142) nothing beside it is shaded
+// (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1138–1149) nothing beside it is shaded
 // or blocked and it arrives on ease-out. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:407–413), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
 // first. A swipe from its host (drawIn(), drawOut()) moves it as a finger on it does. Focus starts at the first control
@@ -204,7 +204,7 @@ FocusScope {
     }
 
     // A finger pulls it towards the trailing edge; let go past half its width it goes on out, else it comes back.
-    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1205–1209,
+    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1216–1220,
     // motion.md:25), the way back the panel's own way in, and no flick speed counts. Take Rekta's rule once it has one.
     function pull(by: real) {
         comingIn.stop();
@@ -251,7 +251,7 @@ FocusScope {
         item.Keys.forwardTo = [keyHook];
     }
 
-    // Focus that lands in the facet's scroll or a level brings its control whole into view, ring included (rekta.css:49–50:
+    // Focus that lands in the facet's scroll or a level brings its control whole into view, ring included (rekta.css:50–51:
     // focus never lands under what is pinned).
     function revealFocus(item: Item) {
         if (within(scroller, item) || within(levelHolder, item))
@@ -268,7 +268,7 @@ FocusScope {
         open = false;
         revealed = null;
         closeLevels();
-        // The focus goes back only to something that still shows (rekta.js:2962).
+        // The focus goes back only to something that still shows (rekta.js:2973).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();
@@ -389,7 +389,7 @@ FocusScope {
         onFinished: sidePanel.gone()
     }
 
-    // The hairline along its leading edge shows under the ground, as a sheet's does along its bottom (rekta.css:1104).
+    // The hairline along its leading edge shows under the ground, as a sheet's does along its bottom (rekta.css:1111).
     Rectangle {
         id: panel
 
@@ -424,8 +424,8 @@ FocusScope {
             width: parent.width - Geometry.hairline
             height: parent.height
             color: Tokens.color.bg
-            // Nothing in it paints over the hairline, as a sheet cuts its content off at its padding box (rekta.css:1102,
-            // :1137), not even a facet on its way in.
+            // Nothing in it paints over the hairline, as a sheet cuts its content off at its padding box (rekta.css:1109,
+            // :1144), not even a facet on its way in.
             clip: true
 
             // A place's strip, the nav level; at this width it takes the facet sizes (Pivot, compact).
@@ -435,7 +435,7 @@ FocusScope {
                 objectName: "pivot"
                 x: Tokens.spaceM
                 y: Tokens.spaceL
-                // Clear of the close button, as a sheet's kicker is (rekta.css:1128).
+                // Clear of the close button, as a sheet's kicker is (rekta.css:1135).
                 width: sidePanel.contentWidth - Tokens.touchTarget
                 level: "nav"
                 titles: sidePanel.titles
@@ -444,7 +444,7 @@ FocusScope {
                 onCurrentIndexChanged: sidePanel.closeLevels()
             }
 
-            // A compact place's strip has a hairline below it (rekta.css:1187–1191).
+            // A compact place's strip has a hairline below it (rekta.css:1194–1198).
             Hairline {
                 objectName: "underPivot"
                 x: Tokens.spaceM
@@ -459,7 +459,7 @@ FocusScope {
                 objectName: "scroller"
                 y: pivot.y + pivot.height + Geometry.hairline
                 width: parent.width
-                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1102, :1136).
+                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1109, :1143).
                 height: parent.height - y
                 contentWidth: width
                 contentHeight: facetHolder.height + Tokens.spaceL
@@ -486,7 +486,7 @@ FocusScope {
                 }
             }
 
-            // Over the facet's scroll (`.rk-levels`, rekta.css:1156): each level on its own ground, and none past the
+            // Over the facet's scroll (`.rk-levels`, rekta.css:1163): each level on its own ground, and none past the
             // hairline under the head while it grows out of a tile that shows only in part.
             Item {
                 id: levelHolder
@@ -507,7 +507,7 @@ FocusScope {
                 }
             }
 
-            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1127); last in the
+            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1134); last in the
             // focus chain, as in a sheet's form (forms.md:264), and under the facet's sheets.
             IconButton {
                 id: closeButton

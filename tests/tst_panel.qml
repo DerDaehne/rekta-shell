@@ -814,7 +814,7 @@ TestCase {
         compare(findChild(side, "scroller").y, under.y + Geometry.hairline);
     }
 
-    // Its ground is bg, not glass, so an inactive title keeps the pivot colour of Rekta (rekta.css:270).
+    // Its ground is bg, not glass, so an inactive title keeps the pivot colour of Rekta (rekta.css:271).
     function test_on_its_ground_the_pivots_inactive_title_keeps_text_contrast_medium() {
         side.show(0);
         compare(findChild(findChild(findChild(side, "pivot"), "title-1"), "word").color, Tokens.color.textContrastMedium);
@@ -3358,7 +3358,7 @@ TestCase {
         verify(level.open);
     }
 
-    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:80–81, :1146–1150): the rows, the switch, the
+    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:81–82, :1153–1157): the rows, the switch, the
     // back rows and the list of all start at the content's edge, and the rows end at it.
     function test_the_rows_of_netz_and_bluetooth_and_their_lists_of_all_stand_at_the_contents_edges_data() {
         return [
@@ -4690,7 +4690,7 @@ TestCase {
         growth.run.resume();
     }
 
-    // rekta.css:1157: a level's ground lies under its rows, as the panel's ground did.
+    // rekta.css:1164: a level's ground lies under its rows, as the panel's ground did.
     function test_a_standing_level_shows_its_rows_on_its_ground() {
         giveSound(controls);
         const level = showLevel("sound");
@@ -5049,7 +5049,7 @@ TestCase {
         keyRelease(Qt.Key_Return);
     }
 
-    // The room below the head cuts the level off (rekta.css:1102, :1137): growing from a tile that shows only in part
+    // The room below the head cuts the level off (rekta.css:1109, :1144): growing from a tile that shows only in part
     // under the head, nothing of it reaches the hairline or the pivot, and the close button over it takes a press.
     function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_hairline_or_the_pivot_and_the_close_button_takes_a_press() {
         giveSound(controls);
@@ -5260,7 +5260,7 @@ TestCase {
         }
     }
 
-    // rekta.css:1157, motion.md:36: what the level grows over stays where it was and shows unchanged beside its box.
+    // rekta.css:1164, motion.md:36: what the level grows over stays where it was and shows unchanged beside its box.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
         giveSound(controls);
         showSettled(0);
@@ -5409,7 +5409,7 @@ TestCase {
         testCase.height = 720;
     }
 
-    // Rekta hides a branch's overflow only while it unfolds or folds (rekta.js:3413, :3416).
+    // Rekta hides a branch's overflow only while it unfolds or folds (rekta.js:3424, :3427).
     function test_a_control_in_an_unfolded_branch_shows_its_focus_ring_whole() {
         showSettled(0);
         mouseClick(control("doNotDisturb"), 10, 10, Qt.RightButton);

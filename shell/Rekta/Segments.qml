@@ -2,13 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// Two to five options seen at a glance (forms.md, "Inputs"; rekta.css:555–577): joined buttons, the chosen one in ink
+// Two to five options seen at a glance (forms.md, "Inputs"; rekta.css:556–578): joined buttons, the chosen one in ink
 // whatever the accent (colour.md:267–274). On a choice made here the ink block slides over from the old one and the
 // chosen label turns light halfway (motion.md, segments). Disabled, the frames and words grey and the chosen one is a
 // grey block with `bg` words, and the reason stands beside it on the words' line while it fits the width, else below,
 // wrapped within the width (the hint is inline after the control, forms.md, "Disabled controls say why"). One option
 // alone can be disabled too: it greys the same way, the keys pass over it, and its reason stands beside
-// (rekta.css:574–577).
+// (rekta.css:575–578).
 Item {
     id: segments
 

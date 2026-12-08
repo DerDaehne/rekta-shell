@@ -4,7 +4,7 @@ import QtQuick
 import Rekta
 
 // The windows used last on one screen as running things in its app bar (navigation.md, "A few running things, by last
-// use", :349–392 in Rekta Design's pull request 197): the one used last first, each its program's picture icon and
+// use", :349–392): the one used last first, each its program's picture icon and
 // name, the window's name as its tooltip and in its accessible name "‹program›, ‹window›". Placed after the middle they
 // stand as one group against the clock's leading edge. Each window keeps its control while it stays among them, so a
 // switch is seen as the chosen one gliding to the front, and the focus stays on it. One that drops out fades out

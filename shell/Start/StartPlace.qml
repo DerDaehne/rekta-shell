@@ -98,7 +98,7 @@ FocusScope {
     readonly property bool shown: phase !== "closed"
     // From open() to close(): the Start is open or on its way.
     readonly property bool wanted: phase === "opening" || phase === "open"
-    // A place that is leaving takes no more input: presses reach the app bar or the window below (rekta.css:1223, :1336).
+    // A place that is leaving takes no more input: presses reach the app bar or the window below (rekta.css:1230, :1343).
     readonly property bool takesInput: shown && phase !== "closing" && phase !== "returning"
     // A finger has taken the closing along: the Start keeps the keyboard and its focus, but takes no keys or presses.
     readonly property bool fingerCloses: phase === "followingOut" || phase === "returningIn"
@@ -124,7 +124,7 @@ FocusScope {
     readonly property real unitStep: Tokens.tileUnit + Tokens.spaceS
     // The loading line of "alle apps" keeps to the leading edge, at most six units wide.
     readonly property real sixUnits: 6 * Tokens.tileUnit + 5 * Tokens.spaceS
-    // The strips stand as far in as the sections: space-xl sideways, space-m compact (rekta.css:1555, :1191).
+    // The strips stand as far in as the sections: space-xl sideways, space-m compact (rekta.css:1562, :1198).
     readonly property real stripInset: panorama.inset
     // The search keeps between the sections' edges. Sideways it is as many whole tile units as fit there, at most six,
     // in fixed cells (layout.md:167–168); compact it takes the whole width between them, its grid stretched as the
@@ -813,7 +813,7 @@ FocusScope {
         presence.change(partsIn(body), [], apply, () => partsIn(body), arriving);
     }
 
-    // What was typed stands at once in place of the pivot, as a field's text does (navigation.md:569–584), and its line
+    // What was typed stands at once in place of the pivot, as a field's text does (navigation.md:627–642), and its line
     // takes the keys from the search field, so an on-screen keyboard stays up.
     function showSearch() {
         searching = true;
@@ -1123,7 +1123,7 @@ FocusScope {
         return Array.from(menu.rows).filter(row => row.objectName === "size");
     }
 
-    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3267).
+    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3278).
     function followMenuTile(tile: Tile) {
         menuTileAt = tile.mapToItem(start, 0, 0);
         const scrollers = [];
@@ -1215,7 +1215,7 @@ FocusScope {
             tell(`${app.name}: ${size.name}`, () => pinFile.replace(app.index, entry));
     }
 
-    // Delete or Backspace unpins the focused tile of "angeheftet" (navigation.md:545).
+    // Delete or Backspace unpins the focused tile of "angeheftet" (navigation.md:603).
     function unpinFocused() {
         const tile = pinTiles().find(pinTile => pinTile.activeFocus);
         const app = pinned.find(known => known.id === tile?.appId);
@@ -1464,7 +1464,7 @@ FocusScope {
 
     // Arrows move the focus to the nearest tile that way, across the sections.
     // ponytail: this rule is the shell's own from before Rekta had one; 0.6.0 has it for a grid of tiles: shared row or
-    // column first, of two as near the better aligned, at the edge focus stays (navigation.md:586–599, :531).
+    // column first, of two as near the better aligned, at the edge focus stays (navigation.md:644–657, :589).
     function moveFocus(direction: string) {
         const tiles = reachableTiles();
         const from = tiles.find(tile => tile.activeFocus);
@@ -1921,7 +1921,7 @@ FocusScope {
         // A finger drawing down over the open Start takes its closing back along; a mouse scrolls or selects. Only a
         // gesture that sets out mostly down is the Start's (collections.md:250–257), and none over a scroller off its
         // top: a gesture belongs to one scroller (layout.md:100–118), so a scroll that reaches the top on the way does
-        // not close. Taking the finger over cancels a tile's press (platforms.md:204–205).
+        // not close. Taking the finger over cancels a tile's press (platforms.md:205–206).
         DragHandler {
             property bool closes: false
             property bool scrollsHere: false
@@ -1958,7 +1958,7 @@ FocusScope {
         }
 
         // The place's strip along the top. Its titles are larger than Rekta's, the inactive one at the title size
-        // (rekta.css:57), also compact where Rekta takes the facet sizes (rekta.css:1193): both titles stay above
+        // (rekta.css:58), also compact where Rekta takes the facet sizes (rekta.css:1200): both titles stay above
         // the section headings.
         Pivot {
             id: pivot
@@ -1986,7 +1986,7 @@ FocusScope {
             anchors.fill: parent
 
             // Sideways at the end of the pivot's row, its text on the titles' baseline; stacked under the pivot at the
-            // leading edge, space-m above the strip as between the blocks of a section (rekta.css:1174). What is typed in
+            // leading edge, space-m above the strip as between the blocks of a section (rekta.css:1181). What is typed in
             // it goes on in the search's line, so it holds nothing itself.
             SearchField {
                 id: searchField
@@ -2034,7 +2034,7 @@ FocusScope {
                 }
 
                 // The sections take Rekta's spaces (layout.md:76–96) and headings in Rekta's group size
-                // (rekta.css:59).
+                // (rekta.css:60).
                 Section {
                     id: runningSection
 
@@ -2205,7 +2205,7 @@ FocusScope {
                 }
             }
 
-            // Compact the strip stays above the stacked sections with a hairline under it (rekta.css:1186–1192).
+            // Compact the strip stays above the stacked sections with a hairline under it (rekta.css:1193–1199).
             Hairline {
                 objectName: "stripLine"
                 y: strip.y + strip.height
@@ -2268,7 +2268,7 @@ FocusScope {
             }
 
             // Loading, the line runs on the region's first hairline; without apps a sentence there says so (states.md,
-            // "Data states"; rekta.css:918). Both stand where the first section would.
+            // "Data states"; rekta.css:925). Both stand where the first section would.
             Item {
                 x: appsPanorama.inset
                 y: appsPanorama.y + Tokens.spaceXl
@@ -2297,7 +2297,7 @@ FocusScope {
             }
 
             // A section of "alle apps": its part of the apps, as wide as its units, with the start place's headings, in Rekta's group size
-            // (rekta.css:59). Stacked it is as wide as the panorama, its tiles stretched.
+            // (rekta.css:60). Stacked it is as wide as the panorama, its tiles stretched.
             Component {
                 id: letterSection
 
@@ -2371,7 +2371,7 @@ FocusScope {
         }
 
         // The search's title where the pivot stands, as a place's strip is its title (navigation.md, "Pivot"): what was
-        // typed, light, and "suche" beside it as an inactive title, on one baseline, space-l apart (rekta.css:260). A
+        // typed, light, and "suche" beside it as an inactive title, on one baseline, space-l apart (rekta.css:261). A
         // title never shrinks (typography.md); one too long for the search is cut at its edge, as the strip is.
         Item {
             id: searchTitle
@@ -2394,9 +2394,9 @@ FocusScope {
             }
 
             // What was typed is a line edited as a field is. Its caret is a field's, one pixel in the text's colour
-            // (`caret-color: currentColor` on `.rk-input`, rekta.css:420–423; rekta-core field.c:472, :503), as high and
+            // (`caret-color: currentColor` on `.rk-input`, rekta.css:421–424; rekta-core field.c:472, :503), as high and
             // blinking as the platform draws it, as on the web. Its selection takes the accent with on-accent text, as any
-            // selection does (rekta.css:424; field.c:497–498).
+            // selection does (rekta.css:425; field.c:497–498).
             // ponytail: past the search's edge the caret goes out of sight with the text; cap the width at it and
             // let the line scroll if queries get that long.
             TextInput {
@@ -2427,7 +2427,7 @@ FocusScope {
         }
 
         // The apps whose name matches, as one row of tiles in the search's grid, space-xl above and below as a section
-        // (rekta.css:1172).
+        // (rekta.css:1179).
         Flickable {
             id: results
 
@@ -2551,7 +2551,7 @@ FocusScope {
             }
 
             // Without a match, a sentence on the region's first hairline says so, and the ways on follow it as rows
-            // (states.md, "Empty"; rekta.css:918–919).
+            // (states.md, "Empty"; rekta.css:925–926).
             Empty {
                 id: noHits
 

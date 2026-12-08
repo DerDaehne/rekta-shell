@@ -13,7 +13,7 @@ const FONT_SANS = 'Atkinson Hyperlegible Next';
 const FONT_MONO = 'monospace';
 // Rekta's ascent and descent are Barlow's and a product with another face sets its own: the face's hhea values in em.
 const FONT_METRICS = { 'font-ascent': 0.984, 'font-descent': 0.316 };
-// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:110); the product uses one value for
+// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:111); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
 // The accents the picture sky brings, the product's own and not Rekta's named set (colour.md:338–348): rose, the
@@ -35,13 +35,15 @@ const SKY_ACCENTS = {
 
 // Documentation, not values: descriptions, the hooks (runtime custom properties of the web stylesheet) and the list of
 // deprecated aliases (their values stay in their own groups).
-const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hooks', 'deprecated']);
+// ponytail: the fixed measures are kept by hand in Geometry.qml, each citing its rule; read them from here once
+// Geometry.qml moves onto them.
+const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hooks', 'deprecated', 'fixed']);
 
 // QML reads a property named on<Capital> as a signal handler, so such tokens need another QML name.
 const QML_NAMES = { 'on-accent': 'textOnAccent' };
 
 // Under reduced transparency a colour takes another's value in every theme: glass becomes the ground (colour.md, "More
-// contrast, less transparency"; platforms.md:80).
+// contrast, less transparency"; platforms.md:81).
 const REDUCED_TRANSPARENCY = { glass: 'bg' };
 
 // A colour Rekta gives as another's in every theme, so it follows a product's value for that one: the focus ring is the

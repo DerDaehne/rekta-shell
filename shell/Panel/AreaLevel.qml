@@ -3,10 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:342–357; rekta.css:1152–1160). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:342–357; rekta.css:1159–1167). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own, and scrolls when it is
 // longer than that room. It starts with the back row "zurück · name", then the area's rows space-m apart, without the
-// group's heading, as in Rekta's own panel (site/index.html:1045–1048). It grows out of its tile and, leaving, the tile
+// group's heading, as in Rekta's own panel (site/index.html:1064–1067). It grows out of its tile and, leaving, the tile
 // grows back out of it (motion.md, "Growing into a level"); the focus goes in as it opens, to its first control, and back
 // to its tile as it leaves, at once (states.md:351–353): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:285–296, :346–347): a list it opens (a PanelLevel among its `levels`)
@@ -108,7 +108,7 @@ Flickable {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1157), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1164), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -118,7 +118,7 @@ Flickable {
         color: Qt.tint(Tokens.color.bg, level.fillFrom)
     }
 
-    // At the panel's content edge, space-m below its head as a sheet's parts stand (rekta.css:1112, :1160).
+    // At the panel's content edge, space-m below its head as a sheet's parts stand (rekta.css:1119, :1167).
     Column {
         id: column
 
@@ -129,7 +129,7 @@ Flickable {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1146–1150): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1153–1157): at the rows' edge.
         MenuItem {
             id: back
 

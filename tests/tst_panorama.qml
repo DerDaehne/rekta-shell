@@ -1022,7 +1022,7 @@ TestCase {
         }
     }
 
-    // Keys (navigation.md:524–526).
+    // Keys (navigation.md:582–584).
 
     function test_arrow_and_page_keys_jump_to_the_previous_and_next_section_flush_left() {
         Prefs.motion = "off";
