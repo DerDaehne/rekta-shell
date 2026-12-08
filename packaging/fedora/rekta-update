@@ -125,7 +125,7 @@ install_rpms() {
 	dnf_root "$testing" "$action" "$@"
 }
 
-main() {
+parse_args() {
 	force=
 	assume_yes=
 	for arg in "$@"; do
@@ -136,20 +136,10 @@ main() {
 		*) die "unknown option $arg; see rekta-update --help." ;;
 		esac
 	done
-	check_platform
-	work=$(mktemp -d)
-	trap 'rm -rf "$work"' EXIT
-	trap 'exit 1' INT TERM
+}
 
-	choose_protocols
-	release=$(fetch "$api") || die "could not read the release list (GitHub may limit requests); try again in an hour."
-	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
-	[ -n "$tag" ] || die "no release found."
-	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
-	backgrounds_rpm=$(download_asset "rekta-shell-backgrounds-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
-	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
-	verify_checksums "$shell_rpm" "$backgrounds_rpm"
-
+# Sets need (an install or update is due) and stops when the installed version is newer or current.
+decide_action() {
 	states="$(installed_state rekta-shell "$work/$shell_rpm") $(installed_state rekta-shell-backgrounds "$work/$backgrounds_rpm")"
 	case $states in
 	*newer*)
@@ -165,6 +155,24 @@ main() {
 		echo "rekta-shell is already up to date ($(installed_version rekta-shell), release $tag)."
 		exit 0
 	fi
+}
+
+main() {
+	parse_args "$@"
+	check_platform
+	work=$(mktemp -d)
+	trap 'rm -rf "$work"' EXIT
+	trap 'exit 1' INT TERM
+
+	choose_protocols
+	release=$(fetch "$api") || die "could not read the release list (GitHub may limit requests); try again in an hour."
+	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
+	[ -n "$tag" ] || die "no release found."
+	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
+	backgrounds_rpm=$(download_asset "rekta-shell-backgrounds-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
+	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
+	verify_checksums "$shell_rpm" "$backgrounds_rpm"
+	decide_action
 
 	check_kwin_pin "$work/$shell_rpm"
 	enable_copr

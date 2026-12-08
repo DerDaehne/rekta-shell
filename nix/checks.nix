@@ -1065,7 +1065,7 @@ in
       }
       ''
         update=${../packaging/fedora/rekta-update}
-        mkdir bin hang release && cd release
+        mkdir bin hang logcurl tmp release && cd release
         printf shell > rekta-shell-1.0-1.fc45.x86_64.rpm
         printf backgrounds > rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
         sha256sum *.rpm > SHA256SUMS
@@ -1078,13 +1078,15 @@ in
         "-E %fedora") echo 45 ;;
         -qp*--requires*) [ -z "''${FAKE_PIN:-}" ] || echo "kwin-libs(x86-64) = $FAKE_PIN" ;;
         -qp*) printf 1.0-1 ;;
-        -q*) [ -n "''${FAKE_INSTALLED:-}" ] && printf 1.0-1 || exit 1 ;;
-        --eval*) echo "''${FAKE_CMP:-0}" ;;
+        -q*) [ -n "''${FAKE_INSTALLED:-}" ] && printf '%s' "$FAKE_INSTALLED" || exit 1 ;;
+        --eval*) set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
+          if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" = "$1" ]; then echo -1; else echo 1; fi ;;
         esac
         STUB
         cat > bin/dnf <<'STUB'
         #!/bin/sh
         echo "''${SUDO:+sudo }dnf $*" >> "$DNF_LOG"
+        case "$*" in *repoquery*) echo "''${FAKE_AVAILABLE:-}" ;; esac
         for a; do case $a in /*) test -f "$a" || exit 1 ;; esac; done
         STUB
         printf '#!/bin/sh\nexec env SUDO=1 "$@"\n' > bin/sudo
@@ -1096,7 +1098,8 @@ in
         case "$*" in *--output*) exit 28 ;; esac
         cat "''${REKTA_UPDATE_API#file://}"
         STUB
-        chmod +x bin/* hang/*
+        printf '#!/bin/sh\necho "$*" >> "$CURL_LOG"\nexec ${pkgs.curl}/bin/curl "$@"\n' > logcurl/curl
+        chmod +x bin/* hang/* logcurl/*
         export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
         : > dnf.log
 
@@ -1118,27 +1121,51 @@ in
         sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
 
         : > dnf.log
-        FAKE_INSTALLED=1 sh $update --yes | grep "already up to date"
+        FAKE_INSTALLED=1.0-1 sh $update --yes | grep "already up to date"
         test ! -s dnf.log
 
+        # an installed older version is updated with install, both files, no "up to date"
+        FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
+        if grep "up to date" out.log; then exit 1; fi
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        # --force installs the same version again with reinstall
+        : > dnf.log
+        FAKE_INSTALLED=1.0-1 sh $update --yes --force
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
-          FAKE_INSTALLED=1 FAKE_CMP=-1 sh $update $args > out.log
+          FAKE_INSTALLED=2.0-1 sh $update $args > out.log
           grep "is newer than release v1.0" out.log
           if grep "up to date" out.log; then exit 1; fi
           test ! -s dnf.log
         done
 
-        FAKE_PIN=6.8.9 sh $update --yes 2> error.log && exit 1
+        # the pin must match a whole version: 6.8.90 does not offer 6.8.9
+        FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.90 sh $update --yes 2> error.log && exit 1
         grep "built for KWin 6.8.9" error.log
         grep -v repoquery dnf.log && exit 1
+        : > dnf.log
+        FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.9 sh $update --yes
+        grep -F "sudo dnf -y --enablerepo=updates-testing install" dnf.log
+        : > dnf.log
+
+        # every download goes through the one guarded curl call, with all its flags
+        : > curl.log
+        PATH=$PWD/logcurl:$PATH sh $update --yes
+        test "$(wc -l < curl.log)" -eq 4
+        for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =file,https --proto-redir =https"; do
+          if grep -vF -e "$flag" curl.log; then exit 1; fi
+        done
+        : > dnf.log
 
         # every downloaded file has its own tampered and its own missing-entry case
         refuses() {
           : > dnf.log
-          if sh $update --yes 2> error.log; then exit 1; fi
+          if TMPDIR=$PWD/tmp sh $update --yes 2> error.log; then exit 1; fi
           grep -F "$1" error.log
           test ! -s dnf.log
+          test -z "$(ls -A tmp)"
           cp pristine/* release/
         }
         printf tampered >> release/rekta-shell-1.0-1.fc45.x86_64.rpm
