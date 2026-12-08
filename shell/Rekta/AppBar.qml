@@ -363,7 +363,7 @@ Rectangle {
     onHeightChanged: apply()
     onSettlingChanged: {
         if (!settling)
-            apply();
+            Qt.callLater(apply);
     }
     Component.onCompleted: {
         apply();

@@ -544,6 +544,18 @@ TestCase {
         compare(names(standing()), "Konsole,Dolphin,Kate");
     }
 
+    // Quick switches among more windows than the bar shows: controls come and go while others still fade and glide.
+    function test_quick_switches_among_four_windows_end_in_the_last_three_without_a_binding_loop() {
+        makeScene();
+        const turns = [[kate, konsole, dolphin], [firefox, kate, konsole], [dolphin, firefox, kate], [konsole, dolphin, firefox]];
+        for (let i = 0; i < 12; i++) {
+            scene.windows = turns[i % turns.length];
+            wait(40 + 25 * (i % 3));
+        }
+        settle();
+        compare(names(standing()), "Konsole,Dolphin,Firefox");
+    }
+
     // While the rows take other windows, each control goes on naming its own window: no frame shows another's name.
     function test_rows_that_take_other_windows_during_a_re_sort_never_rename_a_control() {
         makeScene();
