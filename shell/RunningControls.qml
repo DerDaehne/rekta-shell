@@ -21,7 +21,8 @@ Repeater {
     // The bar they stand in; it lays out again when they change places.
     required property AppBar appBar
     readonly property var wanted: windows.map(window => window.uuid)
-    // The windows as of the last follow(): the list can lack a window for a moment while the model re-sorts.
+    // Each window by its uuid as of the last follow(). A window is a row of the task model, which on a re-sort shows
+    // other windows for a moment, one property at a time: a control reads its window from here, not from the rows.
     property var settled: []
 
     function keys(): var {
@@ -33,7 +34,7 @@ Repeater {
 
     // The wanted windows in their order, ahead of those still leaving.
     function follow() {
-        settled = windows;
+        settled = windows.map(window => ({ key: window.uuid, window }));
         const now = keys();
         const target = wanted.concat(now.filter(key => !wanted.includes(key)));
         let moved = false;
@@ -68,7 +69,7 @@ Repeater {
         id: control
 
         required property string key
-        readonly property var window: host.settled.find(window => window.uuid === key) ?? null
+        readonly property var window: host.settled.find(pair => pair.key === key)?.window ?? null
         // Kept while it fades out after its window has gone.
         property string title
 

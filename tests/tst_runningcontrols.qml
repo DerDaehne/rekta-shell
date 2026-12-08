@@ -457,4 +457,30 @@ TestCase {
         settle();
         verify(runs().includes(leaving), "Kate keeps her control");
     }
+
+    // A window is a row of the task model: on a re-sort the rows take other windows, one property at a time, before the
+    // list hands them over in their new order.
+    function test_rows_that_take_other_windows_during_a_re_sort_leave_every_control_standing() {
+        makeScene();
+        const spies = standing().map(control => createTemporaryObject(spyComponent, testCase, { target: control, signalName: "showingChanged" }));
+        const rows = [konsole, dolphin];
+        const was = rows.map(row => ({ uuid: row.uuid, app: row.app, title: row.title }));
+        try {
+            konsole.uuid = was[1].uuid;
+            konsole.app = was[1].app;
+            konsole.title = was[1].title;
+            dolphin.uuid = was[0].uuid;
+            dolphin.app = was[0].app;
+            dolphin.title = was[0].title;
+            scene.windows = [konsole, dolphin, kate];
+            scene.front = konsole;
+            tryVerify(() => bar.gliding, 1000, "the controls glide");
+            verify(standing().every(control => control.opacity === 1), "nothing fades");
+            settle();
+            compare(names(standing()), "Dolphin,Konsole,Kate");
+            compare(spies.map(spy => spy.count), [0, 0, 0], "no control went or came");
+        } finally {
+            rows.forEach((row, i) => Object.assign(row, was[i]));
+        }
+    }
 }
