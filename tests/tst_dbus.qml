@@ -490,6 +490,27 @@ TestCase {
         compare(callFromCounterpart(name, "/jobs/2", "org.rekta.Jobs", "whereAmI", []).values, ["/jobs/2"]);
     }
 
+    function test_a_handler_learns_the_unique_name_of_the_caller_and_a_property_read_none() {
+        const name = "org.rekta.Test.Caller";
+        const callers = [];
+        const bus = connection({
+            handler: (path, iface, member, args, reply, sender) => {
+                callers.push(sender);
+                return member === "Level" ? 3 : "";
+            }
+        });
+        verify(bus.own(name, "/who", `
+            <interface name="org.rekta.Who">
+              <method name="who">
+                <arg type="s" direction="out"/>
+              </method>
+              <property name="Level" type="u" access="read"/>
+            </interface>`));
+        compare(callFromCounterpart(name, "/who", "org.rekta.Who", "who", []).error, "");
+        compare(callFromCounterpart(name, "/who", "org.freedesktop.DBus.Properties", "Get", ["org.rekta.Who", "Level"]).error, "");
+        compare(callers, [counterpart.uniqueName(), ""]);
+    }
+
     function test_introspection_describes_the_owned_interfaces() {
         const name = "org.rekta.Test.Introspected";
         ownJobs(name);

@@ -44,7 +44,8 @@ class DBusConnection : public QObject
     // Answers calls to the owned objects: (path, interface, member, args) => the reply's values. With several out
     // arguments it returns an array of them; a thrown Error becomes an error reply. A property read asks it as a method
     // of the property's name without arguments. A method call also gets a fifth argument, a Responder: a handler that
-    // returns it answers when it calls its send(error, value), at any later time, and the call stays open until then.
+    // returns it answers when it calls its send(error, value), at any later time, and the call stays open until then. The
+    // sixth is the unique name of the caller, empty for a property read.
     Q_PROPERTY(QJSValue handler READ handler WRITE setHandler FINAL)
 
 public:
@@ -95,7 +96,8 @@ public:
                              const QString &member,
                              const QVariantList &args,
                              const QString &signature,
-                             const Responder::Answer &later = {});
+                             const Responder::Answer &later = {},
+                             const QString &sender = {});
 
 Q_SIGNALS:
     void received(const QString &sender,

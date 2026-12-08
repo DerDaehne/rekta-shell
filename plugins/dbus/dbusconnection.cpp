@@ -128,7 +128,9 @@ public:
         }
         if (message.interface().isEmpty() || message.interface().startsWith(u"org.freedesktop.DBus."))
             return false;
-        if (const std::optional<QDBusMessage> answer = reply(message, connection))
+        // A call sent without wanting an answer (NoReply) gets none: the bus would count it as an unrequested reply.
+        const std::optional<QDBusMessage> answer = reply(message, connection);
+        if (answer && message.isReplyRequired())
             connection.send(*answer);
         return true;
     }
@@ -156,7 +158,7 @@ private:
                                                     : message.createErrorReply(QDBusError::Failed, encoded.error));
         };
         const Marshalling::Encoded encoded = m_owner->ask(message.path(), message.interface(), message.member(),
-                                                          decoded.values, method->out, later);
+                                                          decoded.values, method->out, later, message.service());
         if (encoded.deferred)
             return std::nullopt;
         if (!encoded.error.isEmpty())
@@ -368,14 +370,15 @@ Marshalling::Encoded DBusConnection::ask(const QString &path,
                                          const QString &member,
                                          const QVariantList &args,
                                          const QString &signature,
-                                         const Responder::Answer &later)
+                                         const Responder::Answer &later,
+                                         const QString &sender)
 {
     QJSEngine *engine = qjsEngine(this);
     if (!engine || !m_handler.isCallable())
         return {{}, u"no handler answers %1"_s.arg(member)};
     auto *responder = later ? new Responder(later, signature, this) : nullptr;
     QJSValue handle = responder ? engine->newQObject(responder) : QJSValue();
-    const QJSValue result = m_handler.call({path, interfaceName, member, engine->toScriptValue(args), handle});
+    const QJSValue result = m_handler.call({path, interfaceName, member, engine->toScriptValue(args), handle, sender});
     if (responder && !result.isError() && result.toQObject() == responder)
         return {{}, {}, true};
     delete responder;
