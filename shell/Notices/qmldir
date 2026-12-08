@@ -2,3 +2,4 @@ module Notices
 NoticeBoard 1.0 NoticeBoard.qml
 Lookup 1.0 Lookup.js
 Sound 1.0 Sound.js
+JobNotice 1.0 JobNotice.qml

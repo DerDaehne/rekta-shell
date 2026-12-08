@@ -53,7 +53,12 @@ Column {
             body: row.body,
             icon: row.icon.toString(),
             stamp: row.time.getTime(),
-            actions: JSON.stringify(board.actionsOf(row))
+            actions: JSON.stringify(board.actionsOf(row)),
+            // A job carries its status and progress; a notification neither.
+            jobStatus: row.notification?.isJob ? row.notification.status : "",
+            jobWord: row.notification?.isJob ? row.notification.statusWord : "",
+            jobRunning: row.notification?.isJob === true && row.notification.running,
+            jobProgress: row.notification?.isJob ? row.notification.progress : -1
         };
     }
 
@@ -242,6 +247,15 @@ Column {
                     delegate: MessageRow {
                         id: row
 
+                        required property string jobStatus
+                        required property string jobWord
+                        required property real jobProgress
+                        required property bool jobRunning
+
+                        status: jobStatus
+                        statusWord: jobWord
+                        progress: jobProgress
+                        progressShown: jobRunning
                         now: messages.now
                         locale: messages.locale
 

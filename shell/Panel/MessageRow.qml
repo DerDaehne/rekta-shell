@@ -6,11 +6,11 @@ import Rekta
 // One notification in the centre, a row on a hairline (rekta.css:81–83): the picture or the app's icon, square with a
 // tile's corners, the summary in semibold, the sender's name and how long ago ("Kalender · 3 min", the name left out
 // when none is known) and a quiet "entfernen" button at the end, one line of the body, cut, and under it up to two of
-// the notification's actions as quiet buttons. A click, Enter or Space presses the row, tinted on hover and press like a
-// toast's text. A removable row always has the button; Delete, or pulling it towards the trailing edge, are shortcuts
-// to it (collections.md:236–238). Let go past half its width the pulled row leaves, else it glides back. Leaving, it
-// fades and drifts as a row that leaves a list does, a pulled row on to its full width (motion.md, "Arriving,
-// leaving"); then it has gone.
+// the notification's actions as quiet buttons. A job another program runs has its status and progress between the
+// two. A click, Enter or Space presses the row, tinted on hover and press like a toast's text. A removable row always
+// has the button; Delete, or pulling it towards the trailing edge, are shortcuts to it (collections.md:236–238). Let go
+// past half its width the pulled row leaves, else it glides back. Leaving, it fades and drifts as a row that leaves a
+// list does, a pulled row on to its full width (motion.md, "Arriving, leaving"); then it has gone.
 Item {
     id: row
 
@@ -27,6 +27,12 @@ Item {
     required property string actions
     property var now: new Date()
     property var locale: Qt.locale()
+    // A job (live.md:125–127): its status, empty for a notification, the word for it, and while it runs its progress, 0 to
+    // 1 or below 0 while the share is unknown.
+    property string status
+    property string statusWord
+    property real progress: -1
+    property bool progressShown: false
     // False where the row is only a view of the centre's: no button and no pull.
     property bool removable: true
     // What the row stands on, which the picture's corners are drawn in (Picture.ground).
@@ -71,10 +77,10 @@ Item {
     }
 
     width: parent ? parent.width : 0
-    implicitHeight: Geometry.hairline + 2 * Tokens.spaceS + heading.height + (detail.visible ? detail.height : 0) + (offers.visible ? offers.height : 0)
+    implicitHeight: Geometry.hairline + 2 * Tokens.spaceS + heading.height + (detail.visible ? detail.height : 0) + (stateLine.visible ? stateLine.height : 0) + (offers.visible ? offers.height : 0)
     activeFocusOnTab: !going
     Accessible.role: Accessible.Button
-    Accessible.name: [app, summary, body, time].filter(part => part !== "").join(", ")
+    Accessible.name: [app, summary, body, statusWord, time].filter(part => part !== "").join(", ")
     Accessible.onPressAction: pressed()
 
     Keys.onPressed: event => {
@@ -211,6 +217,39 @@ Item {
             OverflowTip {}
         }
 
+        // A job's state under its words, across the words and the time: its status tag, then while it runs its bar over
+        // the rest (Rekta's showcase, site/site.css:226–227; site/index.html:781). Once it ends, the bar is gone
+        // (site/site.js:1136).
+        Item {
+            id: stateLine
+
+            objectName: "stateLine"
+            x: heading.x
+            y: detail.visible ? detail.y + detail.height : heading.y + heading.height
+            width: when.x + when.width - x
+            height: tag.height
+            visible: row.status !== ""
+
+            StatusTag {
+                id: tag
+
+                objectName: "status"
+                status: row.status
+                word: row.statusWord
+            }
+
+            Progress {
+                objectName: "progress"
+                x: tag.width + Tokens.spaceS
+                anchors.verticalCenter: tag.verticalCenter
+                width: stateLine.width - x
+                visible: row.progressShown
+                value: row.progress
+                label: row.summary
+                valueText: ""
+            }
+        }
+
         // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1274).
         Rectangle {
             objectName: "tint"
@@ -245,7 +284,7 @@ Item {
 
             objectName: "offers"
             x: heading.x - Tokens.controlPadding - Geometry.buttonBorder
-            y: (detail.visible ? detail.y + detail.height : heading.y + heading.height)
+            y: stateLine.visible ? stateLine.y + stateLine.height : detail.visible ? detail.y + detail.height : heading.y + heading.height
             visible: row.actionList.length > 0
 
             Repeater {

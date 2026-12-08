@@ -9,7 +9,7 @@ import Rekta
 // The session's notification server: it owns org.freedesktop.Notifications, and the board makes toasts and the list of
 // what it receives. Quickshell keeps no time; the board ends each notification. A press on a notification without a
 // default action, or on a row of the list that ran out, brings its app forward: its window, or else the app started
-// from its desktop entry. Sounds play as in Plasma.
+// from its desktop entry. Sounds play as in Plasma. The jobs of programs (JobViews) come to the same board.
 // ponytail: no xdg-activation token goes with an action (Quickshell never sends ActivationToken), so an app on Wayland
 // may not raise itself on its default action; send one once the shell has a Wayland module of its own.
 Scope {
@@ -57,6 +57,18 @@ Scope {
         onNotification: notification => {
             notification.tracked = true;
             noticeBoard.arrive(notification);
+        }
+    }
+
+    // File transfers and other jobs of programs come to the board as notifications do; one without an icon of its own
+    // takes its app's, as the server gives a notification.
+    JobViews {
+        sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
+
+        onArrived: job => {
+            if (!job.appIcon)
+                job.appIcon = Lookup.entry(AppEntries, job.desktopEntry, job.appName)?.icon ?? "";
+            noticeBoard.arrive(job);
         }
     }
 

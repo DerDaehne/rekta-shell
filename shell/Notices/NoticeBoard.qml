@@ -17,6 +17,8 @@ import State
 // window running, and Ctrl+Z still brings the rows back until it ends (states.md:68–70; live.md:164–165).
 // A notification here is the server's: appName, appIcon, summary, body, urgency, actions ({ identifier, text,
 // invoke() }), image, desktopEntry, transient, expireTimeout, lastGeneration, expire(), dismiss() and closed(reason).
+// A job another program runs (JobNotice) comes the same way and stays in the list while it goes on; a press on it brings
+// its app forward, and one that fails says so in a toast of its own.
 QtObject {
     id: board
 
@@ -104,6 +106,9 @@ QtObject {
         notification.closed.connect(reason => whenClosed(record, reason));
         notification.summaryChanged.connect(() => refresh(record));
         notification.bodyChanged.connect(() => refresh(record));
+        // A job (JobNotice) also moves on and may fail.
+        notification.progressed?.connect(() => refresh(record));
+        notification.failed?.connect(() => fail(record));
         if (listed(notification))
             rows = [record, ...rows];
         if (!toasts(notification)) {
@@ -209,7 +214,7 @@ QtObject {
     }
 
     // A critical one says so in a neutral tag, without a status colour: urgency is not a status (live.md:131–136).
-    function show(record: var) {
+    function show(record: var, status = "") {
         const notification = record.notification;
         const act = actionOf(notification, false);
         const words = toastWords(notification);
@@ -220,6 +225,7 @@ QtObject {
             icon: record.icon,
             sender: record.sender,
             tag: critical ? "dringend" : "",
+            status,
             stays: critical,
             act: act ? { label: act.text, run: () => act.invoke() } : null,
             notification: true,
@@ -230,6 +236,11 @@ QtObject {
     }
 
     function pressed(notification: var) {
+        // A job stays: its row is where it goes on.
+        if (notification.isJob) {
+            appWanted(notification.desktopEntry, notification.appName);
+            return;
+        }
         const defaultAction = actionOf(notification, true);
         if (defaultAction) {
             defaultAction.invoke();
@@ -274,13 +285,30 @@ QtObject {
             undoToast.leave(false, "dismissed");
     }
 
-    // The app replaced it: the same notification, new words. A removed one stays removed, for good.
+    // A job that failed says so in a toast with the error fill, naming what failed and why (states.md:40–46), unless toasts
+    // are silenced; one taken out of the list stays quiet.
+    function fail(record: var) {
+        if (!rows.includes(record))
+            return;
+        if (silenced(record.notification)) {
+            collect(record);
+            return;
+        }
+        // Its own toast still standing gives way without ending it: the failure takes its place.
+        if (showing === record)
+            record.toast.endHandler = null;
+        show(record, "error");
+    }
+
+    // The app replaced it: the same notification, new words. A removed one stays removed, for good; a removed job
+    // moves on all the time, so it waits out its undo window instead.
     function refresh(record: var) {
         const notification = record.notification;
         if (!notification)
             return;
         if (pending.includes(record)) {
-            notification.dismiss();
+            if (!notification.isJob)
+                notification.dismiss();
             return;
         }
         describe(record, notification);

@@ -104,6 +104,12 @@ TestCase {
     }
 
     Component {
+        id: jobComponent
+
+        JobNotice {}
+    }
+
+    Component {
         id: spyComponent
 
         SignalSpy {}
@@ -240,6 +246,77 @@ TestCase {
         mouseMove(row, 10 + share * row.width, y);
         if (release)
             mouseRelease(row, 10 + share * row.width, y);
+    }
+
+    // A job another program runs, told exactly as given, on the board.
+    function jobOf(properties) {
+        const made = createTemporaryObject(jobComponent, testCase, { appName: "Dolphin", capabilities: 3 });
+        made.apply(properties);
+        board.arrive(made);
+        return made;
+    }
+
+    // A copy of 10 files to Downloads, 40 % done; `properties` change that.
+    function job(properties) {
+        return jobOf(Object.assign({ title: "Kopieren", totalFiles: 10, processedFiles: 3, destUrl: "file:///data/Downloads", percent: 40 }, properties ?? {}));
+    }
+
+    function test_a_running_job_has_its_tag_and_its_bar_under_its_words_across_words_and_time() {
+        job();
+        openOnMessages();
+        const row = rows()[0];
+        const line = findChild(row, "stateLine");
+        const body = findChild(row, "body");
+        verify(line.visible);
+        compare(findChild(line, "status").word, "aktiv");
+        compare(findChild(line, "status").status, "info");
+        const bar = findChild(line, "progress");
+        verify(bar.visible);
+        compare(bar.value, 0.4);
+        compare(line.x, body.x, "it starts where the words start");
+        compare(line.y, body.y + body.height, "right under the words");
+        const time = findChild(row, "time");
+        compare(line.x + line.width, time.x + time.width, "it ends where the time ends");
+        compare(bar.x + bar.width, line.width, "the bar takes the rest");
+        verify(bar.x >= findChild(line, "status").width + Tokens.spaceS);
+        const offers = findChild(row, "offers");
+        compare(offers.y, line.y + line.height, "its verbs follow");
+        compare(row.implicitHeight, offers.y + offers.height + Tokens.spaceS);
+        verify(row.Accessible.name.includes("aktiv"), row.Accessible.name);
+    }
+
+    function test_a_job_whose_share_is_unknown_runs_the_segment_along_its_bar() {
+        jobOf({ title: "Herunterladen", destUrl: "file:///data/Downloads" });
+        openOnMessages();
+        const bar = findChild(rows()[0], "progress");
+        verify(bar.visible);
+        verify(findChild(bar, "busySegment").visible);
+        verify(!findChild(bar, "fill").visible);
+    }
+
+    function test_a_paused_job_says_pausiert_in_the_waiting_colour() {
+        const made = job();
+        made.apply({ suspended: true });
+        openOnMessages();
+        const tag = findChild(rows()[0], "status");
+        compare(tag.word, "pausiert");
+        compare(tag.status, "warning");
+    }
+
+    function test_an_ended_job_keeps_its_tag_and_drops_its_bar_and_its_verbs() {
+        const made = job();
+        openOnMessages();
+        made.end(0, "");
+        tryCompare(findChild(rows()[0], "status"), "word", "fertig");
+        compare(findChild(rows()[0], "status").status, "success");
+        verify(!findChild(rows()[0], "progress").visible);
+        verify(!findChild(rows()[0], "offers").visible);
+    }
+
+    function test_a_notification_has_no_state_line() {
+        notify({ summary: "Mia", body: "Can we move the call?" });
+        openOnMessages();
+        verify(!findChild(rows()[0], "stateLine").visible);
     }
 
     function test_a_row_names_its_sender_between_the_summary_and_the_time_and_the_screen_reader_hears_it_first() {
@@ -1039,6 +1116,25 @@ TestCase {
             tryVerify(() => rows().every(row => findChild(row, "icon").status !== Image.Loading));
             waitForRendering(scene);
             grabImage(scene).save(`messages-sheet-${theme}.png`);
+        }
+    }
+
+    // Both themes: jobs running, paused, of unknown share, done and failed, above a notification.
+    function test_contact_sheet_of_jobs_in_the_notification_centre_in_both_themes() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        for (const theme of ["light", "dark"]) {
+            Prefs.theme = theme;
+            init();
+            notify({ summary: "Mia", body: "Can we move the call to Thursday afternoon?" });
+            job({ title: "Verschieben" }).end(111, "Auf dem Ziel ist kein Platz mehr.");
+            job({ title: "Kopieren", totalFiles: 1, descriptionValue2: "file:///media/stick/urlaub.mkv", destUrl: "file:///media/stick" }).end(0, "");
+            jobOf({ title: "Herunterladen", destUrl: "file:///data/Downloads" });
+            job({ title: "Kopieren", processedFiles: 7, percent: 70 }).apply({ suspended: true });
+            job();
+            openOnMessages();
+            waitForRendering(scene);
+            grabImage(scene).save(`messages-jobs-sheet-${theme}.png`);
         }
     }
 }
