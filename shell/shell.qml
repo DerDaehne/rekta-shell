@@ -204,6 +204,7 @@ ShellRoot {
         arrived: splash.arrived
         toaster: toasts.toaster
         fadeBack: fadeBackEffect
+        panelHasKeyboard: sidePanel.hasKeyboard
     }
 
     ControlPanel {

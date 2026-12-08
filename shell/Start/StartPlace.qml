@@ -25,9 +25,13 @@ FocusScope {
 
     // The open windows: {uuid, title, icon, lastActivated, stackingOrder, active, minimized, activate()}.
     property var windows: []
-    // The UUID of the window that had the keyboard when the Start opened, empty when none did; it gets the keyboard back
-    // unless a press chose where to go. Not the window itself: the shell's model destroys that as the window closes.
+    // The UUID of the window that had the keyboard when the Start opened, or of the most recent one when the side
+    // panel had it; empty when none did. It gets the keyboard back unless a press chose where to go. Not the window
+    // itself: the shell's model destroys that as the window closes.
     property string returnTo: ""
+    // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on to the most recent
+    // window as it went: the Start does so when it closes back.
+    property bool panelHasKeyboard: false
     // A window has the keyboard: KWin reports one active.
     property bool windowHasKeyboard: false
     // KWin has given the Start the keyboard since it set out to open. A window it activates before is passing through:
@@ -228,7 +232,7 @@ FocusScope {
     function setOut(how: string) {
         quietly(() => turner.finish());
         endSearch();
-        returnTo = windows.find(window => window.active)?.uuid ?? "";
+        returnTo = keyboardOwner()?.uuid ?? "";
         hadKeyboard = false;
         handingBack = false;
         panorama.goTo(0, false, true);
@@ -591,6 +595,15 @@ FocusScope {
         handingBack = true;
         handBackLimit.restart();
         next.activate();
+    }
+
+    // The window that has the keyboard, or the most recent one, which KWin would hand it on to as the side panel goes
+    // (giveKeyboardBack passes over a minimised one).
+    function keyboardOwner(): var {
+        const active = windows.find(window => window.active);
+        if (active || !panelHasKeyboard)
+            return active;
+        return running[0];
     }
 
     function showPlace(index: int) {
