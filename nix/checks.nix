@@ -574,6 +574,21 @@ in
     touch $out
   '';
 
+  # The bar's running things no unit test can instantiate in it: the windows used last on its own screen, as many as
+  # Rekta allows, with that screen's window in front, and the middle says the title alone while that window stands
+  # among them (tst_windows.qml holds recentOn and frontOn, tst_runningcontrols.qml and tst_middleline.qml the rest).
+  running-things-wiring = pkgs.runCommand "rekta-shell-running-things-wiring" { } ''
+    bar=${../shell/Bar.qml}
+    for line in \
+      "    readonly property var recent: windows?.recentOn(modelData, Geometry.appBarRecentRuns) ?? []" \
+      "        frontNamed: panel.recent.includes(panel.front)" \
+      "            windows: panel.recent" \
+      "            front: panel.windows?.frontOn(panel.modelData) ?? null"; do
+      grep -qxF "$line" $bar || { echo "Bar.qml: must have $line" >&2; exit 1; }
+    done
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: the shell tells rekta-fadeback the see-through windows the settings choose
   # (tst_seethroughwindows.qml holds what it sends), and the turnstile's window (org.kde.kwin brings no types) turns
   # showing as much of itself as rekta-fadeback draws of it (tst_seethrough.qml holds SeeThrough.shownOf). The effect
