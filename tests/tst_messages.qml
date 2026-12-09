@@ -352,6 +352,25 @@ TestCase {
         verify(row.activeFocus, "the row has it");
     }
 
+    function test_a_focus_elsewhere_stays_where_it_is_when_a_jobs_verbs_end() {
+        const made = job();
+        openOnMessages();
+        const row = rows()[0];
+        const remove = findChild(row, "remove");
+        remove.forceActiveFocus(Qt.TabFocusReason);
+        made.end(0, "");
+        tryVerify(() => !findChild(row, "offers").visible);
+        verify(remove.activeFocus, "the remove button keeps it");
+    }
+
+    function test_a_job_that_can_only_be_cancelled_shows_one_verb_button() {
+        const made = createTemporaryObject(jobComponent, testCase, { appName: "Dolphin", capabilities: 1 });
+        made.apply({ title: "Kopieren" });
+        board.arrive(made);
+        openOnMessages();
+        compare(offers(rows()[0]).map(button => button.text), ["abbrechen"]);
+    }
+
     function test_a_notification_has_no_state_line() {
         notify({ summary: "Mia", body: "Can we move the call?" });
         openOnMessages();
