@@ -251,6 +251,28 @@ TestCase {
         compare(start.pinnedUnits, 4);
     }
 
+    function test_zuletzt_that_overflows_leaves_room_for_its_scrollbar_gutter_when_angeheftet_widens() {
+        makeScene(testCase, 1920, 900, true);
+        start.pinned = Array.from({
+            length: 60
+        }, (_, i) => fakeApp(`app ${i}`, 1));
+        for (let k = 0; k < 40; k++)
+            use(`file ${k}.pdf`, k + 1);
+        openNow();
+        const section = named("recent");
+        tryCompare(section, "gutter", Geometry.scrollbarGutter);
+        const unit = start.unitStep;
+        const gap = Tokens.spaceXl;
+        for (let spare = -Geometry.scrollbarGutter; spare <= 2; spare++) {
+            start.width = 4 * gap + 4 * unit + Geometry.scrollbarGutter + 7 * unit + Geometry.scrollbarGutter + spare;
+            const columns = spare < 0 ? 6 : 7;
+            tryCompare(findChild(named("pinned"), "grid"), "columns", columns);
+            tryCompare(named("pinned"), "width", columns * unit + Geometry.scrollbarGutter);
+            verify(named("panorama").fit, `fits with ${spare} px spare`);
+            verify(section.x + section.width <= start.width - gap, `${section.x + section.width} past the inset with ${spare} px spare`);
+        }
+    }
+
     function test_the_files_used_last_stand_newest_first_with_icon_name_folder_and_time() {
         three();
         openNow();

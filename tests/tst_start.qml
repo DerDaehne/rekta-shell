@@ -2887,6 +2887,14 @@ TestCase {
     // Moments of the turn, each a third of the size: opening (the glass alone, a quarter, half, landed), then closing
     // after a press (as the pressed tile starts, the last to start, and halfway through its turn). The glass alone is taken
     // last, as its parts start on the clock.
+    function test_a_start_taken_down_in_the_middle_of_its_turn_lays_no_panorama_out_any_more() {
+        Prefs.motion = "on";
+        const sheet = createTemporaryObject(framesComponent, testCase);
+        openingFrame(sheet, 1, 0.25).paused = false;
+        sheet.destroy();
+        wait(Tokens.durationModerate);
+    }
+
     function test_contact_sheet_of_the_turn() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");

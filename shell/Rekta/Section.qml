@@ -10,7 +10,7 @@ Item {
     id: section
 
     property string title
-    // 0: the panorama's section width.
+    // The width of the content and its padding; 0: the panorama's section width.
     property real sectionWidth: 0
     // Rekta's is the default; a place may set a larger one.
     property var headingToken: Tokens.fontSizeGroup
@@ -19,6 +19,13 @@ Item {
     property bool stacked: false
     property bool separated: false
     readonly property bool headingFocused: headline.activeFocus
+    // The scrollbar's gutter (layout.md:48–52): while the section overflows it is this much wider than the panorama gives
+    // its body, which stays as wide as without it; stacked or fitting there is none. Written when the heights change and not
+    // bound: the panorama lays out in the middle of the scroller's content height changing, and a binding would read it there.
+    property real gutter: 0
+    // The width the panorama gives the content and its padding, the gutter not counted: the content is laid out before the
+    // gutter widens the section, not again once it has.
+    property real bodyWidth: width
     // What the scroller keeps free of a ring at its leading edge, and scrolls a focus in with at its ends.
     readonly property real ringReach: stacked ? 0 : Geometry.focusRingReach
     readonly property alias scroller: scroller
@@ -35,6 +42,14 @@ Item {
     }
 
     implicitHeight: column.height + 2 * Tokens.spaceXl
+
+    function fitGutter() {
+        gutter = stacked || implicitHeight - height <= 1 ? 0 : Geometry.scrollbarGutter;
+    }
+
+    onImplicitHeightChanged: fitGutter()
+    onHeightChanged: fitGutter()
+    onStackedChanged: fitGutter()
 
     Flickable {
         id: scroller
@@ -68,8 +83,8 @@ Item {
                 id: column
 
                 y: Tokens.spaceXl
-                // Sideways a section keeps space-s clear on the right for its scrollbar (rekta.css:1555).
-                width: section.width - (section.stacked ? 0 : Tokens.spaceS)
+                // Sideways a section keeps space-s clear on the right (rekta.css:1555).
+                width: section.stacked ? section.width : section.bodyWidth - Tokens.spaceS
                 spacing: Tokens.spaceL
 
                 GroupHeading {
@@ -104,6 +119,8 @@ Item {
     }
 
     ThinScrollbar {
+        id: bar
+
         view: scroller
         visible: !section.stacked
     }

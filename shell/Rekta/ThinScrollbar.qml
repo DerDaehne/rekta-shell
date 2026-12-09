@@ -3,11 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // Rekta's thin scrollbar (layout.md, "The thin scrollbar"): only the grip, no track, no arrows, square, as long as the
-// content overflows and never faded. It stands over the trailing edge of `view`'s box and is as wide as the room the
-// host keeps free for it; its height is the view's.
-// ponytail: the grip stands flush at the trailing edge of the space-s a section keeps clear (rekta.css:1555), 2 px from the
-// content, where Rekta puts a gutter of 10 px beside that padding with the grip 2 px inside; widen the section by the
-// gutter while it overflows to follow it (the tile grids and the panorama's gaps are sized to the section's width).
+// content overflows and never faded. It stands in a gutter of its own at the trailing edge of `view`'s box, the grip
+// inset in it (layout.md:48–52); its height is the view's. The host makes its content narrower by the gutter while the
+// bar overflows, so nothing lies under it.
 Item {
     id: bar
 
@@ -25,11 +23,11 @@ Item {
     // A child of the Flickable itself, not of its content: a wheel over the bar still finds the Flickable above it.
     parent: view
     x: view.width - width
-    width: Tokens.spaceS
+    width: Geometry.scrollbarGutter
     height: view.height
 
     Loader {
-        // A native scrollbar is no part of a place's turn: it stands still while the tiles turn.
+        // Without overflow the Loader holds nothing, which a place's turn counts as a part of its own (rekta.js turnsWhole()).
         property bool turnsWhole: false
 
         anchors.fill: parent
@@ -40,9 +38,10 @@ Item {
             Rectangle {
                 objectName: "grip"
 
+                // Like a native scrollbar, the grip stands still while the tiles turn.
                 property bool turnsWhole: false
 
-                x: bar.width - width
+                x: bar.width - Geometry.scrollbarInset - width
                 y: bar.gripY
                 width: Tokens.scrollbarThickness
                 height: bar.gripLength
@@ -57,8 +56,9 @@ Item {
         property real pressedAt: 0
         property real scrolledFrom: 0
 
+        x: bar.width - Geometry.scrollbarInset - Tokens.scrollbarThickness
         y: bar.gripY
-        width: bar.width
+        width: Tokens.scrollbarThickness
         height: bar.gripLength
         enabled: bar.overflowing
         hoverEnabled: true

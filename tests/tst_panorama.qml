@@ -320,7 +320,7 @@ TestCase {
     }
 
     function test_sections_are_as_wide_as_three_tiles_with_their_gaps_and_a_wider_window_shows_more_of_them() {
-        const panorama = makePanorama(5);
+        const panorama = makePanorama(5, 100);
         compare(sectionAt(panorama, 0).width, sectionWidth);
         compare(sectionWidth, 622);
         compare(sectionAt(panorama, 0).x, Tokens.spaceXl);
@@ -331,7 +331,7 @@ TestCase {
     }
 
     function test_a_section_can_ask_for_a_width_of_its_own() {
-        const panorama = makePanorama(2);
+        const panorama = makePanorama(2, 100);
         sectionAt(panorama, 0).sectionWidth = 900;
         compare(sectionAt(panorama, 0).width, 900);
         compare(sectionAt(panorama, 1).x, Tokens.spaceXl + 900 + Tokens.spaceXl);
@@ -432,7 +432,7 @@ TestCase {
 
     function test_a_jump_aligns_a_section_flush_left_or_as_far_as_the_panorama_scrolls() {
         Prefs.motion = "off";
-        const panorama = makePanorama(5);
+        const panorama = makePanorama(5, 100);
         verify(!panorama.fit);
         panorama.goTo(2, false, false);
         compare(panorama.scroller.contentX, sectionAt(panorama, 2).x - Tokens.spaceXl);
@@ -444,7 +444,7 @@ TestCase {
     }
 
     function test_the_end_spacer_lets_the_last_section_reach_the_left_edge_and_no_further() {
-        const panorama = makePanorama(3);
+        const panorama = makePanorama(3, 100);
         const spacer = Math.max(0, 1400 - 2 * Tokens.spaceXl - sectionWidth - panorama.gap);
         const reach = Tokens.spaceXl + 3 * sectionWidth + 2 * panorama.gap;
         compare(panorama.scroller.contentWidth, reach + panorama.gap + spacer + Tokens.spaceXl);
@@ -1043,7 +1043,7 @@ TestCase {
 
     function test_home_and_end_jump_to_the_first_and_the_last_section() {
         Prefs.motion = "off";
-        const panorama = makePanorama(5);
+        const panorama = makePanorama(5, 100);
         panorama.forceActiveFocus();
         keyClick(Qt.Key_End);
         compare(panorama.currentIndex, 4);

@@ -283,6 +283,28 @@ TestCase {
         verify(named("panorama").fit);
     }
 
+    function test_heute_that_overflows_leaves_room_for_its_scrollbar_gutter_when_angeheftet_widens() {
+        makeScene(testCase, 1920, 520);
+        start.pinned = Array.from({
+            length: 60
+        }, (_, i) => fakeApp(`app ${i}`, 1));
+        play({});
+        three();
+        openNow();
+        const section = named("today");
+        tryCompare(section, "gutter", Geometry.scrollbarGutter);
+        const unit = start.unitStep;
+        const gap = Tokens.spaceXl;
+        for (let spare = -Geometry.scrollbarGutter; spare <= 2; spare++) {
+            start.width = 3 * gap + 2 * unit + Geometry.scrollbarGutter + 7 * unit + Geometry.scrollbarGutter + spare;
+            const columns = spare < 0 ? 6 : 7;
+            tryCompare(findChild(named("pinned"), "grid"), "columns", columns);
+            tryCompare(named("pinned"), "width", columns * unit + Geometry.scrollbarGutter);
+            verify(named("panorama").fit, `fits with ${spare} px spare`);
+            verify(section.x + section.width <= start.width - gap, `${section.x + section.width} past the inset with ${spare} px spare`);
+        }
+    }
+
     function test_heute_has_the_heading_of_the_other_sections() {
         const section = named("today");
         const pinned = named("pinned");

@@ -291,4 +291,9 @@ QtObject {
     // within half a pixel, `… + xl <= edge + 0.5 && edge - 0.5 <= … - xl` (rekta.js spread(), :1080–1081)
     readonly property real panoramaFitSlack: 1
     readonly property real panoramaEdgeSlack: 0.5
+
+    // The thin scrollbar's gutter, as wide as the platforms' classic thin bar reserves, with the grip inset in it
+    // (docs/layout.md:48–50)
+    readonly property real scrollbarGutter: 10
+    readonly property real scrollbarInset: 2
 }

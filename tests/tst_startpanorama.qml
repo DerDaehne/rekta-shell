@@ -280,7 +280,7 @@ TestCase {
         lastSectionStopsAtTheInset();
         const today = named("today");
         verify(today.x + today.width + unit(1) > named("panorama").width - Tokens.spaceXl, "one unit more would push heute past the inset");
-        compare(pinned.width, unit(6));
+        compare(pinned.width, unit(6) + Geometry.scrollbarGutter);
         verify(named("panorama").fit);
     }
 
@@ -288,9 +288,98 @@ TestCase {
         openAt(1000, 700, {
             pinned: appsPinned(40)
         });
-        compare(named("pinned").width, unit(4));
+        compare(named("pinned").width, unit(4) + Geometry.scrollbarGutter);
         compare(findChild(named("pinned"), "grid").columns, 4);
         verify(!named("panorama").fit);
+    }
+
+    // The width of a Start with no windows and no "zuletzt" at which `units` tile units of "angeheftet" fit with `spare` px over.
+    function widthWithPinnedUnits(units: int, spare: real): real {
+        return 3 * Tokens.spaceXl + unit(2) + unit(units) + spare;
+    }
+
+    function verifyPinnedStandsWhole(columns: int) {
+        const pinned = named("pinned");
+        compare(findChild(pinned, "grid").columns, columns);
+        compare(pinned.gutter, Geometry.scrollbarGutter, "forty tiles overflow");
+        compare(pinned.width, unit(columns) + Geometry.scrollbarGutter);
+        verify(named("panorama").fit);
+        lastSectionStopsAtTheInset();
+    }
+
+    function test_pinned_that_overflows_gives_up_a_column_when_its_scrollbar_gutter_would_not_fit_beside_the_last_section() {
+        openAt(widthWithPinnedUnits(6, Geometry.scrollbarGutter - 1), 900, {
+            windows: [],
+            pinned: appsPinned(40)
+        });
+        verifyPinnedStandsWhole(5);
+    }
+
+    function test_pinned_that_overflows_keeps_every_unit_when_its_scrollbar_gutter_fits_to_the_pixel() {
+        openAt(widthWithPinnedUnits(6, Geometry.scrollbarGutter), 900, {
+            windows: [],
+            pinned: appsPinned(40)
+        });
+        verifyPinnedStandsWhole(6);
+        const today = named("today");
+        compare(today.x + today.width, named("panorama").width - Tokens.spaceXl, "the last section ends on the inset");
+    }
+
+    function test_pinned_stands_whole_at_every_width_around_the_edge_of_a_column_and_never_loops() {
+        openAt(widthWithPinnedUnits(6, 0), 900, {
+            windows: [],
+            pinned: appsPinned(40)
+        });
+        for (let spare = 0; spare <= 2 * Geometry.scrollbarGutter; spare++) {
+            start.width = widthWithPinnedUnits(6, spare);
+            const columns = spare < Geometry.scrollbarGutter ? 5 : 6;
+            tryCompare(findChild(named("pinned"), "grid"), "columns", columns);
+            tryCompare(named("pinned"), "width", unit(columns) + Geometry.scrollbarGutter);
+            verify(named("panorama").fit, `fits with ${spare} px spare`);
+            lastSectionStopsAtTheInset();
+        }
+    }
+
+    function test_pinned_that_fits_its_rows_in_the_units_it_takes_has_no_scrollbar_gutter_and_keeps_them() {
+        const grid = findChild(named("pinned"), "grid");
+        const rows = start.rowsHeld(named("panorama"));
+        let count = 1;
+        while (grid.rowsOf(appsPinned(count), 4) <= rows)
+            count++;
+        verify(grid.rowsOf(appsPinned(count), 5) <= rows, "five units hold them all");
+        openAt(widthWithPinnedUnits(5, 0), 900, {
+            windows: [],
+            pinned: appsPinned(count)
+        });
+        const pinned = named("pinned");
+        compare(findChild(pinned, "grid").columns, 5);
+        compare(pinned.gutter, 0);
+        compare(pinned.width, unit(5));
+        verify(named("panorama").fit);
+        lastSectionStopsAtTheInset();
+    }
+
+    function manyWindows(count: int): var {
+        return Array.from({
+            length: count
+        }, (_, i) => fakeWindow(`window ${i}`, i));
+    }
+
+    function test_the_neighbours_scrollbar_gutters_count_too_when_pinned_takes_the_room_that_is_left() {
+        openAt(4 * Tokens.spaceXl + 2 * unit(2) + unit(6), 900, {
+            windows: manyWindows(12),
+            pinned: appsPinned(40)
+        });
+        const running = named("running");
+        tryCompare(running, "gutter", Geometry.scrollbarGutter);
+        compare(running.width, unit(2) + Geometry.scrollbarGutter);
+        for (let spare = 0; spare < 2 * Geometry.scrollbarGutter; spare++) {
+            start.width = 4 * Tokens.spaceXl + 2 * unit(2) + unit(6) + spare;
+            tryCompare(findChild(named("pinned"), "grid"), "columns", 5);
+            tryCompare(named("pinned"), "width", unit(5) + Geometry.scrollbarGutter);
+            verify(named("panorama").fit, `fits with ${spare} px spare`);
+            lastSectionStopsAtTheInset();
+        }
     }
 
     function test_pinned_keeps_its_width_while_the_start_waits_hidden_for_the_windows() {

@@ -252,25 +252,35 @@ Item {
         return null;
     }
 
+    // A section's height decides whether it overflows, and so how wide it is: the heights are set before the widths are read.
+    function shape(sections: var) {
+        sections.forEach((section, k) => {
+            if (section instanceof Section) {
+                section.stacked = !sideways;
+                section.separated = k > 0;
+            }
+            section.height = sideways ? flick.height : section.implicitHeight;
+        });
+    }
+
     // Sections side by side from the inset, or stacked top to bottom (rekta.css:1545–1555, :1176–1181).
     function relayout() {
         if (reading.gone)
             return;
         const sections = sectionItems();
         row.children.forEach(wire);
+        shape(sections);
         const stacked = !sideways;
-        const sizes = sections.map(section => section instanceof Section && section.sectionWidth > 0 ? section.sectionWidth : sectionWidth);
+        const bodies = sections.map(section => section instanceof Section && section.sectionWidth > 0 ? section.sectionWidth : sectionWidth);
+        const sizes = sections.map((section, k) => bodies[k] + (section instanceof Section ? section.gutter : 0));
         reading.gap = spread(sizes, width - inset);
         let along = inset;
         let top = 0;
         for (let k = 0; k < sections.length; k++) {
             const section = sections[k];
-            if (section instanceof Section) {
-                section.stacked = stacked;
-                section.separated = k > 0;
-            }
             section.width = stacked ? width - 2 * inset : sizes[k];
-            section.height = stacked ? section.implicitHeight : flick.height;
+            if (section instanceof Section)
+                section.bodyWidth = bodies[k];
             section.x = stacked ? inset : along;
             section.y = stacked ? top : 0;
             along += section.width + gap;
