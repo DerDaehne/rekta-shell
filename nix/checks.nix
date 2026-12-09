@@ -555,6 +555,19 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the jobs of programs come to the board only in the rekta session (tst_jobviews.qml
+  # holds what JobViews does), and the board sounds them as it sounds a notification, which a typed `Notification`
+  # argument would turn into null.
+  jobs-wiring = pkgs.runCommand "rekta-shell-jobs-wiring" { } ''
+    grep -qF 'sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""' ${../shell/services/Notifications.qml}
+    grep -qF 'noticeBoard.arrive(job);' ${../shell/services/Notifications.qml}
+    grep -qF 'function play(notification: var)' ${../shell/services/Notifications.qml} || {
+      echo "Notifications.qml: play must take any notification, a job among them, not the typed Notification" >&2
+      exit 1
+    }
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: the session level's name comes from the environment's USER, which the nested
   # session leaves out of its allow-list, so it falls back to an empty name there.
   panel-user-name = pkgs.runCommand "rekta-shell-panel-user-name" { } ''

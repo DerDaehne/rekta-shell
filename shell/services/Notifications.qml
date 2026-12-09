@@ -43,7 +43,7 @@ Scope {
             launcher.launch(entry);
     }
 
-    function play(notification: Notification) {
+    function play(notification: var) {
         const command = Sound.command(notification.hints, soundTheme);
         if (command.length > 0)
             Quickshell.execDetached(command);
