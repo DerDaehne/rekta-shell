@@ -159,7 +159,7 @@ TestCase {
     }
 
     function test_a_single_file_names_itself_and_where_it_goes() {
-        const { row } = copying(3, { totalFiles: 1, descriptionValue1: "/data/bild%20gross.iso", descriptionValue2: "file:///media/stick/bild%20gross.iso", destUrl: "file:///media/stick/" });
+        const { row } = copying(3, { totalFiles: 1, descriptionValue1: "/data/bild%20gross.iso", descriptionValue2: "file:///media/stick", destUrl: "file:///media/stick/" });
         compare(row.body, "bild gross.iso nach stick");
     }
 

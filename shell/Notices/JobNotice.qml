@@ -104,6 +104,7 @@ QtObject {
         return Object.prototype.hasOwnProperty.call(properties, key);
     }
 
+    // The first description field is what the job works on, the source of a copy; the second is where it goes.
     // One update(a{sv}) of the program, as kjobwidgets sends it (kuiserverv2jobtracker.cpp:371–435).
     function apply(properties: var) {
         if (!running)
@@ -114,8 +115,8 @@ QtObject {
             infoMessage = text(properties.infoMessage);
         if (has(properties, "destUrl"))
             destination = text(properties.destUrl);
-        if (has(properties, "descriptionValue2") || has(properties, "descriptionValue1"))
-            current = text(properties.descriptionValue2) || text(properties.descriptionValue1);
+        if (has(properties, "descriptionValue1"))
+            current = text(properties.descriptionValue1);
         if (has(properties, "totalFiles"))
             totalFiles = count(properties.totalFiles);
         if (has(properties, "processedFiles"))

@@ -1142,7 +1142,7 @@ TestCase {
             init();
             notify({ summary: "Mia", body: "Can we move the call to Thursday afternoon?" });
             job({ title: "Verschieben" }).end(111, "Auf dem Ziel ist kein Platz mehr.");
-            job({ title: "Kopieren", totalFiles: 1, descriptionValue2: "file:///media/stick/urlaub.mkv", destUrl: "file:///media/stick" }).end(0, "");
+            job({ title: "Kopieren", totalFiles: 1, descriptionValue1: "file:///media/stick/urlaub.mkv", destUrl: "file:///media/stick" }).end(0, "");
             jobOf({ title: "Herunterladen", destUrl: "file:///data/Downloads" });
             job({ title: "Kopieren", processedFiles: 7, percent: 70 }).apply({ suspended: true });
             job();
