@@ -123,7 +123,7 @@ QtObject {
             appName: typeof hints["application-display-name"] === "string" ? hints["application-display-name"] : "",
             appIcon: typeof hints["application-icon-name"] === "string" ? hints["application-icon-name"] : "",
             passing: hints.transient === true
-        });
+        }) as JobNotice;
         job.requested.connect(member => server.emitSignal(path, "org.kde.JobViewV3", member, [], ""));
         job.closed.connect(() => forget(path));
         jobs[path] = job;
