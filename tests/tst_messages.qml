@@ -313,6 +313,20 @@ TestCase {
         verify(!findChild(rows()[0], "offers").visible);
     }
 
+    function test_a_press_on_a_jobs_verb_steers_the_job_and_the_panel_stays_to_show_it() {
+        const made = job();
+        const asked = createTemporaryObject(spyComponent, testCase, { target: made, signalName: "requested" });
+        openOnMessages();
+        const [pause] = offers(rows()[0]);
+        compare(pause.text, "pausieren");
+        mouseClick(pause);
+        compare(asked.signalArguments[0][0], "suspendRequested");
+        compare(wanted.count, 0, "and the row is not pressed as well");
+        verify(side.open, "the row shows what the program does next");
+        made.apply({ suspended: true });
+        compare(offers(rows()[0])[0].text, "fortsetzen");
+    }
+
     function test_a_notification_has_no_state_line() {
         notify({ summary: "Mia", body: "Can we move the call?" });
         openOnMessages();

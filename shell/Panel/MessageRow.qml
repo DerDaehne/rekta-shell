@@ -62,6 +62,11 @@ Item {
     // It has left.
     signal gone
 
+    // A tap on one of its verbs is that button's, not the row's.
+    function overVerbs(point: point): bool {
+        return offers.visible && offers.contains(row.mapToItem(offers, point));
+    }
+
     function leave() {
         if (going)
             return;
@@ -317,7 +322,10 @@ Item {
         // A slow click is still a click.
         longPressThreshold: 0
         enabled: !row.going
-        onTapped: row.pressed()
+        onTapped: eventPoint => {
+            if (!row.overVerbs(eventPoint.position))
+                row.pressed();
+        }
     }
 
     DragHandler {

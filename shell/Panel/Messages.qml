@@ -264,8 +264,12 @@ Column {
                             messages.acted();
                         }
                         onActionPressed: identifier => {
-                            messages.board.invokeAction(messages.recordOf(order), identifier);
-                            messages.acted();
+                            const record = messages.recordOf(order);
+                            // A job's verbs steer it where it stands: the row shows what it does next.
+                            const steersJob = record.notification?.isJob === true;
+                            messages.board.invokeAction(record, identifier);
+                            if (!steersJob)
+                                messages.acted();
                         }
                         onRemoving: messages.remove(row)
                         // Unless its notification closed meanwhile.
