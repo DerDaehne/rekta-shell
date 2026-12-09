@@ -327,6 +327,31 @@ TestCase {
         compare(offers(rows()[0])[0].text, "fortsetzen");
     }
 
+    function test_a_verb_with_the_focus_keeps_it_and_reads_the_new_word_as_the_job_pauses() {
+        const made = job();
+        openOnMessages();
+        const row = rows()[0];
+        for (const slot of [0, 1]) {
+            const button = offers(row)[slot];
+            button.forceActiveFocus(Qt.TabFocusReason);
+            verify(button.activeFocus);
+            made.apply({ suspended: slot === 0 });
+            tryCompare(offers(row)[0], "text", slot === 0 ? "fortsetzen" : "pausieren");
+            verify(offers(row)[slot] === button, "the same button");
+            verify(button.activeFocus, "still has the focus");
+        }
+    }
+
+    function test_when_a_jobs_verbs_end_the_focus_that_was_on_one_goes_to_its_row() {
+        const made = job();
+        openOnMessages();
+        const row = rows()[0];
+        offers(row)[1].forceActiveFocus(Qt.TabFocusReason);
+        made.end(0, "");
+        tryVerify(() => !findChild(row, "offers").visible);
+        verify(row.activeFocus, "the row has it");
+    }
+
     function test_a_notification_has_no_state_line() {
         notify({ summary: "Mia", body: "Can we move the call?" });
         openOnMessages();
@@ -756,7 +781,7 @@ TestCase {
     }
 
     function offers(row): var {
-        return Array.from(findChild(row, "offers").children).filter(child => child instanceof Button);
+        return Array.from(findChild(row, "offers").children).filter(child => child instanceof Button && child.visible);
     }
 
     function test_up_to_two_actions_stand_under_the_text_and_a_press_runs_the_action_and_not_the_default() {

@@ -39,13 +39,10 @@ Item {
     property color ground: Tokens.color.bg
     readonly property string time: Calendar.ago(new Date(stamp), now, locale)
     readonly property var actionList: JSON.parse(actions)
+    // The most verbs it offers (the board gives at most two).
+    readonly property int verbSlots: 2
     // The focus is in it, also on a button of its own.
-    readonly property bool holdsFocus: {
-        let item = Window.window?.activeFocusItem;
-        while (item && item !== row)
-            item = item.parent;
-        return item === row;
-    }
+    readonly property bool holdsFocus: focusIn(row)
     // How far the pointer has pulled it towards the trailing edge.
     property real pulled: 0
     // Runs from 0 to 1 as it leaves.
@@ -61,6 +58,19 @@ Item {
     signal removing
     // It has left.
     signal gone
+
+    function focusIn(part: Item): bool {
+        let item = Window.window?.activeFocusItem;
+        while (item && item !== part)
+            item = item.parent;
+        return item === part;
+    }
+
+    // Its verbs have ended, as a job's do: a focus that was on one of them goes to the row, which Qt would leave on the hidden button. The list is read from the text, as actionList has not followed yet.
+    onActionsChanged: {
+        if (JSON.parse(actions).length === 0 && focusIn(offers))
+            row.forceActiveFocus();
+    }
 
     // A tap on one of its verbs is that button's, not the row's.
     function overVerbs(point: point): bool {
@@ -292,15 +302,17 @@ Item {
             y: stateLine.visible ? stateLine.y + stateLine.height : detail.visible ? detail.y + detail.height : heading.y + heading.height
             visible: row.actionList.length > 0
 
+            // The buttons stay as the verbs change, so a focused one keeps its focus and reads the new word.
             Repeater {
-                model: row.actionList
+                model: row.verbSlots
 
                 delegate: Button {
-                    required property var modelData
+                    required property int index
 
+                    visible: index < row.actionList.length
                     variant: "quiet"
-                    text: modelData.text
-                    onClicked: row.actionPressed(modelData.identifier)
+                    text: row.actionList[index]?.text ?? ""
+                    onClicked: row.actionPressed(row.actionList[index].identifier)
                 }
             }
         }
