@@ -66,7 +66,8 @@ Item {
         return item === part;
     }
 
-    // Its verbs have ended, as a job's do: a focus that was on one of them goes to the row, which Qt would leave on the hidden button. The list is read from the text, as actionList has not followed yet.
+    // Its verbs have ended, as a job's do: a focus on one of them goes to the row, which Qt would leave on the hidden
+    // button. The text is read, as actionList has not followed yet.
     onActionsChanged: {
         if (JSON.parse(actions).length === 0 && focusIn(offers))
             row.forceActiveFocus();
