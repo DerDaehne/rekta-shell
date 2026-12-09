@@ -55,6 +55,7 @@ TestCase {
         Prefs.motion = "system";
         Prefs.transparency = "system";
         KWin.Workspace.activeWindow = null;
+        // qmllint disable read-only-property
         Kirigami.Units.longDuration = 200;
     }
 
@@ -111,8 +112,10 @@ TestCase {
     function test_kwin_s_instant_animation_speed_reaches_rekta_as_reduced_motion() {
         const switcher = make();
         compare(Prefs.systemReducedMotion, false);
+        // qmllint disable read-only-property
         Kirigami.Units.longDuration = 1;
         compare(Prefs.systemReducedMotion, true);
+        // qmllint disable read-only-property
         Kirigami.Units.longDuration = 200;
         compare(Prefs.systemReducedMotion, false);
     }

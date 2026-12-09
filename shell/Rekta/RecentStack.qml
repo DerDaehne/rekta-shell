@@ -11,8 +11,8 @@ import "Reveal.js" as Reveal
 // and a click on the shading closes it (site.js:1249–1252); one on the row between the tiles does nothing. It and its
 // shading fade in over duration-short; nothing in it builds in or turns.
 // ponytail: letters (type-ahead by title, behaviour.md:400) are not handled: KWin ends the stack when the calling key is
-// let go, so a letter always comes with that key held, which grid() leaves alone (rekta.js:3353); take letters with the
-// modifier ignored if Rekta says to.
+// let go, so a letter always comes with that key held; until Rekta says whether a grid's keys act while the calling key
+// is held, letters stay unhandled.
 Item {
     id: stack
 

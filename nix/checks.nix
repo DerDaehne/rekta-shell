@@ -675,8 +675,7 @@ in
   '';
 
   qmllint = pkgs.runCommand "rekta-shell-qmllint" { LANG = "C.UTF-8"; } ''
-    # The window switcher's main.qml and its test use types that exist only inside KWin (tests/stand-ins plays them), so qmllint cannot know them.
-    find ${qml} -name '*.qml' -not -path '*/rekta-recent/contents/ui/main.qml' -not -name tst_windowswitcher.qml -print0 | xargs -0 ${pkgs.lib.getExe rekta-qmllint} -I ${qml}/shell
+    find ${qml} -name '*.qml' -print0 | xargs -0 ${pkgs.lib.getExe rekta-qmllint} -I ${qml}/shell -I ${qml}/tests/stand-ins
     touch $out
   '';
 
