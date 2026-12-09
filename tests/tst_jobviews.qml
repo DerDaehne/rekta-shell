@@ -260,6 +260,16 @@ TestCase {
         compare(job.body, "Die App wurde unerwartet beendet.");
     }
 
+    function test_the_arrival_toast_of_a_job_carries_no_action_so_a_press_cannot_end_the_work() {
+        for (const [index, capabilities] of [1, 2, 3].entries()) {
+            update(requestView(capabilities), { title: "Kopieren" });
+            tryVerify(() => board.rows.length === index + 1);
+            verify(toaster.open !== null, `capabilities ${capabilities}: it shows`);
+            verify(!toaster.open.act, `capabilities ${capabilities}: no action on its toast`);
+            verify(board.actionsOf(board.rows[0]).length > 0, `capabilities ${capabilities}: its row keeps the verbs`);
+        }
+    }
+
     function test_a_job_arriving_while_quiet_shows_no_toast_and_waits_unseen() {
         board.quiet = true;
         const { row } = copying(3);
@@ -338,8 +348,7 @@ TestCase {
 
     function test_the_first_change_after_a_quiet_second_lands_at_once() {
         const { path, job } = copying(3);
-        wait(views.interval + 100);
-        verify(!views.hold.running, "nothing waits, so nothing ticks");
+        tryVerify(() => !views.hold.running, views.interval * 2, "nothing waits, so nothing ticks");
         update(path, { percent: 55 });
         compare(job.progress, 0.55);
     }
@@ -359,5 +368,65 @@ TestCase {
         terminate(path, 0, "");
         compare(job.progress, 0.9);
         compare(job.statusWord, "fertig");
+    }
+
+    function test_a_removed_job_that_failed_meanwhile_comes_back_saying_why() {
+        const { path, row } = copying(3, { totalFiles: 10, processedFiles: 3, destUrl: "file:///data/Downloads" });
+        board.remove([row]);
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        board.restore();
+        compare(board.rows.length, 1);
+        compare(board.rows[0].notification.statusWord, "fehlgeschlagen");
+        compare(board.rows[0].body, "Auf dem Ziel ist kein Platz mehr.");
+    }
+
+    function test_a_removed_job_whose_words_changed_meanwhile_comes_back_with_the_new_ones() {
+        const { path, row } = copying(3);
+        views.interval = 10;
+        board.remove([row]);
+        update(path, { infoMessage: "Verzeichnis wird angelegt" });
+        tryVerify(() => !views.hold.running);
+        board.restore();
+        compare(board.rows[0].body, "Verzeichnis wird angelegt");
+    }
+
+    function test_a_removed_job_that_fails_stays_quiet_without_a_toast_of_its_own() {
+        const { path, row } = copying(3);
+        board.remove([row]);
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        compare(toaster.open.text, "meldung entfernt", "the undo toast stands");
+        verify(toaster.open.status !== "error", "no failure toast");
+        compare(board.rows.length, 0);
+    }
+
+    function test_when_one_program_leaves_the_jobs_of_another_go_on() {
+        const other = createTemporaryObject(connectionComponent, testCase);
+        const mine = copying(3);
+        const path = requestView(3, {}, other);
+        update(path, { title: "Verschieben", percent: 5 }, other);
+        tryVerify(() => board.rows.length === 2);
+        const theirs = board.rows[0].notification;
+        app.destroy();
+        tryCompare(mine.job, "status", "error", 5000);
+        compare(theirs.status, "info", "the program that stayed keeps its job");
+    }
+
+    function test_when_the_other_program_leaves_the_job_of_the_first_goes_on() {
+        const other = createTemporaryObject(connectionComponent, testCase);
+        const mine = copying(3);
+        update(requestView(3, {}, other), { title: "Verschieben", percent: 5 }, other);
+        tryVerify(() => board.rows.length === 2);
+        const theirs = board.rows[0].notification;
+        other.destroy();
+        tryCompare(theirs, "status", "error", 5000);
+        compare(mine.job.status, "info", "the program that stayed keeps its job");
+    }
+
+    function test_a_title_of_the_wrong_type_leaves_the_title_as_it_was() {
+        const { path, job } = copying(3);
+        views.interval = 10;
+        update(path, { title: 5, percent: 50 });
+        tryCompare(job, "progress", 0.5);
+        compare(job.summary, "Kopieren");
     }
 }

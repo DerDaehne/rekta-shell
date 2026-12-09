@@ -216,7 +216,8 @@ QtObject {
     // A critical one says so in a neutral tag, without a status colour: urgency is not a status (live.md:131–136).
     function show(record: var, status = "") {
         const notification = record.notification;
-        const act = actionOf(notification, false);
+        // A job carries its verbs in its row: "abbrechen" as the one action of its toast would end the work with a press.
+        const act = notification.isJob ? null : actionOf(notification, false);
         const words = toastWords(notification);
         const critical = notification.urgency === NoticeBoard.Critical;
         showing = record;
@@ -361,6 +362,7 @@ QtObject {
 
     // Undo puts the rows back where they were: the list keeps the order of arrival.
     function restore() {
+        pending.forEach(record => record.notification && describe(record, record.notification));
         rows = [...rows, ...pending].sort((a, b) => b.order - a.order);
         pending = [];
     }

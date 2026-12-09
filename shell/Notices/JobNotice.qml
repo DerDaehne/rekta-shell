@@ -109,8 +109,8 @@ QtObject {
     function apply(properties: var) {
         if (!running)
             return;
-        if (has(properties, "title"))
-            summary = text(properties.title);
+        if (typeof properties.title === "string")
+            summary = properties.title;
         if (has(properties, "infoMessage"))
             infoMessage = text(properties.infoMessage);
         if (has(properties, "destUrl"))
@@ -153,9 +153,6 @@ QtObject {
         progressed();
         if (errorCode !== 0)
             failed();
-    }
-
-    function expire() {
     }
 
     // Taken out of the list: the shell forgets it, the program's job runs on.
