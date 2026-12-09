@@ -3,7 +3,9 @@
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusVirtualObject>
+#include <QByteArray>
 #include <QHash>
+#include <QProcess>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
 
@@ -79,6 +81,11 @@ public:
     Q_INVOKABLE void forgetCalls();
     // Sends count signals in a row, numbered from 1.
     Q_INVOKABLE void flood(const QString &path, const QString &interfaceName, const QString &member, int count);
+    // Starts dbus-monitor on the bus and returns once it hears; from then on repliesToMe() counts the method returns and
+    // errors the bus carried to this counterpart from other programs, and busRepliesToMe() those the bus itself sent it.
+    Q_INVOKABLE void watchReplies();
+    Q_INVOKABLE int repliesToMe();
+    Q_INVOKABLE int busRepliesToMe();
     // Sends count calls in a row without waiting for their answers.
     Q_INVOKABLE void callFlood(const QString &service, const QString &path, const QString &interfaceName, const QString &member, int count);
     Q_INVOKABLE QString uniqueName() const;
@@ -111,6 +118,8 @@ private Q_SLOTS:
     void hear(const QDBusMessage &message);
 
 private:
+    void countReplies();
+
     QStringList m_paths;
     QDBusConnection m_connection;
     QVariantMap m_lastCall;
@@ -120,6 +129,10 @@ private:
     int m_replyDelay = 0;
     int m_lastCallId = 0;
     QHash<QString, int> m_callCounts;
+    QProcess *m_monitor = nullptr;
+    QByteArray m_monitorOutput;
+    int m_repliesToMe = 0;
+    int m_busRepliesToMe = 0;
     Provider *m_provider = nullptr;
 };
 

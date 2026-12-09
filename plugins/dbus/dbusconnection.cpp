@@ -154,6 +154,8 @@ private:
         if (!decoded.error.isEmpty())
             return message.createErrorReply(QDBusError::Failed, decoded.error);
         const auto later = [message, connection](const Marshalling::Encoded &encoded) {
+            if (!message.isReplyRequired())
+                return;
             connection.send(encoded.error.isEmpty() ? message.createReply(encoded.arguments)
                                                     : message.createErrorReply(QDBusError::Failed, encoded.error));
         };

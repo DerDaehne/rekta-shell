@@ -180,6 +180,10 @@ Counterpart::Counterpart(QObject *parent)
 
 Counterpart::~Counterpart()
 {
+    if (m_monitor) {
+        m_monitor->kill();
+        m_monitor->waitForFinished();
+    }
     QDBusConnection::disconnectFromBus(m_connection.name());
 }
 
@@ -455,6 +459,49 @@ void Counterpart::callFlood(const QString &service, const QString &path, const Q
 {
     for (int i = 0; i < count; ++i)
         m_connection.send(QDBusMessage::createMethodCall(service, path, interfaceName, member));
+}
+
+void Counterpart::watchReplies()
+{
+    if (m_monitor)
+        return;
+    m_monitor = new QProcess(this);
+    m_monitor->start(u"dbus-monitor"_s, {u"--session"_s, u"type='method_return'"_s, u"type='error'"_s});
+    m_monitor->waitForStarted();
+    // Its own round trips to the bus show that the monitor has joined.
+    for (int tries = 0; tries < 100 && m_busRepliesToMe == 0; ++tries) {
+        nameOwner(u"org.freedesktop.DBus"_s);
+        m_monitor->waitForReadyRead(50);
+        countReplies();
+    }
+}
+
+int Counterpart::repliesToMe()
+{
+    countReplies();
+    return m_repliesToMe;
+}
+
+int Counterpart::busRepliesToMe()
+{
+    countReplies();
+    return m_busRepliesToMe;
+}
+
+void Counterpart::countReplies()
+{
+    if (!m_monitor)
+        return;
+    m_monitorOutput += m_monitor->readAllStandardOutput();
+    const QByteArray mine = " destination=" + m_connection.baseService().toUtf8() + " ";
+    qsizetype end;
+    while ((end = m_monitorOutput.indexOf('\n')) >= 0) {
+        const QByteArray line = m_monitorOutput.left(end) + " ";
+        m_monitorOutput.remove(0, end + 1);
+        if (!(line.startsWith("method return") || line.startsWith("error")) || !line.contains(mine))
+            continue;
+        (line.contains(" sender=org.freedesktop.DBus ") ? m_busRepliesToMe : m_repliesToMe)++;
+    }
 }
 
 QString Counterpart::uniqueName() const

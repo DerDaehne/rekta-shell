@@ -914,4 +914,56 @@ TestCase {
         only.destroy();
         tryVerify(() => counterpart.nameOwner(name) === "");
     }
+
+    // How many replies the bus carried from other programs to the counterpart while `action` ran. A round trip to the bus
+    // after it shows that the monitor has caught up with everything that went before.
+    function repliesDuring(action) {
+        counterpart.watchReplies();
+        const probes = counterpart.busRepliesToMe();
+        const before = counterpart.repliesToMe();
+        action();
+        counterpart.nameOwner("org.freedesktop.DBus");
+        tryVerify(() => counterpart.busRepliesToMe() > probes, 5000, "the monitor hears the probe");
+        return counterpart.repliesToMe() - before;
+    }
+
+    function test_a_call_that_wants_no_answer_gets_none_from_a_handler_that_answers_at_once() {
+        const name = "org.rekta.Test.NoReplyNow";
+        let handled = 0;
+        const bus = connection({
+            handler: (path, iface, member, args) => {
+                handled++;
+                return answerJobs(path, member, args);
+            }
+        });
+        verify(bus.own(name, "/jobs", jobsXml));
+        compare(repliesDuring(() => {
+            counterpart.callFlood(name, "/jobs", "org.rekta.Jobs", "count", 1);
+            tryVerify(() => handled === 1);
+            settle(bus);
+        }), 0, "it was handled, and nothing went back");
+    }
+
+    function test_a_call_that_wants_no_answer_gets_none_from_a_handler_that_answers_later() {
+        const name = "org.rekta.Test.NoReplyLater";
+        const owner = ownLater(name);
+        compare(repliesDuring(() => {
+            counterpart.callFlood(name, "/jobs", "org.rekta.Jobs", "describe", 1);
+            tryVerify(() => owner.held.length === 1);
+            owner.held[0].reply.send(null, ["copy", 40]);
+            settle(owner.bus);
+        }), 0, "the answer it sends later goes nowhere");
+    }
+
+    function test_a_call_that_wants_an_answer_still_gets_it_at_once_and_later() {
+        const name = "org.rekta.Test.ReplyWanted";
+        const owner = ownLater(name);
+        compare(repliesDuring(() => {
+            callFromCounterpart(name, "/jobs", "org.rekta.Jobs", "count", []);
+            const call = callJobsWithoutWaiting(name, "describe", []);
+            tryVerify(() => owner.held.length === 1);
+            owner.held[0].reply.send(null, ["copy", 40]);
+            tryVerify(() => call.answer !== null);
+        }), 2);
+    }
 }
