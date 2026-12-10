@@ -113,6 +113,18 @@ TestCase {
         compare(cellOf("small2"), Qt.point(1, 1));
     }
 
+    function test_a_grid_whose_row_height_is_lower_puts_every_row_and_its_own_height_by_it() {
+        const unit = Tokens.tileUnit;
+        const low = 100;
+        compare(grid.rowSize, unit, "a tile unit to begin with");
+        grid.rowSize = low;
+        const tall = findChild(grid, "tall");
+        compare(tall.height, 2 * low + Tokens.spaceS, "a tile two rows high spans the gap");
+        compare(findChild(grid, "small1").y, low + Tokens.spaceS, "the next row below the first");
+        compare(findChild(grid, "small1").height, low);
+        compare(grid.implicitHeight, 3 * low + 2 * Tokens.spaceS, "the grid as high as its rows");
+    }
+
     function test_a_tile_that_grows_moves_the_ones_after_it_on() {
         findChild(grid, "small1").columns = 2;
         compare(cellOf("small1"), Qt.point(0, 1), "two units still fit beside the tall tile");

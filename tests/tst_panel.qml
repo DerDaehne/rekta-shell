@@ -1486,7 +1486,7 @@ TestCase {
 
     function test_a_focus_that_scrolls_its_control_into_sight_keeps_the_tip_it_brought() {
         giveSound(controls);
-        scene.height = 360;
+        scene.height = 300;
         const scroller = showLevel("sound");
         verify(scroller.interactive, "a level longer than its room");
         const mute = inSound("inputMute");
@@ -2984,12 +2984,14 @@ TestCase {
         const ground = findChild(side, "ground");
         const left = item => item.mapToItem(ground, 0, 0).x;
         const right = item => item.mapToItem(ground, item.width, 0).x;
-        const contentRight = Tokens.spaceM + side.contentWidth;
+        const reach = Geometry.focusRingReach;
+        const contentLeft = Tokens.spaceM + reach;
+        const contentRight = Tokens.spaceM + side.contentWidth - reach;
         const back = findChild(level, "back");
-        compare(left(back), Tokens.spaceM);
-        compare(left(control(data.toggle)), Tokens.spaceM, "the switch");
+        compare(left(back), contentLeft);
+        compare(left(control(data.toggle)), contentLeft, "the switch");
         for (const row of rowsOf(data.list)) {
-            compare(left(findChild(row, "label")), Tokens.spaceM, `${row.text}: its words at the edge`);
+            compare(left(findChild(row, "label")), contentLeft, `${row.text}: its words at the edge`);
             compare(right(row), contentRight, `${row.text}: to the edge`);
         }
         mouseClick(control(data.opener));
@@ -2997,7 +2999,7 @@ TestCase {
         const [allBack, ...allRows] = rowsOf(data.all);
         compare(left(findChild(allBack, "chevron")), left(findChild(back, "chevron")), "the back row of the list of all, its chevron under the level's");
         for (const row of allRows)
-            compare(left(findChild(row, "label")), Tokens.spaceM, `${row.text} in the list of all: its words at the edge`);
+            compare(left(findChild(row, "label")), contentLeft, `${row.text} in the list of all: its words at the edge`);
     }
 
     function test_up_to_five_devices_have_no_alle_geräte_row() {
@@ -4024,10 +4026,19 @@ TestCase {
         compare(names, ["ton, Speakers", "netz, Home", "bluetooth, Headphones", "nicht stören, aus", "anzeige, dichte automatisch", "sitzung, robin"]);
     }
 
-    // A screen 1080 px high less the app bar, comfortable, one screen that can be dimmed, no player, no battery: the
-    // section above the grid, the free space and three rows of tiles fit without a scroll.
-    function test_on_a_1080_px_screen_the_panel_fits_without_a_scroll() {
-        Prefs.density = "comfortable";
+    // A screen 1080 px high less the app bar, one screen that can be dimmed, no player, with or without a battery: the
+    // section above the grid, the free space and the rows of tiles fit without a scroll.
+    function test_on_a_1080_px_screen_the_panel_fits_without_a_scroll_data() {
+        const tags = [];
+        for (const density of ["comfortable", "compact"]) {
+            for (const tiles of [6, 7])
+                tags.push({ tag: `${tiles} tiles, ${density}`, density, tiles });
+        }
+        return tags;
+    }
+
+    function test_on_a_1080_px_screen_the_panel_fits_without_a_scroll(data) {
+        Prefs.density = data.density;
         scene.height = 1024;
         giveSound(controls);
         const model = createTemporaryObject(displayModelComponent, testCase);
@@ -4036,11 +4047,15 @@ TestCase {
         giveNetworks(controls);
         giveBluetooth(controls);
         controls.userName = "robin";
+        if (data.tiles === 7)
+            giveBattery(controls);
         showSettled(0);
         const scroller = named("scroller");
         const needed = control("above").height + Tokens.spaceM + control("areas").height + Tokens.spaceL;
-        console.info(`steuerung at 1024 px: needs ${needed} px of ${scroller.height}`);
-        compare(control("areas").shownTiles().length, 6);
+        console.info(`steuerung at 1024 px, ${data.tiles} tiles, ${data.density}: needs ${needed} px of ${scroller.height}`);
+        compare(control("areas").shownTiles().length, data.tiles);
+        compare(scroller.height, 947, "premise: the room below the head");
+        verify(needed <= scroller.height, `needs ${needed} px of ${scroller.height}`);
         verify(!scroller.interactive, `no scroll: ${scroller.contentHeight} in ${scroller.height}`);
     }
 
@@ -4121,7 +4136,7 @@ TestCase {
         compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last, then the sheet's padding");
     }
 
-    function test_the_grid_has_two_columns_of_half_the_content_width_space_s_apart_and_rows_a_tile_unit_high() {
+    function test_the_grid_has_two_columns_of_half_the_content_width_space_s_apart_and_rows_as_high_as_its_tiles_show() {
         giveSound(controls);
         showSettled(0);
         const grid = control("areas");
@@ -4131,15 +4146,74 @@ TestCase {
         const half = (side.contentWidth - Tokens.spaceS) / 2;
         compare(grid.width, side.contentWidth);
         compare(grid.mapToItem(findChild(side, "ground"), 0, 0).x, Tokens.spaceM, "at the content's edge");
-        for (const tile of [ton, quiet, display]) {
+        for (const tile of [ton, quiet, display])
             compare(tile.width, half, `${tile.name}: half the content`);
-            compare(tile.height, Tokens.tileUnit, `${tile.name}: a tile unit high`);
-        }
         compare(ton.x, 0);
         compare(quiet.x, half + Tokens.spaceS, "space-s apart");
         compare(quiet.y, ton.y, "on one row");
         compare(display.x, 0);
-        compare(display.y, ton.y + Tokens.tileUnit + Tokens.spaceS, "the next row space-s below");
+        compare(display.y, ton.y + grid.rowSize + Tokens.spaceS, "the next row space-s below");
+    }
+
+    // The height a tile has from what it shows: its padding, icon, name and state word (states.md:325–331).
+    function heightFromParts(tile: var): real {
+        return 2 * Geometry.tilePadding + Tokens.tileIcon + findChild(tile, "name").height + findChild(tile, "state").height;
+    }
+
+    function test_every_opener_tile_is_as_high_as_its_parts_and_the_icon_name_and_word_never_overlap_data() {
+        const tags = [];
+        for (const colours of ["light", "dark", "black", "black-contrast"]) {
+            for (const density of ["comfortable", "compact"])
+                tags.push({ tag: `${colours}, ${density}`, colours, density });
+        }
+        return tags;
+    }
+
+    function test_every_opener_tile_is_as_high_as_its_parts_and_the_icon_name_and_word_never_overlap(data) {
+        useColours(data.colours);
+        Prefs.density = data.density;
+        const sound = giveSound(controls);
+        sound.speakers.description = "Navi 21/23 HDMI/DP Audio Controller Digital Stereo (HDMI 3) of the monitor on the left";
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        giveBattery(controls);
+        controls.userName = "robin";
+        showSettled(0);
+        const grid = control("areas");
+        const tiles = grid.shownTiles();
+        compare(tiles.length, 7);
+        verify(findChild(control("soundTile"), "state").truncated, "premise: a long word is cut with an ellipsis");
+        const half = (side.contentWidth - Tokens.spaceS) / 2;
+        for (const tile of tiles) {
+            const icon = findChild(tile, "glyph");
+            const name = findChild(tile, "name");
+            const state = findChild(tile, "state");
+            compare(tile.width, half, `${tile.name}: half the content wide`);
+            verify(name.height > 0 && state.height > 0, `${tile.name}: both words have a line`);
+            compare(tile.height, heightFromParts(tile), `${tile.name}: as high as its parts`);
+            compare(tile.height, grid.rowSize, `${tile.name}: one height for the grid`);
+            const nameTop = name.mapToItem(tile, 0, 0).y;
+            const stateTop = state.mapToItem(tile, 0, 0).y;
+            verify(icon.mapToItem(tile, 0, icon.height).y <= nameTop + 0.01, `${tile.name}: the icon ends before the name`);
+            verify(nameTop + name.height <= stateTop + 0.01, `${tile.name}: the name ends before the word`);
+            verify(stateTop + state.height + Geometry.tilePadding <= tile.height + 0.01, `${tile.name}: the word stands in the padding`);
+            verify(!name.truncated, `${tile.name}: its name fits`);
+        }
+    }
+
+    function test_the_rows_of_the_grid_are_space_s_apart_and_every_row_has_the_one_height() {
+        giveSound(controls);
+        giveBluetooth(controls);
+        giveBattery(controls);
+        showSettled(0);
+        const grid = control("areas");
+        const tiles = grid.shownTiles();
+        compare(tiles.length, 6);
+        for (let k = 2; k < tiles.length; k += 2)
+            compare(tiles[k].y - tiles[k - 2].y, grid.rowSize + Tokens.spaceS, `row ${k / 2}: space-s below the one before`);
+        compare(grid.height, 3 * grid.rowSize + 2 * Tokens.spaceS);
+        const tallest = tiles.reduce((most, tile) => Math.max(most, tile.implicitHeight), 0);
+        compare(grid.rowSize, tallest, "the highest of what its tiles show");
     }
 
     function test_the_grid_is_one_tab_stop_its_arrows_go_to_the_next_tile_and_stay_at_its_edge_and_home_and_end_go_to_its_ends() {
@@ -4253,13 +4327,14 @@ TestCase {
         const levelGround = findChild(level, "ground");
         compare(levelGround.color, Tokens.color.bg, "the level on the panel's ground, its own");
         compare(levelGround.mapToItem(level, 0, 0, levelGround.width, levelGround.height), Qt.rect(0, 0, level.width, level.height), "all over it");
-        compare(level.mapToItem(levels, 0, 0), Qt.point(0, 0));
-        compare(level.height, levels.height);
+        compare(level.mapToItem(ground, 0, 0).x, Tokens.spaceM, "as wide as the content, at its edge");
+        compare(level.width, side.contentWidth);
+        verify(level.y >= 0 && level.y + level.height <= levels.height, "inside the room below the head");
         const back = findChild(level, "back");
         compare(back.text, `zurück · ${data.name}`);
         verify(back.isBack);
-        compare(back.mapToItem(ground, 0, 0).x, Tokens.spaceM, "at the content's edge");
-        compare(back.mapToItem(levels, 0, 0).y, Tokens.spaceM, "space-m below the head");
+        compare(back.mapToItem(level, 0, 0).x, Geometry.focusRingReach, "a focus ring's reach inside its edge");
+        compare(back.mapToItem(level, 0, 0).y, Geometry.focusRingReach, "and below its top");
         verify(!findChild(level, "heading"), "the rows without their group's heading");
         const rows = shownRows(level);
         verify(rows.length > 0);
@@ -4267,6 +4342,434 @@ TestCase {
         verify(findChild(side, "pivot").visible && findChild(side, "close").visible, "pivot and close button stay");
         const children = Array.from(ground.children);
         verify(children.indexOf(findChild(side, "close")) > children.indexOf(levels), "the close button over the level");
+    }
+
+    // The tile of each area and the level it opens, in the grid's order.
+    readonly property var areaPairs: [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["quietTile", "quiet"], ["batteryTile", "battery"], ["displayTile", "display"], ["sessionTile", "session"]]
+
+    // A panel 1024 px high, comfortable, with every area's tile, the akku one only with a battery; one screen that can
+    // be dimmed. Not yet shown.
+    function giveAreas(withBattery: bool) {
+        Prefs.density = "comfortable";
+        scene.height = 1024;
+        giveSound(controls);
+        const model = createTemporaryObject(displayModelComponent, testCase);
+        model.append({ name: "display0", title: "Built-in Screen", brightness: 51, max: 255 });
+        controls.displays = model;
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        controls.userName = "robin";
+        if (withBattery)
+            giveBattery(controls);
+    }
+
+    // The areas whose tile shows, as [tile name, level name].
+    function shownAreas(): var {
+        return areaPairs.filter(([tile]) => control(tile).visible);
+    }
+
+    // Where the room of the levels begins and ends, in the levels' room: the facet's content, as much of it as shows.
+    function roomTop(): real {
+        return Math.max(0, controls.mapToItem(findChild(side, "levels"), 0, 0).y);
+    }
+
+    function roomBottom(): real {
+        const levels = findChild(side, "levels");
+        return Math.min(levels.height, controls.mapToItem(levels, 0, controls.height).y);
+    }
+
+    // Where a tile's top edge is laid out, in the levels' room, whatever its press shows.
+    function tileTop(tile: var): real {
+        return tile.parent.mapToItem(findChild(side, "levels"), tile.x, tile.y).y;
+    }
+
+    // The panel on steuerung with the tile focused, as Tab brings it, and its level opened by Enter.
+    function openFromTile(tileName: string, levelName: string): var {
+        showSettled(0);
+        control(tileName).forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        const level = findChild(controls, levelName);
+        verify(level.open, levelName);
+        waitForFrame(side);
+        return level;
+    }
+
+    function closeLevel(level: var) {
+        level.leave();
+        verify(!level.open);
+    }
+
+    function test_every_level_is_as_tall_as_the_tallest_of_the_tiles_that_show_data() {
+        return [{ tag: "six tiles", battery: false }, { tag: "seven tiles", battery: true }];
+    }
+
+    function test_every_level_is_as_tall_as_the_tallest_of_the_tiles_that_show(data) {
+        giveAreas(data.battery);
+        showSettled(0);
+        const areas = shownAreas();
+        compare(areas.length, data.battery ? 7 : 6);
+        const natural = {};
+        const heights = {};
+        for (const [, name] of areas) {
+            const level = findChild(controls, name);
+            side.reveal(level);
+            natural[name] = level.naturalHeight;
+            heights[name] = level.height;
+            side.reveal(null);
+        }
+        const tallest = Math.max(...Object.values(natural));
+        console.info(`levels at 1024 px, ${areas.length} tiles: ${JSON.stringify(natural)}`);
+        verify(tallest > Math.min(...Object.values(natural)), "premise: the levels differ in what they hold");
+        for (const [, name] of areas)
+            fuzzyCompare(heights[name], tallest, 0.01, `${name}: the tallest one's height`);
+    }
+
+    // The same panel with `count` networks in all.
+    function giveManyNetworks(count: int) {
+        const networks = giveNetworks(controls);
+        const known = networks.device.networks.values.length;
+        const more = Array.from({ length: count - known }, (_, k) => createTemporaryObject(networkComponent, testCase, { name: `Extra ${k}`, signalStrength: 0.1 + k / 1000, security: 3 }));
+        networks.device.networks.values = [...networks.device.networks.values, ...more];
+    }
+
+    function test_opening_another_level_builds_at_most_the_rows_netz_stands_with_and_leaves_the_common_height_as_it_is() {
+        giveAreas(true);
+        giveManyNetworks(30);
+        showSettled(0);
+        const inline = findChild(controls, "networkItems");
+        const all = findChild(controls, "allNetworkItems");
+        let built = 0;
+        inline.itemAdded.connect(() => built++);
+        all.itemAdded.connect(() => built++);
+        const heights = {};
+        for (const name of ["sound", "bluetooth"]) {
+            built = 0;
+            const level = findChild(controls, name);
+            side.reveal(level);
+            verify(built <= controls.inlineNetworkLimit, `${name}: ${built} network rows built`);
+            compare(all.count, 0, `${name}: the list of all stays empty`);
+            heights[name] = level.height;
+            side.reveal(null);
+        }
+        const network = findChild(controls, "network");
+        side.reveal(network);
+        compare(inline.count, controls.inlineNetworkLimit, "netz open lists its five");
+        fuzzyCompare(heights.sound, network.height, 0.01, "the height the others had is the one netz has with its rows built");
+        fuzzyCompare(heights.bluetooth, network.height, 0.01);
+    }
+
+    function test_a_press_outside_while_a_list_chosen_in_place_stands_leaves_the_level_as_it_is() {
+        giveAreas(true);
+        scene.height = testCase.height;
+        const level = openFromTile("networkTile", "network");
+        mouseClick(control("allNetworks"));
+        verify(control("networks").open, "premise: the list of all stands");
+        const before = whatWasAsked();
+        const dark = control("dark");
+        mouseClick(dark, dark.width / 2, dark.height / 2);
+        verify(level.open && control("networks").open, "the level and its list stand, as Rekta's guard does nothing then");
+        compare(whatWasAsked(), before, "and nothing acted");
+        control("networks").leave();
+        mouseClick(dark, dark.width / 2, dark.height / 2);
+        verify(!level.open, "the list gone, a press outside shrinks the level back");
+    }
+
+    function test_a_level_opened_from_outside_counts_its_own_height_though_its_tile_does_not_show() {
+        giveAreas(true);
+        scene.height = 600;
+        controls.output = null;
+        controls.input = null;
+        controls.ownProcessId = 1000;
+        controls.streams = Array.from({ length: 9 }, (_, k) => stream(70 + k, { "application.name": `Player ${k + 1}` }, 0.5));
+        showSettled(0);
+        verify(!control("soundTile").visible, "premise: ton has no tile");
+        const sound = findChild(controls, "sound");
+        side.reveal(sound);
+        verify(sound.open);
+        verify(sound.naturalHeight > roomBottom() - roomTop(), "premise: it is longer than the room");
+        fuzzyCompare(sound.height, roomBottom() - roomTop(), 0.01, "as tall as the room: its own height counts");
+    }
+
+    function test_a_level_whose_tile_does_not_show_does_not_count_for_the_height_of_the_others() {
+        giveAreas(true);
+        controls.output = null;
+        controls.input = null;
+        controls.ownProcessId = 1000;
+        controls.streams = Array.from({ length: 9 }, (_, k) => stream(70 + k, { "application.name": `Player ${k + 1}` }, 0.5));
+        showSettled(0);
+        verify(!control("soundTile").visible, "premise: ton has no tile");
+        const sound = findChild(controls, "sound");
+        const level = findChild(controls, "session");
+        side.reveal(level);
+        sound.layOutNow();
+        verify(sound.measure() > level.height + 20, `premise: the level of ton is the taller: ${sound.measure()} for ${level.height}`);
+        const others = shownAreas().map(([, name]) => findChild(controls, name));
+        compare(others.length, 6);
+        verify(others.every(other => other === level || other.measure() <= level.height + 0.01), "the tallest of those that show");
+    }
+
+    function test_the_levels_are_never_taller_than_the_room_that_shows_and_longer_ones_scroll_in_themselves() {
+        giveAreas(true);
+        scene.height = 400;
+        showSettled(0);
+        const scroller = named("scroller");
+        const levels = findChild(side, "levels");
+        verify(scroller.interactive, "premise: the panel scrolls");
+        for (const [, name] of shownAreas()) {
+            const level = findChild(controls, name);
+            side.reveal(level);
+            verify(level.height <= levels.height + 0.01, `${name}: not taller than the room`);
+            compare(level.y + level.height <= roomBottom() + 0.01, true, `${name}: not below the room's foot`);
+            verify(level.naturalHeight > level.height ? level.interactive : true, `${name}: scrolls in itself when it is longer`);
+            side.reveal(null);
+        }
+        const tall = findChild(controls, "network");
+        side.reveal(tall);
+        verify(tall.naturalHeight > tall.height && tall.interactive, "premise: a level that is longer than the room");
+        compare(scroller.contentY, 0, "and the panel under it does not scroll with it");
+    }
+
+
+    function test_a_level_of_a_tile_that_shows_only_in_part_stands_inside_the_room_that_shows() {
+        giveAreas(true);
+        scene.height = 300;
+        showSettled(0);
+        const scroller = named("scroller");
+        verify(scroller.interactive, "premise: the panel scrolls");
+        const tile = control("bluetoothTile");
+        const inContent = tile.mapToItem(scroller.contentItem, 0, 0).y;
+        scroller.contentY = Math.min(inContent + 40, scroller.contentHeight - scroller.height);
+        waitForFrame(side);
+        const top = tileTop(tile);
+        verify(top < roomTop() - 1 && top + tile.height > roomTop() + 20, `premise: the tile shows only in part: ${top} to ${top + tile.height} below ${roomTop()}`);
+        mouseClick(tile, tile.width / 2, roomTop() - top + 10);
+        const level = findChild(controls, "bluetooth");
+        verify(level.open, "the press on the part that shows opens it");
+        verify(level.naturalHeight > roomBottom() - roomTop() || findChild(controls, "network").naturalHeight > roomBottom() - roomTop(), "premise: a level longer than what shows");
+        verify(level.y >= roomTop() - 0.01, `not above the room: ${level.y} in ${roomTop()}`);
+        verify(level.height <= roomBottom() - roomTop() + 0.01, `not taller than what shows: ${level.height}`);
+        verify(level.y + level.height <= roomBottom() + 0.01, "ending in the room");
+    }
+
+    function test_the_level_stands_at_the_top_edge_of_its_tile_and_moves_up_only_as_far_as_it_must_to_end_at_the_foot_data() {
+        const tags = [];
+        for (const [tile] of [["soundTile"], ["networkTile"], ["bluetoothTile"], ["quietTile"], ["batteryTile"], ["displayTile"], ["sessionTile"]]) {
+            for (const height of [1024, 520])
+                tags.push({ tag: `${tile} at ${height} px`, tile, height });
+        }
+        return tags;
+    }
+
+    function test_the_level_stands_at_the_top_edge_of_its_tile_and_moves_up_only_as_far_as_it_must_to_end_at_the_foot(data) {
+        giveAreas(true);
+        scene.height = data.height;
+        const level = openFromTile(data.tile, areaPairs.find(([tile]) => tile === data.tile)[1]);
+        const tile = control(data.tile);
+        const top = tileTop(tile);
+        const bottom = level.y + level.height;
+        verify(level.y >= roomTop() - 0.01, "not above the room");
+        verify(bottom <= roomBottom() + 0.01, "not below the room's foot");
+        verify(level.y <= top + 0.01, "its top edge is not below the tile's");
+        if (level.y < top - 0.01)
+            fuzzyCompare(bottom, roomBottom(), 0.01, "moved up: it ends at the foot");
+        else
+            compare(level.y, top, "it starts at its tile's top edge");
+        fuzzyCompare(level.y, Math.max(roomTop(), Math.min(top, roomBottom() - level.height)), 0.01, "no higher than it must");
+        closeLevel(level);
+    }
+
+    // The ways from a tile's centre to the first control of its level (the vertical part) at 1024 px, comfortable: the
+    // limits are what the level's place gives for the three tiles named here, plus the ring's reach and a few px for
+    // the lower tiles.
+    function test_the_pointer_travels_a_short_way_from_a_tile_to_the_first_control_of_its_level_data() {
+        const limits = { soundTile: [5, 65], networkTile: [16, 44], displayTile: [222, 106] };
+        const tags = [];
+        for (const battery of [false, true]) {
+            for (const tile of Object.keys(limits))
+                tags.push({ tag: `${tile}, ${battery ? "seven" : "six"} tiles`, tile, battery, limit: limits[tile][battery ? 1 : 0] + Geometry.focusRingReach + 3 });
+        }
+        return tags;
+    }
+
+    function test_the_pointer_travels_a_short_way_from_a_tile_to_the_first_control_of_its_level(data) {
+        giveAreas(data.battery);
+        showSettled(0);
+        const tile = control(data.tile);
+        if (!tile.visible)
+            skip("no such tile here");
+        const level = openFromTile(data.tile, areaPairs.find(([name]) => name === data.tile)[1]);
+        const levels = findChild(side, "levels");
+        const first = Window.activeFocusItem ?? level.Window.activeFocusItem;
+        verify(level.isMine(first), "premise: the focus stands on the first control");
+        const way = Math.abs(first.mapToItem(levels, 0, first.height / 2).y - tile.parent.mapToItem(levels, tile.x, tile.y + tile.height / 2).y);
+        console.info(`way from ${data.tile} to ${first.objectName} (${data.battery ? "seven" : "six"} tiles): ${way} px, at most ${data.limit}`);
+        verify(way <= data.limit, `${way} px, at most ${data.limit}`);
+    }
+
+    function test_the_level_leaves_a_focus_rings_reach_clear_of_its_edges_and_the_ring_of_the_first_and_last_control_is_whole() {
+        giveSound(controls);
+        controls.ownProcessId = 1000;
+        controls.streams = Array.from({ length: 7 }, (_, k) => stream(70 + k, { "application.name": `Player ${k + 1}` }, 0.5));
+        const level = showLevel("sound");
+        const reach = Geometry.focusRingReach;
+        verify(level.interactive, "premise: it scrolls");
+        for (const control of [inSound("back"), inSound("outputDevice")]) {
+            const at = control.mapToItem(level.contentItem, 0, 0);
+            compare(at.x, reach, `${control.objectName}: a ring's reach inside its leading edge`);
+            compare(control.width, level.width - 2 * reach, `${control.objectName}: and its trailing`);
+        }
+        compare(inSound("back").mapToItem(level.contentItem, 0, 0).y, reach, "the back row a ring's reach below the top");
+        const first = inSound("outputDevice");
+        first.forceActiveFocus(Qt.TabFocusReason);
+        compare(level.contentY, 0, "the first control needs no scroll");
+        compare(RingCut.side(RingCut.cut(first)), "", "its ring is whole on all four sides");
+        const last = inSound("inputVolume");
+        last.forceActiveFocus(Qt.TabFocusReason);
+        waitForFrame(side);
+        compare(level.contentY, level.contentHeight - level.height, "scrolled to the end");
+        const foot = last.mapToItem(level.contentItem, 0, last.height).y;
+        compare(level.contentHeight - foot, reach, "a ring's reach below the last control");
+        compare(RingCut.side(RingCut.cut(last)), "", "its ring is whole on all four sides");
+        verify(shownWhole(last, level), "brought into view with the reach clear");
+    }
+
+    // What the controls asked for, as one text: a press that acts on a control shows here.
+    function whatWasAsked(): string {
+        return JSON.stringify([commands, chosenDevices.length, wifiSwitches, bluetoothSwitches, chosenDensities, chosenProfiles, brightnessSets, locksAsked, sessionAsked, controls.doNotDisturb]);
+    }
+
+    function test_a_press_where_the_level_does_not_cover_shrinks_it_back_and_does_nothing_else_data() {
+        return [{ tag: "mouse", finger: false }, { tag: "finger", finger: true }];
+    }
+
+    function pressAt(item: var, x: real, y: real, finger: bool) {
+        if (!finger) {
+            mouseClick(item, x, y);
+            return;
+        }
+        const at = item.mapToItem(scene, x, y);
+        const touch = touchEvent(scene);
+        touch.press(0, scene, at.x, at.y).commit();
+        touch.release(0, scene, at.x, at.y).commit();
+    }
+
+    function test_a_press_where_the_level_does_not_cover_shrinks_it_back_and_does_nothing_else(data) {
+        giveAreas(true);
+        const before = whatWasAsked();
+        const level = openFromTile("soundTile", "sound");
+        const ton = control("soundTile");
+        const dark = control("dark");
+        const darkAt = dark.mapToItem(scene, dark.width / 2, dark.height / 2);
+        verify(darkAt.y < level.mapToItem(scene, 0, 0).y, "premise: dunkel lies above the level");
+        pressAt(dark, dark.width / 2, dark.height / 2, data.finger);
+        verify(!level.open, "the level has shrunk back");
+        verify(ton.activeFocus, "with the focus on its tile");
+        compare(whatWasAsked(), before, "and nothing acted");
+        verify(!controls.dark, "dunkel stays as it was");
+        const again = openFromTile("soundTile", "sound");
+        const levels = findChild(side, "levels");
+        pressAt(levels, Tokens.spaceM / 2, again.y + 40, data.finger);
+        verify(!again.open, "a press beside it, in the panel's padding, does the same");
+        compare(whatWasAsked(), before);
+    }
+
+    function test_a_press_on_the_levels_own_empty_ground_leaves_it_standing() {
+        giveAreas(true);
+        const level = openFromTile("quietTile", "quiet");
+        verify(level.height > level.naturalHeight + 20, "premise: it holds empty ground below its rows");
+        for (const finger of [false, true]) {
+            pressAt(level, level.width / 2, level.height - 6, finger);
+            verify(level.open, `the level stays, by ${finger ? "finger" : "mouse"}`);
+            pressAt(level, level.width - 3, level.height - 3, finger);
+            verify(level.open, "also in its corner");
+        }
+    }
+
+    function test_a_press_on_the_pivot_or_the_close_button_acts_as_it_did_with_a_level_open() {
+        giveAreas(true);
+        const level = openFromTile("soundTile", "sound");
+        mouseClick(findChild(side, "pivot"), 20, 10);
+        verify(level.open, "a press on the pivot's own place leaves the level, as before");
+        mouseClick(findChild(side, "close"));
+        verify(!side.open, "the close button sends the panel away");
+        verify(!level.open);
+    }
+
+    function test_the_second_press_of_a_double_click_on_a_tile_acts_on_nothing_in_the_level_data() {
+        const tags = [];
+        for (const tile of ["soundTile", "networkTile", "bluetoothTile", "quietTile"]) {
+            for (const finger of [false, true])
+                tags.push({ tag: `${tile} by ${finger ? "finger" : "mouse"}`, tile, finger });
+        }
+        return tags;
+    }
+
+    function test_the_second_press_of_a_double_click_on_a_tile_acts_on_nothing_in_the_level(data) {
+        giveAreas(true);
+        showSettled(0);
+        const [, levelName] = areaPairs.find(([tile]) => tile === data.tile);
+        const level = findChild(controls, levelName);
+        const tile = control(data.tile);
+        const before = whatWasAsked();
+        pressAt(tile, tile.width / 2, tile.height / 2, data.finger);
+        verify(level.open, "the first press opens it");
+        const first = findChild(level, "back").nextItemInFocusChain(true);
+        const box = tile.mapToItem(scene, 0, 0, tile.width, tile.height);
+        const reach = first.mapToItem(scene, 0, 0, first.width, first.height);
+        const top = Math.max(box.y, reach.y);
+        const bottom = Math.min(box.y + box.height, reach.y + reach.height);
+        const left = Math.max(box.x, reach.x);
+        const right = Math.min(box.x + box.width, reach.x + reach.width);
+        verify(top < bottom && left < right, `premise: the first control, ${first.objectName}, lies under its tile`);
+        pressAt(scene, (left + right) / 2, (top + bottom) / 2, data.finger);
+        verify(level.open, "the level stays");
+        compare(whatWasAsked(), before, "and nothing in it acted");
+        verify(!first.expanded, "no list opened");
+    }
+
+    function test_a_press_in_the_level_after_the_double_click_interval_acts() {
+        giveAreas(true);
+        showSettled(0);
+        const tile = control("networkTile");
+        const level = findChild(controls, "network");
+        mouseClick(tile);
+        verify(level.open && level.armed, "premise: the level holds back the second press");
+        tryVerify(() => !level.armed, Application.styleHints.mouseDoubleClickInterval * 4, "the interval ends");
+        const toggle = control("wifiSwitch");
+        mouseClick(toggle);
+        compare(wifiSwitches, [false], "a press then switches");
+    }
+
+    function test_a_level_opened_from_outside_stands_at_its_tile_in_the_common_height_and_keeps_it_while_its_content_changes() {
+        giveAreas(true);
+        controls.ownProcessId = 1000;
+        Prefs.motion = "on";
+        side.show(0, true);
+        const level = findChild(controls, "sound");
+        side.reveal(level);
+        verify(findChild(side, "comingIn").running, "premise: the panel is coming in");
+        verify(level.open && !growthOf(level).running, "it stands as the panel comes in");
+        const tile = control("soundTile");
+        const natural = shownAreas().map(([, name]) => findChild(controls, name).measure());
+        fuzzyCompare(level.height, Math.max(...natural), 0.01, "in the common height");
+        fuzzyCompare(level.y, Math.max(roomTop(), Math.min(tileTop(tile), roomBottom() - level.height)), 0.01, "at its tile");
+        const box = ownBox(level);
+        controls.streams = Array.from({ length: 9 }, (_, k) => stream(70 + k, { "application.name": `Player ${k + 1}` }, 0.5));
+        waitForFrame(side);
+        verify(level.naturalHeight > level.height, "premise: the content outgrew it");
+        compare(ownBox(level), box, "its box stays while its content changes");
+    }
+
+    function test_a_level_follows_the_room_when_its_height_changes_while_it_stands() {
+        giveAreas(true);
+        const level = openFromTile("networkTile", "network");
+        const levels = findChild(side, "levels");
+        scene.height = 700;
+        tryVerify(() => level.y + level.height <= roomBottom() + 0.01 && level.height <= levels.height, 1000, "inside the smaller room");
+        verify(level.y >= roomTop() - 0.01);
+        fuzzyCompare(level.y, Math.max(roomTop(), Math.min(tileTop(control("networkTile")), roomBottom() - level.height)), 0.01);
+        scene.height = 1024;
+        tryVerify(() => level.height >= level.naturalHeight - 0.01, 1000, "tall again");
     }
 
     function test_the_level_takes_the_focus_at_once_and_its_back_row_escape_and_left_give_it_back_to_the_tile() {
@@ -4323,7 +4826,7 @@ TestCase {
     function test_what_the_level_covers_is_out_of_reach_and_keeps_its_place_and_its_scroll() {
         giveSound(controls);
         giveBluetooth(controls);
-        scene.height = 400;
+        scene.height = 300;
         showSettled(0);
         const scroller = named("scroller");
         const dark = control("dark");
@@ -4340,8 +4843,6 @@ TestCase {
         verify(!scroller.enabled, "the facet under it takes no focus, press, hover or wheel");
         for (const covered of [dark, ton, control("sessionTile")])
             verify(!covered.enabled, `${covered.objectName}: unavailable, to a screen reader too`);
-        mouseClick(dark, dark.width / 2, dark.height / 2);
-        compare(commands, [], "a press where dunkel lies does not reach it");
         mouseMove(ton, ton.width / 2, ton.height / 2);
         verify(!ton.hovered, "nor does the pointer's hover");
         mouseWheel(scroller, 10, 10, 0, -120);
@@ -4432,7 +4933,7 @@ TestCase {
         side.reveal(controls.places.sound);
         verify(level.open, "it stays open");
         verify(!growth.running, "and does not grow out of its tile again");
-        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height), "on its own box");
+        compare(shownBox(level, levels), ownBox(level), "on its own box");
         verify(inSound("outputDevice").activeFocus, "with the focus on its first control");
         level.close();
         ton.forceActiveFocus(Qt.TabFocusReason);
@@ -4521,6 +5022,11 @@ TestCase {
             verify(!side.open, `Escape on the ${name} closes the panel`);
             verify(!level.open, `${name}: and the level with it`);
         }
+    }
+
+    // The box a level stands on, in the room of the levels.
+    function ownBox(level: var): rect {
+        return Qt.rect(level.x, level.y, level.width, level.height);
     }
 
     // What moves a level out of its tile, or the tile back out of the level's box (Grow).
@@ -4627,7 +5133,7 @@ TestCase {
         const covered = [];
         growth.elapsedChanged.connect(() => covered.push(shownBox(dark, scene)));
         tryVerify(() => !growth.running, Tokens.durationModerate * 4);
-        const own = Qt.rect(0, 0, levels.width, levels.height);
+        const own = ownBox(level);
         verifyGrowth(frames, pressed, own, Tokens.color.surface, Tokens.color.bg, "growing");
         const stray = Glide.strayOf([{ steps: scales, from: pressed.width / level.width, to: 1 }], Tokens.durationModerate, easeBase, since, ticks);
         verify(stray < 0.03, `over duration-moderate: strays ${stray}`);
@@ -4643,7 +5149,7 @@ TestCase {
     // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
     function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
         giveSound(controls);
-        scene.height = 400;
+        scene.height = 300;
         showSettled(0);
         const ton = control("soundTile");
         const level = findChild(controls, "sound");
@@ -4730,7 +5236,7 @@ TestCase {
         verifyStart(growth, level, levels, tileShows, tileFill, "from the box and the fill the tile showed");
         compare(ton.transform.length, 1, "the tile at rest under it");
         tryVerify(() => !growth.running, Tokens.durationModerate * 4);
-        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+        compare(shownBox(level, levels), ownBox(level));
     }
 
     // motion.md:152 and states.md:373–374: the level stands at once, and so does the tile on the way back.
@@ -4744,7 +5250,7 @@ TestCase {
         ton.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Return);
         verify(level.open && !growth.running, "it stands at once");
-        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+        compare(shownBox(level, levels), ownBox(level));
         compare(findChild(level, "ground").color, Tokens.color.bg);
         compare(findChild(level, "content").opacity, 1);
         verify(inSound("outputDevice").activeFocus, "with the focus in it");
@@ -4936,7 +5442,7 @@ TestCase {
         verify(level.isMine(level.Window.activeFocusItem), "with the focus in it at once");
         compare(level.Accessible.name, levelName, "named as before");
         tryVerify(() => !growth.running, Tokens.durationModerate * 4);
-        compare(shownBox(level, levels), Qt.rect(0, 0, levels.width, levels.height));
+        compare(shownBox(level, levels), ownBox(level));
         const levelBox = shownBox(level, grid);
         keyClick(Qt.Key_Escape);
         verify(!level.open && growth.running && growth.item === tile, "the tile grows back");

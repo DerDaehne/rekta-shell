@@ -488,6 +488,8 @@ Item {
         width: parent.width
         placeWidth: width
         viewportHeight: controls.levels?.height ?? 0
+        // As low as what its tiles show, one height for all (rekta.css:111–113, `--rk-opener-h: 0`).
+        rowSize: shownTiles().reduce((most, tile) => Math.max(most, tile.implicitHeight), 0)
         oneTabStop: true
 
         OpenerTile {
@@ -498,7 +500,7 @@ Item {
             glyph: "speaker"
             name: "ton"
             stateWord: controls.soundWord
-            onActivated: soundLevel.show()
+            onActivated: soundLevel.showFromTile()
         }
 
         OpenerTile {
@@ -509,7 +511,7 @@ Item {
             glyph: "wireless"
             name: "netz"
             stateWord: controls.networkWord()
-            onActivated: networkLevel.show()
+            onActivated: networkLevel.showFromTile()
         }
 
         OpenerTile {
@@ -520,7 +522,7 @@ Item {
             glyph: "bluetooth"
             name: "bluetooth"
             stateWord: controls.bluetoothWord()
-            onActivated: bluetoothLevel.show()
+            onActivated: bluetoothLevel.showFromTile()
         }
 
         OpenerTile {
@@ -530,7 +532,7 @@ Item {
             glyph: "bell"
             name: "nicht stören"
             stateWord: controls.quietWord
-            onActivated: quietLevel.show()
+            onActivated: quietLevel.showFromTile()
         }
 
         OpenerTile {
@@ -548,7 +550,7 @@ Item {
             Accessible.description: ""
             stateWord: controls.battery.tileWord
             Accessible.name: controls.battery.tileName === "" ? name : `${name}, ${controls.battery.tileName}`
-            onActivated: batteryLevel.show()
+            onActivated: batteryLevel.showFromTile()
             Component.onCompleted: lowShown = controls.battery.low
 
             Connections {
@@ -568,7 +570,7 @@ Item {
             glyph: "window"
             name: "anzeige"
             stateWord: controls.displayWord
-            onActivated: displayLevel.show()
+            onActivated: displayLevel.showFromTile()
         }
 
         OpenerTile {
@@ -578,7 +580,7 @@ Item {
             glyph: "user"
             name: "sitzung"
             stateWord: controls.userName
-            onActivated: sessionLevel.show()
+            onActivated: sessionLevel.showFromTile()
         }
     }
 
@@ -587,6 +589,7 @@ Item {
 
         objectName: "sound"
         parent: controls.levels
+        region: controls
         name: "ton"
         tile: soundTile
 
@@ -632,6 +635,7 @@ Item {
 
         objectName: "network"
         parent: controls.levels
+        region: controls
         name: "netz"
         tile: networkTile
         levels: [
@@ -643,7 +647,8 @@ Item {
                 onActivated: row => controls.pressNetwork(row)
 
                 Repeater {
-                    model: controls.ranked
+                    objectName: "allNetworkItems"
+                    model: controls.listing ? controls.ranked : []
 
                     NetworkItem {}
                 }
@@ -684,6 +689,7 @@ Item {
             }
 
             Repeater {
+                objectName: "networkItems"
                 model: controls.networksInline
 
                 NetworkItem {}
@@ -720,6 +726,7 @@ Item {
 
         objectName: "bluetooth"
         parent: controls.levels
+        region: controls
         name: "bluetooth"
         tile: bluetoothTile
         levels: [
@@ -797,6 +804,7 @@ Item {
 
         objectName: "quiet"
         parent: controls.levels
+        region: controls
         name: "nicht stören"
         tile: quietTile
 
@@ -833,6 +841,7 @@ Item {
 
         objectName: "battery"
         parent: controls.levels
+        region: controls
         name: "akku"
         tile: batteryTile
 
@@ -876,6 +885,7 @@ Item {
 
         objectName: "display"
         parent: controls.levels
+        region: controls
         name: "anzeige"
         tile: displayTile
 
@@ -907,6 +917,7 @@ Item {
 
         objectName: "session"
         parent: controls.levels
+        region: controls
         name: "sitzung"
         tile: sessionTile
 
@@ -984,6 +995,19 @@ Item {
                 controls.keepFocusIn(bluetoothLevel);
             }
         }
+    }
+
+    // A level that is closed lists no networks; measured, it shows the rows it would stand with, the inline ones and the
+    // row to all (AreaLevel.measure()); the list of all stays empty.
+    Connections {
+        function onMeasuringChanged() {
+            if (networkLevel.measuring)
+                controls.rank();
+            else if (!controls.listing)
+                controls.ranked = [];
+        }
+
+        target: networkLevel
     }
 
     PasswordSheet {

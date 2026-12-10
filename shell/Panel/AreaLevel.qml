@@ -3,12 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:346–376; rekta.css:1171–1186). It
-// stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own, and scrolls when it is
-// longer than that room. It starts with the back row "zurück · name", then the area's rows space-m apart, without the
-// group's heading, as in Rekta's own panel (site/index.html:1069–1072). It grows out of its tile and, leaving, the tile
-// grows back out of it (motion.md, "Growing into a level"); the focus goes in as it opens, to its first control, and back
-// to its tile as it leaves, at once (states.md:370–372): by the back row here, by Escape and ← through the panel.
+// The level of an area of the panel, which the area's opener tile opens (states.md:306–376; rekta.css:1171–1186). It
+// stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own: as tall as the tallest
+// level of the tiles that show (at most the room that shows), its top edge at its tile's, and it scrolls in itself when
+// it is longer than that. Its controls stand a focus ring's reach inside its edges. It starts with the back row
+// "zurück · name", then the area's rows space-m apart, without the group's heading, as in Rekta's own panel
+// (site/index.html:1069–1072). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
+// "Growing into a level"); the focus goes in as it opens, to its first control, and back to its tile as it leaves, at
+// once (states.md:370–372): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:285–296, :348–349): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
 Flickable {
@@ -18,6 +20,16 @@ Flickable {
     // The tile that opens it, where the focus goes back.
     property Tile tile
     property bool open: false
+    // The item whose room the panel's levels share: the facet's content, which the tiles stand at the foot of.
+    property Item region
+    // While the second press of a double click on its tile may still come, a press on the tile's box (in the levels' room)
+    // acts on nothing.
+    property bool armed: false
+    // Shown unseen while its height is measured.
+    property bool measuring: false
+    property rect armedBox: Qt.rect(0, 0, 0, 0)
+    // What its content makes it, a focus ring's reach clear of both edges.
+    readonly property real naturalHeight: column.height + 2 * Geometry.focusRingReach
     default property alias rows: list.data
     // Its lists chosen in place, one open at a time.
     property alias levels: chosenHolder.data
@@ -34,9 +46,22 @@ Flickable {
         growth.start(level, box, fill);
     }
 
+    // Opens as a press on its tile does: the second press of a double click on the tile then acts on nothing in it
+    // (states.md:367–369).
+    function showFromTile() {
+        show();
+        if (!tile?.visible)
+            return;
+        armedBox = tile.parent.mapToItem(parent, tile.x, tile.y, tile.width, tile.height);
+        armed = true;
+        armedFor.restart();
+    }
+
     // Opens standing, as it does while the panel comes in with it.
     function stand() {
         growth.complete();
+        armed = false;
+        placeInRoom();
         open = true;
         contentY = 0;
         focusFirst();
@@ -62,6 +87,47 @@ Flickable {
         open = false;
     }
 
+    // The part of the region that shows, measured from the top of the levels' room: the room less what lies beyond the
+    // region (rekta.js visibleRoom(), :2021–2030).
+    function visibleRoom(): var {
+        const own = region.mapToItem(parent, 0, 0, region.width, region.height);
+        return {
+            top: Math.max(0, own.y),
+            bottom: Math.min(parent.height, own.y + own.height)
+        };
+    }
+
+    // What its content makes it now. A level that is closed is shown unseen for the measure (rekta.js natural(),
+    // :2013–2019): a positioner out of sight misses a row that comes or goes by its `visible`, and lays itself out at the
+    // next frame.
+    function measure(): real {
+        measuring = !open;
+        layOutNow();
+        const height = naturalHeight;
+        measuring = false;
+        return height;
+    }
+
+    // The tallest level of the panel among those whose tile shows, this one always.
+    function tallestNaturalHeight(): real {
+        const levels = Array.from(parent.children).map(child => child as AreaLevel);
+        const others = levels.filter(other => other && other !== level && other.tile?.visible);
+        return Math.max(measure(), ...others.map(other => other.measure()));
+    }
+
+    // Measured as the level opens, as rekta.js placeLevel() (:2033–2041) does, and kept while it stands: the height all
+    // the panel's levels share, at most the room that shows; its top edge at its tile's, moved up only as far as it needs
+    // to end at the room's foot; as wide as the region.
+    function placeInRoom() {
+        const room = visibleRoom();
+        const own = region.mapToItem(parent, 0, 0);
+        const tileTop = tile?.visible ? tile.parent.mapToItem(parent, 0, tile.y).y : room.top;
+        const tall = Math.min(Math.max(0, room.bottom - room.top), tallestNaturalHeight());
+        x = own.x;
+        height = tall;
+        y = Math.max(room.top, Math.min(tileTop, room.bottom - tall));
+    }
+
     // Its first control after the back row, else the back row (rekta.js:2001).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
@@ -76,16 +142,22 @@ Flickable {
         return false;
     }
 
-    // Places its rows now rather than at the next frame, so a change can be measured where it lands.
+    // Places its rows now rather than at the next frame, so a change can be measured where it lands: every positioner
+    // in it, the innermost first, as an inner one's height is what the outer one needs.
     function layOutNow() {
-        list.forceLayout();
-        column.forceLayout();
+        layOutBelow(column);
     }
 
-    anchors.fill: parent
-    visible: open
+    function layOutBelow(item: var) {
+        item.children.forEach(child => layOutBelow(child));
+        if (typeof item.forceLayout === "function")
+            item.forceLayout();
+    }
+
+    width: region?.width ?? 0
+    visible: open || measuring
     contentWidth: width
-    contentHeight: column.y + column.height + Tokens.spaceL
+    contentHeight: naturalHeight
     interactive: contentHeight > height
     boundsBehavior: Flickable.StopAtBounds
     clip: true
@@ -118,14 +190,49 @@ Flickable {
         color: Qt.tint(Tokens.color.bg, level.fillFrom)
     }
 
-    // At the panel's content edge, space-m below its head as a sheet's parts stand (rekta.css:1131, :1186).
+    // The second press of a double click on its tile acts on nothing in it: a press arriving within the double-click
+    // interval of the one that opened it (states.md, "A double click"; rekta.js:2066–2072).
+    Timer {
+        id: armedFor
+
+        interval: Application.styleHints.mouseDoubleClickInterval
+        onTriggered: level.armed = false
+    }
+
+    Item {
+        objectName: "armedGuard"
+        parent: level
+        z: 1
+        x: level.armedBox.x - level.x
+        y: level.armedBox.y - level.y
+        width: level.armedBox.width
+        height: level.armedBox.height
+        enabled: level.armed
+
+        TapHandler {
+            gesturePolicy: TapHandler.WithinBounds
+            acceptedButtons: Qt.AllButtons
+        }
+    }
+
+    // The room it was measured for changed (the window's size arrives, a screen comes or goes).
+    Connections {
+        function onHeightChanged() {
+            if (level.open)
+                Qt.callLater(level.placeInRoom);
+        }
+
+        target: level.parent
+    }
+
+    // A focus ring's reach inside the level's edges, which clip (rekta.css:1179–1182).
     Column {
         id: column
 
         objectName: "content"
-        x: Tokens.spaceM
-        y: Tokens.spaceM
-        width: level.width - 2 * Tokens.spaceM
+        x: Geometry.focusRingReach
+        y: Geometry.focusRingReach
+        width: level.width - 2 * Geometry.focusRingReach
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 

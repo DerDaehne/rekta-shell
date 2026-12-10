@@ -237,6 +237,15 @@ FocusScope {
             (child as AreaLevel)?.close();
     }
 
+    // A press in the room of the levels, at `at` in it: outside the open level it shrinks it back, but not while a list
+    // chosen in place stands, as rekta.js guard() (:2069) does nothing then.
+    function pressOutsideLevel(at: point) {
+        const level = openLevel;
+        if (!level || level.chosen || level.contains(level.mapFromItem(levelHolder, at)))
+            return;
+        level.leave();
+    }
+
     function holds(item: Item): bool {
         return within(panel, item);
     }
@@ -433,7 +442,8 @@ FocusScope {
             }
 
             // Over the facet's scroll (`.rk-levels`, rekta.css:1177): each level on its own ground, and none past the
-            // hairline under the head while it grows out of a tile that shows only in part.
+            // hairline under the head while it grows out of a tile that shows only in part. It shows while no level stands, so
+            // that a level to open can be measured here.
             Item {
                 id: levelHolder
 
@@ -441,15 +451,27 @@ FocusScope {
                 y: scroller.y
                 width: parent.width
                 height: parent.height - y
-                visible: sidePanel.openLevel !== null
                 // Under a sheet the level takes no press: Qt hands the pointer handlers under the sheet's shading the
                 // press all the same, and a row or the back row would act on it.
                 enabled: !sidePanel.sheetOpen
                 clip: true
 
-                // The facet under it is disabled, but Qt still hands a disabled item's hover handlers the pointer.
-                HoverHandler {
-                    blocking: true
+                // What the level does not cover: a press there shrinks it back into its tile and does nothing else
+                // (states.md:363–366; rekta.js guard(), :2066–2074). The facet under it is disabled, but Qt still hands a
+                // disabled item's hover handlers the pointer.
+                Item {
+                    anchors.fill: parent
+                    z: -1
+                    visible: sidePanel.openLevel !== null
+
+                    HoverHandler {
+                        blocking: true
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.AllButtons
+                        onTapped: eventPoint => sidePanel.pressOutsideLevel(eventPoint.position)
+                    }
                 }
             }
 

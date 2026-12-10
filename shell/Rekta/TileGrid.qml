@@ -5,9 +5,9 @@ import QtQuick
 // after it could fill. Sideways the cells are a tile unit square, `columns` of them across. Compact the grid fills its
 // width: as many tile-unit columns as fit, at least two, each stretched to fill the row, rows a tile unit high; a tile
 // three or four units wide takes a whole compact row (rekta.css:199).
-// ponytail: a compact row stays a tile unit high, where Rekta's grows with content taller than that (minmax(tile-unit,
-// auto)); no tile here has such content; add it once a tile's content outgrows a unit. The product keeps one tile-unit
-// for every width, ultrawide included.
+// ponytail: a row stays `rowSize` high, where Rekta's grows with content taller than that (minmax(tile-unit, auto)); no
+// tile here has such content; add it once a tile's content outgrows a unit. The product keeps one tile-unit for every
+// width, ultrawide included.
 Item {
     id: grid
 
@@ -18,6 +18,9 @@ Item {
     property var order: null
     property real placeWidth: Window.width
     property real viewportHeight: Window.height
+    // One height for every row of the grid: a tile unit, or lower down to what its tiles show (states.md:325–331;
+    // rekta.css:111–113, `--rk-opener-h`).
+    property real rowSize: Tokens.tileUnit
     readonly property bool stretched: Prefs.sizeClass(placeWidth, viewportHeight) === "compact"
     // repeat(auto-fill, minmax(min(tile-unit, (100% - gap) / 2), 1fr)) (rekta.css:108)
     readonly property int across: stretched ? Math.max(2, Math.floor((width + Tokens.spaceS) / (Tokens.tileUnit + Tokens.spaceS))) : Math.max(1, columns)
@@ -130,17 +133,18 @@ Item {
             if (!(cell.tile as Tile))
                 continue;
             cell.tile.x = cell.column * (cellWidth + Tokens.spaceS);
-            cell.tile.y = cell.row * (Tokens.tileUnit + Tokens.spaceS);
+            cell.tile.y = cell.row * (rowSize + Tokens.spaceS);
             cell.tile.width = span(spanOf(cell.tile).columns, cellWidth);
-            cell.tile.height = span(cell.tile.rows, Tokens.tileUnit);
+            cell.tile.height = span(cell.tile.rows, rowSize);
         }
     }
 
     implicitWidth: span(columns, Tokens.tileUnit)
-    implicitHeight: rows > 0 ? span(rows, Tokens.tileUnit) : 0
+    implicitHeight: rows > 0 ? span(rows, rowSize) : 0
 
     onPlacedChanged: apply()
     onCellWidthChanged: apply()
+    onRowSizeChanged: apply()
     onTabStopChanged: markTabStop()
     Component.onCompleted: markTabStop()
     Keys.onPressed: event => event.accepted = handleKey(event)

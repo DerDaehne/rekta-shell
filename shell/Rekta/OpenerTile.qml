@@ -14,6 +14,8 @@ Tile {
     property string stateWord
 
     opens: true
+    // As low as what it shows: its padding, icon, name and state word (states.md:325–331).
+    implicitHeight: 2 * Geometry.tilePadding + Tokens.tileIcon + words.implicitHeight
     Accessible.name: stateWord !== "" ? `${name}, ${stateWord}` : name
 
     Icon {
@@ -28,6 +30,8 @@ Tile {
 
     // Name and state word with no gap between them (`.rk-opener { gap: 0 }`), in the tile's type (rekta.css:119).
     Column {
+        id: words
+
         width: parent.width
 
         OpenerWords {

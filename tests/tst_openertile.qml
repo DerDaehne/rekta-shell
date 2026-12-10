@@ -156,6 +156,13 @@ TestCase {
         verify(!findChild(opener, "chevron"), "no chevron: its press says that it opens");
     }
 
+    function test_it_is_as_high_as_its_padding_icon_name_and_state_word() {
+        const opener = tile("bluetooth");
+        const name = findChild(opener, "name");
+        const state = findChild(opener, "state");
+        compare(opener.implicitHeight, 2 * Geometry.tilePadding + Tokens.tileIcon + name.height + state.height);
+    }
+
     function test_a_long_name_and_state_word_are_each_cut_to_one_line_and_show_whole_in_their_tip() {
         const opener = tile("long");
         const name = findChild(opener, "name");
