@@ -59,7 +59,6 @@ Column {
         objectName: "box"
         width: field.width
         implicitHeight: Tokens.controlHeight
-        radius: Tokens.radiusS
         color: Tokens.color.bg
         border.width: field.hasError ? Geometry.inputErrorBorder : Geometry.inputBorder
         border.color: {

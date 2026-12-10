@@ -81,7 +81,7 @@ Item {
 
     width: parent ? parent.width : implicitWidth
     implicitWidth: 2 * inset + chevronSpace + checkSpace + iconSpace + leadSpace + words.implicitWidth + endSpace + keyGap + key.implicitWidth + onwardSpace
-    implicitHeight: Tokens.rowHeight
+    implicitHeight: Tokens.controlHeight
     Accessible.role: ticks ? Accessible.ListItem : Accessible.MenuItem
     Accessible.name: spoken
     Accessible.checkable: checkable

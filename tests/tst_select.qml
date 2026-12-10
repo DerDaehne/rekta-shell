@@ -245,7 +245,7 @@ TestCase {
         const field = box(select);
         compare(field.height, Tokens.controlHeight);
         compare(select.height, Tokens.controlHeight);
-        compare(field.radius, Tokens.radiusS);
+        compare(field.radius, 0);
         compare(field.color, Tokens.color.bg);
         compare(field.border.width, Geometry.inputBorder);
         compare(field.border.color, Tokens.color.textContrastMedium);

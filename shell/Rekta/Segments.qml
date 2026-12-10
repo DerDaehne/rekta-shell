@@ -116,10 +116,6 @@ Item {
             x: chosen ? chosen.x : 0
             width: chosen ? chosen.width : 0
             height: parent.height
-            topLeftRadius: chosen ? chosen.topLeftRadius : 0
-            bottomLeftRadius: chosen ? chosen.bottomLeftRadius : 0
-            topRightRadius: chosen ? chosen.topRightRadius : 0
-            bottomRightRadius: chosen ? chosen.bottomRightRadius : 0
             color: segments.disabled || segments.disabledOptions.includes(segments.currentIndex) ? Tokens.color.disabled : Tokens.color.textPrimary
 
             Behavior on x {
@@ -160,8 +156,6 @@ Item {
                     required property string modelData
                     required property int index
                     readonly property bool chosen: index === segments.currentIndex
-                    readonly property bool first: index === 0
-                    readonly property bool last: index === segments.options.length - 1
                     readonly property bool greyed: segments.disabled || segments.disabledOptions.includes(index)
                     // The chosen label waits for the sliding block and turns light halfway; the one left turns dark at once.
                     property bool lit: false
@@ -179,10 +173,6 @@ Item {
                     color: "transparent"
                     border.width: Geometry.segmentBorder
                     border.color: greyed ? Tokens.color.disabled : Tokens.color.textPrimary
-                    topLeftRadius: first ? Tokens.radiusS : 0
-                    bottomLeftRadius: first ? Tokens.radiusS : 0
-                    topRightRadius: last ? Tokens.radiusS : 0
-                    bottomRightRadius: last ? Tokens.radiusS : 0
                     z: chosen ? 1 : 0
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData

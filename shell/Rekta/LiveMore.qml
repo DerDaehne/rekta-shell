@@ -58,7 +58,6 @@ Item {
     // Hover and press lay `hover` under the words, as on every button.
     Rectangle {
         anchors.fill: parent
-        radius: Tokens.radiusS
         color: Tokens.color.hover
         opacity: hover.hovered || tap.pressed ? 1 : 0
 

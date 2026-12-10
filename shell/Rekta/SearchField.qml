@@ -19,7 +19,6 @@ Rectangle {
     baselineOffset: input.y + input.baselineOffset
     implicitWidth: Geometry.searchMaxWidth
     implicitHeight: Tokens.controlHeight
-    radius: Tokens.radiusS
     color: Tokens.color.bg
     border.width: Geometry.inputBorder
     border.color: input.activeFocus ? Tokens.color.textPrimary : Tokens.color.textContrastMedium

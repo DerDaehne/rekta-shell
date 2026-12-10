@@ -1,26 +1,10 @@
 import QtQuick
 
-// A key as on the keyboard, in hints and shortcut lists (rekta.css:1104): a hairline box in the medium contrast colour,
-// the key's name in the primary text colour.
-Rectangle {
-    id: key
-
-    property alias text: label.text
-
-    implicitWidth: Math.max(label.implicitWidth + 2 * Geometry.keyPadding, Geometry.keyMinWidth * label.font.pixelSize)
-    implicitHeight: label.implicitHeight
-    color: "transparent"
-    radius: Tokens.radiusS
-    border.width: Geometry.hairline
-    border.color: Tokens.color.textContrastMedium
-
-    TextRole {
-        id: label
-
-        anchors.centerIn: parent
-        font.pixelSize: Tokens.fontSizeXxs
-        font.weight: Tokens.fontWeightSemibold
-        lineHeightFactor: Geometry.keyLineHeight
-        color: Tokens.color.textPrimary
-    }
+// A key's name is written, not drawn as a keycap: meta size, semibold, text-contrast-high, no frame and no fill
+// (rekta.css:1104; navigation.md, "Writing a key").
+TextRole {
+    font.pixelSize: Tokens.fontSizeMeta
+    font.weight: Tokens.fontWeightSemibold
+    lineHeightFactor: Geometry.keyLineHeight
+    color: Tokens.color.textContrastHigh
 }

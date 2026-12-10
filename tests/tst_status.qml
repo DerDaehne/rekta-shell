@@ -121,6 +121,17 @@ TestCase {
         }
     }
 
+    function test_a_tag_is_a_square_and_a_word_without_a_fill() {
+        const tag = createTemporaryObject(tagComponent, testCase, { status: "error" });
+        const mark = findChild(tag, "mark");
+        compare(mark.width, Geometry.tagMark);
+        compare(mark.height, Geometry.tagMark);
+        compare(mark.radius, 0);
+        compare(tag.children.length, 2, "the square and the word, no surface");
+        compare(tag.width, Geometry.tagMark + Geometry.tagGap + findChild(tag, "word").width, "nothing around them");
+        verify(!findChild(tag, "edge").visible, "on the ground it has no edge");
+    }
+
     function test_in_the_ink_toast_under_more_contrast_a_status_square_keeps_its_colour_and_its_edge() {
         Tokens.moreContrast = true;
         const tag = createTemporaryObject(tagComponent, testCase, { status: "warning", inInkToast: true });

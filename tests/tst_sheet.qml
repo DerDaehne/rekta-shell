@@ -263,8 +263,7 @@ TestCase {
         compare(box.x, (1000 - 512) / 2, "centred");
         compare(box.mapToItem(sheet, 0, 0).y, 0, "at the top edge");
         compare(box.color, Tokens.color.textContrastLow, "the hairline shows under the ground");
-        compare(box.topLeftRadius, 0);
-        compare(box.bottomLeftRadius, Tokens.radiusM);
+        compare(box.radius, 0);
         const scroller = findChild(sheet, "scroller");
         compare(box.height, scroller.height + Geometry.hairline);
         compare(scroller.parent.color, Tokens.color.bg);

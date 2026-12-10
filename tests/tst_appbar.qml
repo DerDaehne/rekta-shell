@@ -461,7 +461,7 @@ TestCase {
         const press = findChild(control, "press");
         compare(press.opacity, 0);
         compare(press.color, Tokens.color.hover);
-        compare(press.radius, Tokens.radiusS);
+        compare(press.radius, 0);
         mousePress(control, 10, 10);
         tryCompare(press, "opacity", 1);
         mouseRelease(control, 10, 10);

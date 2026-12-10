@@ -26,6 +26,14 @@ TestCase {
     }
 
     Component {
+        id: statusFillComponent
+
+        Item {
+            property bool statusFill: true
+        }
+    }
+
+    Component {
         id: iconComponent
 
         IconButton {
@@ -129,7 +137,7 @@ TestCase {
             compare(findChild(button, "frame").border.width, 2, `${variant} frame width`);
             compare(findChild(button, "label").color, ink, `${variant} words`);
             compare(findChild(button, "label").font.weight, Tokens.fontWeightSemibold);
-            compare(findChild(button, "fill").radius, Tokens.radiusS);
+            compare(findChild(button, "fill").radius, 0);
         }
     }
 
@@ -177,6 +185,15 @@ TestCase {
         mouseClick(findChild(button, "box"));
         compare(clicks.count, 1);
         verify(!button.activeFocus, "only the keyboard brings the ring");
+    }
+
+    function test_on_a_status_fill_the_ring_is_text_primary_whatever_the_variant() {
+        const fill = createTemporaryObject(statusFillComponent, testCase);
+        for (const variant of ["primary", "destructive", ""]) {
+            const button = createTemporaryObject(buttonComponent, fill, { variant: variant });
+            button.forceActiveFocus(Qt.TabFocusReason);
+            compare(findChild(button, "ring").border.color, Tokens.color.textPrimary, variant);
+        }
     }
 
     function test_space_and_enter_act() {
@@ -317,7 +334,7 @@ TestCase {
         compare(box.height, Tokens.controlHeight);
         compare(button.Accessible.name, "close");
         button.inRow = true;
-        compare(box.height, Tokens.rowHeight);
+        compare(box.height, Tokens.controlHeight);
         Prefs.density = "compact";
         Prefs.systemHasTouch = true;
         compare(box.width, Tokens.touchTarget, "never below the touch target under a coarse pointer");

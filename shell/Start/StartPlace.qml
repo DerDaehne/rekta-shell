@@ -164,7 +164,7 @@ FocusScope {
     // longer for them, well inside two frames at 240 Hz. A turn always does one thing at least, so it gets on however short.
     property int makingTime: 2
     // As many rows as can be in view below the tiles: they take their words at once (wordRows).
-    readonly property int rowsInView: Math.ceil((results.height - rowsColumn.y + results.contentY) / Tokens.rowHeight)
+    readonly property int rowsInView: Math.ceil((results.height - rowsColumn.y + results.contentY) / Tokens.controlHeight)
     // Rows still to take the words of the latest hits.
     property bool wordsLeft: false
     // The hit tiles shown; those made ahead wait hidden (makeAhead).

@@ -76,7 +76,6 @@ Item {
         Rectangle {
             objectName: "fill"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: toggleButton.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
             opacity: toggleButton.checked ? 1 : 0
 
@@ -94,7 +93,6 @@ Item {
         Rectangle {
             objectName: "press"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: Tokens.color.hover
             opacity: (toggleButton.hovered || toggleButton.pressed) && !toggleButton.disabled ? 1 : 0
 
@@ -112,7 +110,6 @@ Item {
         Rectangle {
             objectName: "frame"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: "transparent"
             border.width: Geometry.buttonBorder
             border.color: toggleButton.disabled ? Tokens.color.disabled : toggleButton.checked ? Tokens.color.textPrimary : "transparent"

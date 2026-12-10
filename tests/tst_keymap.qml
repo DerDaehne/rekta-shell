@@ -114,6 +114,18 @@ TestCase {
         compare(shownRows(), ["den start öffnen oder schließen: Super", "zwischen fenstern wechseln: Super+Tab", "die steuerung öffnen: Super+A", "die meldungen öffnen: Super+N", "zur dringenden meldung gehen: Shift+Super+N", "sperren: Super+L", "abmelden, neu starten oder ausschalten: Ctrl+Alt+Delete", "diese liste: ?", "zurück oder schließen, was offen ist: Esc", "rückgängig machen: Ctrl+Z"]);
     }
 
+    function test_a_key_is_written_in_meta_size_semibold_text_contrast_high_without_a_frame_or_fill() {
+        map.readKeys();
+        const key = findChild(map, "key");
+        verify(key, "the list shows a key");
+        compare(key.font.pixelSize, Tokens.fontSizeMeta);
+        compare(key.font.weight, Tokens.fontWeightSemibold);
+        compare(key.color, Tokens.color.textContrastHigh);
+        compare(key.lineHeight, Geometry.keyLineHeight * Tokens.fontSizeMeta);
+        compare(key.children.length, 0, "nothing drawn around it");
+        verify(key.radius === undefined && key.border === undefined, "no keycap");
+    }
+
     function test_a_key_the_user_changed_shows_as_changed_the_next_time_the_list_is_read() {
         map.readKeys();
         replies = Object.assign({}, replies, {

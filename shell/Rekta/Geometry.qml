@@ -18,9 +18,7 @@ QtObject {
     readonly property real focusRingInsetOnFill: 5
     // `.rk-kicker { letter-spacing: 0.02em }` (rekta.css:58), in em of the kicker's own size
     readonly property real kickerLetterSpacing: 0.02
-    // `.rk-key { padding: 0 4px; min-width: 1.6em; line-height: 1.5 }` (rekta.css:1104); the width in em of the key's size
-    readonly property real keyPadding: 4
-    readonly property real keyMinWidth: 1.6
+    // `.rk-key { line-height: 1.5 }` (rekta.css:1104)
     readonly property real keyLineHeight: 1.5
     // `.rk-clamp { line-clamp: 3 }` on the one main title (rekta.css:145)
     readonly property int titleMaxLines: 3
@@ -39,8 +37,8 @@ QtObject {
     // margin-right: 6px }` (rekta.css:447)
     readonly property real tagGap: 6
     readonly property real tagMark: 8
-    // In the ink toast: `.rk-toast:not([data-status]) .rk-tag:not(.rk-tag--soft)::before { box-shadow: 0 0 0 1px
-    // currentColor }` (rekta.css:1257)
+    // In the ink toast: `.rk-toast:not([data-status]) .rk-tag::before { box-shadow: 0 0 0 1px currentColor }`
+    // (rekta.css:1257)
     readonly property real tagEdge: 1
     // `.rk-dots > i { width: 4px; height: 4px }`, five of them (rekta.css:768–772)
     readonly property int dotCount: 5

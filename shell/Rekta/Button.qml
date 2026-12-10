@@ -96,7 +96,7 @@ Row {
         id: box
 
         readonly property bool square: button.text === ""
-        readonly property real side: Math.max(button.inRow ? Tokens.rowHeight : Tokens.controlHeight, Prefs.systemHasTouch ? Tokens.touchTarget : 0)
+        readonly property real side: Math.max(Tokens.controlHeight, Prefs.systemHasTouch ? Tokens.touchTarget : 0)
         readonly property real glyph: button.icon !== "" ? Geometry.buttonGlyph + Tokens.spaceS : 0
 
         objectName: "box"
@@ -110,7 +110,6 @@ Row {
         Rectangle {
             objectName: "fill"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: button.variant === "primary" && !button.disabled ? Tokens.color.accent : "transparent"
         }
 
@@ -118,7 +117,6 @@ Row {
         Rectangle {
             objectName: "press"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: Tokens.color.hover
             opacity: (button.hovered || button.pressed) && !button.disabled ? 1 : 0
 
@@ -137,7 +135,6 @@ Row {
         Rectangle {
             objectName: "frame"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: "transparent"
             border.width: Geometry.buttonBorder
             border.color: {
@@ -217,7 +214,7 @@ Row {
 
             objectName: "ring"
             shown: button.activeFocus
-            border.color: Status.onStatusFill(button) ? button.ink : Tokens.color.focus
+            border.color: Status.onStatusFill(button) ? Tokens.color.textPrimary : Tokens.color.focus
         }
 
         TapHandler {

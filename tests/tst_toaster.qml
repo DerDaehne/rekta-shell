@@ -252,6 +252,7 @@ TestCase {
         Prefs.theme = "dark";
         const toast = toaster.show("schedule saved", {});
         compare(findChild(toast, "fill").color, Tokens.color.textPrimary);
+        compare(findChild(toast, "fill").radius, 0);
         compare(findChild(toast, "message").color, Tokens.color.bg);
         compare(toast.Accessible.role, Accessible.Notification);
     }
@@ -919,8 +920,7 @@ TestCase {
         mouseMove(close, close.width / 2, close.height / 2);
         tryCompare(tint, "opacity", 1, 1000);
         compare(tint.color, Tokens.color.hover);
-        compare(tint.topRightRadius, Tokens.radiusS, "it rounds with the toast's trailing end");
-        compare(findChild(findChild(toast, "action"), "press").topRightRadius, 0, "the action before it no longer does");
+        compare(tint.radius, 0);
         close.forceActiveFocus(Qt.TabFocusReason);
         const ring = Array.from(close.children).find(child => child instanceof FocusRing);
         verify(ring.visible);

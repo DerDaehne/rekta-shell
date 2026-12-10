@@ -336,7 +336,6 @@ FocusScope {
     Rectangle {
         objectName: "fill"
         anchors.fill: parent
-        radius: Tokens.radiusS
         color: toast.ground
     }
 
@@ -500,8 +499,6 @@ FocusScope {
 
         Tint {
             objectName: "press"
-            topLeftRadius: Tokens.radiusS
-            bottomLeftRadius: Tokens.radiusS
             lit: openHover.hovered || openTap.pressed
         }
 
@@ -526,13 +523,11 @@ FocusScope {
         }
     }
 
-    // A control at the toast's trailing end: hover and press lay `hover` over it, up to the toast's rounded end when it
-    // is last, and its focus ring sits 10px inside (rekta.css:1294–1295, :1422).
+    // A control at the toast's trailing end: hover and press lay `hover` over it, and its focus ring sits 10px inside (rekta.css:1294–1295, :1422).
     component EndControl: Item {
         id: control
 
         required property color ink
-        property bool last: true
 
         signal activated
 
@@ -542,8 +537,6 @@ FocusScope {
 
         Tint {
             objectName: "press"
-            topRightRadius: control.last ? Tokens.radiusS : 0
-            bottomRightRadius: control.last ? Tokens.radiusS : 0
             lit: endHover.hovered || endTap.pressed
         }
 
@@ -577,7 +570,6 @@ FocusScope {
         width: toast.actionLabel !== "" ? Math.max(Tokens.controlHeight, Math.min(label.implicitWidth + 2 * Tokens.spaceM, maxWidth)) : 0
         height: toast.height
         ink: toast.ink
-        last: !closeBox.visible
         Accessible.name: toast.actionLabel
         Accessible.onPressAction: toast.press()
         Keys.onPressed: event => toast.activateOnKey(event, toast.press)

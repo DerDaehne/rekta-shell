@@ -44,7 +44,7 @@ FocusScope {
     // Where a key moves the active row, a page being the rows in view less one (rekta.js:3931–3932); undefined for a
     // key that does not.
     function target(key: int): var {
-        const page = Math.max(1, Math.floor(view.height / Tokens.rowHeight) - 1);
+        const page = Math.max(1, Math.floor(view.height / Tokens.controlHeight) - 1);
         const moves = {
             [Qt.Key_Down]: active + 1,
             [Qt.Key_Up]: active - 1,
@@ -110,7 +110,7 @@ FocusScope {
         focus: true
         clip: true
         model: list.loading ? [] : list.rows
-        cacheBuffer: Geometry.listRowsAround * Tokens.rowHeight
+        cacheBuffer: Geometry.listRowsAround * Tokens.controlHeight
         boundsBehavior: Flickable.StopAtBounds
         keyNavigationEnabled: false
 
@@ -134,20 +134,19 @@ FocusScope {
         visible: list.loading
 
         Repeater {
-            model: list.loading ? Math.max(0, Math.ceil(view.height / Tokens.rowHeight)) : 0
+            model: list.loading ? Math.max(0, Math.ceil(view.height / Tokens.controlHeight)) : 0
 
             delegate: Item {
                 readonly property bool turnsWhole: true
 
                 width: list.width
-                height: Tokens.rowHeight
+                height: Tokens.controlHeight
 
                 Rectangle {
                     x: Geometry.listRowLead + Tokens.spaceS
                     anchors.verticalCenter: parent.verticalCenter
                     width: Geometry.ghostWidth * Tokens.fontSizeS
                     height: Geometry.ghostHeight * Tokens.fontSizeS
-                    radius: Tokens.radiusS
                     color: Tokens.color.surface
                 }
 

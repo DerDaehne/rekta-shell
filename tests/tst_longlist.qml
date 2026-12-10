@@ -32,7 +32,7 @@ TestCase {
             x: 20
             y: 20
             width: 400
-            height: 10 * Tokens.rowHeight + Geometry.hairline
+            height: 10 * Tokens.controlHeight + Geometry.hairline
             rows: testCase.rowsOf(40)
             empty: "keine apps installiert."
         }
@@ -81,8 +81,8 @@ TestCase {
         for (const density of ["compact", "comfortable"]) {
             Prefs.density = density;
             waitForRendering(list);
-            compare(row(0).height, Tokens.rowHeight, density);
-            compare(row(1).mapToItem(list, 0, 0).y, Geometry.hairline + Tokens.rowHeight, density);
+            compare(row(0).height, Tokens.controlHeight, density);
+            compare(row(1).mapToItem(list, 0, 0).y, Geometry.hairline + Tokens.controlHeight, density);
             const hairline = findChild(row(0), "hairline");
             compare(hairline.y + hairline.height, row(0).height, `${density}: the hairline under the row`);
             compare(hairline.color, Tokens.color.textContrastLow);
@@ -280,7 +280,7 @@ TestCase {
     }
 
     function test_scrolled_down_the_keys_start_from_the_first_row_in_view() {
-        view.contentY = 12 * Tokens.rowHeight;
+        view.contentY = 12 * Tokens.controlHeight;
         list.forceActiveFocus();
         compare(list.active, 12);
     }
@@ -333,12 +333,12 @@ TestCase {
         compare(busy.y, 0, "on the first hairline");
         compare(busy.height, Geometry.busyLineHeight);
         const ghost = ghosts.children[0];
-        compare(ghost.height, Tokens.rowHeight);
+        compare(ghost.height, Tokens.controlHeight);
         const bar = ghost.children[0];
         compare(bar.width, Geometry.ghostWidth * Tokens.fontSizeS);
         compare(bar.height, Geometry.ghostHeight * Tokens.fontSizeS);
         compare(bar.color, Tokens.color.surface);
-        compare(bar.radius, Tokens.radiusS);
+        compare(bar.radius, 0);
         verify(ghosts.children.filter(item => item.turnsWhole === true).length >= 10, "as many as fill the list");
         verify(!findChild(list, "empty").visible);
         list.rows = rowsOf(3);
@@ -368,7 +368,7 @@ TestCase {
 
         Rectangle {
             width: testCase.width
-            height: 4 * Tokens.rowHeight + 2 * Tokens.spaceL + Geometry.hairline
+            height: 4 * Tokens.controlHeight + 2 * Tokens.spaceL + Geometry.hairline
             color: Tokens.color.bg
 
             Row {
@@ -379,21 +379,21 @@ TestCase {
                 LongList {
                     objectName: "rows"
                     width: 360
-                    height: 4 * Tokens.rowHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight + Geometry.hairline
                     rows: testCase.rowsOf(6).map((row, i) => ({ text: i === 3 ? "a name far too long for its row, cut at its end" : row.text, icon: row.icon }))
                 }
 
                 LongList {
                     objectName: "loading"
                     width: 360
-                    height: 4 * Tokens.rowHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight + Geometry.hairline
                     loading: true
                 }
 
                 LongList {
                     objectName: "empty"
                     width: 360
-                    height: 4 * Tokens.rowHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight + Geometry.hairline
                     rows: []
                     empty: "keine apps installiert."
                 }

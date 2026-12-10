@@ -23,7 +23,7 @@ Item {
     signal dropped(bool canceled)
 
     implicitWidth: Geometry.gripWidth
-    implicitHeight: Tokens.rowHeight
+    implicitHeight: Tokens.controlHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: `${name} verschieben`

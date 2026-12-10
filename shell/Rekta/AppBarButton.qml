@@ -217,7 +217,6 @@ Item {
         Rectangle {
             objectName: "press"
             anchors.fill: parent
-            radius: Tokens.radiusS
             color: Tokens.color.hover
             opacity: (control.hovered || control.pressed || control.expanded) && !control.disabled ? 1 : 0
 

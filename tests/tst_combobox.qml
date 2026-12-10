@@ -204,7 +204,7 @@ TestCase {
     function test_the_field_is_an_input_box_with_the_combo_chevron_pointing_down_at_its_end() {
         const box = findChild(combo, "box");
         compare(box.height, Tokens.controlHeight);
-        compare(box.radius, Tokens.radiusS);
+        compare(box.radius, 0);
         compare(box.border.width, Geometry.inputBorder);
         compare(box.border.color, Tokens.color.textContrastMedium);
         compare(input(combo).leftPadding, Geometry.inputPadding);
@@ -212,6 +212,8 @@ TestCase {
         compare(findChild(combo, "placeholder").text, "find an app");
         const button = findChild(combo, "button");
         compare(button.width, 36);
+        compare(button.topRightRadius, 0);
+        compare(button.bottomRightRadius, 0);
         compare(button.x + button.width, combo.width - 1, "inside the border");
         waitForRendering(scene);
         const image = grabImage(window());

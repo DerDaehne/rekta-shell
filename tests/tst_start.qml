@@ -2066,7 +2066,7 @@ TestCase {
         verify(tiles[0].best);
         const hint = findChild(tiles[0], "bestHit");
         verify(hint.visible);
-        compare(findChild(hint, "key").children[0].text, "Enter");
+        compare(findChild(hint, "key").text, "Enter");
         compare(hint.children[1].text, "bester treffer");
         verify(hint.x >= findChild(tiles[0], "name").width, "after the name");
         verify(hint.x + hint.width <= tiles[0].width, "inside the tile");
@@ -3912,7 +3912,7 @@ TestCase {
         compare(magnifier.name, "search");
         compare([magnifier.x, magnifier.width, magnifier.y + magnifier.height / 2], [Geometry.searchIconStart, Geometry.searchIconSize, field.height / 2]);
         compare(fieldInput().leftPadding, Geometry.searchPaddingStart);
-        compare([field.color, field.border.color, field.border.width, field.radius], [Tokens.color.bg, Tokens.color.textContrastMedium, Geometry.inputBorder, Tokens.radiusS]);
+        compare([field.color, field.border.color, field.border.width, field.radius], [Tokens.color.bg, Tokens.color.textContrastMedium, Geometry.inputBorder, 0]);
     }
 
     function test_at_the_narrowest_sideways_width_the_field_keeps_clear_of_the_pivot_s_titles() {

@@ -88,7 +88,7 @@ TestCase {
                             Item {
                                 objectName: "control"
                                 x: parent.width - width
-                                width: Tokens.rowHeight
+                                width: Tokens.controlHeight
                                 height: row.height
                                 activeFocusOnTab: true
                             }

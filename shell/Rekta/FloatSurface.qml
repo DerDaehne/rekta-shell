@@ -1,7 +1,7 @@
 import QtQuick
 
 // A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1052–1060): bg, a
-// 1px text-contrast-medium edge, radius-s, no shadow. As wide as its widest row, from 12rem up to 24rem (less in a
+// 1px text-contrast-medium edge, square, no shadow. As wide as its widest row, from 12rem up to 24rem (less in a
 // narrow window); at most 24rem, 60% of the window or the window less space-m above and below high
 // (rekta.js:2152), scrolling the rest. It comes in with a fade and a 4px shift away from its control and leaves at
 // once. The host floats it above the window (an overlay, or a popup of its own where it must reach past the window)
@@ -98,7 +98,6 @@ Rectangle {
     z: Tokens.layerFloat
     opacity: entry
     color: Tokens.color.bg
-    radius: Tokens.radiusS
     border.width: Geometry.floatBorder
     border.color: Tokens.color.textContrastMedium
     transform: Translate {

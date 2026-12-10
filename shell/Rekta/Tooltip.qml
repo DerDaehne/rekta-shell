@@ -26,7 +26,6 @@ Rectangle {
     z: Tokens.layerFloat
     opacity: entry
     color: Tokens.color.textPrimary
-    radius: Tokens.radiusS
     transform: Translate {
         y: tooltip.shift
     }

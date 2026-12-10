@@ -379,6 +379,22 @@ in
     touch $out
   '';
 
+  # Rekta keeps its deprecated aliases in the generated tokens for one release only: the radii of 4, 8 and 12px, the row
+  # height, surface-2 and the soft status roles. A rectangle is square except a tile (2px) and the round parts built on
+  # its radius, so any other radius is a rectangle Rekta does not draw.
+  rekta-aliases-unread = pkgs.runCommand "rekta-shell-rekta-aliases-unread" { } ''
+    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen}; then
+      echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, rowHeight, surface2 or a soft status role)" >&2
+      exit 1
+    fi
+    if grep -rnE --include='*.qml' --exclude=Tokens.qml '\b(radius|(top|bottom)(Left|Right)Radius): ' ${../shell} ${../settings} ${../lockscreen} |
+      grep -vE '(radius|Radius): (Tokens\.radiusTile|2 \* Tokens\.radiusTile|parent\.radius|0)$'; then
+      echo "a rectangle has a corner radius other than a tile's" >&2
+      exit 1
+    fi
+    touch $out
+  '';
+
   # Touching Quickshell's DesktopEntries starts its watcher on every parent directory up to /, which reads all entries
   # again on any file there; the shell reads them through AppEntries alone. The session bar's and the Start's windows no
   # unit test can instantiate: their system monitor and pins follow the entries only as written here.

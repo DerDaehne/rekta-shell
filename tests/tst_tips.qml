@@ -309,7 +309,7 @@ TestCase {
         Prefs.theme = "dark";
         findChild(scene, "close").forceActiveFocus();
         compare(tooltip.color, Tokens.color.textPrimary);
-        compare(tooltip.radius, Tokens.radiusS);
+        compare(tooltip.radius, 0);
         const words = findChild(tooltip, "words");
         compare(words.color, Tokens.color.bg);
         compare(words.font.pixelSize, Tokens.fontSizeXs);

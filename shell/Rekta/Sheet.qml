@@ -218,7 +218,7 @@ Item {
     }
 
     // `margin: 0 auto auto; width: min(32rem, 100%); max-height: calc(100dvh - space-xl)`; the bottom edge a hairline
-    // in text-contrast-low, the bottom corners radius-m (rekta.css:1121–1123).
+    // in text-contrast-low (rekta.css:1121–1123).
     Rectangle {
         id: panel
 
@@ -230,9 +230,6 @@ Item {
         // Faded as one, as CSS opacity is, so the hairline beneath does not show through the ground.
         layer.enabled: sheet.entry < 1
         color: Tokens.color.textContrastLow
-        radius: Tokens.radiusM
-        topLeftRadius: 0
-        topRightRadius: 0
         Accessible.role: Accessible.Dialog
         Accessible.name: sheet.title
         transform: Translate {
@@ -253,9 +250,6 @@ Item {
             width: parent.width
             height: parent.height - Geometry.hairline
             color: Tokens.color.bg
-            radius: parent.radius
-            topLeftRadius: 0
-            topRightRadius: 0
 
             Flickable {
                 id: scroller

@@ -37,7 +37,7 @@ Item {
     }
 
     width: rows?.width ?? implicitWidth
-    implicitHeight: Math.max(Tokens.rowHeight, body.childrenRect.height)
+    implicitHeight: Math.max(Tokens.controlHeight, body.childrenRect.height)
     y: restingY + offset
     z: lifted ? 2 : 0
 

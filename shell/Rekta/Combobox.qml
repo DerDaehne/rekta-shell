@@ -190,7 +190,6 @@ FocusScope {
         objectName: "box"
         width: combo.width
         height: Tokens.controlHeight
-        radius: Tokens.radiusS
         color: Tokens.color.bg
         border.width: Geometry.inputBorder
         // Hover only with a pointer that hovers (rekta.css:1414).
@@ -275,10 +274,6 @@ FocusScope {
             y: Geometry.inputBorder
             width: Geometry.comboButton
             height: box.height - 2 * Geometry.inputBorder
-            topLeftRadius: 0
-            bottomLeftRadius: 0
-            topRightRadius: Tokens.radiusS
-            bottomRightRadius: Tokens.radiusS
             color: buttonPointer.hovered && !combo.disabled ? Tokens.color.hover : "transparent"
 
             FieldChevron {

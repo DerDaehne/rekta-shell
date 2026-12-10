@@ -36,7 +36,7 @@ SortableRow {
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
     // A hairline row holds its controls space-s from its hairlines (rekta.css:83), at least the density's row height.
-    readonly property real lineHeight: Math.max(Tokens.rowHeight, Tokens.controlHeight + 2 * Tokens.spaceS)
+    readonly property real lineHeight: Tokens.controlHeight + 2 * Tokens.spaceS
 
     function arrive() {
         arriving = 1;

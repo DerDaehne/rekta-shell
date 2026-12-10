@@ -109,7 +109,6 @@ TestCase {
         compare(Tokens.controlHeight, Tokens.compact.controlHeight);
         Tokens.density = "comfortable";
         compare(Tokens.controlHeight, Tokens.comfortable.controlHeight);
-        compare(Tokens.rowHeight, Tokens.comfortable.rowHeight);
         verify(Tokens.comfortable.controlHeight > Tokens.compact.controlHeight);
     }
 

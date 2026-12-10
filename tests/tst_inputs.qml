@@ -217,6 +217,17 @@ TestCase {
         }
     }
 
+    function test_segments_are_square_at_both_ends_and_the_ink_block_too() {
+        const segments = createTemporaryObject(segmentsComponent, testCase);
+        const slide = findChild(segments, "slide");
+        for (const part of [slide, slide.chosen]) {
+            compare(part.topLeftRadius, 0);
+            compare(part.bottomLeftRadius, 0);
+            compare(part.topRightRadius, 0);
+            compare(part.bottomRightRadius, 0);
+        }
+    }
+
     function test_a_slider_follows_the_keys_within_its_range() {
         const slider = createTemporaryObject(sliderComponent, testCase);
         slider.forceActiveFocus();

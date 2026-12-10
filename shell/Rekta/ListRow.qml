@@ -47,7 +47,7 @@ Item {
         letGo.restart();
     }
 
-    implicitHeight: Tokens.rowHeight
+    implicitHeight: Tokens.controlHeight
     Accessible.role: Accessible.ListItem
     Accessible.name: text
     Accessible.selected: chosen

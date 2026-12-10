@@ -285,7 +285,7 @@ TestCase {
             Prefs.density = density;
             menu.openAt(0);
             const open = row("open");
-            compare(open.height, Tokens.rowHeight, density);
+            compare(open.height, Tokens.controlHeight, density);
             const label = findChild(open, "label");
             compare(label.x, Tokens.spaceM);
             compare(label.font.pixelSize, Tokens.fontSizeS);
@@ -715,7 +715,7 @@ TestCase {
         verify(hairline.visible);
         compare(hairline.height, Geometry.hairline);
         compare(hairline.y + hairline.height, back.height, "inside the row, as a border-box has its border");
-        compare(back.height, Tokens.rowHeight, "the row keeps its height");
+        compare(back.height, Tokens.controlHeight, "the row keeps its height");
         compare(hairline.color, Tokens.color.textContrastLow);
         verify(!findChild(findChild(level, "settings"), "hairline").visible, "no other row has one");
     }

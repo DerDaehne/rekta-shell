@@ -116,7 +116,7 @@ TestCase {
         compare(fill.opacity, 1);
         compare(findChild(button, "frame").border.color, Tokens.color.textPrimary);
         compare(findChild(button, "frame").border.width, Geometry.buttonBorder);
-        compare(fill.radius, Tokens.radiusS);
+        compare(fill.radius, 0);
         for (const part of ["word", "state", "glyph"])
             compare(findChild(button, part).color, Tokens.color.bg, part);
     }

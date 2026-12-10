@@ -251,11 +251,11 @@ TestCase {
         compare(surface.color, Tokens.color.bg);
         compare(surface.border.color, Tokens.color.textContrastMedium);
         compare(surface.border.width, 1);
-        compare(surface.radius, Tokens.radiusS);
+        compare(surface.radius, 0);
         surface.open = true;
         const row = surface.rows[0];
         // A Column lays out at polish.
-        tryCompare(surface, "height", 2 + 2 * Tokens.spaceXs + Tokens.rowHeight, 1000, "space-xs above the first row and below the last");
+        tryCompare(surface, "height", 2 + 2 * Tokens.spaceXs + Tokens.controlHeight, 1000, "space-xs above the first row and below the last");
         compare(row.mapToItem(surface, 0, 0).y, 1 + Tokens.spaceXs);
         compare(surface.z, Tokens.layerFloat);
     }
