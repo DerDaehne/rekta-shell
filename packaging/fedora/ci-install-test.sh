@@ -11,7 +11,7 @@ dnf -y copr enable errornointernet/quickshell
 # kwin-libs it was built against, which this container's mirror may not list yet. Retry on fresh metadata.
 installed=false
 for attempt in 1 2 3 4 5 6; do
-	if dnf -y --refresh --enablerepo=updates-testing install "$dir"/rekta-shell-[0-9]*.x86_64.rpm "$dir"/rekta-shell-backgrounds-[0-9]*.noarch.rpm; then
+	if dnf -y --refresh --enablerepo=updates-testing install "$dir"/rekta-shell-[0-9]*.x86_64.rpm "$dir"/rekta-shell-backgrounds-[0-9]*.noarch.rpm "$dir"/rekta-shell-fonts-[0-9]*.noarch.rpm; then
 		installed=true
 		break
 	fi
@@ -44,6 +44,15 @@ rpm -q --requires rekta-shell-backgrounds | grep -Fx qt6-qtimageformats
 test -e /usr/lib64/qt6/plugins/imageformats/libqwebp.so
 # The shell brings both: its ground "sky" is offered in every install.
 rpm -q --requires rekta-shell | grep -Fx "rekta-shell-backgrounds = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
+# Figtree is one file in the system's font directory, under its licence, and fontconfig knows it.
+rpm -V rekta-shell-fonts
+test "$(rpm -q --qf '%{version}' rekta-shell-fonts)" = "$(sh packaging/version.sh rpm)"
+rpm -q --qf '%{license}\n' rekta-shell-fonts | grep -Fx OFL-1.1
+cmp 'fonts/figtree/Figtree[wght].ttf' '/usr/share/fonts/rekta-shell/Figtree[wght].ttf'
+rpm -qL rekta-shell-fonts | grep -Fx /usr/share/licenses/rekta-shell-fonts/OFL.txt
+fc-list : family file | grep -F '/usr/share/fonts/rekta-shell/' | grep -Fw Figtree
+# The shell brings it: its text is set in it.
+rpm -q --requires rekta-shell | grep -Fx "rekta-shell-fonts = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
 # The update script is the package's and the release's one file, and runs on this system.
 # rpmbuild rewrites only the shebang (/bin/sh to /usr/bin/sh), so everything after line 1 must match.
 test -x /usr/bin/rekta-update

@@ -53,6 +53,8 @@ Requires:       /usr/bin/xdg-open
 Requires:       kf6-kirigami
 Requires:       kf6-qqc2-desktop-style
 Requires:       atkinson-hyperlegible-next-fonts
+# Figtree, which Fedora does not package; the shell moves to it from Atkinson
+Requires:       %{name}-fonts = %{version}-%{release}
 Requires:       qt6-qtdeclarative
 # The ground "sky" is offered in every install: its picture, and with it the WebP reader
 Requires:       %{name}-backgrounds = %{version}-%{release}
@@ -83,6 +85,16 @@ The background images of rekta-shell, generated with Claude and placed in the
 public domain (CC0). They are in the format of KDE's wallpapers, so Plasma's
 picker finds them too. rekta-shell takes its ground "sky" from here.
 
+%package fonts
+Summary:        Figtree, the typeface of Rekta Design, for rekta-shell
+License:        OFL-1.1
+BuildArch:      noarch
+
+%description fonts
+Figtree (SIL Open Font License 1.1) as a variable font, in the version Rekta Design
+pins. Fedora has no package of it; rekta-shell, its lock screen and the login
+splash set their text in it, so it belongs to the system's fonts.
+
 %prep
 %autosetup -n rekta-shell-%{safe_version}
 
@@ -97,6 +109,7 @@ printf '{ "background": "solid" }\n' > %{buildroot}%{_sysconfdir}/rekta-shell/de
 install -Dpm755 packaging/fedora/rekta-update %{buildroot}%{_bindir}/rekta-update
 install -d %{buildroot}%{_datadir}/wallpapers
 cp -pr backgrounds/rekta-sky %{buildroot}%{_datadir}/wallpapers/
+install -Dpm644 'fonts/figtree/Figtree[wght].ttf' '%{buildroot}%{_datadir}/fonts/rekta-shell/Figtree[wght].ttf'
 
 %check
 # The session's KWin command is Plasma's, behind the wrapper that adds the rekta paths.
@@ -146,7 +159,7 @@ export HOME=$PWD/home LANG=C.UTF-8 QT_QUICK_BACKEND=software
 # Only the typeface, as the flake check has it: the system's other fonts and rules change the text metrics the tests measure.
 cat > fonts.conf <<FONTS
 <?xml version="1.0"?>
-<fontconfig><dir>%{_datadir}/fonts/atkinson-hyperlegible-next-fonts</dir><cachedir>$PWD/fontcache</cachedir></fontconfig>
+<fontconfig><dir>%{_datadir}/fonts/atkinson-hyperlegible-next-fonts</dir><dir>$src/fonts/figtree</dir><cachedir>$PWD/fontcache</cachedir></fontconfig>
 FONTS
 export FONTCONFIG_FILE=$PWD/fonts.conf
 export QML_IMPORT_PATH=%{buildroot}%{_qt6_qmldir}:$src/qml-tests/counterpart-root/lib/qt-6/qml
@@ -186,6 +199,10 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %files backgrounds
 %license backgrounds/LICENSE
 %{_datadir}/wallpapers/rekta-sky/
+
+%files fonts
+%license fonts/figtree/OFL.txt
+%{_datadir}/fonts/rekta-shell/
 
 %changelog
 * Thu Dec 10 2026 rekta-shell maintainers - 0.1.5^20261210.1529gitaace56e-1

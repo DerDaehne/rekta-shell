@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs or updates rekta-shell and rekta-shell-backgrounds on Fedora from the newest GitHub release,
+# Installs or updates rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts on Fedora from the newest GitHub release,
 # pre-releases included. Usage: rekta-update [--force] [--yes] | --help
 #   --force  install the release again even when it is installed
 #   --yes    let dnf answer its questions (also the one about the COPR) with yes
@@ -44,7 +44,7 @@ dnf_root() {
 
 usage() {
 	echo "Usage: rekta-update [--force] [--yes]"
-	echo "Installs or updates rekta-shell and rekta-shell-backgrounds from the newest GitHub release."
+	echo "Installs or updates rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts from the newest GitHub release."
 	echo "  --force  install the release again even when it is installed"
 	echo "  --yes    let dnf answer its questions with yes"
 	echo "The environment variable REKTA_UPDATE_API is for tests only."
@@ -140,7 +140,7 @@ parse_args() {
 
 # Sets need (an install or update is due) and stops when the installed version is newer or current.
 decide_action() {
-	states="$(installed_state rekta-shell "$work/$shell_rpm") $(installed_state rekta-shell-backgrounds "$work/$backgrounds_rpm")"
+	states="$(installed_state rekta-shell "$work/$shell_rpm") $(installed_state rekta-shell-backgrounds "$work/$backgrounds_rpm") $(installed_state rekta-shell-fonts "$work/$fonts_rpm")"
 	case $states in
 	*newer*)
 		echo "the installed rekta-shell ($(installed_version rekta-shell)) is newer than release $tag; nothing was changed."
@@ -170,13 +170,14 @@ main() {
 	[ -n "$tag" ] || die "no release found."
 	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
 	backgrounds_rpm=$(download_asset "rekta-shell-backgrounds-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
+	fonts_rpm=$(download_asset "rekta-shell-fonts-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
 	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
-	verify_checksums "$shell_rpm" "$backgrounds_rpm"
+	verify_checksums "$shell_rpm" "$backgrounds_rpm" "$fonts_rpm"
 	decide_action
 
 	check_kwin_pin "$work/$shell_rpm"
 	enable_copr
-	install_rpms "$work/$shell_rpm" "$work/$backgrounds_rpm"
+	install_rpms "$work/$shell_rpm" "$work/$backgrounds_rpm" "$work/$fonts_rpm"
 	echo "rekta-shell $(installed_version rekta-shell) is installed. Log out and pick \"rekta\" in the login manager."
 }
 

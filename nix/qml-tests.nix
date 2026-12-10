@@ -5,6 +5,7 @@
   dbus,
   makeFontsConf,
   atkinson-hyperlegible-next,
+  rekta-figtree,
   tzdata,
   rekta-shell,
   rekta-backgrounds,
@@ -24,7 +25,12 @@ runCommand (if contactSheets then "rekta-shell-contact-sheets" else "rekta-shell
       dbus
     ];
     QT_QUICK_BACKEND = "software";
-    FONTCONFIG_FILE = makeFontsConf { fontDirectories = [ atkinson-hyperlegible-next ]; };
+    FONTCONFIG_FILE = makeFontsConf {
+      fontDirectories = [
+        atkinson-hyperlegible-next
+        rekta-figtree
+      ];
+    };
     # The WebP plugin reads the picture of the ground "sky", which lies on the data path as the modules install it.
     QT_PLUGIN_PATH = "${kdePackages.qtbase}/lib/qt-6/plugins:${kdePackages.qtimageformats}/lib/qt-6/plugins";
     XDG_DATA_DIRS = "${rekta-backgrounds}/share";

@@ -297,8 +297,9 @@ in the profile, such as `rekta-settings`, so set the same values there if you wa
 settings app to show the same defaults. Importing the modules
 changes nothing until a configuration sets `programs.rekta-shell.enable`, which is
 off by default. Once enabled, `installFont` (default on) also installs the typeface
-Atkinson Hyperlegible Next; set it to `false` when your configuration provides the
-typeface itself.
+Atkinson Hyperlegible Next and Figtree (SIL OFL 1.1; the font file Rekta Design pins lives in
+`fonts/figtree/` with its licence, and the flake package `rekta-figtree` carries it); set it to
+`false` when your configuration provides the typefaces itself.
 
 Without the modules, the flake provides `packages.<system>.rekta-shell` and
 `overlays.default`. The package carries the session as well: register it with
@@ -321,7 +322,7 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | `density` | `"comfortable"` or `"compact"` | compact |
 | `searchEscape` | `"close"` (clear the search and close the Start) or `"back"` (clear it and go back) | `"close"` |
 | `showRecent` | `false` hides "zuletzt" and reads nothing of what was opened | shown |
-| `installFont` | `false` when your configuration provides Atkinson Hyperlegible Next itself | `true` |
+| `installFont` | `false` when your configuration provides Atkinson Hyperlegible Next and Figtree itself | `true` |
 
 The module's options are the shell's defaults. Each user can set their own in
 `~/.config/rekta-shell/settings.json`, which wins over them and takes effect
@@ -385,7 +386,7 @@ configuration does.
 Fedora is supported as an x86_64 RPM. Requirements: a Fedora release that ships
 Plasma 6.8 or newer, and Quickshell 0.3, which Fedora does not package yet.
 
-**With the script.** `rekta-update` installs rekta-shell and rekta-shell-backgrounds from
+**With the script.** `rekta-update` installs rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts from
 the newest release, pre-releases included, and later updates them. Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
@@ -516,6 +517,15 @@ leaves them out. GNOME itself stays unchanged. What you notice when you switch:
   `sudo dnf remove xwaylandvideobridge`.
 - **Leftovers:** the first session you start writes configuration (`kdeglobals`,
   `kwinrc` and more in `~/.config`) that the other session ignores.
+
+## Typeface
+
+Fedora has no package of Figtree, the typeface of Rekta Design, so rekta-shell ships it: the file
+`fonts/figtree/Figtree[wght].ttf` (version 2.002, SIL OFL 1.1, byte for byte the one Rekta's `NOTICE` names)
+and its `OFL.txt` are in the repository, the RPM `rekta-shell-fonts` (noarch) installs it under
+`/usr/share/fonts/rekta-shell/`, and the flake package `rekta-figtree` is what `installFont` puts on
+NixOS and in the Home Manager profile. A system install is what the lock screen and the splash need.
+The shell itself still sets its text in Atkinson Hyperlegible Next until it moves to Figtree.
 
 ## Background images
 

@@ -8,9 +8,26 @@ rekta-shell — provenance notice
    Rekta Design: https://github.com/DerDaehne/rekta-design
    Licence: MIT (code, tokens) and CC BY 4.0 (documentation)
 
-2. Typeface
-   rekta-shell uses Atkinson Hyperlegible Next by the Braille Institute of
-   America, licensed under the SIL Open Font License 1.1. The font is not
+2. Typefaces
+   Figtree, the typeface of Rekta Design, is included in this repository as
+   fonts/figtree/Figtree[wght].ttf with its licence text beside it (OFL.txt),
+   unchanged from the files Rekta Design names. It is licensed under the SIL
+   Open Font License 1.1 (no Reserved Font Name).
+
+   Figtree: https://github.com/erikdkennedy/figtree
+   Licence: SIL Open Font License 1.1 (https://openfontlicense.org)
+
+   The files come from the Google Fonts repository, ofl/figtree/, at commit
+   979fa3c1cbe8271f2e435dc57a78d35e46944159 (version 2.002):
+   https://raw.githubusercontent.com/google/fonts/979fa3c1cbe8271f2e435dc57a78d35e46944159/ofl/figtree/Figtree%5Bwght%5D.ttf
+   SHA-256 26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714
+   OFL.txt there has SHA-256 140d37233e7f3ce7313798befa9600893bcceaf41a55fa0fa5ad52f7f657a268.
+
+   The Nix package rekta-figtree and the Fedora RPM rekta-shell-fonts install
+   that file for the system.
+
+   Until the shell moves to Figtree it still sets its text in Atkinson
+   Hyperlegible Next by the Braille Institute of America, licensed under the SIL Open Font License 1.1. The font is not
    included in this repository; the Nix package takes it from nixpkgs, and the
    Fedora RPM from Fedora's package atkinson-hyperlegible-next-fonts.
 

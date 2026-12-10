@@ -37,7 +37,10 @@ in
     ]
     ++ shared.assertionsOf cfg;
 
-    fonts.packages = lib.optional cfg.installFont pkgs.atkinson-hyperlegible-next;
+    fonts.packages = lib.optionals cfg.installFont [
+      pkgs.atkinson-hyperlegible-next
+      (pkgs.callPackage ./figtree.nix { })
+    ];
 
     services.displayManager.sessionPackages = [ cfg.package ];
     systemd.packages = [ cfg.package ];

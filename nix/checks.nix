@@ -739,6 +739,26 @@ in
     touch $out
   '';
 
+  # Rekta names the file by its source and hash in its NOTICE; the shell keeps the very same bytes and its own NOTICE names them too.
+  rekta-figtree =
+    let
+      figtree = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-figtree;
+      fontHash = "26ad3db9b31ff7dde67a91ff515d022d2f495cd506590699cf264f0bfe6fb714";
+      licenceHash = "140d37233e7f3ce7313798befa9600893bcceaf41a55fa0fa5ad52f7f657a268";
+      source = "979fa3c1cbe8271f2e435dc57a78d35e46944159";
+    in
+    pkgs.runCommand "rekta-shell-rekta-figtree" { } ''
+      cd ${figtree}/share
+      echo "${fontHash}  fonts/truetype/Figtree[wght].ttf" | sha256sum -c -
+      echo "${licenceHash}  licenses/rekta-figtree/OFL.txt" | sha256sum -c -
+      echo "${fontHash}  ${../fonts/figtree}/Figtree[wght].ttf" | sha256sum -c -
+      echo "${licenceHash}  ${../fonts/figtree/OFL.txt}" | sha256sum -c -
+      for fact in ${fontHash} ${licenceHash} ${source}; do
+        grep -qF "$fact" ${../NOTICE} || { echo "NOTICE does not name $fact" >&2; exit 1; }
+      done
+      touch $out
+    '';
+
   generator-tests =
     pkgs.runCommand "rekta-shell-generator-tests" { nativeBuildInputs = [ pkgs.nodejs ]; }
       ''
@@ -749,7 +769,7 @@ in
 
   qml-tests = pkgs.callPackage ./qml-tests.nix {
     inherit rekta-shell qml;
-    inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rekta-backgrounds;
+    inherit (self.packages.${pkgs.stdenv.hostPlatform.system}) rekta-backgrounds rekta-figtree;
   };
 
   start-file =
@@ -898,6 +918,13 @@ in
     assert lib.assertMsg (
       !lib.elem pkgs.atkinson-hyperlegible-next (withSettings { installFont = false; }).fonts.packages
     ) "installFont = false still installs the typeface";
+    assert lib.assertMsg (lib.any (
+      package: lib.getName package == "rekta-figtree"
+    ) enabled.fonts.packages) "the enabled NixOS module does not install Figtree";
+    assert lib.assertMsg (
+      !lib.any (package: lib.getName package == "rekta-figtree")
+        (withSettings { installFont = false; }).fonts.packages
+    ) "installFont = false still installs Figtree";
     assert lib.assertMsg (lib.elem "rekta" enabled.services.displayManager.sessionData.sessionNames)
       "the enabled NixOS module does not register the rekta session";
     assert lib.assertMsg (lib.elem enabled.programs.rekta-shell.package enabled.systemd.packages)
@@ -1038,6 +1065,20 @@ in
           }
         ]).home.packages
     ) "installFont = false still installs the typeface in the profile";
+    assert lib.assertMsg (lib.any (
+      package: lib.getName package == "rekta-figtree"
+    ) enabled.home.packages) "the enabled home-manager module does not install Figtree";
+    assert lib.assertMsg (
+      !lib.any (package: lib.getName package == "rekta-figtree")
+        (homeConfig [
+          {
+            programs.rekta-shell = {
+              enable = true;
+              installFont = false;
+            };
+          }
+        ]).home.packages
+    ) "installFont = false still installs Figtree in the profile";
     assert lib.assertMsg (
       !(homeConfig [
         {
@@ -1154,6 +1195,7 @@ in
         mkdir bin hang logcurl tmp release && cd release
         printf shell > rekta-shell-1.0-1.fc45.x86_64.rpm
         printf backgrounds > rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
+        printf fonts > rekta-shell-fonts-1.0-1.fc45.noarch.rpm
         sha256sum *.rpm > SHA256SUMS
         { printf '{"tag_name":"v1.0","assets":['; for f in *; do printf '{"browser_download_url":"file://%s/%s"},' "$PWD" "$f"; done; printf '{}]}'; } > ../api.json
         cd ..
@@ -1196,15 +1238,15 @@ in
         dnf -q repolist --enabled
         dnf copr --help
         sudo dnf -y copr enable errornointernet/quickshell
-        sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
+        sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm
         WANT
         diff want got
         : > dnf.log
         sh $update
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         : > dnf.log
         FAKE_UID=0 sh $update --yes
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
 
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes | grep "already up to date"
@@ -1213,11 +1255,11 @@ in
         # an installed older version is updated with install, both files, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
         if grep "up to date" out.log; then exit 1; fi
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
@@ -1239,7 +1281,7 @@ in
         # every download goes through the one guarded curl call, with all its flags
         : > curl.log
         PATH=$PWD/logcurl:$PATH sh $update --yes
-        test "$(wc -l < curl.log)" -eq 4
+        test "$(wc -l < curl.log)" -eq 5
         for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =file,https --proto-redir =https"; do
           if grep -vF -e "$flag" curl.log; then exit 1; fi
         done
@@ -1258,9 +1300,13 @@ in
         refuses "does not match SHA256SUMS"
         printf tampered >> release/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
         refuses "does not match SHA256SUMS"
+        printf tampered >> release/rekta-shell-fonts-1.0-1.fc45.noarch.rpm
+        refuses "does not match SHA256SUMS"
         grep -v 'rekta-shell-1.0-1' pristine/SHA256SUMS > release/SHA256SUMS
         refuses "exactly one checksum"
         grep -v 'backgrounds' pristine/SHA256SUMS > release/SHA256SUMS
+        refuses "exactly one checksum"
+        grep -v 'fonts' pristine/SHA256SUMS > release/SHA256SUMS
         refuses "exactly one checksum"
         cat pristine/SHA256SUMS pristine/SHA256SUMS > release/SHA256SUMS
         refuses "exactly one checksum"

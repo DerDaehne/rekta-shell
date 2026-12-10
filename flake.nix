@@ -54,6 +54,8 @@
         rekta-design-dist = pkgs.callPackage ./nix/rekta-design-dist.nix { src = rekta-design; };
         # Data only: the wallpapers in KDE's format; the shell package does not contain them, the modules install them.
         rekta-backgrounds = pkgs.callPackage ./nix/backgrounds.nix { };
+        # Data only: Figtree as Rekta pins it; the modules install it, the shell does not render it yet.
+        rekta-figtree = pkgs.callPackage ./nix/figtree.nix { };
         # The QML tests once more, keeping the contact sheets they render; never part of the flake check.
         contact-sheets = self.checks.${pkgs.stdenv.hostPlatform.system}.qml-tests.override {
           contactSheets = true;
