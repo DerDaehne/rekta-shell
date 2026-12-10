@@ -17,7 +17,10 @@ import QtQuick
 //
 // A `centre` item stands in the middle of the bar; what comes before it holds the leading side, what comes after it the
 // trailing side, and nothing runs under it. Without one the bar is a single row, as on the web. Other items are left
-// where they are.
+// where they are. The running things (`running`) stand against the centre item's leading edge, `gap` apart; with it they
+// are one unit that stands in the middle of the bar. The first running thing moves the centre item half the group's
+// width, with its gap, towards the trailing side, the last one leaving moves it back, and the unit glides like anything
+// that re-flows (navigation.md:340–361, :503–525; behaviour.md:1039–1081; rekta.js twoSides() :2882, settle() :2960–2972).
 //
 // The status words (`AppBarStatus`) never move into "more", as the live state never does in Rekta (navigation.md,
 // "When the bar is full"); on their side the middle and the other controls give way to them first, then the words give
@@ -50,8 +53,9 @@ Rectangle {
     // While the controls glide to their new places.
     readonly property bool gliding: motion.running
     readonly property alias reflow: motion
-    // Raised by content that moves its items among themselves, as a Repeater does on a model's move: Qt tells that as no
-    // change of the children, and the bar lays out again by it.
+    // Raised by content that moves its items among themselves, as a Repeater does on a model's move or insert: Qt tells
+    // that as no change of the children (an inserted item is the last child first, then takes its place), and the bar
+    // lays out again by it.
     property int order: 0
     // True once the bar has laid itself out; before that nothing glides or fades.
     property bool ready: false
@@ -109,18 +113,46 @@ Rectangle {
         return window ? windows.find(entry => entry.window === window) ?? null : null;
     }
 
-    // The leading and trailing side around the centre item, or the whole bar; "more" ends the last.
+    // The leading and trailing side around the centre item, or the whole bar; "more" ends the last. `group` is the
+    // running things before the centre item: they stand in its unit, not on the leading side.
     function regions(): var {
         const children = order >= 0 ? Array.from(strip.children) : [];
         const items = children.filter(item => item === centre || (item as AppBarButton)?.present === true || (item as AppBarMiddle) !== null || (item as AppBarStatus)?.present === true);
         const at = centre ? items.indexOf(centre) : -1;
         if (at < 0)
-            return [{ items, start: padding, end: width - padding, packEnd: false, more: true }];
-        const half = Math.max(centre.implicitWidth, centreReserve) / 2;
+            return [{ items, group: [], packEnd: false, more: true }];
+        const group = items.slice(0, at).filter(item => (item as AppBarButton)?.running === true);
         return [
-            { items: items.slice(0, at), start: padding, end: width / 2 - half - gap, packEnd: false, more: false },
-            { items: items.slice(at + 1), start: width / 2 + half + gap, end: width - padding, packEnd: true, more: true }
+            { items: items.slice(0, at), group, packEnd: false, more: false },
+            { items: items.slice(at + 1), group, packEnd: true, more: true }
         ];
+    }
+
+    // The room the centre item stands in: its own width, or what something wider asks for.
+    function centreRoom(): real {
+        return Math.max(centre.implicitWidth, centreReserve);
+    }
+
+    function rowWidth(items: var): real {
+        return items.reduce((sum, item) => sum + widthOf(item), 0) + gap * Math.max(0, items.length - 1);
+    }
+
+    // The running things of `group` that did not move into "more", with the centre item: the unit in the middle of the
+    // bar. `ahead` is how far the centre item's room lies from the unit's left edge.
+    function unit(group: var, moved: var): var {
+        const runs = group.filter(item => !moved.includes(item));
+        const ahead = runs.length > 0 ? rowWidth(runs) + gap : 0;
+        const wide = ahead + centreRoom();
+        return { runs, ahead, width: wide, left: Math.round((width - wide) / 2) };
+    }
+
+    // The room of a side: from the padding to a gap before the unit, or from a gap after it to the padding. A bar
+    // without a centre item is one side.
+    function span(region: var, moved: var): var {
+        if (!centre)
+            return { start: padding, end: width - padding };
+        const stand = unit(region.group, moved);
+        return region.packEnd ? { start: stand.left + stand.width + gap, end: width - padding } : { start: padding, end: stand.left - gap };
     }
 
     function shows(item: Item, moved: var, moreShown: bool): bool {
@@ -153,13 +185,24 @@ Rectangle {
 
     function fits(region: var, moved: var, moreShown: bool, statusLimit: int): bool {
         // Around a centre item the unpinned middle only takes what the leading side leaves, its gap too (rekta.js twoSides()).
-        const shown = region.items.filter(item => shows(item, moved, moreShown) && !(centre && (item as AppBarMiddle)?.pinned === false));
+        const shown = region.items.filter(item => shows(item, moved, moreShown) && !region.group.includes(item) && !(centre && (item as AppBarMiddle)?.pinned === false));
         const widths = shown.map(item => least(item, statusLimit));
         if (moreShown && region.more)
             widths.push(moreButton.implicitWidth);
         const needed = widths.reduce((sum, w) => sum + w, 0) + gap * Math.max(0, widths.length - 1);
+        const room = span(region, moved);
         // Half a pixel for rounding, like rekta.js's fits().
-        return needed <= region.end - region.start + 0.5;
+        return needed <= room.end - room.start + 0.5;
+    }
+
+    // The unit leaves the trailing side less room than "more", which that side can always shrink to, needs: the running
+    // things give way for it (rekta.js twoSides() floor(), :2908–2914).
+    function crowdsTrailing(sides: var, moved: var): bool {
+        const trailing = sides[sides.length - 1];
+        if (!centre || !trailing.packEnd || !trailing.items.some(item => (item as AppBarButton)?.present === true))
+            return false;
+        const room = span(trailing, moved);
+        return room.end - room.start < moreButton.implicitWidth;
     }
 
     // Least important first; among equals, from the end (rekta.js appbar()).
@@ -174,7 +217,7 @@ Rectangle {
         const sides = regions();
         const most = statusWords()?.most ?? 0;
         const moved = [];
-        const more = sides.reduce((shown, region) => giveWay(region, moved, shown, most), false);
+        const more = sides.reduce((shown, region) => giveWay(region, sides, moved, shown, most), false);
         // ponytail: with the readout in the centre (centreReserve) below about 330 px not even "+N" fits on the leading
         // side and it overlaps the clock; hide the words then, or let the bar scroll them, once a bar that narrow matters.
         let limit = most;
@@ -185,12 +228,12 @@ Rectangle {
     }
 
     // A side moves its own controls into `moved`, the least important first, until it fits: moving one of the other
-    // side's would not help. "more" shows once a control has moved or the side it ends does not fit; returns whether it
-    // does.
-    function giveWay(region: var, moved: var, moreShown: bool, statusLimit: int): bool {
+    // side's would not help; the running things also go while the unit crowds the trailing side. "more" shows once a
+    // control has moved or the side it ends does not fit; returns whether it does.
+    function giveWay(region: var, sides: var, moved: var, moreShown: bool, statusLimit: int): bool {
         let more = moreShown || (region.more && !fits(region, moved, false, statusLimit));
         for (const control of candidates().filter(control => region.items.includes(control))) {
-            if (fits(region, moved, more, statusLimit))
+            if (fits(region, moved, more, statusLimit) && !(region.group.includes(control) && crowdsTrailing(sides, moved)))
                 break;
             moved.push(control);
             more = true;
@@ -204,20 +247,21 @@ Rectangle {
 
     // Before the middle the items pack from the start, after it to the end, also while it has given way; the middle
     // takes what is left. A side without one packs to its start, the trailing side to its end. Adds where each goes to
-    // `targets`.
+    // `targets`; the running things stand in the unit (placeUnit()).
     function place(region: var, targets: var) {
+        const room = span(region, plan.moved);
         const at = region.items.findIndex(item => (item as AppBarMiddle) !== null);
         const split = at >= 0 ? at : region.packEnd ? 0 : region.items.length;
-        const visible = items => items.filter(item => item !== region.items[at] && shows(item, plan.moved, plan.more));
+        const visible = items => items.filter(item => item !== region.items[at] && !region.group.includes(item) && shows(item, plan.moved, plan.more));
         const after = visible(region.items.slice(split));
         if (plan.more && region.more)
             after.push(moreButton);
-        let start = region.start;
+        let start = room.start;
         for (const item of visible(region.items.slice(0, split))) {
             put(targets, item, start, widthOf(item));
             start += widthOf(item) + gap;
         }
-        let end = region.end;
+        let end = room.end;
         for (const item of after.reverse()) {
             end -= widthOf(item);
             put(targets, item, end, widthOf(item));
@@ -272,7 +316,6 @@ Rectangle {
     }
 
     function arrange(room: string, still: bool) {
-        placeCentre();
         for (const item of plan.sides.reduce((items, region) => items.concat(region.items), [])) {
             const middle = item as AppBarMiddle;
             if (middle)
@@ -313,17 +356,23 @@ Rectangle {
         buttons().forEach(control => (control.held = !motion.known.includes(control)));
     }
 
-    // The centre never waits for the others: it stays centred while a control fades out to make room for it.
-    function placeCentre() {
+    // The running things in their order, then the centre item in its room: one unit in the middle of the bar.
+    function placeUnit(targets: var) {
         if (!centre)
             return;
-        centre.x = Math.round((width - centre.implicitWidth) / 2);
-        centre.y = Math.round((height - centre.height) / 2);
+        const stand = unit(plan.sides[0].group, plan.moved);
+        let x = stand.left;
+        for (const run of stand.runs) {
+            put(targets, run, x, widthOf(run));
+            x += widthOf(run) + gap;
+        }
+        put(targets, centre, Math.round(x + (centreRoom() - centre.implicitWidth) / 2), centre.implicitWidth);
     }
 
     function layOut(glide: bool) {
         const targets = [];
         plan.sides.forEach(region => place(region, targets));
+        placeUnit(targets);
         motion.show(targets, glide);
     }
 

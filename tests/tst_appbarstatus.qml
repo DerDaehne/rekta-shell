@@ -524,8 +524,8 @@ TestCase {
         verify(word("microphone").visible && word("microphone").fading, "it fades out where it stands");
     }
 
-    // The clock grows at once; its neighbours make room only after the control has faded and they have glided.
-    function test_a_clock_that_widens_and_costs_a_control_its_place_stays_centred_while_the_control_fades_and_clear_once_it_has() {
+    // The clock stands where it stood while the control fades, and is centred again once it and its neighbours have glided.
+    function test_a_clock_that_widens_and_costs_a_control_its_place_stays_while_the_control_fades_and_is_centred_and_clear_once_it_has() {
         Prefs.motion = "on";
         makeScene({ shown: everything, reserve: 0, clockNow: testCase.narrowestClock });
         findChild(scene, "background").present = false;
@@ -537,10 +537,11 @@ TestCase {
         settle();
         verify(!findChild(scene, "controls").overflowed, "every control fits beside the narrow clock");
         const narrow = clock.implicitWidth;
+        const stood = clock.x;
         scene.clockNow = testCase.widestClock;
         verify(clock.implicitWidth > narrow, "the clock widens");
         tryVerify(() => findChild(scene, "controls").fading, 1000, "a control fades out into more first");
-        compare(clock.x, centred(), "the clock is centred while the control fades");
+        compare(clock.x, stood, "the clock stands where it did while the control fades");
         settle();
         verify(findChild(scene, "controls").overflowed && scene.bar.more.visible, "the control has gone into more");
         compare(clock.x, centred(), "the clock is centred once it has");
