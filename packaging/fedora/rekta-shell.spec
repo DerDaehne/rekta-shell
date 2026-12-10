@@ -1,5 +1,5 @@
 Name:           rekta-shell
-Version:        0.1.5^20261210.1529gitaace56e
+Version:        0.1.5^20261210.2046git608ad02
 # A snapshot's Version is base^date.timegithash (Fedora's post-release snapshot); the git tag spells it base+date.time.hash
 %global tag_version %(echo %{version} | tr '^' + | sed 's/git/./')
 # The build directory and tarball keep to characters QUrl leaves alone: it encodes the "^" of a snapshot, so a path holding one no longer names the file
@@ -206,6 +206,8 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %{_datadir}/fonts/rekta-shell/
 
 %changelog
+* Thu Dec 10 2026 rekta-shell maintainers - 0.1.5^20261210.2046git608ad02-1
+- Release 0.1.5+20261210.2046.608ad02
 * Thu Dec 10 2026 rekta-shell maintainers - 0.1.5^20261210.1529gitaace56e-1
 - Release 0.1.5+20261210.1529.aace56e
 * Tue Dec 08 2026 rekta-shell maintainers - 0.1.5^20261208.2153gita05163b-1
