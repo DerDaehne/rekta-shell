@@ -20,4 +20,4 @@ rpmbuild -ba --define "_topdir $top" "$spec"
 
 mkdir -p "$out"
 cp "$top"/RPMS/*/rekta-shell-[0-9]*.rpm "$top"/RPMS/*/rekta-shell-backgrounds-[0-9]*.rpm "$top"/RPMS/*/rekta-shell-fonts-[0-9]*.rpm "$top"/SRPMS/*.src.rpm "$out"
-rpmlint "$out"/*.rpm
+rpmlint --rpmlintrc packaging/fedora/rekta-shell.rpmlintrc "$out"/*.rpm

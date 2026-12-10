@@ -1,0 +1,2 @@
+# The name of the typeface is not in rpmlint's dictionary.
+addFilter(r"spelling-error \('Figtree',")

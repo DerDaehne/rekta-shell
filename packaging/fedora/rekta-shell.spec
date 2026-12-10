@@ -91,9 +91,10 @@ License:        OFL-1.1
 BuildArch:      noarch
 
 %description fonts
-Figtree (SIL Open Font License 1.1) as a variable font, in the version Rekta Design
-pins. Fedora has no package of it; rekta-shell, its lock screen and the login
-splash set their text in it, so it belongs to the system's fonts.
+Figtree (SIL Open Font License 1.1) as a variable font, in the version
+Rekta Design pins. Fedora has no package of it; rekta-shell, its lock screen
+and the login splash set their text in it, so it belongs to the system's
+fonts.
 
 %prep
 %autosetup -n rekta-shell-%{safe_version}
