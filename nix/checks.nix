@@ -418,26 +418,28 @@ in
   # part everything else (Rekta's layout.md, "Lines only where they structure data"). Every use of `Hairline` is listed
   # here with its count, so a line at a title, a banner or a pivot goes red and a new place is a decision.
   # It counts only a `Hairline {` that starts a line: a `Hairline{` without the space or a 1 px `Rectangle` passes it.
-  hairlines-only-where-data-is-parted = pkgs.runCommand "rekta-shell-hairlines-only-where-data-is-parted" { } ''
-    expected="KeyMap/KeyMap.qml 2
-    Panel/MessageRow.qml 1
-    Panel/Messages.qml 1
-    Rekta/AppBar.qml 1
-    Rekta/ListRow.qml 1
-    Rekta/LongList.qml 2
-    Rekta/MenuSeparator.qml 1
-    SettingsApp/PinnedApps.qml 1
-    SettingsApp/PinnedRow.qml 1
-    Start/Recent.qml 1
-    Start/Today.qml 2"
-    found=$(cd ${../shell} && grep -rcE --include='*.qml' '^\s*Hairline \{' . | grep -v ':0$' | sed 's|^\./||; s|:| |' | sort)
-    if [ "$found" != "$(printf '%s\n' "$expected" | sort)" ]; then
-      echo "Hairline is used where Rekta has no line. Found:" >&2
-      printf '%s\n' "$found" >&2
-      exit 1
-    fi
-    touch $out
-  '';
+  hairlines-only-where-data-is-parted =
+    pkgs.runCommand "rekta-shell-hairlines-only-where-data-is-parted" { }
+      ''
+        expected="KeyMap/KeyMap.qml 2
+        Panel/MessageRow.qml 1
+        Panel/Messages.qml 1
+        Rekta/AppBar.qml 1
+        Rekta/ListRow.qml 1
+        Rekta/LongList.qml 2
+        Rekta/MenuSeparator.qml 1
+        SettingsApp/PinnedApps.qml 1
+        SettingsApp/PinnedRow.qml 1
+        Start/Recent.qml 1
+        Start/Today.qml 2"
+        found=$(cd ${../shell} && grep -rcE --include='*.qml' '^\s*Hairline \{' . | grep -v ':0$' | sed 's|^\./||; s|:| |' | sort)
+        if [ "$found" != "$(printf '%s\n' "$expected" | sort)" ]; then
+          echo "Hairline is used where Rekta has no line. Found:" >&2
+          printf '%s\n' "$found" >&2
+          exit 1
+        fi
+        touch $out
+      '';
 
   # The ground's window no unit test can instantiate: it maps once its picture stands and stays mapped, and its backdrop
   # takes the screen's ratio until the window exists. Otherwise a fractional scale unmaps and maps it without end, or the
