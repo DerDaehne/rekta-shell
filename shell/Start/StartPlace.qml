@@ -1010,7 +1010,7 @@ FocusScope {
     }
 
     // The pinned apps change: the tiles of apps no longer pinned leave, the others glide to their places and sizes, and
-    // those of newly pinned apps arrive (motion.md:41, :150); at once while the Start is hidden or turns, the turn being
+    // those of newly pinned apps arrive (motion.md:41, :150–151); at once while the Start is hidden or turns, the turn being
     // the arrival.
     function followPinned() {
         // A change still waiting is made first, as it was meant: its tiles leave before this one is weighed.

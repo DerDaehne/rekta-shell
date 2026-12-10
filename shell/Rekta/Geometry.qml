@@ -135,10 +135,10 @@ QtObject {
     // (rekta.css:670) and the grip's (rekta.css:655)
     readonly property real focusRingInsetInRow: 2
     // A long list's row: `padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s))` (rekta.css:666); chosen, a
-    // checkmark in that padding: `left: var(--rk-space-xs); top: 50%; width: 11px; height: 6px; margin-top: -5px;
+    // checkmark in that padding: `left: var(--rk-space-xs); top: 50%; width: 10px; height: 6px; margin-top: -5px;
     // border-left: 2px …; border-bottom: 2px …; transform: rotate(-45deg)` (rekta.css:671–673)
     readonly property real listRowLead: 14
-    readonly property real listCheckWidth: 11
+    readonly property real listCheckWidth: 10
     readonly property real listCheckHeight: 6
     readonly property real listCheckRaise: 5
     readonly property real listCheckStroke: 2

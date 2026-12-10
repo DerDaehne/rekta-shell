@@ -151,7 +151,7 @@ TestCase {
         const check = findChild(row(0), "check");
         compare(check.x, Tokens.spaceXs);
         compare(check.y, row(0).height / 2 - Geometry.listCheckRaise);
-        compare(check.width, Geometry.listCheckWidth);
+        compare(check.width, 10);
         compare(check.height, Geometry.listCheckHeight);
         compare(check.rotation, -45);
         compare(check.children[0].color, Tokens.color.textOnAccent);
