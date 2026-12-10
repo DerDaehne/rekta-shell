@@ -149,10 +149,6 @@ Item {
         opacity: alone.progress
         color: Tokens.color.glass
 
-        Hairline {
-            objectName: "hairline"
-        }
-
         ReadoutFace {
             id: face
 

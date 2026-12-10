@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // The app bar (navigation.md, "App bar"; rekta.css:835–908, :1493; rekta.js appbar(), :2828–3027): along the bottom,
-// frosted glass under a hairline, its controls 48px in every density. The middle takes the room the controls leave
+// frosted glass, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half
 // the bar and the controls make room. The glass is the bar's; the blur behind it is the host's.
@@ -42,6 +42,9 @@ Rectangle {
     property bool away: false
     // While it slides away or back; a host keeps its window until it is out of sight.
     readonly property bool sliding: slide.running
+    // Glass is the ground under more contrast, less transparency and on the black ground: the bar then shows its edge toward
+    // the page, drawn inside its top (rekta.css:1637–1655); on glass its blur parts it (layout.md:99–102).
+    readonly property bool edged: Tokens.moreContrast || Tokens.reducedTransparency || (Tokens.theme === "dark" && Tokens.ground === "black")
     readonly property real padding: Prefs.sizeClass(width, viewportHeight) === "sideways" ? Tokens.spaceXl : Tokens.spaceM
     readonly property real gap: Tokens.spaceXs
     readonly property var plan: layoutPlan()
@@ -437,8 +440,9 @@ Rectangle {
     }
 
     Hairline {
-        objectName: "hairline"
+        objectName: "edge"
         width: bar.width
+        visible: bar.edged
     }
 
     Item {

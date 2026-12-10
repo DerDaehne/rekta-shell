@@ -275,7 +275,7 @@ TestCase {
         compare(combo.active, 0, "the keys start on the best match");
     }
 
-    function test_when_nothing_matches_a_sentence_on_a_hairline_says_so_in_the_hosts_words() {
+    function test_when_nothing_matches_a_sentence_where_the_content_would_start_says_so_in_the_hosts_words() {
         combo.noMatch = typed => `keine app passt zu „${typed}“.`;
         focusAndType(combo, "xyz");
         verify(combo.expanded);
@@ -284,7 +284,7 @@ TestCase {
         verify(empty.visible);
         compare(empty.text, "keine app passt zu „xyz“.");
         compare(findChild(empty, "sentence").color, Tokens.color.textContrastHigh);
-        verify(findChild(empty, "line").visible);
+        compare(findChild(empty, "line"), null, "no line above the sentence");
         compare(empty.x, Tokens.spaceM);
         const sentence = findChild(empty, "sentence");
         compare(sentence.lineHeight, Tokens.lineHeightCompact * sentence.font.pixelSize, "in the floating list's compact line height");

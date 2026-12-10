@@ -157,7 +157,7 @@ FocusScope {
         }
     }
 
-    // A sentence on the first hairline, in text-contrast-high, says what is empty (rekta.css:937).
+    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:937).
     Body {
         objectName: "empty"
         y: Geometry.hairline + Tokens.spaceM

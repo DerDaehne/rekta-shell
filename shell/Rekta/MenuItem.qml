@@ -39,7 +39,7 @@ Item {
     // (rekta.css:1084–1087).
     property bool opensLevel: false
     // The back row of a level (rekta.css:1088–1089): a chevron pointing back instead of an icon, words in text-contrast-high
-    // and semibold, a hairline below. It is no row with an icon, so it takes no part in the edge the others share.
+    // and semibold, no line below. It is no row with an icon, so it takes no part in the edge the others share.
     property bool isBack: false
     readonly property bool disabled: disabledReason !== "" || dimmed
     readonly property bool checkable: kind !== "item"
@@ -216,12 +216,6 @@ Item {
         rotation: Geometry.chevronOnTurn
         color: item.ink
         visible: item.hasOnward
-    }
-
-    Hairline {
-        objectName: "hairline"
-        y: parent.height - height
-        visible: item.isBack
     }
 
     Row {

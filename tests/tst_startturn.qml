@@ -105,7 +105,7 @@ TestCase {
         compare(startOf(named("searchField")), 15, "a row of its own by its top, below the titles'");
         compare(startOf(named("sectionStrip")), 30);
         compare(headings(turns).map(startOf), [45, 50, 55]);
-        compare(pinnedTiles().map(startOf), [60, 63, 66]);
+        compare(pinnedTiles().map(startOf), [60, 65, 70], "three tiles alone in their row: no line stands in it");
     }
 
     function test_opening_no_part_starts_before_or_with_a_part_in_a_row_above_it() {
@@ -186,7 +186,7 @@ TestCase {
         for (const [item, at] of opening)
             compare(turnOf(turner.leavingTurns, item).at, lastIn - at, item.objectName);
         compare(turnOf(turner.leavingTurns, named("pivot")).at, 105);
-        compare(pinnedTiles().map(tile => turnOf(turner.leavingTurns, tile).at), [45, 42, 39]);
+        compare(pinnedTiles().map(tile => Math.round(turnOf(turner.leavingTurns, tile).at)), [45, 40, 35]);
     }
 
     function test_a_finger_takes_every_part_s_turn_on_monotonically_and_back_the_same_way() {

@@ -708,16 +708,11 @@ TestCase {
         compare(other.font.weight, Font.Normal);
     }
 
-    function test_a_hairline_in_text_contrast_low_lies_at_the_foot_of_the_back_row_inside_its_height() {
+    function test_the_back_row_has_no_line_below_and_keeps_its_height() {
         const level = backLevel(false, false);
         const back = findChild(level, "back");
-        const hairline = findChild(back, "hairline");
-        verify(hairline.visible);
-        compare(hairline.height, Geometry.hairline);
-        compare(hairline.y + hairline.height, back.height, "inside the row, as a border-box has its border");
+        compare(findChild(back, "hairline"), null);
         compare(back.height, Tokens.controlHeight, "the row keeps its height");
-        compare(hairline.color, Tokens.color.textContrastLow);
-        verify(!findChild(findChild(level, "settings"), "hairline").visible, "no other row has one");
     }
 
     function test_rows_without_icons_start_at_the_menu_s_edge_and_a_box_stands_before_its_word() {

@@ -255,18 +255,18 @@ TestCase {
         verify(!sheet.visible);
     }
 
-    function test_a_sheet_hangs_from_the_top_edge_32rem_wide_on_the_ground_with_a_hairline_below() {
+    function test_a_sheet_hangs_from_the_top_edge_32rem_wide_on_the_ground_with_no_line_below() {
         Prefs.motion = "off";
         sheet.show();
         const box = panel(sheet);
         compare(box.width, 512);
         compare(box.x, (1000 - 512) / 2, "centred");
         compare(box.mapToItem(sheet, 0, 0).y, 0, "at the top edge");
-        compare(box.color, Tokens.color.textContrastLow, "the hairline shows under the ground");
+        compare(box.color, Tokens.color.bg, "the ground alone parts it from the page");
         compare(box.radius, 0);
         const scroller = findChild(sheet, "scroller");
-        compare(box.height, scroller.height + Geometry.hairline);
-        compare(scroller.parent.color, Tokens.color.bg);
+        compare(box.height, scroller.height);
+        compare(scroller.parent.height, box.height, "its content fills the ground");
         compare(findChild(sheet, "shading").color, Tokens.color.shading);
         scene.width = 400;
         compare(box.width, 400, "never wider than the window");

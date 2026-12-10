@@ -580,34 +580,31 @@ TestCase {
         compare(page(0).width, view.width - 2 * Tokens.spaceM);
     }
 
-    function test_stacked_the_pivot_has_a_hairline_below_it_across_the_window_and_the_pages_start_under_it() {
-        view.parent.width = Tokens.bpSidewaysScrollMin - 1;
-        const line = findChild(view, "underPivot");
-        tryVerify(() => line.visible);
-        compare(line.x, 0);
-        compare(line.y, pivot().height);
-        compare(line.width, view.width);
-        compare(line.height, Geometry.hairline);
-        compare(page(0).y, line.y + line.height);
-    }
-
-    function test_sideways_the_pivot_has_no_hairline_and_the_pages_start_under_it() {
-        compare(findChild(view, "underPivot").visible, false);
+    function test_sideways_the_pivot_has_no_line_below_it_and_the_pages_start_under_it() {
+        compare(findChild(view, "underPivot"), null);
         compare(page(0).y, pivot().height);
     }
 
-    function test_sideways_groups_have_no_hairline() {
-        compare(findChild(view, "hairline-fläche").visible, false);
+    function test_stacked_the_pivot_has_no_line_below_it_either_and_the_pages_start_under_it() {
+        view.parent.width = Tokens.bpSidewaysScrollMin - 1;
+        tryVerify(() => view.columns === 1);
+        compare(findChild(view, "underPivot"), null);
+        compare(page(0).y, pivot().height);
     }
 
-    function test_a_stacked_group_has_a_hairline_on_its_top_edge_and_the_first_has_none() {
+    function test_sideways_the_groups_have_no_line_and_each_its_space_above() {
+        compare(findChild(view, "hairline-fläche"), null);
+        compare(groupAt("fläche").topPadding, Tokens.spaceXl);
+        compare(groupAt("farben").topPadding, Tokens.spaceXl);
+    }
+
+    function test_stacked_a_group_has_no_line_and_stands_space_xl_below_the_one_before_it() {
         view.parent.width = Tokens.bpSidewaysScrollMin - 1;
-        const line = findChild(view, "hairline-fläche");
-        tryVerify(() => line.visible);
-        compare(line.y, groupAt("fläche").y);
-        compare(line.width, groupAt("fläche").width);
-        compare(line.height, Geometry.hairline);
-        compare(findChild(view, "hairline-farben").visible, false);
+        tryVerify(() => groupAt("fläche").y > groupAt("farben").y);
+        compare(findChild(view, "hairline-fläche"), null);
+        compare(groupAt("farben").topPadding, Tokens.spaceXl, "the first keeps its space above");
+        compare(groupAt("fläche").topPadding, 0, "the next one takes the space of the one before it");
+        compare(groupAt("farben").bottomPadding, Tokens.spaceXl);
     }
 
     function test_stacked_groups_follow_each_other_with_the_space_of_their_own_padding_only() {

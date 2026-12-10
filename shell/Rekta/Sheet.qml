@@ -217,19 +217,19 @@ Item {
         }
     }
 
-    // `margin: 0 auto auto; width: min(32rem, 100%); max-height: calc(100dvh - space-xl)`; the bottom edge a hairline
-    // in text-contrast-low (rekta.css:1121–1123).
+    // `margin: 0 auto auto; width: min(32rem, 100%); max-height: calc(100dvh - space-xl)`, `border: 0` (rekta.css:1121–1123): the
+    // ground alone parts it from the page.
     Rectangle {
         id: panel
 
         objectName: "panel"
         x: (sheet.width - width) / 2
         width: Math.min(Geometry.sheetMaxWidth, sheet.width)
-        height: Math.min(sheet.height - Tokens.spaceXl, scroller.contentHeight + Geometry.hairline)
+        height: Math.min(sheet.height - Tokens.spaceXl, scroller.contentHeight)
         opacity: sheet.surfaceFades ? 1 : sheet.entry
-        // Faded as one, as CSS opacity is, so the hairline beneath does not show through the ground.
+        // Faded as one, as CSS opacity is, not part by part.
         layer.enabled: sheet.entry < 1
-        color: Tokens.color.textContrastLow
+        color: Tokens.color.bg
         Accessible.role: Accessible.Dialog
         Accessible.name: sheet.title
         transform: Translate {
@@ -246,10 +246,9 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             width: parent.width
-            height: parent.height - Geometry.hairline
-            color: Tokens.color.bg
+            height: parent.height
 
             Flickable {
                 id: scroller

@@ -966,7 +966,10 @@ TestCase {
         compare(panorama.inset, Tokens.spaceM);
         verify([running, pinned].every(section => section.x === Tokens.spaceM && section.width === 720 - 2 * Tokens.spaceM), "as wide as the panorama");
         compare(pinned.y, running.y + running.height, "one below the other");
-        verify(pinned.separated && !running.separated, "a hairline between them");
+        verify(pinned.separated && !running.separated);
+        compare(running.topSpace, Tokens.spaceXl, "the first has its space above");
+        compare(pinned.topSpace, 0, "the next stands space-xl below it, with no line between");
+        compare(running.implicitHeight, running.topSpace + running.contentItem.children[0].height + Tokens.spaceXl);
         verify(panorama.mostScroll() > 0);
         const stripAt = strip.mapToItem(start, 0, 0);
         panorama.userScroll();
@@ -976,20 +979,19 @@ TestCase {
         compare(strip.currentIndex, 1, "and marks the section scrolled to");
     }
 
-    function test_compact_the_strips_stand_space_m_in_with_a_hairline_under_the_section_strip_and_sideways_neither() {
+    function test_the_section_strip_has_no_line_under_it_and_the_strips_stand_space_m_in_compact() {
         openCompactAndTall();
-        const line = named("stripLine");
+        compare(named("stripLine"), null);
+        compare(named("panorama").y, named("sectionStrip").y + named("sectionStrip").height, "the sections start right under the strip");
         compare(named("pivot").x, Tokens.spaceM);
         compare(named("sectionStrip").x, Tokens.spaceM);
-        verify(line.visible);
-        compare(line.y, named("sectionStrip").y + named("sectionStrip").height, "under the strip");
-        compare(Qt.rect(line.x, line.y + line.height, line.width, line.height), Qt.rect(0, named("panorama").y, 720, Geometry.hairline), "the sections below it");
         start.width = 1600;
         start.height = 900;
         verify(named("panorama").sideways);
         compare(named("pivot").x, Tokens.spaceXl);
         compare(named("sectionStrip").x, Tokens.spaceXl);
-        verify(!line.visible);
+        compare(named("stripLine"), null);
+        compare(named("panorama").y, named("sectionStrip").y + named("sectionStrip").height);
     }
 
     function test_compact_a_vertical_wheel_scrolls_the_stacked_panorama_and_changes_no_place_even_at_its_end() {

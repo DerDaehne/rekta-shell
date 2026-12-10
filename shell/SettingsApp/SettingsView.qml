@@ -691,14 +691,6 @@ FocusScope {
         onSelected: index => view.showPlace(index)
     }
 
-    // Compact, the strip has a hairline below it across the whole place; sideways it has none (rekta.css:1215–1218, :1584).
-    Hairline {
-        objectName: "underPivot"
-        visible: view.columns === 1
-        y: pivot.height
-        width: view.width
-    }
-
     Repeater {
         id: pages
 
@@ -713,7 +705,7 @@ FocusScope {
 
             objectName: `page-${index}`
             x: view.inset
-            y: pivot.height + (view.columns === 1 ? Geometry.hairline : 0)
+            y: pivot.height
             width: view.width - 2 * view.inset
             height: view.height - y
             visible: index === 0
@@ -735,7 +727,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1199); sideways they stand space-xl apart (layout.md:93).
+                    // Each group carries its own space-xl above and below (rekta.css:1199); sideways they stand space-xl apart (layout.md:90–93).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -750,8 +742,9 @@ FocusScope {
 
                             objectName: `group-${modelData}`
                             width: page.columnWidth
-                            // A section: space-xl above and below, its title space-l above what follows (layout.md:76–123; rekta.css:1199, :1202).
-                            topPadding: Tokens.spaceXl
+                            // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
+                            // one before it with no line between (layout.md:76–123; rekta.css:1199–1202).
+                            topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
 
@@ -763,16 +756,6 @@ FocusScope {
                             Loader {
                                 width: group.width
                                 sourceComponent: view.contents[group.modelData] ?? comingSoon
-                            }
-
-                            // Compact, a hairline parts a stacked section from the one above (layout.md:93; rekta.css:1200, :1578); it stands outside the column's flow.
-                            Hairline {
-                                objectName: `hairline-${group.modelData}`
-                                parent: grid.parent
-                                visible: view.columns === 1 && group.index > 0
-                                x: grid.x + group.x
-                                y: grid.y + group.y
-                                width: group.width
                             }
                         }
                     }

@@ -187,7 +187,7 @@ TestCase {
         verify(panorama.sideways);
         compare(sections()[0].x, Tokens.spaceXl);
         compare(strip.x, Tokens.spaceXl);
-        verify(!named("appsStripLine").visible, "no hairline under a sideways strip");
+        compare(named("appsStripLine"), null, "no line under a sideways strip");
     }
 
     function test_the_apps_are_filed_by_initial_a_to_z_an_accent_under_its_letter_digits_and_signs_first_in_hash_and_short_neighbours_share_a_section() {
@@ -921,9 +921,8 @@ TestCase {
         compare(findChild(k, "grid").across, across);
         compare(k.tiles()[across - 1].x + k.tiles()[across - 1].width, k.width, "stretched to fill the row");
         compare(named("appsStrip").x, Tokens.spaceM, "the strip as far in as the sections");
-        verify(named("appsStripLine").visible, "a hairline under it");
-        compare(named("appsStripLine").y, named("appsStrip").y + named("appsStrip").height);
-        compare(panorama.y, named("appsStripLine").y + Geometry.hairline, "the sections below the hairline");
+        compare(named("appsStripLine"), null, "no line under it either");
+        compare(panorama.y, named("appsStrip").y + named("appsStrip").height, "the sections right below the strip");
         verify(!panorama.handleWheel(wheelEvent(120), 0), "the wheel is left alone");
         compare(pastEndSpy.count, 0);
         compare(panorama.scroller.contentX, 0);

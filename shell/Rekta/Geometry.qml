@@ -5,7 +5,7 @@ import QtQuick
 // density (rekta.css:3–8), and the few numbers of its motion that rekta.css and rekta.js write out. Each value names
 // the rule it comes from in Rekta Design at the pinned commit.
 QtObject {
-    // `.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }` (rekta.css:83)
+    // `.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }` (rekta.css:83), and the app bar's edge `box-shadow: inset 0 1px 0` (:1637)
     readonly property real hairline: 1
     // `.rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px }` (rekta.css:46)
     readonly property real focusRingWidth: 2

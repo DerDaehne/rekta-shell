@@ -929,6 +929,9 @@ TestCase {
         compare(first.width, 600 - 2 * Tokens.spaceM);
         compare(first.y, 0);
         compare(second.y, first.height);
+        compare(first.topSpace, Tokens.spaceXl);
+        compare(second.topSpace, 0, "the second stands space-xl below the first, with no line between");
+        compare(second.implicitHeight, second.contentItem.children[0].height + Tokens.spaceXl);
         verify(!first.interactive, "a stacked section does not scroll within itself");
         verify(panorama.scroller.contentHeight > panorama.height);
         compare(panorama.scroller.contentWidth, 600);

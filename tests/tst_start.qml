@@ -1606,7 +1606,7 @@ TestCase {
         start.open();
         named("pivot").select(1);
         verify(named("appsBusy").busy);
-        verify(named("appsLine").visible, "the line runs on the region's first hairline");
+        compare(named("appsLine"), null, "no line to run on: the loading line runs along the region's top");
         verify(!named("noApps").visible);
         start.apps = [];
         verify(!named("appsBusy").busy);
@@ -1616,10 +1616,9 @@ TestCase {
         compare(sentence.color, Tokens.color.textContrastHigh);
         const panorama = named("appsPanorama");
         const place = named("apps");
-        const line = named("appsLine").mapToItem(place, 0, 0);
-        compare(line, Qt.point(panorama.inset, panorama.y + Tokens.spaceXl), "where the first section would stand");
-        compare(named("appsBusy").mapToItem(place, 0, 0), line);
-        compare(sentence.mapToItem(place, 0, 0), Qt.point(line.x, line.y + Geometry.hairline + Tokens.spaceM));
+        const top = named("appsBusy").mapToItem(place, 0, 0);
+        compare(top, Qt.point(panorama.inset, panorama.y + Tokens.spaceXl), "where the first section would stand");
+        compare(sentence.mapToItem(place, 0, 0), Qt.point(top.x, top.y + Tokens.spaceM), "the sentence where the content would start");
     }
 
     function test_pressing_an_app_launches_it_once_and_turns_the_start_out_forward_at_half_rekta_s_pace_with_it_last() {
@@ -1843,7 +1842,7 @@ TestCase {
         compare(results.contentHeight, rows.y + rows.height + Tokens.spaceXl);
     }
 
-    function test_without_a_match_a_sentence_on_the_first_hairline_says_so() {
+    function test_without_a_match_a_sentence_where_the_content_would_start_says_so() {
         openWithApps();
         typeNow("q");
         compare(hitNames(), []);
@@ -1852,8 +1851,8 @@ TestCase {
         compare(sentence.text, "nichts zum hingehen oder ausführen passt zu „q“.");
         compare(sentence.color, Tokens.color.textContrastHigh);
         compare(named("noHits").y, Tokens.spaceXl);
-        compare(findChild(named("noHits"), "line").y, 0);
-        compare(sentence.y, Geometry.hairline + Tokens.spaceM);
+        compare(findChild(named("noHits"), "line"), null);
+        compare(sentence.y, Tokens.spaceM);
     }
 
     // The searchable apps and four more that "k" finds, A–Z: seven hits, more than six units hold in a row.
@@ -3945,7 +3944,7 @@ TestCase {
             compare(field.mapToItem(start, 0, 0), Qt.point(Tokens.spaceM, named("pivot").height), `${width}`);
             compare(field.width, Math.min(Geometry.searchMaxWidth, width - 2 * Tokens.spaceM), `${width}`);
             compare(strip.y, field.y + field.height + Tokens.spaceM, `${width}`);
-            compare(named("panorama").y, strip.y + strip.height + Geometry.hairline, `${width}`);
+            compare(named("panorama").y, strip.y + strip.height, `${width}`);
             start.close(null);
         }
     }

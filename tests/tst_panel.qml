@@ -669,19 +669,19 @@ TestCase {
         side.show(0);
         const panel = findChild(side, "panel");
         const contentWidth = 2.5 * Tokens.tileUnit + Tokens.spaceS;
-        compare(panel.width, Geometry.hairline + 2 * Tokens.spaceM + contentWidth);
+        compare(panel.width, 2 * Tokens.spaceM + contentWidth);
         compare(panel.x, 900 - panel.width, "at the trailing edge");
         compare(panel.y, 0);
         compare(panel.height, 640, "the full height");
         const pivot = findChild(side, "pivot");
-        compare(pivot.mapToItem(panel, 0, 0).x, Geometry.hairline + Tokens.spaceM, "space-m at the sides");
+        compare(pivot.mapToItem(panel, 0, 0).x, Tokens.spaceM, "space-m at the sides");
         compare(pivot.y, Tokens.spaceL, "space-l at the top");
         compare(pivot.width, contentWidth - Tokens.touchTarget, "clear of the close button");
         const facets = findChild(side, "facets");
-        compare(facets.mapToItem(panel, 0, 0).x, Geometry.hairline + Tokens.spaceM, "its facets too");
+        compare(facets.mapToItem(panel, 0, 0).x, Tokens.spaceM, "its facets too");
         compare(facets.width, contentWidth);
         const scroller = findChild(side, "scroller");
-        compare(scroller.width, panel.width - Geometry.hairline, "they scroll across the ground, so no focus ring at their edge is cut off");
+        compare(scroller.width, panel.width, "they scroll across the ground, so no focus ring at their edge is cut off");
         compare(scroller.y + scroller.height, 640, "down to the bottom edge");
         compare(scroller.contentHeight, facets.height + Tokens.spaceL, "the sheet's padding at its foot scrolls with the facet");
         side.show(1);
@@ -691,14 +691,13 @@ TestCase {
         compare(panel.height, 400);
     }
 
-    function test_the_panel_lies_on_the_ground_with_a_hairline_along_its_leading_edge() {
+    function test_the_panel_lies_on_the_ground_with_no_line_along_its_leading_edge() {
         side.show(0);
         const panel = findChild(side, "panel");
         const ground = findChild(side, "ground");
-        compare(panel.color, Tokens.color.textContrastLow, "the hairline shows under the ground");
-        compare(ground.x, Geometry.hairline);
-        compare(ground.width, panel.width - Geometry.hairline);
-        compare(ground.color, Tokens.color.bg);
+        compare(panel.color, Tokens.color.bg, "the ground alone parts it from the page");
+        compare(ground.x, 0);
+        compare(ground.width, panel.width);
     }
 
     function test_nothing_beside_it_is_shaded() {
@@ -709,17 +708,15 @@ TestCase {
         verify(Qt.colorEqual(image.pixel(4, 600), Tokens.color.bg));
     }
 
-    function test_its_pivot_is_a_places_strip_with_a_hairline_below() {
+    function test_its_pivot_is_a_places_strip_with_no_line_below() {
         side.show(0);
         const pivot = findChild(side, "pivot");
         compare(pivot.level, "nav");
         compare(pivot.titles, ["steuerung", "meldungen"]);
         compare(pivot.placeWidth, 2.5 * Tokens.tileUnit + Tokens.spaceS, "the panel is the place");
         verify(pivot.compact, "and a narrow one, so the strip takes the facet sizes");
-        const under = findChild(side, "underPivot");
-        compare(under.y, pivot.y + pivot.height);
-        compare(under.width, 2.5 * Tokens.tileUnit + Tokens.spaceS, "across the content, below the close button too");
-        compare(findChild(side, "scroller").y, under.y + Geometry.hairline);
+        compare(findChild(side, "underPivot"), null);
+        compare(findChild(side, "scroller").y, pivot.y + pivot.height, "the facet starts right below it");
     }
 
     // Its ground is bg, not glass, so an inactive title keeps the pivot colour of Rekta (rekta.css:277).
@@ -833,7 +830,7 @@ TestCase {
     // A finger, or the mouse, laid on the panel's ground beside its content and moved sideways by dx; gives back the
     // letting go.
     function pullSideways(dx: real, byTouch: bool): var {
-        const x = 900 - side.panelWidth + Geometry.hairline + Tokens.spaceM / 2;
+        const x = 900 - side.panelWidth + Tokens.spaceM / 2;
         const y = 160;
         const touch = byTouch ? touchEvent(scene) : null;
         if (touch)
@@ -1231,12 +1228,12 @@ TestCase {
         compare(side.edge, undefined, "no holder at the edge");
     }
 
-    function test_on_their_way_in_the_quick_settings_are_cut_off_at_the_ground_and_leave_the_hairline_a_hairline() {
+    function test_on_their_way_in_the_quick_settings_are_cut_off_at_the_ground_and_paint_nothing_over_the_panel_s_edge() {
         Prefs.motion = "on";
         showSettled(1);
         control("dark").checked = true;
         side.show(0);
-        // Held at the start of the way, past the ground's edge, at full opacity so that a pixel over the hairline shows.
+        // Held at the start of the way, past the ground's edge, at full opacity so that a pixel over the edge shows.
         findChild(side, "enter").stop();
         findChild(side, "shift").x = -Tokens.slideDistance;
         findChild(side, "holder").opacity = 1;
@@ -1244,9 +1241,9 @@ TestCase {
         const quiet = control("dark");
         verify(quiet.checked, "dunkel on, an ink fill");
         verify(quiet.mapToItem(findChild(side, "ground"), 0, 0).x < 0, "the row reaches past the ground");
-        const hairline = findChild(side, "panel").mapToItem(scene, 0, 0);
+        const edge = findChild(side, "panel").mapToItem(scene, 0, 0);
         const besideQuiet = quiet.mapToItem(scene, 0, quiet.height / 2);
-        verify(Qt.colorEqual(grabImage(scene).pixel(Math.floor(hairline.x), Math.floor(besideQuiet.y)), Tokens.color.textContrastLow));
+        verify(Qt.colorEqual(grabImage(scene).pixel(Math.floor(edge.x), Math.floor(besideQuiet.y)), Tokens.color.bg), "the ground, not the row's fill");
     }
 
     function test_the_focus_ring_of_a_quick_setting_at_the_grounds_padding_is_not_cut_off() {
@@ -3598,7 +3595,7 @@ TestCase {
         const hint = control("noNetworks");
         verify(hint.visible);
         compare(hint.text, "keine netze gefunden, die suche läuft");
-        verify(findChild(hint, "line").visible, "on Rekta's empty hairline");
+        compare(findChild(hint, "line"), null, "where the content would start, with no line");
         verify(control("networkRows").height > 0, "the list is not empty");
         compare(scans, [true]);
         networks.device.networks.values = [networks.home];
@@ -4318,8 +4315,8 @@ TestCase {
         waitForFrame(side);
         const ground = findChild(side, "ground");
         const levels = findChild(side, "levels");
-        const under = findChild(side, "underPivot");
-        compare(levels.mapToItem(ground, 0, 0).y, under.y + Geometry.hairline, "from the hairline under the pivot");
+        const pivot = findChild(side, "pivot");
+        compare(levels.mapToItem(ground, 0, 0).y, pivot.y + pivot.height, "from below the pivot");
         compare(levels.mapToItem(ground, 0, levels.height).y, ground.height, "to the floor");
         compare(levels.x, 0);
         compare(levels.width, ground.width, "across the ground");
@@ -5307,8 +5304,8 @@ TestCase {
     }
 
     // The room below the head cuts the level off (rekta.css:1121, :1156): growing from a tile that shows only in part
-    // under the head, nothing of it reaches the hairline or the pivot, and the close button over it takes a press.
-    function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_hairline_or_the_pivot_and_the_close_button_takes_a_press() {
+    // under the head, nothing of it reaches the pivot, and the close button over it takes a press.
+    function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_head_and_the_close_button_takes_a_press() {
         giveSound(controls);
         giveNetworks(controls);
         giveBluetooth(controls);
@@ -5338,7 +5335,7 @@ TestCase {
             for (let x = Math.ceil(head.x); x < Math.floor(head.x + head.width); x++)
                 changed += Qt.colorEqual(before.pixel(x, y), during.pixel(x, y)) ? 0 : 1;
         }
-        compare(changed, 0, "the head, hairline included, as it was");
+        compare(changed, 0, "the head as it was");
         growth.run.resume();
         mouseClick(findChild(side, "close"));
         verify(findChild(side, "goingOut").running, "the close button takes the press mid-growth");

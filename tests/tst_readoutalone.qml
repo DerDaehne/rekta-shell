@@ -113,7 +113,7 @@ TestCase {
     function test_the_glass_is_the_bar_s_height_and_glass() {
         compare(alone.glass.height, Tokens.appbarHeight);
         compare(alone.glass.color, Tokens.color.glass);
-        compare(findChild(alone, "hairline").height, Geometry.hairline);
+        compare(findChild(alone, "hairline"), null, "glass has no line");
         compare(alone.height, Tokens.appbarHeight);
         compare(Geometry.toastRise, 12);
     }

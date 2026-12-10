@@ -94,17 +94,16 @@ TestCase {
         verify(banner.isOn("paused"));
     }
 
-    function test_a_state_stands_on_its_status_fill_and_the_neutral_one_on_surface_above_a_hairline() {
+    function test_a_state_stands_on_its_status_fill_and_the_neutral_one_on_surface_with_no_line() {
         Prefs.theme = "dark";
         banner.set("paused", true, {});
         compare(findChild(banner, "fill").color, Tokens.color.statusWarningTile);
         compare(findChild(banner, "word").color, Tokens.color.textPrimary);
         compare(findChild(banner, "time").color, Tokens.color.textPrimary, "secondary text takes the primary colour on a fill");
-        verify(!findChild(banner, "fill").children[0].visible);
         banner.set("paused", false, {});
         banner.set("offline", true, {});
         compare(findChild(banner, "fill").color, Tokens.color.surface);
-        verify(findChild(banner, "fill").children[0].visible, "the neutral state parts from the ground with a hairline");
+        compare(findChild(banner, "fill").children.length, 0, "surface alone parts the neutral state from the ground, no line");
     }
 
     function test_a_state_comes_in_once_with_a_fade_and_8px_and_a_new_sentence_is_written_in_place() {
@@ -143,16 +142,14 @@ TestCase {
         banner.phase = 0.5;
     }
 
-    function test_the_whole_banner_fades_in_and_moves_8px_its_fill_and_hairline_too() {
+    function test_the_whole_banner_fades_in_and_moves_8px_its_fill_too() {
         Prefs.motion = "on";
         banner.set("offline", true, {});
         holdHalfWayIn();
         const entry = banner.entry;
         verify(entry > 0 && entry < 1, `on its way: ${entry}`);
         const fill = findChild(banner, "fill");
-        const hairline = fill.children[0];
         fuzzyCompare(shownOpacity(fill), entry, 1e-9);
-        fuzzyCompare(shownOpacity(hairline), entry, 1e-9);
         fuzzyCompare(fill.mapToItem(scene, 0, 0).y, -(1 - entry) * Geometry.bannerShift, 1e-6, "the fill moves with the words");
         fuzzyCompare(shownOpacity(findChild(banner, "word")), entry, 1e-9);
     }

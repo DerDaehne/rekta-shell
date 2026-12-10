@@ -3,7 +3,7 @@ import QtQuick
 import "Status.js" as Status
 
 // The status banner (behaviour.md `banner()`; rekta.css:1317–1345): one lasting system state at a time, the most severe
-// that is on, across the top on its status fill; the neutral state stands on surface with a hairline below. The state's
+// that is on, across the top on its status fill; the neutral state stands on surface, which parts it from the page. The state's
 // word stands large and light in a column one tile-unit wide, the time it started under it, so the sentence starts on
 // tile column 2; a remedy may follow. Word, sentence and remedy share a first baseline. A new state fades in 8px once,
 // the place below moving with it, then holds still; a new sentence is written in place. A state that ends is an event:
@@ -103,7 +103,7 @@ Item {
     readonly property real sentenceTop: sentenceBeside ? firstBaseline - sentenceText.baselineOffset : headBottom + Tokens.spaceS
     readonly property real liveBottom: Math.max(headBottom, sentenceTop + sentenceText.height)
     readonly property real remedyTop: remedyBeside ? firstBaseline - actionsBaseline : liveBottom + Tokens.spaceM
-    readonly property real contentHeight: 2 * padY + Math.max(liveBottom, hasActions ? remedyTop + actionsHeight : 0) + (statusFill ? 0 : Geometry.hairline)
+    readonly property real contentHeight: 2 * padY + Math.max(liveBottom, hasActions ? remedyTop + actionsHeight : 0)
 
     // What was said politely when a hidden state's banner had gone.
     signal hiddenAnnounced(string words)
@@ -311,12 +311,6 @@ Item {
         objectName: "fill"
         anchors.fill: parent
         color: Status.tileFill(banner.status, Tokens.color, Tokens.color.surface)
-
-        Hairline {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            visible: !banner.statusFill
-        }
     }
 
     Item {

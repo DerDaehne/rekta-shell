@@ -4,7 +4,7 @@ import QtQuick
 import Rekta
 
 // The session's actions as a banner over the shading: across the top in a status banner's geometry and its neutral
-// look, on surface with a hairline below (rekta.css:1317–1345), the word "sitzung" large and light in the first tile
+// look, on surface, which parts it from the page (rekta.css:1317–1345), the word "sitzung" large and light in the first tile
 // column, the actions as buttons from the second, sharing its baseline.
 // It comes in once with a fade and 8px over duration-short, as a banner state does (motion.md, "Status banner"), the
 // shaded and blurred screen fading in with it as one; it leaves the same way in 0.8 × that with ease-out, as a sheet
@@ -45,7 +45,7 @@ FocusScope {
     // Every button has the same baseline; the word's and theirs make the first line.
     readonly property real buttonBaseline: buttons.count > 0 ? (buttons.itemAt(0) as Button)?.baselineOffset ?? 0 : 0
     readonly property real firstBaseline: Math.max(word.baselineOffset, buttonBaseline)
-    readonly property real contentHeight: 2 * padY + Math.max(firstBaseline - word.baselineOffset + word.height, firstBaseline - buttonBaseline + row.implicitHeight) + Geometry.hairline
+    readonly property real contentHeight: 2 * padY + Math.max(firstBaseline - word.baselineOffset + word.height, firstBaseline - buttonBaseline + row.implicitHeight)
 
     // It has gone.
     signal closed
@@ -262,12 +262,6 @@ FocusScope {
             y: -(1 - sessionBanner.entry) * Geometry.bannerShift
         }
 
-        Hairline {
-            objectName: "hairline"
-            anchors.bottom: parent.bottom
-            width: parent.width
-        }
-
         BannerWord {
             id: word
 
@@ -358,7 +352,7 @@ FocusScope {
 
             objectName: "line"
             x: sessionBanner.padX
-            y: parent.height - Geometry.hairline - Geometry.toastLine
+            y: parent.height - Geometry.toastLine
             width: parent.width - 2 * sessionBanner.padX
             height: Geometry.toastLine
             visible: sessionBanner.counting !== null

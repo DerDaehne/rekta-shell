@@ -181,7 +181,7 @@ TestCase {
         compare(part("banner").Accessible.name, "sitzung");
     }
 
-    function test_it_spans_the_top_on_surface_in_a_banners_geometry_with_a_hairline_below() {
+    function test_it_spans_the_top_on_surface_in_a_banners_geometry_with_no_line_below() {
         sessionBanner.show("");
         waitForRendering(sessionBanner);
         const banner = part("banner");
@@ -200,11 +200,8 @@ TestCase {
         compare(word.y + word.baselineOffset, actions.y + lock.mapToItem(actions, 0, 0).y + lock.baselineOffset, "word and buttons share a baseline");
         const top = Math.min(word.y, actions.y);
         compare(top, Tokens.spaceM, "space-m above");
-        const hairline = part("hairline");
-        compare(hairline.color, Tokens.color.textContrastLow);
-        compare(hairline.height, Geometry.hairline);
-        compare(hairline.y, banner.height - Geometry.hairline, "at the bottom edge");
-        compare(banner.height, Math.max(word.y + word.height, actions.y + actions.height) + Tokens.spaceM + Geometry.hairline, "space-m below");
+        compare(part("hairline"), null, "the surface alone parts it from the page");
+        compare(banner.height, Math.max(word.y + word.height, actions.y + actions.height) + Tokens.spaceM, "space-m below");
     }
 
     function test_the_rest_of_the_screen_lies_under_the_shading() {
@@ -223,7 +220,7 @@ TestCase {
         const actions = part("actions");
         verify(button("systemMonitor").y > button("lock").y, "the last button on a line of its own");
         verify(button("systemMonitor").x + button("systemMonitor").width <= actions.width);
-        compare(part("banner").height, actions.y + actions.height + Tokens.spaceM + Geometry.hairline, "the banner grows with them");
+        compare(part("banner").height, actions.y + actions.height + Tokens.spaceM, "the banner grows with them");
     }
 
     // How much of a part shows once KWin has faded the surface: by its own opacity, the banner's and the surface's.

@@ -120,6 +120,7 @@ TestCase {
 
     function cleanup() {
         Prefs.ground = "normal";
+        Prefs.transparency = "system";
         Prefs.contrast = "system";
         Tips.hide();
         Tips.hiddenAt = -Infinity;
@@ -790,17 +791,47 @@ TestCase {
         compare(bar.transform[0].y, 0);
     }
 
-    function test_the_bar_is_glass_under_a_hairline_at_the_app_bar_height() {
+    function test_the_bar_is_glass_at_the_app_bar_height_with_no_edge() {
         makeScene({});
         compare(bar.height, Tokens.appbarHeight);
         compare(bar.color, Tokens.color.glass);
-        const hairline = named("hairline");
-        compare(hairline.y, 0);
-        compare(hairline.height, Geometry.hairline);
-        compare(hairline.width, bar.width);
-        compare(hairline.color, Tokens.color.textContrastLow);
+        verify(!named("edge").visible, "the blur parts glass from the page");
         for (const control of controls())
             compare(control.y, (Tokens.appbarHeight - Geometry.appBarControl) / 2);
+    }
+
+    function edgeUnder(setting: string): var {
+        Prefs.contrast = "system";
+        Prefs.transparency = "system";
+        Prefs.ground = "normal";
+        Prefs.theme = "dark";
+        if (setting === "more contrast")
+            Prefs.contrast = "more";
+        if (setting === "less transparency")
+            Prefs.transparency = "reduce";
+        if (setting === "black ground")
+            Prefs.ground = "black";
+        makeScene({});
+        return named("edge");
+    }
+
+    function test_under_more_contrast_less_transparency_and_the_black_ground_the_bar_has_a_1px_edge_inside_its_top_in_text_contrast_low() {
+        for (const setting of ["more contrast", "less transparency", "black ground"]) {
+            const edge = edgeUnder(setting);
+            verify(edge.visible, setting);
+            compare(edge.y, 0, setting);
+            compare(edge.height, Geometry.hairline, setting);
+            compare(edge.width, bar.width, setting);
+            compare(edge.color, Tokens.color.textContrastLow, setting);
+            compare(bar.height, Tokens.appbarHeight, `: no shift`);
+        }
+    }
+
+    function test_the_black_ground_under_a_light_theme_keeps_the_bar_without_an_edge() {
+        Prefs.theme = "light";
+        Prefs.ground = "black";
+        makeScene({});
+        verify(!named("edge").visible);
     }
 
     function test_the_bar_centres_its_items_again_when_its_height_changes() {

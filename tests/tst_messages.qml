@@ -466,6 +466,10 @@ TestCase {
         openOnMessages();
         verify(named("empty").visible);
         compare(rows().length, 0);
+        const empty = named("empty");
+        compare(empty.children.length, 1, "the sentence alone, no line above it");
+        compare(empty.children[0].y, Tokens.spaceM, "where the rows would start");
+        compare(empty.implicitHeight, 2 * Tokens.spaceM + empty.children[0].height);
         verify(!named("head").visible);
         verify(!named("clear").visible);
         verify(findChild(side, "pivot").activeFocus, "nothing to focus in the list");

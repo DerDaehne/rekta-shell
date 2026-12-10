@@ -4,7 +4,7 @@ import QtQuick
 import Rekta
 
 // The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1122), the full height
-// of its host at the trailing edge, on the ground with a hairline along its leading edge. It slides all the way in from
+// of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
 // the trailing edge over duration-moderate with ease-out and leaves the way it came in 0.8 × that, as a sheet leaves
 // (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1150–1161) nothing beside it is shaded
 // or blocked and it arrives on ease-out. Its pivot picks a facet. Escape, its close button at the top trailing corner
@@ -38,7 +38,7 @@ FocusScope {
     // A swipe drawing it in that a show or a close took over moves it no more until it lets go.
     property bool swipeInSpent: false
     readonly property real contentWidth: 2.5 * Tokens.tileUnit + Tokens.spaceS
-    readonly property real panelWidth: Geometry.hairline + 2 * Tokens.spaceM + contentWidth
+    readonly property real panelWidth: 2 * Tokens.spaceM + contentWidth
     readonly property real shift: (1 - entry) * panelWidth
     default property alias facets: facetHolder.content
     // Where a facet's sheets stand: over the whole ground, pivot included.
@@ -346,7 +346,6 @@ FocusScope {
         onFinished: sidePanel.gone()
     }
 
-    // The hairline along its leading edge shows under the ground, as a sheet's does along its bottom (rekta.css:1123).
     Rectangle {
         id: panel
 
@@ -354,7 +353,7 @@ FocusScope {
         x: sidePanel.width - sidePanel.panelWidth + sidePanel.shift
         width: sidePanel.panelWidth
         height: sidePanel.height
-        color: Tokens.color.textContrastLow
+        color: Tokens.color.bg
         Accessible.role: Accessible.Pane
         Accessible.name: sidePanel.titles[sidePanel.currentIndex] ?? ""
 
@@ -375,13 +374,11 @@ FocusScope {
             }
         }
 
-        Rectangle {
+        Item {
             objectName: "ground"
-            x: Geometry.hairline
-            width: parent.width - Geometry.hairline
+            width: parent.width
             height: parent.height
-            color: Tokens.color.bg
-            // Nothing in it paints over the hairline, as a sheet cuts its content off at its padding box (rekta.css:1121,
+            // Nothing in it paints outside the panel, as a sheet cuts its content off at its padding box (rekta.css:1121,
             // :1156), not even a facet on its way in.
             clip: true
 
@@ -401,20 +398,12 @@ FocusScope {
                 onCurrentIndexChanged: sidePanel.closeLevels()
             }
 
-            // A compact place's strip has a hairline below it (rekta.css:1214–1218).
-            Hairline {
-                objectName: "underPivot"
-                x: Tokens.spaceM
-                y: pivot.y + pivot.height
-                width: sidePanel.contentWidth
-            }
-
             // As wide as the ground, so the focus ring of a control at the content's edge is not cut off.
             Flickable {
                 id: scroller
 
                 objectName: "scroller"
-                y: pivot.y + pivot.height + Geometry.hairline
+                y: pivot.y + pivot.height
                 width: parent.width
                 // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1121, :1155).
                 height: parent.height - y
@@ -442,7 +431,7 @@ FocusScope {
             }
 
             // Over the facet's scroll (`.rk-levels`, rekta.css:1177): each level on its own ground, and none past the
-            // hairline under the head while it grows out of a tile that shows only in part. It shows while no level stands, so
+            // head while it grows out of a tile that shows only in part. It shows while no level stands, so
             // that a level to open can be measured here.
             Item {
                 id: levelHolder

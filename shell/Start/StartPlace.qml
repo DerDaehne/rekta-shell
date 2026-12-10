@@ -2033,7 +2033,7 @@ FocusScope {
                 id: panorama
 
                 objectName: "panorama"
-                y: strip.y + strip.height + (panorama.sideways ? 0 : Geometry.hairline)
+                y: strip.y + strip.height
                 width: parent.width
                 height: parent.height - y
                 placeWidth: start.width
@@ -2215,13 +2215,6 @@ FocusScope {
                     }
                 }
             }
-
-            // Compact the strip stays above the stacked sections with a hairline under it (rekta.css:1213–1219).
-            Hairline {
-                objectName: "stripLine"
-                y: strip.y + strip.height
-                visible: !panorama.sideways
-            }
         }
 
         // "alle apps": the installed apps A–Z as a panorama under the strip of its sections' titles, as wide as the
@@ -2259,7 +2252,7 @@ FocusScope {
                 id: appsPanorama
 
                 objectName: "appsPanorama"
-                y: appsStrip.y + appsStrip.height + (appsPanorama.sideways ? 0 : Geometry.hairline)
+                y: appsStrip.y + appsStrip.height
                 width: parent.width
                 height: parent.height - y
                 placeWidth: start.width
@@ -2272,24 +2265,12 @@ FocusScope {
                 }
             }
 
-            Hairline {
-                objectName: "appsStripLine"
-                y: appsStrip.y + appsStrip.height
-                visible: !appsPanorama.sideways
-            }
-
-            // Loading, the line runs on the region's first hairline; without apps a sentence there says so (states.md,
-            // "Data states"; rekta.css:937). Both stand where the first section would.
+            // Loading, the line runs along the region's top; without apps a sentence where the content would start says so
+            // (states.md, "Data states"; rekta.css:937). Both stand where the first section would.
             Item {
                 x: appsPanorama.inset
                 y: appsPanorama.y + Tokens.spaceXl
                 width: Math.min(start.sixUnits, appsPanorama.width - 2 * appsPanorama.inset)
-
-                Hairline {
-                    objectName: "appsLine"
-                    width: parent.width
-                    visible: start.letterSections.length === 0
-                }
 
                 BusyLine {
                     objectName: "appsBusy"
@@ -2299,7 +2280,7 @@ FocusScope {
 
                 Body {
                     objectName: "noApps"
-                    y: Geometry.hairline + Tokens.spaceM
+                    y: Tokens.spaceM
                     width: parent.width
                     visible: start.apps !== null && start.letterSections.length === 0
                     text: "keine apps installiert."
@@ -2561,7 +2542,7 @@ FocusScope {
                 visible: false
             }
 
-            // Without a match, a sentence on the region's first hairline says so, and the ways on follow it as rows
+            // Without a match, a sentence where the content would start says so, and the ways on follow it as rows
             // (states.md, "Empty"; rekta.css:937–938).
             Empty {
                 id: noHits

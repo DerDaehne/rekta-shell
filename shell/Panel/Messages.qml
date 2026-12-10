@@ -179,21 +179,17 @@ Column {
         }
     }
 
-    // What is empty, in a sentence on the first hairline (states.md, "Data states"; rekta.css:937).
+    // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:937).
     Item {
         objectName: "empty"
         width: messages.width
-        implicitHeight: Geometry.hairline + 2 * Tokens.spaceM + emptyWords.height
+        implicitHeight: 2 * Tokens.spaceM + emptyWords.height
         visible: !messages.hasRows
-
-        Hairline {
-            width: parent.width
-        }
 
         Body {
             id: emptyWords
 
-            y: Geometry.hairline + Tokens.spaceM
+            y: Tokens.spaceM
             width: parent.width
             text: "keine meldungen"
             color: Tokens.color.textContrastHigh

@@ -3,7 +3,7 @@ import QtQuick
 // A panorama section (layout.md:76–123; rekta.css `.rk-sec`, :1195–1203, :1577): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
-// its content's height and a hairline separates it from the section above (rekta.css:1200).
+// its content's height and stands space-xl below the section above, with no line between (rekta.css:1198–1200).
 // Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
 // where the section stands (rekta.css:1573–1577); stacked nothing clips.
 Item {
@@ -41,7 +41,10 @@ Item {
         headline.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    implicitHeight: column.height + 2 * Tokens.spaceXl
+    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1200).
+    readonly property real topSpace: stacked && separated ? 0 : Tokens.spaceXl
+
+    implicitHeight: topSpace + column.height + Tokens.spaceXl
 
     // What the gutter is in a box `boxHeight` high, read from the content alone: a place that sizes one section by its neighbours'
     // gutters reads it in the same pass as the neighbour overflows, before the panorama has set the neighbour's height.
@@ -80,15 +83,10 @@ Item {
             width: section.width
             height: section.implicitHeight
 
-            Hairline {
-                visible: section.stacked && section.separated
-                width: section.width
-            }
-
             Column {
                 id: column
 
-                y: Tokens.spaceXl
+                y: section.topSpace
                 // Sideways a section keeps space-s clear on the right (rekta.css:1577).
                 width: section.stacked ? section.width : section.bodyWidth - Tokens.spaceS
                 spacing: Tokens.spaceL
