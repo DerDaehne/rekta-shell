@@ -417,6 +417,7 @@ in
   # A hairline parts rows of data and a menu's groups, and is the app bar's edge where glass is the ground; space and type
   # part everything else (Rekta's layout.md, "Lines only where they structure data"). Every use of `Hairline` is listed
   # here with its count, so a line at a title, a banner or a pivot goes red and a new place is a decision.
+  # It counts only a `Hairline {` that starts a line: a `Hairline{` without the space or a 1 px `Rectangle` passes it.
   hairlines-only-where-data-is-parted = pkgs.runCommand "rekta-shell-hairlines-only-where-data-is-parted" { } ''
     expected="KeyMap/KeyMap.qml 2
     Panel/MessageRow.qml 1

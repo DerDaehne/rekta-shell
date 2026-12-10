@@ -186,7 +186,7 @@ TestCase {
         for (const [item, at] of opening)
             compare(turnOf(turner.leavingTurns, item).at, lastIn - at, item.objectName);
         compare(turnOf(turner.leavingTurns, named("pivot")).at, 105);
-        compare(pinnedTiles().map(tile => Math.round(turnOf(turner.leavingTurns, tile).at)), [45, 40, 35]);
+        compare(pinnedTiles().map(tile => turnOf(turner.leavingTurns, tile).at), [45, 40, 35]);
     }
 
     function test_a_finger_takes_every_part_s_turn_on_monotonically_and_back_the_same_way() {

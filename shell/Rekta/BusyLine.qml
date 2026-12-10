@@ -1,6 +1,6 @@
 import QtQuick
 
-// The loading line along a region's first hairline (states.md, "Data states"). It shows only once the work has taken
+// The loading line along the top of a region that is loading (states.md, "Data states"). It shows only once the work has taken
 // busy-delay, and once shown it stays at least busy-min, so it never flashes. Under reduced motion it stands still at
 // full width in text-contrast-medium.
 Item {
