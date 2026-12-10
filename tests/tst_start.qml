@@ -1733,7 +1733,17 @@ TestCase {
 
     // The hits follow what was typed from the frame after the one that shows it.
     function hitsFollowed() {
-        tryVerify(() => !named("hitsFollow").running, 10000);
+        hitsFollowedIn(start);
+    }
+
+    function hitsFollowedIn(sheet: var) {
+        tryVerify(() => !findChild(sheet, "hitsFollow").running, 10000);
+    }
+
+    function saveSearchImage(sheet: var, backdrop: var, file: string) {
+        hitsFollowedIn(sheet);
+        waitForRendering(backdrop);
+        grabImage(backdrop).save(file);
     }
 
     // Holds back the frame the hits wait for, as a busy machine may, so the next key comes before they follow.
@@ -2797,9 +2807,9 @@ TestCase {
             keyClick("f");
             keyClick("i");
             keyClick(Qt.Key_Down);
+            hitsFollowedIn(sheet);
             Prefs.motion = "system";
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-sheet-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-sheet-${theme}.png`);
             compare(sheet.query, "fi", theme);
         }
     }
@@ -2823,9 +2833,9 @@ TestCase {
             sheet.open();
             keyClick("k");
             keyClick(Qt.Key_Down);
+            hitsFollowedIn(sheet);
             Prefs.motion = "system";
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-best-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-best-${theme}.png`);
             compare(sheet.query, "k", theme);
         }
     }
@@ -2853,9 +2863,9 @@ TestCase {
                 Prefs.motion = "off";
                 sheet.open();
                 keyClick("k");
+                hitsFollowedIn(sheet);
                 Prefs.motion = "system";
-                waitForRendering(backdrop);
-                grabImage(backdrop).save(`start-search-${name}-${theme}.png`);
+                saveSearchImage(sheet, backdrop, `start-search-${name}-${theme}.png`);
                 compare(findChild(sheet, "hits").across, name === "compact" ? 3 : 5, `${theme} ${name}`);
             }
         }
@@ -2874,11 +2884,10 @@ TestCase {
             for (const character of "firefox")
                 keyClick(character);
             keyClicks(Qt.Key_Left, 3, Qt.NoModifier);
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-caret-${theme}.png`);
+            verify(findChild(sheet, "typed").cursorVisible);
+            saveSearchImage(sheet, backdrop, `start-search-caret-${theme}.png`);
             keyClick(Qt.Key_Home, Qt.ShiftModifier);
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-selection-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-selection-${theme}.png`);
             Prefs.motion = "system";
             compare(findChild(sheet, "typed").selectedText, "fire", theme);
         }
@@ -3731,9 +3740,9 @@ TestCase {
             sheet.open();
             keyClick("d");
             keyClick("a");
+            hitsFollowedIn(sheet);
             Prefs.motion = "system";
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-everything-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-everything-${theme}.png`);
             compare(sheet.query, "da", theme);
         }
     }
@@ -3754,9 +3763,9 @@ TestCase {
             for (const letter of "zeit")
                 keyClick(letter);
             keyClick(Qt.Key_Down);
+            hitsFollowedIn(sheet);
             Prefs.motion = "system";
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-row-best-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-row-best-${theme}.png`);
             compare(sheet.query, "zeit", theme);
         }
     }
@@ -3774,9 +3783,9 @@ TestCase {
             keyClick(character);
         if (focusFirst)
             keyClick(Qt.Key_Down);
+        hitsFollowedIn(sheet);
         Prefs.motion = "system";
-        waitForRendering(backdrop);
-        grabImage(backdrop).save(`start-search-${name}-${theme}.png`);
+        saveSearchImage(sheet, backdrop, `start-search-${name}-${theme}.png`);
         compare(sheet.query, text, `${name} ${theme}`);
     }
 
@@ -3865,9 +3874,9 @@ TestCase {
             keyClick("s");
             keyClick("p");
             keyClick(Qt.Key_Down);
+            hitsFollowedIn(sheet);
             Prefs.motion = "system";
-            waitForRendering(backdrop);
-            grabImage(backdrop).save(`start-search-command-key-${theme}.png`);
+            saveSearchImage(sheet, backdrop, `start-search-command-key-${theme}.png`);
             compare(sheet.query, "sp", theme);
         }
     }
