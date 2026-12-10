@@ -523,7 +523,8 @@ FocusScope {
         }
     }
 
-    // A control at the toast's trailing end: hover and press lay `hover` over it, and its focus ring sits 10px inside (rekta.css:1294–1295, :1422).
+    // A control at the toast's trailing end: hover and press lay `hover` over it, and its focus ring sits 10px
+    // inside (rekta.css:1294–1295, :1422).
     component EndControl: Item {
         id: control
 

@@ -921,6 +921,7 @@ TestCase {
         tryCompare(tint, "opacity", 1, 1000);
         compare(tint.color, Tokens.color.hover);
         compare(tint.radius, 0);
+        compare(tint.topRightRadius, 0);
         close.forceActiveFocus(Qt.TabFocusReason);
         const ring = Array.from(close.children).find(child => child instanceof FocusRing);
         verify(ring.visible);
