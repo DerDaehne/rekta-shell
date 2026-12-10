@@ -1,13 +1,13 @@
 pragma Singleton
 import QtQuick
 
-// The timing of a place change (motion.md:14): when each part of a place starts to turn, how long it takes, the point
+// The timing of a place change (motion.md:62): when each part of a place starts to turn, how long it takes, the point
 // it turns about and the perspective it turns in. A part is a rectangle {x, y, width, height} on the screen; `clip`,
 // when given, is the box {x, y, width, height} that clips it, otherwise the screen's top left. It turns around the
 // leading edge of that box as Rekta's parts do, or with the edge "bottom" about its own bottom edge in reading order,
 // which Rekta does not know: the Start comes up from the edge a swipe starts at, each part folding up as Metro's did.
 QtObject {
-    // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:57–58), whatever size the
+    // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:71–72), whatever size the
     // product's tiles are: light parts turn first and quickest, heavy ones later and slower.
     function heft(width: real, height: real): real {
         const tiles = Math.max(1, width * height) / (Tokens.heftReference * Tokens.heftReference);

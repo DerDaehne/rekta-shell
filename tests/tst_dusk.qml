@@ -6,11 +6,10 @@ import Settings
 TestCase {
     name: "Dusk"
 
-    // colour.md:216–221: the neutrals of each variant, and the two text steps more contrast raises.
+    // colour.md:224–229: the neutrals of each variant, and the two text steps more contrast raises.
     readonly property var duskLight: ({
             bg: "#f5f9fc",
             surface: "#e4ecf2",
-            surface2: "#d7e1e9",
             textPrimary: "#10181c",
             textContrastHigh: "#475157",
             textContrastMedium: "#5a666c",
@@ -19,15 +18,14 @@ TestCase {
     readonly property var duskDark: ({
             bg: "#0e1a21",
             surface: "#1d292f",
-            surface2: "#273238",
             textPrimary: "#faefef",
             textContrastHigh: "#bdadac",
             textContrastMedium: "#a08e8e",
             textContrastLow: "#3f484e"
         })
-    // What dusk takes from the theme below (colour.md:223–226), and the content fills, which more contrast makes plain
-    // (colour.md:153–155, :235–239).
-    readonly property list<string> fromBelow: ["statusInfoFull", "statusInfoSoft", "statusInfoTile", "statusSuccessFull", "statusSuccessSoft", "statusSuccessTile", "statusWarningFull", "statusWarningSoft", "statusWarningTile", "statusErrorFull", "statusErrorSoft", "statusErrorTile", "hover", "disabled"]
+    // What dusk takes from the theme below (colour.md:231–234), and the content fills, which more contrast makes plain
+    // (colour.md:162–164, :243–247).
+    readonly property list<string> fromBelow: ["statusInfoFull", "statusInfoTile", "statusSuccessFull", "statusSuccessTile", "statusWarningFull", "statusWarningTile", "statusErrorFull", "statusErrorTile", "hover", "disabled"]
     readonly property list<string> contentFills: ["contentTeal", "contentSteel", "contentViolet", "contentPlum", "contentRose"]
 
     // The settings as the shell reads them, bound as shell.qml binds them.

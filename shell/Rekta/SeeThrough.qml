@@ -1,32 +1,32 @@
 pragma Singleton
 import QtQuick
 
-// Other programs' windows seen through, as the person chose (shell.md:202–238): which show what lies
+// Other programs' windows seen through, as the person chose (shell.md:200–236): which show what lies
 // behind them, how much, and how a window turns between see-through and opaque. KWin's rekta-fadeback draws them by
 // these rules and keeps how much of each shows in `shown`, for the turnstile, which draws the windows itself.
 QtObject {
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
     // How much of each window shows now, by KWin's internal id; a window not named is opaque.
     property var shown: ({})
-    // What lies behind a see-through window blurs as it does behind glass (shell.md:228–230, Blurred behind, as glass
+    // What lies behind a see-through window blurs as it does behind glass (shell.md:226–228, Blurred behind, as glass
     // is); rekta-fadeback reads both by these names.
     readonly property int blurPasses: Geometry.glassBlurPasses
     readonly property real blurOffset: Geometry.glassBlurOffset
 
-    // The windows seen through as chosen: none wherever glass is opaque (shell.md:231–234, Opaque wherever
+    // The windows seen through as chosen: none wherever glass is opaque (shell.md:229–232, Opaque wherever
     // glass is), and none for a choice that does not exist.
     function modeOf(chosen: string): string {
         const glassIsOpaque = Tokens.color.glass.a === 1;
         return !glassIsOpaque && (chosen === "inactive" || chosen === "all") ? chosen : "none";
     }
 
-    // How much of a see-through window shows at a step in words, slight unless strong (shell.md:221–224, with
-    // "slight (the default …)" at :222).
+    // How much of a see-through window shows at a step in words, slight unless strong (shell.md:219–222, with
+    // "slight (the default …)" at :220).
     function stepOpacity(step: string): real {
         return step === "strong" ? Tokens.windowTranslucentStrong : Tokens.windowTranslucentSlight;
     }
 
-    // How much of a window shows at rest (shell.md:213–220 Which windows, :225–227 Always opaque). `inactive` sees
+    // How much of a window shows at rest (shell.md:211–218 Which windows, :223–225 Always opaque). `inactive` sees
     // through every group but the active one, `all` every window but the active group's dialogs and popups; a window in
     // full screen or kept above all others stays opaque. `dialog` is a dialog or popup of another window, whose group it
     // belongs to.
@@ -37,7 +37,7 @@ QtObject {
     }
 
     // Where a window's opacity is `elapsed` ms after it set off from `from` towards `to`: a state change
-    // (motion.md:134), exactly `to` once there.
+    // (motion.md:239), exactly `to` once there.
     function along(from: real, to: real, elapsed: real): real {
         return FadeBack.along(from, to, elapsed, Tokens.durationShort, easeBase);
     }

@@ -1,7 +1,7 @@
 import QtCore
 import QtQml
 
-// The picture of the ground "sky" (shell.md:126–158), from the package of the backgrounds: on the data path, where
+// The picture of the ground "sky" (shell.md:126–156), from the package of the backgrounds: on the data path, where
 // Plasma finds wallpapers too, in KDE's format, which names each picture after its size, so a screen can ask for as
 // many pixels as it needs before the picture is read.
 QtObject {

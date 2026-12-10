@@ -41,7 +41,7 @@ TestCase {
         }
     }
 
-    // A count the tile marks to peek, as a page marks one `data-rk-peek` (rekta.js:4363).
+    // A count the tile marks to peek, as a page marks one `data-rk-peek` (rekta.js:4491).
     Component {
         id: countTile
 

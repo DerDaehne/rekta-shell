@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One notification in the centre, a row on a hairline (rekta.css:81–83): the picture or the app's icon, square with a
+// One notification in the centre, a row on a hairline (rekta.css:82–84): the picture or the app's icon, square with a
 // tile's corners, the summary in semibold, the sender's name and how long ago ("Kalender · 3 min", the name left out
 // when none is known) and a quiet "entfernen" button at the end, one line of the body, cut, and under it up to two of
 // the notification's actions as quiet buttons. A job another program runs has its status and progress between the
@@ -48,7 +48,7 @@ Item {
     // Runs from 0 to 1 as it leaves.
     property real leaving: 0
     readonly property bool going: leaving > 0 || goingOut.running
-    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3699–3702).
+    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3825–3828).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
 
@@ -209,7 +209,7 @@ Item {
             id: when
 
             objectName: "time"
-            // The parts of a row stand space-m apart (rekta.css:82).
+            // The parts of a row stand space-m apart (rekta.css:83).
             x: (row.removable ? remove.x - Tokens.spaceM : row.width) - width
             anchors.baseline: heading.baseline
             text: row.time
@@ -234,8 +234,8 @@ Item {
         }
 
         // A job's state under its words, across the words and the time: its status tag, then while it runs its bar over
-        // the rest (Rekta's showcase, site/site.css:226–227; site/index.html:781). Once it ends, the bar is gone
-        // (site/site.js:1136).
+        // the rest (Rekta's showcase, site/site.css:227–228; site/index.html:786). Once it ends, the bar is gone
+        // (site/site.js:1138).
         Item {
             id: stateLine
 
@@ -266,7 +266,7 @@ Item {
             }
         }
 
-        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1274).
+        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1294).
         Rectangle {
             objectName: "tint"
             anchors.fill: parent

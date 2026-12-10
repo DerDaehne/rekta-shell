@@ -7,7 +7,7 @@ import State
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, anzeige, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
-// (states.md:306–357); a tile never changes data. What is used most stands above the grid, from the top: what a media
+// (states.md:306–376); a tile never changes data. What is used most stands above the grid, from the top: what a media
 // player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
 // button. The free space lies between the two, and a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
@@ -265,7 +265,7 @@ Item {
 
     // The rows follow the streams by id: rows that stay keep their item and its focus, new ones are appended in the
     // order they came, so nothing moves under the pointer. They come and go as rows do, and what lies below makes room
-    // or closes the gap (motion.md:24).
+    // or closes the gap (motion.md:41).
     // The focus in a row that leaves goes to the next stream row that stays, at the end to the one before, and without
     // any to the control before the rows (collections.md, "Removing entries").
     function keepFocusPast(rows: var, going: var) {
@@ -412,8 +412,8 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1143): what stands above the grid,
-    // at least space-m free, then the grid (rekta.css:1165–1166).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1155): what stands above the grid,
+    // at least space-m free, then the grid (rekta.css:1184–1185).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
     Component.onCompleted: followStreams()
@@ -428,7 +428,7 @@ Item {
         objectName: "streamPresence"
     }
 
-    // What stands above the grid, from the top (states.md:334–341).
+    // What stands above the grid, from the top (states.md:338–345).
     Column {
         id: above
 
@@ -440,7 +440,7 @@ Item {
             choice: controls.choice
         }
 
-        // The sliders used most and the states switched most, a section without a heading (layout.md:76–96): space-xl
+        // The sliders used most and the states switched most, a section without a heading (layout.md:76–123): space-xl
         // above and below, space-m between its parts.
         Column {
             objectName: "quick"
@@ -463,7 +463,7 @@ Item {
             }
 
             // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
-            // row of two space-s apart (forms.md:53–68; rekta.css:379).
+            // row of two space-s apart (forms.md:118–133; rekta.css:393).
             ToggleButton {
                 id: darkButton
 
@@ -479,7 +479,7 @@ Item {
         }
     }
 
-    // One tab stop at the foot, inside the sheet's padding (states.md:328–333), two columns of half the content's width.
+    // One tab stop at the foot, inside the sheet's padding (states.md:332–337), two columns of half the content's width.
     TileGrid {
         id: areaGrid
 
@@ -540,7 +540,7 @@ Item {
             visible: controls.battery.exists
             glyph: "battery"
             name: "akku"
-            // "knapp" is the product's own word for the state, on the error colour (colour.md:477–479); a new one turns the tile over.
+            // "knapp" is the product's own word for the state, on the error colour (colour.md:485–487); a new one turns the tile over.
             property bool lowShown: false
             status: lowShown ? "error" : ""
             word: lowShown ? "knapp" : ""
@@ -1031,7 +1031,7 @@ Item {
 
         present: node !== null
 
-        // A field's label above its control, space-xs apart (forms.md:5; rekta.css:412–413).
+        // A field's label above its control, space-xs apart (forms.md:70; rekta.css:426–427).
         Column {
             spacing: Tokens.spaceXs
 
@@ -1044,7 +1044,7 @@ Item {
                 id: picker
 
                 objectName: `${deviceRow.kind}Device`
-                // As wide as the row (rekta.css:414, an input is 100% wide).
+                // As wide as the row (rekta.css:428, an input is 100% wide).
                 implicitWidth: deviceRow.width
                 label: deviceRow.name
                 options: deviceRow.devices.map(node => ({ text: controls.deviceName(node), value: node }))
@@ -1135,7 +1135,7 @@ Item {
         required property string glyph
         required property real volume
         required property bool muted
-        // What a press does, as the button's tip; its name says what it sets too (forms.md:308–313).
+        // What a press does, as the button's tip; its name says what it sets too (forms.md:374–379).
         readonly property string pressWord: muted ? "ton an" : "stumm schalten"
 
         implicitHeight: Math.max(muteButton.implicitHeight, volumeSlider.implicitHeight)
@@ -1156,7 +1156,7 @@ Item {
             }
         }
 
-        // The rest of the line, space-m after the button as the value is after the track (rekta.css:553).
+        // The rest of the line, space-m after the button as the value is after the track (rekta.css:567).
         Slider {
             id: volumeSlider
 
@@ -1278,7 +1278,7 @@ Item {
     }
 
     // The rows of a list in a level, one under another as a menu's rows, on the panel's ground without room before or
-    // after them (`.rk-rows`, rekta.css:81–82): a press on one, or Enter or Space on it, says so in `activated`; a held
+    // after them (`.rk-rows`, rekta.css:82–83): a press on one, or Enter or Space on it, says so in `activated`; a held
     // key acts once.
     component ListRows: Column {
         id: listRows

@@ -6,7 +6,7 @@ import Settings
 TestCase {
     name: "SkyAccent"
 
-    // colour.md:354–359: the accent and the text on it per set of light, dark and more contrast.
+    // colour.md:362–367: the accent and the text on it per set of light, dark and more contrast.
     readonly property var rose: ({
             light: ["#714d4b", "#faf8f4"],
             dark: ["#bb9390", "#1b1916"],
@@ -19,7 +19,7 @@ TestCase {
             lightContrast: ["#49565f", "#faf8f4"],
             darkContrast: ["#99a7b1", "#1b1916"]
         })
-    // Every colour set with the set whose pair it takes: the black ground and dusk take the theme's below (colour.md:348–349).
+    // Every colour set with the set whose pair it takes: the black ground and dusk take the theme's below (colour.md:356–357).
     readonly property var below: ({
             light: "light",
             dark: "dark",

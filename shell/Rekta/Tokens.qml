@@ -54,7 +54,7 @@ QtObject {
     readonly property Colours light: Colours {
         bg: "#faf8f4"
         surface: "#efeae1"
-        surface2: "#e5dfd3"
+        surface2: "#efeae1"
         textPrimary: "#1f1a14"
         textContrastLow: "#d8d0c3"
         textContrastMedium: "#6a6258"
@@ -62,16 +62,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.light.accent : "#1f1a14"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.light.textOnAccent : "#faf8f4"
         statusInfoFull: "#2762ec"
-        statusInfoSoft: "#d3e1ff"
+        statusInfoSoft: "#faf8f4"
         statusInfoTile: "#7da1f4"
         statusSuccessFull: "#007b5d"
-        statusSuccessSoft: "#e1fff2"
+        statusSuccessSoft: "#faf8f4"
         statusSuccessTile: "#61caa6"
         statusWarningFull: "#a37e00"
-        statusWarningSoft: "#fff4d2"
+        statusWarningSoft: "#faf8f4"
         statusWarningTile: "#f8d866"
         statusErrorFull: "#aa0013"
-        statusErrorSoft: "#ffe2e4"
+        statusErrorSoft: "#faf8f4"
         statusErrorTile: "#cb6267"
         contentTeal: "#56a8a7"
         contentSteel: "#89a2b5"
@@ -87,7 +87,7 @@ QtObject {
     readonly property Colours dark: Colours {
         bg: "#1b1916"
         surface: "#2a2723"
-        surface2: "#34302b"
+        surface2: "#2a2723"
         textPrimary: "#f5f1ea"
         textContrastLow: "#4b463e"
         textContrastMedium: "#9a9285"
@@ -95,16 +95,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.dark.accent : "#f5f1ea"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.dark.textOnAccent : "#1b1916"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#1b1916"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#1b1916"
         statusSuccessTile: "#337a62"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#1b1916"
         statusWarningTile: "#6e5900"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#1b1916"
         statusErrorTile: "#76171f"
         contentTeal: "#055959"
         contentSteel: "#425565"
@@ -120,7 +120,7 @@ QtObject {
     readonly property Colours lightContrast: Colours {
         bg: "#faf8f4"
         surface: "#efeae1"
-        surface2: "#e5dfd3"
+        surface2: "#efeae1"
         textPrimary: "#1f1a14"
         textContrastLow: "#d8d0c3"
         textContrastMedium: "#534c42"
@@ -128,16 +128,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.lightContrast.accent : "#1f1a14"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.lightContrast.textOnAccent : "#faf8f4"
         statusInfoFull: "#2762ec"
-        statusInfoSoft: "#d3e1ff"
+        statusInfoSoft: "#faf8f4"
         statusInfoTile: "#83a7fa"
         statusSuccessFull: "#007b5d"
-        statusSuccessSoft: "#e1fff2"
+        statusSuccessSoft: "#faf8f4"
         statusSuccessTile: "#7ce0b8"
         statusWarningFull: "#a37e00"
-        statusWarningSoft: "#fff4d2"
+        statusWarningSoft: "#faf8f4"
         statusWarningTile: "#f8d866"
         statusErrorFull: "#aa0013"
-        statusErrorSoft: "#ffe2e4"
+        statusErrorSoft: "#faf8f4"
         statusErrorTile: "#ed8a89"
         contentTeal: "#efeae1"
         contentSteel: "#efeae1"
@@ -153,7 +153,7 @@ QtObject {
     readonly property Colours darkContrast: Colours {
         bg: "#1b1916"
         surface: "#2a2723"
-        surface2: "#34302b"
+        surface2: "#2a2723"
         textPrimary: "#f5f1ea"
         textContrastLow: "#4b463e"
         textContrastMedium: "#bab2a4"
@@ -161,16 +161,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.darkContrast.accent : "#f5f1ea"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.darkContrast.textOnAccent : "#1b1916"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#1b1916"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#1b1916"
         statusSuccessTile: "#1e5a56"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#1b1916"
         statusWarningTile: "#664d06"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#1b1916"
         statusErrorTile: "#690615"
         contentTeal: "#2a2723"
         contentSteel: "#2a2723"
@@ -186,7 +186,7 @@ QtObject {
     readonly property Colours black: Colours {
         bg: "#000000"
         surface: "#2a2723"
-        surface2: "#34302b"
+        surface2: "#2a2723"
         textPrimary: "#f5f1ea"
         textContrastLow: "#4b463e"
         textContrastMedium: "#9a9285"
@@ -194,16 +194,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.black.accent : "#f5f1ea"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.black.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#000000"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#000000"
         statusSuccessTile: "#337a62"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#000000"
         statusWarningTile: "#6e5900"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#000000"
         statusErrorTile: "#76171f"
         contentTeal: "#055959"
         contentSteel: "#425565"
@@ -219,7 +219,7 @@ QtObject {
     readonly property Colours blackContrast: Colours {
         bg: "#000000"
         surface: "#2a2723"
-        surface2: "#34302b"
+        surface2: "#2a2723"
         textPrimary: "#f5f1ea"
         textContrastLow: "#4b463e"
         textContrastMedium: "#bab2a4"
@@ -227,16 +227,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.blackContrast.accent : "#f5f1ea"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.blackContrast.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#000000"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#000000"
         statusSuccessTile: "#1e5a56"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#000000"
         statusWarningTile: "#664d06"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#000000"
         statusErrorTile: "#690615"
         contentTeal: "#2a2723"
         contentSteel: "#2a2723"
@@ -252,7 +252,7 @@ QtObject {
     readonly property Colours duskLight: Colours {
         bg: "#f5f9fc"
         surface: "#e4ecf2"
-        surface2: "#d7e1e9"
+        surface2: "#e4ecf2"
         textPrimary: "#10181c"
         textContrastLow: "#c7d3dc"
         textContrastMedium: "#5a666c"
@@ -260,16 +260,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskLight.accent : "#10181c"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskLight.textOnAccent : "#f5f9fc"
         statusInfoFull: "#2762ec"
-        statusInfoSoft: "#d3e1ff"
+        statusInfoSoft: "#f5f9fc"
         statusInfoTile: "#7da1f4"
         statusSuccessFull: "#007b5d"
-        statusSuccessSoft: "#e1fff2"
+        statusSuccessSoft: "#f5f9fc"
         statusSuccessTile: "#61caa6"
         statusWarningFull: "#a37e00"
-        statusWarningSoft: "#fff4d2"
+        statusWarningSoft: "#f5f9fc"
         statusWarningTile: "#f8d866"
         statusErrorFull: "#aa0013"
-        statusErrorSoft: "#ffe2e4"
+        statusErrorSoft: "#f5f9fc"
         statusErrorTile: "#cb6267"
         contentTeal: "#56a8a7"
         contentSteel: "#89a2b5"
@@ -285,7 +285,7 @@ QtObject {
     readonly property Colours duskDark: Colours {
         bg: "#0e1a21"
         surface: "#1d292f"
-        surface2: "#273238"
+        surface2: "#1d292f"
         textPrimary: "#faefef"
         textContrastLow: "#3f484e"
         textContrastMedium: "#a08e8e"
@@ -293,16 +293,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskDark.accent : "#faefef"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskDark.textOnAccent : "#0e1a21"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#0e1a21"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#0e1a21"
         statusSuccessTile: "#337a62"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#0e1a21"
         statusWarningTile: "#6e5900"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#0e1a21"
         statusErrorTile: "#76171f"
         contentTeal: "#055959"
         contentSteel: "#425565"
@@ -318,7 +318,7 @@ QtObject {
     readonly property Colours duskLightContrast: Colours {
         bg: "#f5f9fc"
         surface: "#e4ecf2"
-        surface2: "#d7e1e9"
+        surface2: "#e4ecf2"
         textPrimary: "#10181c"
         textContrastLow: "#c7d3dc"
         textContrastMedium: "#444f56"
@@ -326,16 +326,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskLightContrast.accent : "#10181c"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskLightContrast.textOnAccent : "#f5f9fc"
         statusInfoFull: "#2762ec"
-        statusInfoSoft: "#d3e1ff"
+        statusInfoSoft: "#f5f9fc"
         statusInfoTile: "#83a7fa"
         statusSuccessFull: "#007b5d"
-        statusSuccessSoft: "#e1fff2"
+        statusSuccessSoft: "#f5f9fc"
         statusSuccessTile: "#7ce0b8"
         statusWarningFull: "#a37e00"
-        statusWarningSoft: "#fff4d2"
+        statusWarningSoft: "#f5f9fc"
         statusWarningTile: "#f8d866"
         statusErrorFull: "#aa0013"
-        statusErrorSoft: "#ffe2e4"
+        statusErrorSoft: "#f5f9fc"
         statusErrorTile: "#ed8a89"
         contentTeal: "#e4ecf2"
         contentSteel: "#e4ecf2"
@@ -351,7 +351,7 @@ QtObject {
     readonly property Colours duskDarkContrast: Colours {
         bg: "#0e1a21"
         surface: "#1d292f"
-        surface2: "#273238"
+        surface2: "#1d292f"
         textPrimary: "#faefef"
         textContrastLow: "#3f484e"
         textContrastMedium: "#c0aead"
@@ -359,16 +359,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskDarkContrast.accent : "#faefef"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskDarkContrast.textOnAccent : "#0e1a21"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#0e1a21"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#0e1a21"
         statusSuccessTile: "#1e5a56"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#0e1a21"
         statusWarningTile: "#664d06"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#0e1a21"
         statusErrorTile: "#690615"
         contentTeal: "#1d292f"
         contentSteel: "#1d292f"
@@ -384,7 +384,7 @@ QtObject {
     readonly property Colours duskBlack: Colours {
         bg: "#000000"
         surface: "#1d292f"
-        surface2: "#273238"
+        surface2: "#1d292f"
         textPrimary: "#faefef"
         textContrastLow: "#3f484e"
         textContrastMedium: "#a08e8e"
@@ -392,16 +392,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskBlack.accent : "#faefef"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskBlack.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#000000"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#000000"
         statusSuccessTile: "#337a62"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#000000"
         statusWarningTile: "#6e5900"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#000000"
         statusErrorTile: "#76171f"
         contentTeal: "#055959"
         contentSteel: "#425565"
@@ -417,7 +417,7 @@ QtObject {
     readonly property Colours duskBlackContrast: Colours {
         bg: "#000000"
         surface: "#1d292f"
-        surface2: "#273238"
+        surface2: "#1d292f"
         textPrimary: "#faefef"
         textContrastLow: "#3f484e"
         textContrastMedium: "#c0aead"
@@ -425,16 +425,16 @@ QtObject {
         accent: tokens.accentPairs ? tokens.accentPairs.duskBlackContrast.accent : "#faefef"
         textOnAccent: tokens.accentPairs ? tokens.accentPairs.duskBlackContrast.textOnAccent : "#000000"
         statusInfoFull: "#178bff"
-        statusInfoSoft: "#04294e"
+        statusInfoSoft: "#000000"
         statusInfoTile: "#244592"
         statusSuccessFull: "#00ce9d"
-        statusSuccessSoft: "#003324"
+        statusSuccessSoft: "#000000"
         statusSuccessTile: "#1e5a56"
         statusWarningFull: "#f7cb47"
-        statusWarningSoft: "#362b0a"
+        statusWarningSoft: "#000000"
         statusWarningTile: "#664d06"
         statusErrorFull: "#ff4d49"
-        statusErrorSoft: "#3a0f0f"
+        statusErrorSoft: "#000000"
         statusErrorTile: "#690615"
         contentTeal: "#1d292f"
         contentSteel: "#1d292f"
@@ -457,7 +457,7 @@ QtObject {
         "pink": { light: { accent: "#d556b4", textOnAccent: "#010205" }, dark: { accent: "#f472d0", textOnAccent: "#0e0e12" }, lightContrast: { accent: "#9e1c81", textOnAccent: "#ffffff" }, darkContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, black: { accent: "#f472d0", textOnAccent: "#0e0e12" }, blackContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskLight: { accent: "#d556b4", textOnAccent: "#010205" }, duskDark: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskLightContrast: { accent: "#9e1c81", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#f472d0", textOnAccent: "#0e0e12" }, duskBlackContrast: { accent: "#f472d0", textOnAccent: "#0e0e12" } },
         "magenta": { light: { accent: "#d70473", textOnAccent: "#ffffff" }, dark: { accent: "#d90a74", textOnAccent: "#fbfcff" }, lightContrast: { accent: "#95004e", textOnAccent: "#ffffff" }, darkContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, black: { accent: "#d90a74", textOnAccent: "#fbfcff" }, blackContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, duskLight: { accent: "#d70473", textOnAccent: "#ffffff" }, duskDark: { accent: "#d90a74", textOnAccent: "#fbfcff" }, duskLightContrast: { accent: "#95004e", textOnAccent: "#ffffff" }, duskDarkContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" }, duskBlack: { accent: "#d90a74", textOnAccent: "#fbfcff" }, duskBlackContrast: { accent: "#ff9bbb", textOnAccent: "#0e0e12" } }
     })
-    // The accents of the picture sky, the product's own (colour.md:336–364).
+    // The accents of the picture sky, the product's own (colour.md:344–372).
     readonly property var skyAccents: ({
         "rose": { light: { accent: "#714d4b", textOnAccent: "#faf8f4" }, dark: { accent: "#bb9390", textOnAccent: "#1b1916" }, lightContrast: { accent: "#6f4c4a", textOnAccent: "#faf8f4" }, darkContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, black: { accent: "#bb9390", textOnAccent: "#1b1916" }, blackContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, duskLight: { accent: "#714d4b", textOnAccent: "#faf8f4" }, duskDark: { accent: "#bb9390", textOnAccent: "#1b1916" }, duskLightContrast: { accent: "#6f4c4a", textOnAccent: "#faf8f4" }, duskDarkContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" }, duskBlack: { accent: "#bb9390", textOnAccent: "#1b1916" }, duskBlackContrast: { accent: "#efc5c2", textOnAccent: "#1b1916" } },
         "himmel": { light: { accent: "#7b8892", textOnAccent: "#1f1a14" }, dark: { accent: "#97a5af", textOnAccent: "#1b1916" }, lightContrast: { accent: "#49565f", textOnAccent: "#faf8f4" }, darkContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, black: { accent: "#97a5af", textOnAccent: "#1b1916" }, blackContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, duskLight: { accent: "#7b8892", textOnAccent: "#1f1a14" }, duskDark: { accent: "#97a5af", textOnAccent: "#1b1916" }, duskLightContrast: { accent: "#49565f", textOnAccent: "#faf8f4" }, duskDarkContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" }, duskBlack: { accent: "#97a5af", textOnAccent: "#1b1916" }, duskBlackContrast: { accent: "#99a7b1", textOnAccent: "#1b1916" } }
@@ -465,23 +465,23 @@ QtObject {
 
     component Density: QtObject {
         required property int controlHeight
-        required property int rowHeight
         required property int controlPadding
+        required property int rowHeight
     }
     readonly property Density comfortable: Density {
         controlHeight: 44
-        rowHeight: 44
         controlPadding: 16
+        rowHeight: 44
     }
     readonly property Density compact: Density {
         controlHeight: 32
-        rowHeight: 32
         controlPadding: 12
+        rowHeight: 32
     }
     readonly property Density currentDensity: density === "comfortable" ? comfortable : compact
     readonly property int controlHeight: currentDensity.controlHeight
-    readonly property int rowHeight: currentDensity.rowHeight
     readonly property int controlPadding: currentDensity.controlPadding
+    readonly property int rowHeight: currentDensity.rowHeight
 
     readonly property string fontSans: "Atkinson Hyperlegible Next"
     readonly property string fontMono: "monospace"
@@ -525,10 +525,10 @@ QtObject {
     readonly property real spaceM: 16
     readonly property real spaceL: 32
     readonly property real spaceXl: 48
-    readonly property real radiusS: 4
-    readonly property real radiusM: 8
-    readonly property real radiusL: 12
     readonly property real radiusTile: 2
+    readonly property real radiusS: 0
+    readonly property real radiusM: 0
+    readonly property real radiusL: 0
     readonly property real tileUnit: 170
     readonly property real tileUnitUltrawide: 170
     readonly property real appbarHeight: 56

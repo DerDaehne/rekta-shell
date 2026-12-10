@@ -1,7 +1,7 @@
 import QtQuick
 
 // A toggle switch, the Metro way (forms.md, "Inputs"): it acts at once. A square frame, an ink fill growing from
-// the leading edge when on whatever the accent (colour.md:267–274), a solid ink bar as the thumb, and the state word
+// the leading edge when on whatever the accent (colour.md:275–282), a solid ink bar as the thumb, and the state word
 // beside it.
 Item {
     id: toggle
@@ -58,7 +58,7 @@ Item {
             objectName: "label"
             anchors.verticalCenter: parent.verticalCenter
             visible: toggle.label !== ""
-            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:499, :517)
+            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:513, :531)
             rightPadding: Tokens.spaceS
             text: toggle.label
             font.family: Tokens.fontSans

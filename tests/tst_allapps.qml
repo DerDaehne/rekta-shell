@@ -476,7 +476,7 @@ TestCase {
         tryVerify(() => named("results").visible);
     }
 
-    // The wheel and the swipe (layout.md:98–131)
+    // The wheel and the swipe (layout.md:125–158)
 
     function test_a_vertical_wheel_moves_the_panorama_sideways_and_a_gesture_back_past_its_start_goes_to_start_once() {
         openOnAllApps(desktopApps, 1920, 1080);

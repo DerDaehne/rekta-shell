@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// Growing into a level (motion.md, "Growing into a level", as resize and re-flow; rekta.js grow(), :1985–1996): an item
+// Growing into a level (motion.md, "Growing into a level", as resize and re-flow; rekta.js grow(), :1988–1999): an item
 // starts on a box that showed and scales to its own from its top left corner over duration-moderate on ease-base, so
 // each of its edges glides from that box's to its own. Its fill turns from the one it starts with to its own on the same
 // curve, and its content stays hidden until resize-content-from of the time, then fades in evenly. It lies above its

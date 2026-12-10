@@ -4,10 +4,10 @@ import QtQuick
 import Rekta
 import Start
 
-// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:606–607): a sheet
-// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:980–1003). The
+// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:651–652): a sheet
+// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:985–1008). The
 // keys of the session's shortcuts are read from kglobalaccel as it opens, so what the user bound shows; a shortcut with
-// no key bound has no row. `?` outside a text field asks for it (navigation.md:601).
+// no key bound has no row. `?` outside a text field asks for it (navigation.md:646).
 Sheet {
     id: keyMap
 
@@ -127,7 +127,7 @@ Sheet {
 
     Component.onDestruction: removeLayer()
 
-    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:81–83).
+    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:82–84).
     Column {
         id: rowList
 
@@ -156,7 +156,7 @@ Sheet {
         }
     }
 
-    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:82), the key centred beside
+    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:83), the key centred beside
     // the words (site.css:63).
     component ShortcutRow: Item {
         id: row

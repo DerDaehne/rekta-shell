@@ -1,10 +1,10 @@
 import QtQuick
 
-// A grid of tiles (layout.md:162–168; rekta.css:104–109, :1540), space-s apart. Each tile takes the first free cells its
+// A grid of tiles (layout.md:189–195; rekta.css:105–110, :1562), space-s apart. Each tile takes the first free cells its
 // size fits, row by row from the top (grid-auto-flow: dense), so a wide tile never leaves a hole that a narrower one
 // after it could fill. Sideways the cells are a tile unit square, `columns` of them across. Compact the grid fills its
 // width: as many tile-unit columns as fit, at least two, each stretched to fill the row, rows a tile unit high; a tile
-// three or four units wide takes a whole compact row (rekta.css:193).
+// three or four units wide takes a whole compact row (rekta.css:199).
 // ponytail: a compact row stays a tile unit high, where Rekta's grows with content taller than that (minmax(tile-unit,
 // auto)); no tile here has such content; add it once a tile's content outgrows a unit. The product keeps one tile-unit
 // for every width, ultrawide included.
@@ -19,13 +19,13 @@ Item {
     property real placeWidth: Window.width
     property real viewportHeight: Window.height
     readonly property bool stretched: Prefs.sizeClass(placeWidth, viewportHeight) === "compact"
-    // repeat(auto-fill, minmax(min(tile-unit, (100% - gap) / 2), 1fr)) (rekta.css:107)
+    // repeat(auto-fill, minmax(min(tile-unit, (100% - gap) / 2), 1fr)) (rekta.css:108)
     readonly property int across: stretched ? Math.max(2, Math.floor((width + Tokens.spaceS) / (Tokens.tileUnit + Tokens.spaceS))) : Math.max(1, columns)
     readonly property real cellWidth: stretched ? Math.max(0, (width - (across - 1) * Tokens.spaceS) / across) : Tokens.tileUnit
     // Where each visible tile sits, in cells: [{tile, column, row}], in the order of the children.
     readonly property var placed: pack()
     readonly property int rows: placed.reduce((most, cell) => Math.max(most, cell.row + cell.tile.rows), 0)
-    // A grid of tiles that open is one tab stop where its host says so (navigation.md:644–657): Tab reaches the tile last
+    // A grid of tiles that open is one tab stop where its host says so (navigation.md:695–708): Tab reaches the tile last
     // focused, the first to begin with, and the next Tab leaves the grid. The Start leads the keys across its sections
     // itself.
     property bool oneTabStop: false

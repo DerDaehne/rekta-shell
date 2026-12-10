@@ -33,7 +33,7 @@ QtObject {
     // "", "done" or "failed" once the program has ended it.
     property string outcome: ""
     readonly property bool running: outcome === ""
-    // A status of the status vocabulary and its word (states.md:186–188; colour.md:472).
+    // A status of the status vocabulary and its word (states.md:186–188; colour.md:480).
     readonly property string status: outcome === "failed" ? "error" : outcome === "done" ? "success" : suspended ? "warning" : "info"
     readonly property string statusWord: ({ info: "aktiv", warning: "pausiert", success: "fertig", error: "fehlgeschlagen" })[status]
 

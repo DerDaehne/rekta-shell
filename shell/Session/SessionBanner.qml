@@ -4,19 +4,19 @@ import QtQuick
 import Rekta
 
 // The session's actions as a banner over the shading: across the top in a status banner's geometry and its neutral
-// look, on surface with a hairline below (rekta.css:1297–1325), the word "sitzung" large and light in the first tile
+// look, on surface with a hairline below (rekta.css:1317–1345), the word "sitzung" large and light in the first tile
 // column, the actions as buttons from the second, sharing its baseline.
 // It comes in once with a fade and 8px over duration-short, as a banner state does (motion.md, "Status banner"), the
 // shaded and blurred screen fading in with it as one; it leaves the same way in 0.8 × that with ease-out, as a sheet
-// leaves (motion.md, "Sheets"; rekta.css:1116–1118, rekta.js:1882). An action that clears the shading takes shading
+// leaves (motion.md, "Sheets"; rekta.css:1128–1130, rekta.js:1882). An action that clears the shading takes shading
 // and blur away at once as it is chosen, and the banner leaves alone. Escape, Back, a press on the shading and the close
 // button at its top corner send it away; ← → go from action to action, Tab also to the close button, Enter or Space
 // acts. Once it has gone the focus goes back.
 // An action that ends the session (endsSession) first counts down duration-toast in whole seconds in the buttons' place,
-// "ausschalten in 5 · abbrechen", under Rekta's undo line (behaviour.md, "Undo"; rekta.css:1277–1285). Enter acts at once;
+// "ausschalten in 5 · abbrechen", under Rekta's undo line (behaviour.md, "Undo"; rekta.css:1297–1305). Enter acts at once;
 // Escape, Back, "abbrechen" and a press on the shading take it back to the actions with nothing done. Rekta asks a
 // confirm sheet for what cannot be undone (live.md:158–160); this window replaces it.
-// ponytail: Rekta 0.6.0's session bar (shell.md:258–294) asks nothing more before restart and power off; this one keeps
+// ponytail: Rekta 0.6.0's session bar (shell.md:256–292) asks nothing more before restart and power off; this one keeps
 // the countdown. Sign out and power off stand without an icon, as in Rekta's example, until its set has one for them.
 FocusScope {
     id: sessionBanner
@@ -156,7 +156,7 @@ FocusScope {
 
     function gone() {
         open = false;
-        // The focus goes back only to something that still shows (rekta.js:2973).
+        // The focus goes back only to something that still shows (rekta.js:3099).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();
@@ -284,7 +284,7 @@ FocusScope {
             objectName: "actions"
             x: sessionBanner.padX + sessionBanner.headWidth + Tokens.spaceS
             y: sessionBanner.padY + sessionBanner.firstBaseline - sessionBanner.buttonBaseline
-            // The close button's corner stays free (rekta.css:1129).
+            // The close button's corner stays free (rekta.css:1141).
             width: sessionBanner.width - x - sessionBanner.padX - Tokens.touchTarget
             opacity: sessionBanner.counting ? 0 : 1
             enabled: !sessionBanner.counting
@@ -340,8 +340,8 @@ FocusScope {
             }
         }
 
-        // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1134), last in the focus
-        // chain as in Rekta's example (shell.md:291).
+        // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1146), last in the focus
+        // chain as in Rekta's example (shell.md:289).
         IconButton {
             objectName: "close"
             x: parent.width - Tokens.spaceXs - width

@@ -1,8 +1,8 @@
 import QtQuick
 
 // A value on a scale (forms.md, "Inputs"): a 6px track ink fills up to the value whatever the accent
-// (colour.md:267–274), an ink bar as the thumb, and the value shown beside it in tabular figures. Disabled, the thumb,
-// the fill up to the value and the value grey while the empty track stays (rekta.css:546–551); the reason stands below
+// (colour.md:275–282), an ink bar as the thumb, and the value shown beside it in tabular figures. Disabled, the thumb,
+// the fill up to the value and the value grey while the empty track stays (rekta.css:560–565); the reason stands below
 // (forms.md, "Disabled controls say why"), or only in the value where the value says it (a muted volume reads "stumm").
 Item {
     id: slider

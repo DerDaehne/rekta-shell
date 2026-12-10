@@ -2,10 +2,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The status words of the app bar: tags in controls. Each is a tag (rekta.css:817–818: a square and its word, the word
-// always visible) in a control of the bar (.rk-ab, rekta.css:829–842) that opens the place where it can be changed.
+// The status words of the app bar: tags in controls. Each is a tag (rekta.css:829–830: a square and its word, the word
+// always visible) in a control of the bar (.rk-ab, rekta.css:840–853) that opens the place where it can be changed.
 // They stand where Rekta's live state stands, at the start of the leading side before the middle (navigation.md, "A
-// control in the middle"). A deliberate deviation: Rekta's single live-state slot (.rk-ab-status, rekta.css:853) is one
+// control in the middle"). A deliberate deviation: Rekta's single live-state slot (.rk-ab-status, rekta.css:864) is one
 // plain text that does nothing; here there are several, they are controls, and they take the controls' gap, size and
 // weight, not the slot's. Like the live state they never move into "more" (AppBar).
 //

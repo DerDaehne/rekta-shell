@@ -37,7 +37,7 @@ QtObject {
     // or "" when it can be written.
     readonly property string fault: faultOf(userContent)
     readonly property var userValues: fault === "broken" ? {} : userContent
-    // The accent the ground brings (colour.md:336–364): with the picture sky the one chosen for it, its default rose for a
+    // The accent the ground brings (colour.md:344–372): with the picture sky the one chosen for it, its default rose for a
     // name it does not bring, as the app shows it; ink with every other ground.
     readonly property string accent: value("background") !== "sky" ? "ink" : value("skyAccent") === "himmel" ? "himmel" : "rose"
     // The theme: dusk where chosen, else the system's; light and dark are Plasma's alone, so no file pins one.
