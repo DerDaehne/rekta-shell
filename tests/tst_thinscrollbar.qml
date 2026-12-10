@@ -345,8 +345,11 @@ TestCase {
     function swipe(from: point, to: point) {
         const finger = touchEvent(testCase);
         finger.press(0, testCase, from.x, from.y).commit();
-        for (let step = 1; step <= 10; step++)
+        wait(16);
+        for (let step = 1; step <= 10; step++) {
             finger.move(0, testCase, from.x + (to.x - from.x) * step / 10, from.y + (to.y - from.y) * step / 10).commit();
+            wait(16);
+        }
         finger.release(0, testCase, to.x, to.y).commit();
     }
 
@@ -374,7 +377,7 @@ TestCase {
         const grip = firstGripIn(panorama);
         const at = grip.mapToItem(testCase, grip.width / 2, grip.height + 40);
         swipe(at, Qt.point(at.x - 300, at.y));
-        verify(panoramaFlick(panorama).contentX > 0);
+        tryVerify(() => panoramaFlick(panorama).contentX > 0);
     }
 
     function test_a_press_in_the_empty_track_and_a_drag_scroll_nothing_as_rekta_has_no_track() {
