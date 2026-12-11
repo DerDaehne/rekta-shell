@@ -399,7 +399,8 @@ in
   # from its text: every list names ss02 or comes from Typeface, and a text that sets a family sets its list beside it.
   typeface-sets-ss02 = pkgs.runCommand "rekta-shell-typeface-sets-ss02" { } ''
     files=$(find ${../shell} ${../settings} ${../lockscreen} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')
-    if grep -nE 'font\.features[[:space:]]*:' $files | grep -vE 'Typeface\.(features|tabular)|ss02'; then
+    # tst_typeface sets the lists it compares with and without ss02 on purpose.
+    if grep -nE --exclude=tst_typeface.qml 'font\.features[[:space:]]*:' $files | grep -vE 'Typeface\.(features|tabular)|ss02'; then
       echo "a font.features list without ss02 replaces Rekta's whole set: take Typeface.features or Typeface.tabular" >&2
       exit 1
     fi
