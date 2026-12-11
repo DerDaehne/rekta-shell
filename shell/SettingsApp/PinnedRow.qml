@@ -209,7 +209,7 @@ SortableRow {
         objectName: "size"
         x: remove.x - Tokens.spaceS - width
         y: (row.lineHeight - Tokens.controlHeight) / 2
-        width: Geometry.inputPadding + widest.width + Geometry.selectPaddingEnd
+        width: Geometry.inputPadding + widest.implicitWidth + Geometry.selectPaddingEnd
         label: `größe von ${row.title}`
         disabledReason: row.group.disabledReason
         options: row.sizeOptions
@@ -221,9 +221,11 @@ SortableRow {
             currentIndex = Qt.binding(() => row.sizeOptions.findIndex(option => option.value === row.size));
         }
 
-        TextMetrics {
+        // A Text draws up to a few px wider than a TextMetrics measures, and the chosen text would be cut.
+        Text {
             id: widest
 
+            visible: false
             font.family: Tokens.fontSans
             font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS

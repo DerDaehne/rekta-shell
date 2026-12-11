@@ -46,6 +46,7 @@ Item {
     // The room the words take with a limit, as the controls will be: whole pixels, at least 48.
     // ponytail: FontMetrics measures a semibold word a little wider than the text draws it (4 px in 74 for a two-word status
     // word in Figtree, offscreen), so the bar reserves a little too much; measure the words with hidden texts if that shows.
+    // At regular weight it is the other way round: the text is wider than FontMetrics (AppBarMiddle measures its texts).
     function widthAt(count: int): real {
         return span(shownAt(count).map(word => wordWidth(word.word)));
     }

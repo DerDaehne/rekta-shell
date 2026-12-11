@@ -19,15 +19,12 @@ Item {
     signal tapped
     readonly property bool present: parts.length > 0
     property real shown: 1
-    // Where each part starts, as its words need it.
-    readonly property list<real> starts: parts.reduce((list, part, i) => list.concat(i === 0 ? 0 : list[i - 1] + middle.advance(parts[i - 1], i - 1) + Tokens.spaceS), [])
+    // Where the last part ends, taken from the texts: a FontMetrics measures a regular word 1 to 3 px short of what a
+    // Text draws, and the last part is then cut.
+    property real textEnd: 0
+    property int built: 0
 
-    // Whole pixels, as a Text measures itself.
-    function advance(words: string, index: int): real {
-        return Math.ceil((index === figuresPart ? figureMetrics : metrics).advanceWidth(words));
-    }
-
-    implicitWidth: present ? starts[parts.length - 1] + advance(parts[parts.length - 1], parts.length - 1) : 0
+    implicitWidth: present ? textEnd : 0
     implicitHeight: metrics.height
     clip: true
     Accessible.role: Accessible.StaticText
@@ -41,14 +38,6 @@ Item {
         font.family: Tokens.fontSans
         font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeXs
-    }
-
-    FontMetrics {
-        id: figureMetrics
-
-        font.family: metrics.font.family
-        font.pixelSize: metrics.font.pixelSize
-        font.features: Typeface.tabular
     }
 
     TapHandler {
@@ -72,23 +61,41 @@ Item {
     }
 
     Repeater {
+        id: texts
+
         model: middle.parts
 
+        onItemAdded: middle.built++
+        onItemRemoved: middle.built++
+
         delegate: Text {
+            id: part
+
             required property string modelData
             required property int index
             readonly property bool last: index === middle.parts.length - 1
+            // itemAt does not notify; `built` counts the delegates that came and went.
+            readonly property Item before: middle.built >= 0 && index > 0 ? texts.itemAt(index - 1) : null
 
             objectName: `part ${index}`
-            x: middle.starts[index] ?? 0
+            x: before ? before.x + before.implicitWidth + Tokens.spaceS : 0
             anchors.verticalCenter: parent.verticalCenter
             width: last ? Math.max(0, middle.width - x) : implicitWidth
             text: modelData
             textFormat: Text.PlainText
             elide: last ? Text.ElideRight : Text.ElideNone
-            font: index === middle.figuresPart ? figureMetrics.font : metrics.font
+            font.family: Tokens.fontSans
+            font.features: index === middle.figuresPart ? Typeface.tabular : Typeface.features
+            font.pixelSize: Tokens.fontSizeXs
             opacity: middle.shown
             color: Tokens.color.textContrastHigh
+
+            Binding {
+                target: middle
+                property: "textEnd"
+                value: part.x + part.implicitWidth
+                when: part.last
+            }
         }
     }
 }

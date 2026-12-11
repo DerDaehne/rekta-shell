@@ -1149,6 +1149,18 @@ TestCase {
         verify(!named("middle").visible);
     }
 
+    function test_a_middle_given_its_implicit_width_cuts_no_part() {
+        makeScene({ viewportHeight: 400 });
+        const middle = named("middle");
+        for (const parts of [["konsole"], ["Firefox"], ["Elisabeth Maria Hoffmann"], ["konsole", "~/projects: build the shell"], ["Kate", "notes.txt - 2:14 / 4:03"]]) {
+            middle.parts = parts;
+            middle.width = middle.implicitWidth;
+            const last = findChild(middle, `part ${parts.length - 1}`);
+            verify(!last.truncated, `${parts.join(" ")} is cut at its own width`);
+            compare(last.width, last.implicitWidth);
+        }
+    }
+
     function test_the_last_part_of_the_middle_is_cut_and_the_others_keep_their_words() {
         makeScene({ viewportHeight: 400 });
         const middle = named("middle");
@@ -1156,7 +1168,7 @@ TestCase {
         const second = findChild(middle, "part 1");
         scene.barWidth = rowWidth(controls()) + 2 * bar.padding + bar.gap + first.implicitWidth + Tokens.spaceS + 40;
         compare(first.width, first.implicitWidth);
-        compare(second.x, middle.advance("konsole", 0) + Tokens.spaceS);
+        compare(second.x, Math.ceil(first.implicitWidth) + Tokens.spaceS);
         verify(second.truncated);
         compare(second.font.pixelSize, Tokens.fontSizeXs);
         compare(second.color, Tokens.color.textContrastHigh);
@@ -1342,7 +1354,7 @@ TestCase {
         middle.figuresPart = 1;
         compare(findChild(middle, "part 1").font.features.tnum, 1);
         verify(!findChild(middle, "part 0").font.features.tnum);
-        compare(findChild(middle, "part 1").x, middle.advance("Title", 0) + Tokens.spaceS);
+        compare(findChild(middle, "part 1").x, Math.ceil(findChild(middle, "part 0").implicitWidth) + Tokens.spaceS);
     }
 
     function test_a_new_kind_of_line_fades_in_over_the_short_duration_with_the_base_curve() {

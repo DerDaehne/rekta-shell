@@ -718,6 +718,16 @@ TestCase {
         compare(size.label, "größe von Systemeinstellungen");
     }
 
+    function test_the_size_select_holds_each_of_its_options_whole() {
+        const size = findChild(row("Konsole"), "size");
+        const chosen = findChild(size, "chosen");
+        for (let i = 0; i < size.options.length; i++) {
+            size.currentIndex = i;
+            verify(!chosen.truncated, `${size.options[i].text} is cut`);
+            verify(chosen.implicitWidth <= chosen.width, `${size.options[i].text} needs ${chosen.implicitWidth} of ${chosen.width}`);
+        }
+    }
+
     function test_a_size_written_by_hand_is_one_more_option_only_in_its_row() {
         const konsole = findChild(row("Konsole"), "size");
         compare(konsole.options.map(option => option.text), ["klein", "breit", "groß", "sehr groß", "3×1"]);
