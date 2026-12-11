@@ -956,11 +956,6 @@ in
     assert lib.assertMsg (removedOptionStops
       (withSettings { startTempo = "rekta"; }).assertions
     ) "a start tempo set in the NixOS module does not stop the build with the reason";
-    assert lib.assertMsg (lib.elem pkgs.atkinson-hyperlegible-next enabled.fonts.packages)
-      "the enabled NixOS module does not install the typeface";
-    assert lib.assertMsg (
-      !lib.elem pkgs.atkinson-hyperlegible-next (withSettings { installFont = false; }).fonts.packages
-    ) "installFont = false still installs the typeface";
     assert lib.assertMsg (lib.any (
       package: lib.getName package == "rekta-figtree"
     ) enabled.fonts.packages) "the enabled NixOS module does not install Figtree";
@@ -1095,22 +1090,9 @@ in
       enabled.home.packages
     ) "the enabled home-manager module leaves the picture of the ground sky out of home.packages";
     assert lib.assertMsg (
-      lib.elem pkgs.atkinson-hyperlegible-next enabled.home.packages && enabled.fonts.fontconfig.enable
-    ) "the enabled home-manager module does not install the typeface";
-    assert lib.assertMsg (
-      !lib.elem pkgs.atkinson-hyperlegible-next
-        (homeConfig [
-          {
-            programs.rekta-shell = {
-              enable = true;
-              installFont = false;
-            };
-          }
-        ]).home.packages
-    ) "installFont = false still installs the typeface in the profile";
-    assert lib.assertMsg (lib.any (
-      package: lib.getName package == "rekta-figtree"
-    ) enabled.home.packages) "the enabled home-manager module does not install Figtree";
+      lib.any (package: lib.getName package == "rekta-figtree") enabled.home.packages
+      && enabled.fonts.fontconfig.enable
+    ) "the enabled home-manager module does not install Figtree where fontconfig finds it";
     assert lib.assertMsg (
       !lib.any (package: lib.getName package == "rekta-figtree")
         (homeConfig [

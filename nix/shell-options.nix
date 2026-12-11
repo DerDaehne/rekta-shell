@@ -12,7 +12,7 @@
     installFont = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Install the typefaces Atkinson Hyperlegible Next, which the shell, the lock screen and KWin's QML are set in, and Figtree (SIL OFL 1.1, the file Rekta Design pins), which they move to, once the module is enabled. Turn it off when the configuration provides the typeface itself.";
+      description = "Install Figtree (SIL OFL 1.1, the file Rekta Design pins), the typeface the shell, the lock screen and KWin's QML are set in, once the module is enabled. Turn it off when the configuration provides the typeface itself.";
     };
 
     background = lib.mkOption {

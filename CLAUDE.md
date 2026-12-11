@@ -22,7 +22,7 @@ working information (board, knowledge base, local environment). It is gitignored
   Rekta Design and wait. Phrase such reports for every platform — Rekta Design
   stays independent of languages, frameworks and tools; this shell is only one
   implementation of it.
-- Deliberate deviations from Rekta only with an ADR (example: the typeface).
+- Deliberate deviations from Rekta only with an ADR.
 
 ## Second top goal: fast, fluid, small footprint (binding)
 
@@ -158,6 +158,9 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   and its result holds them, e.g. `icon-sheet.png`; the flake check never builds it, and
   the gate skips a test that only renders a sheet; `generator-tests` makes sure the
   generator stops on tokens it cannot map instead of dropping them.
+- The shell sets Figtree with Rekta's `ss02` on every text. Qt's `font.features` replaces the whole set, so no text writes its
+  own list: it takes `Typeface.features` (or `Typeface.tabular` for figures that stand in columns), and a text that sets
+  `font.family` sets its features beside it; the `typeface-sets-ss02` check fails a file that does not.
 - `rekta-qmllint -I shell <files>` in the dev shell lints exactly like the flake check
   (Qt, Quickshell, the shell's modules and plasma-workspace on the import path, warnings fail).
 - `plugins/dbus/` is the shell's DBus module `RektaShell.DBus` (C++, QtDBus and QtQml only):
@@ -214,7 +217,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `homeManagerModules.default` (`nix/home-module.nix`) is the per-user counterpart.
   Both build the package with the importing configuration's pkgs. The `nixos-module`
   and `home-module` checks evaluate them: with defaults a system's `toplevel` stays
-  the same, enabled the session is registered and the typeface Atkinson Hyperlegible Next
+  the same, enabled the session is registered and the typeface Figtree
   installed (`installFont`, default on, `false` to opt out). New options take effect only
   with `enable`: an option may default on once enabled, but importing a module without
   `enable` still changes nothing.
@@ -363,7 +366,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   carries the next Qt (6.12 while the stable one is 6.11), and the Quickshell COPR is built against the stable one,
   whose private-API symbols Quickshell needs exactly. `ci-install-test.sh` names a Qt minor that rekta-shell wants and
   the COPR's Quickshell lacks in one sentence before dnf runs.
-- `%check` runs the QML tests against Fedora's Qt and typeface, which may be newer than the flake's: a test that
+- `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - Every push to `main` leaves the RPM and SRPM as a workflow artifact named
   `rekta-shell-<version>-fc<release>-<sha7>` (30 days; pull requests 7 days):

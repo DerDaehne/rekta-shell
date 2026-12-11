@@ -33,7 +33,6 @@ BuildRequires:  desktop-file-utils
 BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  dbus-daemon
 BuildRequires:  dbus-tools
-BuildRequires:  atkinson-hyperlegible-next-fonts
 # The QML tests read the picture of the ground "sky", a WebP
 BuildRequires:  qt6-qtimageformats
 
@@ -52,8 +51,7 @@ Requires:       /usr/bin/canberra-gtk-play
 Requires:       /usr/bin/xdg-open
 Requires:       kf6-kirigami
 Requires:       kf6-qqc2-desktop-style
-Requires:       atkinson-hyperlegible-next-fonts
-# Figtree, which Fedora does not package; the shell moves to it from Atkinson
+# Figtree, which Fedora does not package
 Requires:       %{name}-fonts = %{version}-%{release}
 Requires:       qt6-qtdeclarative
 # The ground "sky" is offered in every install: its picture, and with it the WebP reader
@@ -160,7 +158,7 @@ export HOME=$PWD/home LANG=C.UTF-8 QT_QUICK_BACKEND=software
 # Only the typeface, as the flake check has it: the system's other fonts and rules change the text metrics the tests measure.
 cat > fonts.conf <<FONTS
 <?xml version="1.0"?>
-<fontconfig><dir>%{_datadir}/fonts/atkinson-hyperlegible-next-fonts</dir><dir>$src/fonts/figtree</dir><cachedir>$PWD/fontcache</cachedir></fontconfig>
+<fontconfig><dir>$src/fonts/figtree</dir><cachedir>$PWD/fontcache</cachedir></fontconfig>
 FONTS
 export FONTCONFIG_FILE=$PWD/fonts.conf
 export QML_IMPORT_PATH=%{buildroot}%{_qt6_qmldir}:$src/qml-tests/counterpart-root/lib/qt-6/qml

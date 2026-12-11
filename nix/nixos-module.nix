@@ -38,7 +38,6 @@ in
     ++ shared.assertionsOf cfg;
 
     fonts.packages = lib.optionals cfg.installFont [
-      pkgs.atkinson-hyperlegible-next
       (pkgs.callPackage ./figtree.nix { })
     ];
 

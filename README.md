@@ -252,8 +252,7 @@ design language for apps, desktop-first, on the web and native: tiles, panoramas
 straight edges and motion with meaning. Its specification and tokens live at
 [github.com/DerDaehne/rekta-design](https://github.com/DerDaehne/rekta-design). The
 shell takes every colour, size, duration and curve from Rekta's tokens at a pinned
-release, and it differs on purpose in only a few places, such as its typeface,
-[Atkinson Hyperlegible Next](https://www.brailleinstitute.org/freefont/).
+release, and it differs on purpose only where an ADR says so.
 
 ## Installation on NixOS
 
@@ -297,9 +296,9 @@ in the profile, such as `rekta-settings`, so set the same values there if you wa
 settings app to show the same defaults. Importing the modules
 changes nothing until a configuration sets `programs.rekta-shell.enable`, which is
 off by default. Once enabled, `installFont` (default on) also installs the typeface
-Atkinson Hyperlegible Next and Figtree (SIL OFL 1.1; the font file Rekta Design pins lives in
+Figtree (SIL OFL 1.1; the font file Rekta Design pins lives in
 `fonts/figtree/` with its licence, and the flake package `rekta-figtree` carries it); set it to
-`false` when your configuration provides the typefaces itself.
+`false` when your configuration provides the typeface itself.
 
 Without the modules, the flake provides `packages.<system>.rekta-shell` and
 `overlays.default`. The package carries the session as well: register it with
@@ -322,7 +321,7 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | `density` | `"comfortable"` or `"compact"` | compact |
 | `searchEscape` | `"close"` (clear the search and close the Start) or `"back"` (clear it and go back) | `"close"` |
 | `showRecent` | `false` hides "zuletzt" and reads nothing of what was opened | shown |
-| `installFont` | `false` when your configuration provides Atkinson Hyperlegible Next and Figtree itself | `true` |
+| `installFont` | `false` when your configuration provides Figtree itself | `true` |
 
 The module's options are the shell's defaults. Each user can set their own in
 `~/.config/rekta-shell/settings.json`, which wins over them and takes effect
@@ -524,7 +523,7 @@ Fedora has no package of Figtree, the typeface of Rekta Design, so rekta-shell s
 and its `OFL.txt` are in the repository, the RPM `rekta-shell-fonts` (noarch) installs it under
 `/usr/share/fonts/rekta-shell/`, and the flake package `rekta-figtree` is what `installFont` puts on
 NixOS and in the Home Manager profile. A system install is what the lock screen and the splash need.
-The shell itself still sets its text in Atkinson Hyperlegible Next until it moves to Figtree.
+The shell sets all its text in Figtree with the set `ss02` (a serifed I, a tailed l and a slashed zero).
 
 ## Background images
 

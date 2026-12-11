@@ -4,7 +4,6 @@
   kdePackages,
   dbus,
   makeFontsConf,
-  atkinson-hyperlegible-next,
   rekta-figtree,
   tzdata,
   rekta-shell,
@@ -26,10 +25,7 @@ runCommand (if contactSheets then "rekta-shell-contact-sheets" else "rekta-shell
     ];
     QT_QUICK_BACKEND = "software";
     FONTCONFIG_FILE = makeFontsConf {
-      fontDirectories = [
-        atkinson-hyperlegible-next
-        rekta-figtree
-      ];
+      fontDirectories = [ rekta-figtree ];
     };
     # The WebP plugin reads the picture of the ground "sky", which lies on the data path as the modules install it.
     QT_PLUGIN_PATH = "${kdePackages.qtbase}/lib/qt-6/plugins:${kdePackages.qtimageformats}/lib/qt-6/plugins";

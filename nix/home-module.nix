@@ -39,7 +39,6 @@ in
       (pkgs.callPackage ./backgrounds.nix { })
     ]
     ++ lib.optionals cfg.installFont [
-      pkgs.atkinson-hyperlegible-next
       (pkgs.callPackage ./figtree.nix { })
     ];
     fonts.fontconfig.enable = lib.mkIf cfg.installFont (lib.mkDefault true);
