@@ -3,10 +3,12 @@ import QtQuick
 // A toggle button (forms.md:118–133; rekta.css:372–383): one frequent state that a press switches at once, for a
 // compact row of them. Its icon beside its word, the state word below in xs. Pressed, it takes an ink fill with
 // ground-coloured words whatever the accent, as a chosen segment does (colour.md:275–282); not pressed, it is a quiet
-// button. The fill eases in and out like every button's background (rekta.css:359). Focus and a disabled reason are
-// every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a disabled fill) and
-// says why below. Its place gives its width; words too long for it are cut. It has one action: what belongs to the state
-// (the networks behind wireless) is in the level its area opens, never a second part of the button (forms.md:125–129).
+// button. The fill eases in and out like every button's background (rekta.css:359) and a press sinks it (rekta.css:362);
+// its frame is transparent, and more contrast colours it in its word's colour (rekta.css:1636). Focus and a disabled
+// reason are every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a
+// disabled fill) and says why below. Its place gives its width; words too long for it are cut. It has one action:
+// what belongs to the state (the networks behind wireless) is in the level its area opens, never a second part of the
+// button (forms.md:125–129).
 Item {
     id: toggleButton
 
@@ -72,6 +74,15 @@ Item {
         width: toggleButton.width
         // No padding above or below: the two lines may make it taller than the control height (rekta.css:357, :381).
         height: Math.max(Tokens.controlHeight, 2 * Geometry.buttonBorder + word.height + stateLine.height)
+        scale: toggleButton.pressed && !toggleButton.disabled ? Tokens.rowPressScale : 1
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Tokens.durationPress
+                easing.type: Easing.Bezier
+                easing.bezierCurve: Tokens.easeBase
+            }
+        }
 
         Rectangle {
             objectName: "fill"
@@ -112,7 +123,11 @@ Item {
             anchors.fill: parent
             color: "transparent"
             border.width: Geometry.buttonBorder
-            border.color: toggleButton.disabled ? Tokens.color.disabled : toggleButton.checked ? Tokens.color.textPrimary : "transparent"
+            border.color: {
+                if (toggleButton.checked)
+                    return toggleButton.disabled ? Tokens.color.disabled : Tokens.color.textPrimary;
+                return Tokens.moreContrast ? toggleButton.ink : "transparent";
+            }
         }
 
         Icon {

@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -14,6 +15,8 @@ TestCase {
     when: windowShown
     width: 1000
     height: 600
+
+    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
 
     Component {
         id: buttonComponent
@@ -99,6 +102,7 @@ TestCase {
         Prefs.motion = "system";
         Prefs.theme = "system";
         Prefs.density = "auto";
+        Prefs.contrast = "system";
     }
 
     function make(properties: var): var {
@@ -132,6 +136,48 @@ TestCase {
         compare(findChild(button, "word").color, Tokens.color.textPrimary);
         compare(findChild(button, "press").opacity, 1, "and the hover colour lies over it");
         compare(findChild(button, "press").color, Tokens.color.hover);
+    }
+
+    function test_under_more_contrast_not_pressed_it_is_framed_in_its_words_colour_and_pressed_in_ink() {
+        Prefs.contrast = "more";
+        const button = make();
+        compare(findChild(button, "frame").border.color, Tokens.color.textContrastHigh, "not pressed");
+        compare(findChild(button, "frame").border.width, Geometry.buttonBorder);
+        button.checked = true;
+        compare(findChild(button, "frame").border.color, Tokens.color.textPrimary, "pressed, the frame is the fill");
+        button.checked = false;
+        button.disabledReason = "funk gesperrt";
+        compare(findChild(button, "frame").border.color, Tokens.color.disabled, "disabled and not pressed");
+        Prefs.contrast = "system";
+    }
+
+    function test_a_press_sinks_it_to_row_press_scale_over_duration_press_and_back_at_the_same_pace() {
+        Prefs.motion = "on";
+        const button = make();
+        const box = findChild(button, "box");
+        compare(box.scale, 1);
+        verify(!box.layer.enabled, "without a layer, so its words stay sharp");
+        for (const [from, to, act] of [[1, Tokens.rowPressScale, () => mousePress(box)], [Tokens.rowPressScale, 1, () => mouseRelease(box)]]) {
+            const ticks = Glide.ticks(testCase);
+            const steps = Glide.record(box, "scale");
+            const since = Date.now();
+            act();
+            tryVerify(() => box.scale === to, 1000);
+            const stray = Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
+            verify(stray < 0.08, `it moves along ease-base from ${from} to ${to}, off by ${stray}`);
+        }
+    }
+
+    function test_a_disabled_one_does_not_sink_and_reduced_motion_sinks_at_once() {
+        const box = findChild(make(), "box");
+        mousePress(box);
+        compare(box.scale, Tokens.rowPressScale);
+        mouseRelease(box);
+        compare(box.scale, 1);
+        const disabled = findChild(make({ disabledReason: "funk gesperrt" }), "box");
+        mousePress(disabled);
+        compare(disabled.scale, 1);
+        mouseRelease(disabled);
     }
 
     function test_a_press_switches_it_at_once_without_giving_focus() {
@@ -239,12 +285,13 @@ TestCase {
         compare(why.y, findChild(button, "box").height + Tokens.spaceXs, "space-xs below it");
         compare(button.height, why.y + why.height);
         compare(button.Accessible.description, "funk gesperrt");
-        compare(findChild(button, "frame").border.color, Tokens.color.disabled);
+        compare(findChild(button, "frame").border.color.a, 0, "not pressed, no frame");
         compare(findChild(button, "word").color, Tokens.color.disabled);
         button.checked = true;
         compare(findChild(button, "fill").color, Tokens.color.disabled, "pressed, a disabled fill");
         compare(findChild(button, "fill").opacity, 1);
         compare(findChild(button, "word").color, Tokens.color.bg, "with words in the ground colour");
+        compare(findChild(button, "frame").border.color, Tokens.color.disabled, "pressed, a disabled frame");
         mousePress(findChild(button, "box"));
         compare(findChild(button, "press").opacity, 0, "no press colour");
         mouseRelease(findChild(button, "box"));
@@ -272,23 +319,29 @@ TestCase {
         compare(toggled.count, 1);
     }
 
-    // The buttons follow the one current theme and density, so the sheet is drawn once per pair.
-    function test_contact_sheet_of_toggle_buttons_in_both_themes_and_densities() {
+    // The buttons follow the one current theme, density and contrast, so the sheet is drawn once per set.
+    function test_contact_sheet_of_toggle_buttons_in_both_themes_densities_and_contrasts() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");
         Tokens.light.accent = inkLight;
         Tokens.light.textOnAccent = onInkLight;
-        for (const theme of ["light", "dark"]) {
-            for (const density of ["compact", "comfortable"]) {
-                Prefs.theme = theme;
-                Prefs.density = density;
-                const sheet = createTemporaryObject(sheetComponent, testCase);
-                findChild(sheet, "focused").forceActiveFocus();
-                waitForRendering(sheet);
-                grabImage(sheet).save(`togglebutton-sheet-${theme}-${density}.png`);
-                verify(findChild(sheet, "long").height > 0, `${theme} ${density}`);
-                sheet.destroy();
+        for (const contrast of ["system", "more"]) {
+            for (const theme of ["light", "dark"]) {
+                saveSheet(theme, "compact", contrast);
+                saveSheet(theme, "comfortable", contrast);
             }
         }
+    }
+
+    function saveSheet(theme: string, density: string, contrast: string) {
+        Prefs.theme = theme;
+        Prefs.density = density;
+        Prefs.contrast = contrast;
+        const sheet = createTemporaryObject(sheetComponent, testCase);
+        findChild(sheet, "focused").forceActiveFocus();
+        waitForRendering(sheet);
+        grabImage(sheet).save(`togglebutton-sheet-${theme}-${density}-${contrast}.png`);
+        verify(findChild(sheet, "long").height > 0, `${theme} ${density} ${contrast}`);
+        sheet.destroy();
     }
 }

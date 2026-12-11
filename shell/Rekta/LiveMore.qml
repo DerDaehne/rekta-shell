@@ -2,7 +2,8 @@ import QtQuick
 
 // The quiet button of a held live region that says how many updates wait; pressing it shows them (live.md, "Holding
 // still"; rekta.js:4033–4059, `.rk-live-more` rekta.css:701). It is there only while updates wait, and arrives as
-// `rk-arrive` does over duration-short (rekta.css:1190).
+// `rk-arrive` does over duration-short (rekta.css:1190). As a quiet button its frame is transparent and more contrast
+// colours it (rekta.css:1636), and a press sinks it (rekta.css:362).
 Item {
     id: more
 
@@ -20,6 +21,7 @@ Item {
     height: label.implicitHeight + 2 * (Geometry.liveMorePadding + Geometry.buttonBorder)
     visible: count > 0
     opacity: entry
+    scale: tap.pressed ? Tokens.rowPressScale : 1
     transform: Translate {
         y: -(1 - more.entry) * Geometry.arriveDrop
     }
@@ -40,6 +42,14 @@ Item {
         // A held key acts once.
         if (!event.isAutoRepeat)
             more.click();
+    }
+
+    Behavior on scale {
+        NumberAnimation {
+            duration: Tokens.durationPress
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Tokens.easeBase
+        }
     }
 
     NumberAnimation {
@@ -68,6 +78,14 @@ Item {
                 easing.bezierCurve: Tokens.easeBase
             }
         }
+    }
+
+    Rectangle {
+        objectName: "frame"
+        anchors.fill: parent
+        color: "transparent"
+        border.width: Geometry.buttonBorder
+        border.color: Tokens.moreContrast ? label.color : "transparent"
     }
 
     Text {

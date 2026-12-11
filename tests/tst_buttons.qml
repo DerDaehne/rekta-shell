@@ -26,6 +26,14 @@ TestCase {
     }
 
     Component {
+        id: liveMoreComponent
+
+        LiveMore {
+            count: 2
+        }
+    }
+
+    Component {
         id: statusFillComponent
 
         Item {
@@ -125,10 +133,10 @@ TestCase {
         Tokens.light.accent = "#1f5fd1";
         Tokens.light.textOnAccent = "#fffbe0";
         const expected = [
-            ["", "transparent", Tokens.color.textPrimary, Tokens.color.textPrimary],
+            ["", "transparent", "transparent", Tokens.color.textPrimary],
             ["primary", Tokens.color.accent, Tokens.color.accent, Tokens.color.textOnAccent],
             ["quiet", "transparent", "transparent", Tokens.color.textContrastHigh],
-            ["destructive", "transparent", Tokens.color.statusErrorFull, Tokens.color.statusErrorFull]
+            ["destructive", "transparent", "transparent", Tokens.color.textPrimary]
         ];
         for (const [variant, fill, frame, ink] of expected) {
             const button = createTemporaryObject(buttonComponent, testCase, { variant: variant });
@@ -141,23 +149,69 @@ TestCase {
         }
     }
 
-    function test_under_more_contrast_a_destructive_button_takes_ink_inside_its_error_frame() {
+    function test_under_more_contrast_every_button_without_a_fill_is_framed_in_its_words_colour() {
         Prefs.contrast = "more";
         for (const theme of ["light", "dark"]) {
             Prefs.theme = theme;
-            const button = createTemporaryObject(buttonComponent, testCase, { variant: "destructive", icon: "close" });
-            compare(findChild(button, "label").color, Tokens.color.textPrimary, `${theme} words`);
-            compare(findChild(button, "glyph").color, Tokens.color.textPrimary, `${theme} glyph`);
-            compare(findChild(button, "frame").border.color, Tokens.color.statusErrorFull, `${theme} frame`);
+            const expected = [
+                ["", Tokens.color.textPrimary],
+                ["quiet", Tokens.color.textContrastHigh],
+                ["destructive", Tokens.color.textPrimary],
+                ["primary", Tokens.color.accent]
+            ];
+            for (const [variant, frame] of expected) {
+                const button = createTemporaryObject(buttonComponent, testCase, { variant: variant, icon: "close" });
+                compare(findChild(button, "frame").border.color, frame, `${theme} ${variant} frame`);
+                compare(findChild(button, "frame").border.width, 2, `${theme} ${variant} frame width`);
+            }
         }
     }
 
-    function test_under_more_contrast_a_disabled_destructive_button_stays_disabled_grey() {
-        Prefs.contrast = "more";
-        const button = createTemporaryObject(buttonComponent, testCase, { variant: "destructive", icon: "close", disabledReason: "no changes" });
-        compare(findChild(button, "label").color, Tokens.color.disabled);
-        compare(findChild(button, "glyph").color, Tokens.color.disabled);
-        compare(findChild(button, "frame").border.color, Tokens.color.disabled);
+    function test_a_destructive_button_keeps_its_words_in_ink_in_every_contrast() {
+        for (const contrast of ["system", "more"]) {
+            Prefs.contrast = contrast;
+            const button = createTemporaryObject(buttonComponent, testCase, { variant: "destructive", icon: "close" });
+            compare(findChild(button, "label").color, Tokens.color.textPrimary, `${contrast} words`);
+            compare(findChild(button, "glyph").color, Tokens.color.textPrimary, `${contrast} glyph`);
+            compare(findChild(button, "mark").color, Tokens.color.statusErrorFull, `${contrast} square`);
+        }
+    }
+
+    function test_under_more_contrast_a_disabled_button_is_framed_in_disabled_grey_and_without_it_not_at_all() {
+        for (const variant of ["", "primary", "quiet", "destructive"]) {
+            const button = createTemporaryObject(buttonComponent, testCase, { variant: variant, icon: "close", disabledReason: "no changes" });
+            compare(findChild(button, "frame").border.color.a, 0, `${variant} has no frame`);
+            Prefs.contrast = "more";
+            compare(findChild(button, "frame").border.color, Tokens.color.disabled, `${variant} frame under more contrast`);
+            compare(findChild(button, "label").color, Tokens.color.disabled);
+            compare(findChild(button, "glyph").color, Tokens.color.disabled);
+            Prefs.contrast = "system";
+        }
+    }
+
+    function test_a_destructive_button_puts_the_error_square_before_its_glyph_and_its_word() {
+        const plain = createTemporaryObject(buttonComponent, testCase, { icon: "close" });
+        const button = createTemporaryObject(buttonComponent, testCase, { variant: "destructive", icon: "close" });
+        const mark = findChild(button, "mark");
+        const glyph = findChild(button, "glyph");
+        verify(!findChild(plain, "mark").visible, "no other kind has it");
+        verify(mark.visible);
+        compare(mark.width, 8);
+        compare(mark.height, 8);
+        compare(mark.radius, 0);
+        compare(glyph.x - (mark.x + mark.width), Tokens.spaceS, "space-s before the glyph");
+        verify(mark.x < findChild(button, "label").x);
+        compare(findChild(button, "box").width - findChild(plain, "box").width, 8 + Tokens.spaceS, "the width grows by the square and its gap");
+        compare(mark.mapToItem(findChild(button, "box"), 0, 0).y + mark.height / 2, findChild(button, "box").height / 2, "centred on the line");
+    }
+
+    function test_a_disabled_destructive_button_greys_its_square_and_a_running_one_keeps_it() {
+        const button = createTemporaryObject(buttonComponent, testCase, { variant: "destructive", disabledReason: "no changes" });
+        compare(findChild(button, "mark").color, Tokens.color.disabled);
+        button.disabledReason = "";
+        button.pending = true;
+        verify(findChild(button, "mark").visible, "the square stays while it runs");
+        compare(findChild(button, "mark").color, Tokens.color.statusErrorFull);
     }
 
     function test_the_height_follows_the_density() {
@@ -204,6 +258,95 @@ TestCase {
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_Enter);
         compare(clicks.count, 3);
+    }
+
+    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
+
+    // Sampled frame by frame against rekta.css:359: scale over duration-press on ease-base, both ways at the same pace.
+    function sinkStray(box: var, from: real, to: real, act: var): real {
+        const ticks = Glide.ticks(testCase);
+        const steps = Glide.record(box, "scale");
+        const since = Date.now();
+        act();
+        tryVerify(() => box.scale === to, 1000);
+        return Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
+    }
+
+    function test_a_press_sinks_the_button_to_row_press_scale_and_lets_it_up_over_duration_press() {
+        Prefs.motion = "on";
+        const button = createTemporaryObject(buttonComponent, testCase);
+        const box = findChild(button, "box");
+        compare(box.scale, 1, "at rest it stands whole");
+        verify(!box.layer.enabled, "without a layer, so its words stay sharp");
+        const sinking = sinkStray(box, 1, Tokens.rowPressScale, () => mousePress(box));
+        verify(sinking < 0.08, `it sinks along ease-base, off by ${sinking}`);
+        const rising = sinkStray(box, Tokens.rowPressScale, 1, () => mouseRelease(box));
+        verify(rising < 0.08, `and comes back at the same pace, off by ${rising}`);
+    }
+
+    function test_under_reduced_motion_the_sink_is_at_once() {
+        Prefs.motion = "off";
+        const button = createTemporaryObject(buttonComponent, testCase);
+        const box = findChild(button, "box");
+        mousePress(box);
+        compare(box.scale, Tokens.rowPressScale);
+        mouseRelease(box);
+        compare(box.scale, 1);
+    }
+
+    function test_a_button_that_cannot_act_does_not_sink() {
+        Prefs.motion = "off";
+        const disabled = createTemporaryObject(buttonComponent, testCase, { disabledReason: "no changes" });
+        const running = createTemporaryObject(buttonComponent, testCase, { pending: true });
+        for (const button of [disabled, running]) {
+            const box = findChild(button, "box");
+            mousePress(box);
+            compare(box.scale, 1, button.disabled ? "disabled" : "pending");
+            mouseRelease(box);
+        }
+    }
+
+    function test_the_ring_and_the_pending_line_sink_with_the_button() {
+        Prefs.motion = "off";
+        const button = createTemporaryObject(buttonComponent, testCase);
+        const box = findChild(button, "box");
+        const ring = findChild(button, "ring");
+        const wide = () => ring.mapToItem(testCase, ring.width, 0).x - ring.mapToItem(testCase, 0, 0).x;
+        const whole = wide();
+        mousePress(box);
+        compare(wide(), whole * Tokens.rowPressScale);
+        mouseRelease(box);
+        compare(findChild(button, "pendingLine").parent, box);
+    }
+
+    function test_the_live_more_button_is_a_quiet_one_framed_only_under_more_contrast_and_sinks_when_pressed() {
+        Prefs.motion = "off";
+        const more = createTemporaryObject(liveMoreComponent, testCase);
+        const frame = findChild(more, "frame");
+        compare(frame.border.color.a, 0, "no frame at rest");
+        compare(frame.border.width, Geometry.buttonBorder);
+        compare(more.scale, 1);
+        mousePress(more);
+        compare(more.scale, Tokens.rowPressScale);
+        mouseRelease(more);
+        compare(more.scale, 1);
+        Prefs.contrast = "more";
+        compare(frame.border.color, Tokens.color.textContrastHigh, "in its words' colour");
+    }
+
+    function test_the_live_more_button_sinks_along_ease_base_over_duration_press() {
+        Prefs.motion = "on";
+        const more = createTemporaryObject(liveMoreComponent, testCase);
+        tryCompare(more, "entry", 1, 1000);
+        for (const [from, to, act] of [[1, Tokens.rowPressScale, () => mousePress(more)], [Tokens.rowPressScale, 1, () => mouseRelease(more)]]) {
+            const ticks = Glide.ticks(testCase);
+            const steps = Glide.record(more, "scale");
+            const since = Date.now();
+            act();
+            tryVerify(() => more.scale === to, 1000);
+            const stray = Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
+            verify(stray < 0.08, `it moves along ease-base from ${from} to ${to}, off by ${stray}`);
+        }
     }
 
     function test_a_pending_button_keeps_its_width_and_refuses() {
@@ -313,7 +456,7 @@ TestCase {
         compare(why.text, "no changes");
         compare(button.Accessible.description, "no changes");
         compare(findChild(button, "fill").color, Qt.color("transparent"), "never filled");
-        compare(findChild(button, "frame").border.color, Tokens.color.disabled);
+        compare(findChild(button, "frame").border.color.a, 0, "no frame");
         compare(findChild(button, "label").color, Tokens.color.disabled);
         mousePress(findChild(button, "box"));
         compare(findChild(button, "press").opacity, 0, "no press colour");
@@ -346,25 +489,31 @@ TestCase {
         createTemporaryObject(iconComponent, testCase, { label: "" });
     }
 
-    // The buttons follow the one current theme and density, so the sheet is drawn once per pair.
-    function test_contact_sheet_of_buttons_in_both_themes_and_densities() {
+    function saveSheet(theme: string, density: string, contrast: string) {
+        Prefs.theme = theme;
+        Prefs.density = density;
+        Prefs.contrast = contrast;
+        const sheet = createTemporaryObject(sheetComponent, testCase);
+        for (const kind of ["framed", "primary", "quiet", "destructive"]) {
+            // Pressed and focused stand in for their states; only one can hold the focus at a time.
+            findChild(findChild(sheet, `${kind}-pressed`), "press").opacity = 1;
+        }
+        findChild(sheet, "primary-focused").forceActiveFocus();
+        wait(Tokens.durationBusyDelay + 50);
+        grabImage(sheet).save(`buttons-sheet-${theme}-${density}-${contrast}.png`);
+        verify(sheet.height > 0, `${theme} ${density} ${contrast}`);
+        sheet.destroy();
+    }
+
+    // The buttons follow the one current theme, density and contrast, so the sheet is drawn once per set.
+    function test_contact_sheet_of_buttons_in_both_themes_densities_and_contrasts() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");
         Prefs.motion = "off";
-        for (const theme of ["light", "dark"]) {
-            for (const density of ["compact", "comfortable"]) {
-                Prefs.theme = theme;
-                Prefs.density = density;
-                const sheet = createTemporaryObject(sheetComponent, testCase);
-                for (const kind of ["framed", "primary", "quiet", "destructive"]) {
-                    // Pressed and focused stand in for their states; only one can hold the focus at a time.
-                    findChild(findChild(sheet, `${kind}-pressed`), "press").opacity = 1;
-                }
-                findChild(sheet, "primary-focused").forceActiveFocus();
-                wait(Tokens.durationBusyDelay + 50);
-                grabImage(sheet).save(`buttons-sheet-${theme}-${density}.png`);
-                verify(sheet.height > 0, `${theme} ${density}`);
-                sheet.destroy();
+        for (const contrast of ["system", "more"]) {
+            for (const theme of ["light", "dark"]) {
+                saveSheet(theme, "compact", contrast);
+                saveSheet(theme, "comfortable", contrast);
             }
         }
     }

@@ -1,11 +1,13 @@
 import QtQuick
 import "Status.js" as Status
 
-// A button (forms.md, "One size of control"; rekta.css:355–391). One height per density; the kind ranks it, not its
-// size: the primary takes the accent, a quiet one has no frame, a destructive one is framed in the error colour and
-// never filled. A running action says what it does at the same width and runs the line under it (states.md, "Pending
-// actions"); a button that cannot act stays focusable and says why beside it (forms.md, "Disabled controls say why").
-// A click gives no focus, so the ring shows only for the keyboard, like :focus-visible.
+// A button is its word (forms.md, "Buttons"; rekta.css:350–391). One height per density; the kind ranks it, not its
+// size: the primary takes the accent, a destructive one puts the error square before its word and is never filled.
+// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:350–353, :1636); a
+// press sinks the whole button (rekta.css:359, :362). A running action says what it does at the same width and runs
+// the line under it (states.md, "Pending actions"); a button that cannot act stays focusable and says why beside it
+// (forms.md, "Disabled controls say why"). A click gives no focus, so the ring shows only for the keyboard, like
+// :focus-visible.
 Row {
     id: button
 
@@ -29,15 +31,19 @@ Row {
     readonly property bool inActions: (parent?.parent as Actions) !== null
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
+    readonly property bool destructive: variant === "destructive"
+    // The primary block keeps its accent frame; under more contrast every other button takes its word's colour.
+    readonly property color frameColor: {
+        if (variant === "primary" && !disabled)
+            return Tokens.color.accent;
+        return Tokens.moreContrast ? ink : "transparent";
+    }
     readonly property color ink: {
         if (disabled)
             return Tokens.color.disabled;
         switch (variant) {
         case "primary":
             return Tokens.color.textOnAccent;
-        // Under more contrast its words take ink inside the error frame (rekta.css:1636).
-        case "destructive":
-            return Tokens.moreContrast ? Tokens.color.textPrimary : Tokens.color.statusErrorFull;
         case "quiet":
             return hovered ? Tokens.color.textPrimary : Tokens.color.textContrastHigh;
         default:
@@ -98,14 +104,25 @@ Row {
         readonly property bool square: button.text === ""
         readonly property real side: Math.max(Tokens.controlHeight, Prefs.systemHasTouch ? Tokens.touchTarget : 0)
         readonly property real glyph: button.icon !== "" ? Geometry.buttonGlyph + Tokens.spaceS : 0
+        readonly property real mark: button.destructive ? Geometry.tagMark + Tokens.spaceS : 0
 
         objectName: "box"
         anchors.verticalCenter: parent.verticalCenter
         // The words' baseline, so the reason beside it sits on the same line.
         baselineOffset: content.y + label.y + label.baselineOffset
         // Pending keeps at least the width the resting label gave it, like rekta.js pending() sets min-width.
-        width: square ? side : Math.max(glyph + resting.implicitWidth, (button.pending ? 0 : glyph) + label.implicitWidth) + 2 * (Tokens.controlPadding + Geometry.buttonBorder)
+        width: square ? side : mark + Math.max(glyph + resting.implicitWidth, (button.pending ? 0 : glyph) + label.implicitWidth) + 2 * (Tokens.controlPadding + Geometry.buttonBorder)
         height: square ? side : Tokens.controlHeight
+        // Pressed, it sinks and comes back over the same time (rekta.css:359, :362); a button that cannot act does not.
+        scale: button.pressed && !button.refuses ? Tokens.rowPressScale : 1
+
+        Behavior on scale {
+            NumberAnimation {
+                duration: Tokens.durationPress
+                easing.type: Easing.Bezier
+                easing.bezierCurve: Tokens.easeBase
+            }
+        }
 
         Rectangle {
             objectName: "fill"
@@ -137,20 +154,7 @@ Row {
             anchors.fill: parent
             color: "transparent"
             border.width: Geometry.buttonBorder
-            border.color: {
-                if (button.disabled)
-                    return Tokens.color.disabled;
-                switch (button.variant) {
-                case "primary":
-                    return Tokens.color.accent;
-                case "destructive":
-                    return Tokens.color.statusErrorFull;
-                case "quiet":
-                    return "transparent";
-                default:
-                    return Tokens.color.textPrimary;
-                }
-            }
+            border.color: button.frameColor
         }
 
         Row {
@@ -158,6 +162,16 @@ Row {
 
             anchors.centerIn: parent
             spacing: Tokens.spaceS
+
+            // `.rk-btn[data-status='error']::before` (rekta.css:367), a tag's square; it stays while the action runs.
+            Rectangle {
+                objectName: "mark"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: button.destructive
+                width: Geometry.tagMark
+                height: width
+                color: button.disabled ? Tokens.color.disabled : Tokens.color.statusErrorFull
+            }
 
             Icon {
                 objectName: "glyph"

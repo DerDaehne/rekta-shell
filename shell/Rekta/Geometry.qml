@@ -34,7 +34,8 @@ QtObject {
     readonly property int levelValueMinChars: 4
     // `.rk-tag { gap: 6px }`, `.rk-tag::before { width: 8px; height: 8px }` (rekta.css:829–830)
     // The same square starts a field's error: `.rk-field[data-status='error'] .rk-hint::before { width: 8px; height: 8px;
-    // margin-right: 6px }` (rekta.css:447)
+    // margin-right: 6px }` (rekta.css:447), and a destructive button's word: `.rk-btn[data-status='error']::before`
+    // (rekta.css:367)
     readonly property real tagGap: 6
     readonly property real tagMark: 8
     // In the ink toast: `.rk-toast:not([data-status]) .rk-tag::before { box-shadow: 0 0 0 1px currentColor }`
@@ -91,7 +92,7 @@ QtObject {
     readonly property real sliderOutputWidth: 3.5
     // `.rk-segments > label { border: 2px solid … }`, joined by `margin-left: -2px` (rekta.css:580, :583)
     readonly property real segmentBorder: 2
-    // `.rk-btn { border: 2px solid currentColor }` (rekta.css:357)
+    // `.rk-btn { border: 2px solid transparent }` (rekta.css:357); more contrast colours it (:1636)
     readonly property real buttonBorder: 2
     // `.rk-btn[data-rk-pending]::after { inset: auto 0 -6px }` (rekta.css:943): the line runs under the button and ends
     // 6px below its padding box
