@@ -2884,8 +2884,10 @@ TestCase {
             for (const character of "firefox")
                 keyClick(character);
             keyClicks(Qt.Key_Left, 3, Qt.NoModifier);
+            hitsFollowedIn(sheet);
+            waitForRendering(backdrop);
             verify(findChild(sheet, "typed").cursorVisible);
-            saveSearchImage(sheet, backdrop, `start-search-caret-${theme}.png`);
+            grabImage(backdrop).save(`start-search-caret-${theme}.png`);
             keyClick(Qt.Key_Home, Qt.ShiftModifier);
             saveSearchImage(sheet, backdrop, `start-search-selection-${theme}.png`);
             Prefs.motion = "system";
