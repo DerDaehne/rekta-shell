@@ -3,14 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:306–376; rekta.css:1171–1186). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:306–379; rekta.css:1172–1187). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own: as tall as the tallest
 // level of the tiles that show (at most the room that shows), its top edge at its tile's, and it scrolls in itself when
 // it is longer than that. Its controls stand a focus ring's reach inside its edges. It starts with the back row
 // "zurück · name", then the area's rows space-m apart, without the group's heading, as in Rekta's own panel
 // (site/index.html:1069–1072). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
 // "Growing into a level"); the focus goes in as it opens, to its first control, and back to its tile as it leaves, at
-// once (states.md:370–372): by the back row here, by Escape and ← through the panel.
+// once (states.md:373–375): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:285–296, :348–349): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
 Flickable {
@@ -38,7 +38,7 @@ Flickable {
     property color fillFrom: "transparent"
     property real contentOpacity: 1
 
-    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2042–2054).
+    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2069–2081).
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
@@ -47,7 +47,7 @@ Flickable {
     }
 
     // Opens as a press on its tile does: the second press of a double click on the tile then acts on nothing in it
-    // (states.md:367–369).
+    // (states.md:370–372).
     function showFromTile() {
         show();
         if (!tile?.visible)
@@ -67,7 +67,7 @@ Flickable {
         focusFirst();
     }
 
-    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2055–2063).
+    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2082–2090).
     function leave() {
         if (!open)
             return;
@@ -88,7 +88,7 @@ Flickable {
     }
 
     // The part of the region that shows, measured from the top of the levels' room: the room less what lies beyond the
-    // region (rekta.js visibleRoom(), :2021–2030).
+    // region (rekta.js visibleRoom(), :2048–2057).
     function visibleRoom(): var {
         const own = region.mapToItem(parent, 0, 0, region.width, region.height);
         return {
@@ -98,7 +98,7 @@ Flickable {
     }
 
     // What its content makes it now. A level that is closed is shown unseen for the measure (rekta.js natural(),
-    // :2013–2019): a positioner out of sight misses a row that comes or goes by its `visible`, and lays itself out at the
+    // :2040–2046): a positioner out of sight misses a row that comes or goes by its `visible`, and lays itself out at the
     // next frame.
     function measure(): real {
         measuring = !open;
@@ -115,7 +115,7 @@ Flickable {
         return Math.max(measure(), ...others.map(other => other.measure()));
     }
 
-    // Measured as the level opens, as rekta.js placeLevel() (:2033–2041) does, and kept while it stands: the height all
+    // Measured as the level opens, as rekta.js placeLevel() (:2060–2068) does, and kept while it stands: the height all
     // the panel's levels share, at most the room that shows; its top edge at its tile's, moved up only as far as it needs
     // to end at the room's foot; as wide as the region.
     function placeInRoom() {
@@ -128,7 +128,7 @@ Flickable {
         y = Math.max(room.top, Math.min(tileTop, room.bottom - tall));
     }
 
-    // Its first control after the back row, else the back row (rekta.js:2001).
+    // Its first control after the back row, else the back row (rekta.js:2028).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
         (first && isMine(first) ? first : back).forceActiveFocus(Qt.TabFocusReason);
@@ -180,7 +180,7 @@ Flickable {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1178), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1179), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -191,7 +191,7 @@ Flickable {
     }
 
     // The second press of a double click on its tile acts on nothing in it: a press arriving within the double-click
-    // interval of the one that opened it (states.md, "A double click"; rekta.js:2066–2072).
+    // interval of the one that opened it (states.md, "A double click"; rekta.js:2093–2099).
     Timer {
         id: armedFor
 
@@ -225,7 +225,7 @@ Flickable {
         target: level.parent
     }
 
-    // A focus ring's reach inside the level's edges, which clip (rekta.css:1179–1182).
+    // A focus ring's reach inside the level's edges, which clip (rekta.css:1180–1183).
     Column {
         id: column
 
@@ -236,7 +236,7 @@ Flickable {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1165–1169): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1166–1170): at the rows' edge.
         MenuItem {
             id: back
 

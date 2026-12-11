@@ -488,7 +488,7 @@ Item {
         width: parent.width
         placeWidth: width
         viewportHeight: controls.levels?.height ?? 0
-        // As low as what its tiles show, one height for all (rekta.css:111–113, `--rk-opener-h: 0`).
+        // As low as what its tiles show, one height for all (rekta.css:112–114, `--rk-opener-h: 0`).
         rowSize: shownTiles().reduce((most, tile) => Math.max(most, tile.implicitHeight), 0)
         oneTabStop: true
 
