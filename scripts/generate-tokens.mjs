@@ -2,17 +2,14 @@
 // Writes shell/Rekta/Tokens.qml and shell/Rekta/IconData.js from Rekta Design's dist (rekta.tokens.json, rekta.icons.json).
 //   node scripts/generate-tokens.mjs <rekta-design dist dir> <shell dir>          write the files
 //   node scripts/generate-tokens.mjs <rekta-design dist dir> <shell dir> --check  fail if one differs
-// Every value comes from Rekta Design; the product's own choices are the typeface, with its metrics, the tile unit and
-// the accents of the picture sky, which it holds to Rekta's accent rules with Rekta's own rekta.color.js.
+// Every value comes from Rekta Design; the product's own choices are the tile unit and the
+// accents of the picture sky, which it holds to Rekta's accent rules with Rekta's own rekta.color.js.
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const FONT_SANS = 'Atkinson Hyperlegible Next';
 // The tokens list CSS font stacks; on Linux the fontconfig generic picks the monospace face.
 const FONT_MONO = 'monospace';
-// Rekta's ascent and descent are Barlow's and a product with another face sets its own: the face's hhea values in em.
-const FONT_METRICS = { 'font-ascent': 0.984, 'font-descent': 0.316 };
 // Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:111); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
@@ -113,11 +110,17 @@ function colour(hex, name, theme) {
 	return `tokens.reducedTransparency ? ${camel(reduced)} : "${qtColour(hex)}"`;
 }
 
+// The design's typeface is the first name of the family; the names after it are the web profile's fallbacks.
+function firstFamily(names) {
+	if (!Array.isArray(names) || typeof names[0] !== 'string') throw new Error(`font-sans: expected a list of family names, got ${JSON.stringify(names)}`);
+	return names[0];
+}
+
 function typography(entries) {
 	return Object.entries(entries).map(([name, value]) => {
-		if (name === 'font-sans') return property('string', name, JSON.stringify(FONT_SANS));
+		if (name === 'font-sans') return property('string', name, JSON.stringify(firstFamily(value)));
 		if (name === 'font-mono') return property('string', name, JSON.stringify(FONT_MONO));
-		if (name in FONT_METRICS) return property('real', name, number(FONT_METRICS[name], name));
+		if (name === 'font-ascent' || name === 'font-descent') return property('real', name, number(value, name));
 		if (name.startsWith('font-weight-')) return property('int', name, number(value, name));
 		if (name.startsWith('line-height-')) return property('real', name, number(value, name));
 		if (name === 'pivot-scale') return property('real', name, number(value, name));

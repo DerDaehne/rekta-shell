@@ -127,12 +127,12 @@ TestCase {
         }
     }
 
-    function test_the_typeface_is_the_product_choice() {
-        compare(Tokens.fontSans, "Atkinson Hyperlegible Next");
+    function test_the_typeface_is_the_first_name_of_rekta_font_sans() {
+        compare(Tokens.fontSans, "Figtree");
     }
 
-    function test_the_ascent_and_descent_are_those_of_the_typeface() {
-        compare(Tokens.fontAscent, 0.984);
-        compare(Tokens.fontDescent, 0.316);
+    function test_the_ascent_and_descent_are_the_metrics_rekta_gives() {
+        compare(Tokens.fontAscent, 0.95);
+        compare(Tokens.fontDescent, 0.25);
     }
 }

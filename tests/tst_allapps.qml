@@ -221,7 +221,7 @@ TestCase {
         verify(sections().every(section => section.width <= unit(6)));
     }
 
-    // Never flush at the edge (layout.md:65–74): sections as wide as their letters need, the gap spread over all of them.
+    // Never flush at the edge (layout.md:72–81): sections as wide as their letters need, the gap spread over all of them.
     function test_the_windows_edge_lies_space_xl_inside_a_letter_with_even_gaps_spread_from_space_xl_data() {
         return [
             {
@@ -476,7 +476,7 @@ TestCase {
         tryVerify(() => named("results").visible);
     }
 
-    // The wheel and the swipe (layout.md:125–158)
+    // The wheel and the swipe (layout.md:132–165)
 
     function test_a_vertical_wheel_moves_the_panorama_sideways_and_a_gesture_back_past_its_start_goes_to_start_once() {
         openOnAllApps(desktopApps, 1920, 1080);
@@ -715,7 +715,7 @@ TestCase {
         compare(named("appsStrip").currentIndex, 0);
     }
 
-    // Away and back (rekta.js:1097)
+    // Away and back (rekta.js:1115)
 
     function standOnFifthSection(): real {
         Prefs.motion = "off";

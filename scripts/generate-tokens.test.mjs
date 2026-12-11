@@ -115,9 +115,19 @@ test('a malformed accent colour stops the generator', () => {
 	assertRefused((t) => (t.accents.teal.light.accent = 'teal'), /not a colour: teal/);
 });
 
-test('the ascent and descent are the typeface\'s whatever Rekta gives', () => {
-	const { tokens } = generate((t) => (t.typography['font-ascent'] = 1.5));
-	assert.match(tokens, /property real fontAscent: 0\.984\n/);
+test('the typeface and its ascent and descent are the ones Rekta gives', () => {
+	const { tokens } = generate((t) => {
+		t.typography['font-sans'] = ['Example Sans', 'Arial', 'sans-serif'];
+		t.typography['font-ascent'] = 1.5;
+		t.typography['font-descent'] = 0.5;
+	});
+	assert.match(tokens, /property string fontSans: "Example Sans"\n/);
+	assert.match(tokens, /property real fontAscent: 1\.5\n/);
+	assert.match(tokens, /property real fontDescent: 0\.5\n/);
+});
+
+test('a typeface that is no list of family names stops the generator', () => {
+	assertRefused((t) => (t.typography['font-sans'] = 'Figtree'), /font-sans: expected a list of family names/);
 });
 
 test('a third density stops the generator', () => {

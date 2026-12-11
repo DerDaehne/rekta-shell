@@ -4,7 +4,7 @@ import QtQuick
 
 // Rekta's thin scrollbar (layout.md, "The thin scrollbar"): only the grip, no track, no arrows, square, as long as the
 // content overflows and never faded. It stands in a gutter of its own at the trailing edge of `view`'s box, the grip
-// inset in it (layout.md:48–52); its height is the view's. The host makes its content narrower by the gutter while the
+// inset in it (layout.md:48–59); its height is the view's. The host makes its content narrower by the gutter while the
 // bar overflows, so nothing lies under it.
 Item {
     id: bar

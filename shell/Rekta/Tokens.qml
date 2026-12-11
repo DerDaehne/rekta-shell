@@ -483,7 +483,7 @@ QtObject {
     readonly property int controlPadding: currentDensity.controlPadding
     readonly property int rowHeight: currentDensity.rowHeight
 
-    readonly property string fontSans: "Atkinson Hyperlegible Next"
+    readonly property string fontSans: "Figtree"
     readonly property string fontMono: "monospace"
     readonly property int fontWeightLight: 300
     readonly property int fontWeightRegular: 400
@@ -512,8 +512,8 @@ QtObject {
     readonly property var fontSizePivotInactive: ({ min: 18, max: 28.8, viewport: 0.0168 })
     readonly property var fontSizeNavInactive: ({ min: 24, max: 43.2, viewport: 0.0252 })
     readonly property real pivotScale: 0.6
-    readonly property real fontAscent: 0.984
-    readonly property real fontDescent: 0.316
+    readonly property real fontAscent: 0.95
+    readonly property real fontDescent: 0.25
     readonly property real lineHeightBody: 1.5
     readonly property real lineHeightCompact: 1.35
     readonly property real lineHeightTight: 1.15

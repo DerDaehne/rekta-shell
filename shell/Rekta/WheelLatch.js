@@ -1,7 +1,7 @@
 .pragma library
 
 // Rekta's wheel latch (layout.md "Sideways scrolling by mouse wheel", rules 1–6; rekta.js panorama() wheel(), :1029–1053,
-// and stripWheel(), :1148–1155), as plain functions over web-signed deltas: positive dy scrolls down, positive dx right.
+// and stripWheel(), :1174–1181), as plain functions over web-signed deltas: positive dy scrolls down, positive dx right.
 // route() takes the gesture so far and one wheel event and says what to do with it.
 //
 // ponytail: Qt hands a wheel event to the item under the pointer and has no "native" scroll to leave to, so the
@@ -46,7 +46,7 @@ function route(gesture, e, now, latch, host) {
     return { gesture: next, fresh, action: "pan" };
 }
 
-// A strip of titles moves sideways under a plain vertical wheel, inside its own box (rekta.js:1148–1155): the new
+// A strip of titles moves sideways under a plain vertical wheel, inside its own box (rekta.js:1174–1181): the new
 // position, or null where the event is not the strip's (modifier, horizontal input, no room, an end).
 function stripMove(e, position, most) {
     if (e.ctrl || e.shift || Math.abs(e.dx) >= Math.abs(e.dy))

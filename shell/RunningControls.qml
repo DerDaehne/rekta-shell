@@ -10,7 +10,7 @@ import Rekta
 // Each window keeps its control while it stays among them, so a switch is seen as the chosen one gliding to the front,
 // and the focus stays on it. One that drops out fades out first and is let go once it has gone; one that comes in
 // arrives as any control of the bar does. They give way into "more" before any command, the one used longest ago first
-// and the one in front last (rekta.js runRank, :2849).
+// and the one in front last (rekta.js runRank, :2876).
 Repeater {
     id: host
 

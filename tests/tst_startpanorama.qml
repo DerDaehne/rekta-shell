@@ -443,7 +443,7 @@ TestCase {
         compare(named("pinned").mapToItem(panorama, 0, 0).x, Tokens.spaceXl);
     }
 
-    // Never flush at the edge (layout.md:65–74): the window's edge lies at least space-xl inside a section.
+    // Never flush at the edge (layout.md:72–81): the window's edge lies at least space-xl inside a section.
     function edgeInsideASection(panorama: var): bool {
         const edge = panorama.width;
         return panorama.sectionItems().some(section => section.x + Tokens.spaceXl <= edge && edge <= section.x + section.width - Tokens.spaceXl);

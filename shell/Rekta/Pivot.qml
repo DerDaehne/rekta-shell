@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A pivot (navigation.md, "Pivot"; rekta.css:263–310): titles in a fixed order, exactly one active. Along the top, a
+// A pivot (navigation.md, "Pivot"; rekta.css:264–311): titles in a fixed order, exactly one active. Along the top, a
 // strip that does not fit glides by the active title's place in the order, and only the old and the new active title
 // change size, scaled from one fixed line box, so the strip's height never changes. Down the side, the title in sight
 // steps in by space-m. Compact, a side pivot is the strip along the top again, and a nav strip takes the facet sizes.
@@ -135,7 +135,7 @@ Item {
     Flickable {
         id: strip
 
-        // The focus ring stands outside the title (rekta.css:46): the clipped view reaches that far past the pivot
+        // The focus ring stands outside the title (rekta.css:47): the clipped view reaches that far past the pivot
         // on every side, and the titles sit inside it, so only titles further away are cut at the pivot's edges.
         readonly property real ringRoom: Geometry.focusRingOffset + Geometry.focusRingWidth
 
@@ -183,7 +183,7 @@ Item {
     }
 
     // A plain vertical wheel over the strip moves it sideways, inside its own box; elsewhere the wheel is not its own
-    // (layout.md:155–158; rekta.js stripWheel(), :1148).
+    // (layout.md:162–165; rekta.js stripWheel(), :1174).
     MouseArea {
         anchors.fill: parent
         z: 1
@@ -201,7 +201,7 @@ Item {
         // The width the title takes at the active size; an inactive one takes this times the ratio.
         readonly property real restingWidth: word.implicitWidth
         readonly property real ratio: pivot.down ? 1 : pivot.inactiveSize / pivot.activeSize
-        // A title under the pointer darkens like the active one (rekta.css:1406).
+        // A title under the pointer darkens like the active one (rekta.css:1407).
         readonly property bool lit: active || hover.hovered
 
         objectName: `title-${index}`
@@ -261,7 +261,7 @@ Item {
             cursorShape: Qt.PointingHandCursor
         }
 
-        // Each title's hit area is at least touch-target tall (rekta.css:288–290).
+        // Each title's hit area is at least touch-target tall (rekta.css:289–291).
         TapHandler {
             margin: Math.max(0, (Tokens.touchTarget - title.height) / 2)
             onTapped: {

@@ -42,7 +42,7 @@ QtObject {
         surfaces = surfaces.filter(s => s !== surface);
     }
 
-    // Delete or Backspace, without Ctrl, Alt or Meta, on an entry outside a text field removes it (rekta.js removable(), :3789).
+    // Delete or Backspace, without Ctrl, Alt or Meta, on an entry outside a text field removes it (rekta.js removable(), :3816).
     function removesEntry(event: KeyEvent): bool {
         const modified = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
         return (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) && !modified;

@@ -7,7 +7,7 @@ import State
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, anzeige, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
-// (states.md:306–376); a tile never changes data. What is used most stands above the grid, from the top: what a media
+// (states.md:306–379); a tile never changes data. What is used most stands above the grid, from the top: what a media
 // player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
 // button. The free space lies between the two, and a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
@@ -412,8 +412,8 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1155): what stands above the grid,
-    // at least space-m free, then the grid (rekta.css:1184–1185).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1156): what stands above the grid,
+    // at least space-m free, then the grid (rekta.css:1185–1186).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
     Component.onCompleted: followStreams()
@@ -440,7 +440,7 @@ Item {
             choice: controls.choice
         }
 
-        // The sliders used most and the states switched most, a section without a heading (layout.md:76–123): space-xl
+        // The sliders used most and the states switched most, a section without a heading (layout.md:83–130): space-xl
         // above and below, space-m between its parts.
         Column {
             objectName: "quick"
@@ -463,7 +463,7 @@ Item {
             }
 
             // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
-            // row of two space-s apart (forms.md:118–133; rekta.css:393).
+            // row of two space-s apart (forms.md:118–133; rekta.css:394).
             ToggleButton {
                 id: darkButton
 
@@ -1055,7 +1055,7 @@ Item {
 
         present: node !== null
 
-        // A field's label above its control, space-xs apart (forms.md:70; rekta.css:426–427).
+        // A field's label above its control, space-xs apart (forms.md:70; rekta.css:427–428).
         Column {
             spacing: Tokens.spaceXs
 
@@ -1068,7 +1068,7 @@ Item {
                 id: picker
 
                 objectName: `${deviceRow.kind}Device`
-                // As wide as the row (rekta.css:428, an input is 100% wide).
+                // As wide as the row (rekta.css:429, an input is 100% wide).
                 implicitWidth: deviceRow.width
                 label: deviceRow.name
                 options: deviceRow.devices.map(node => ({ text: controls.deviceName(node), value: node }))
@@ -1180,7 +1180,7 @@ Item {
             }
         }
 
-        // The rest of the line, space-m after the button as the value is after the track (rekta.css:567).
+        // The rest of the line, space-m after the button as the value is after the track (rekta.css:568).
         Slider {
             id: volumeSlider
 
@@ -1302,7 +1302,7 @@ Item {
     }
 
     // The rows of a list in a level, one under another as a menu's rows, on the panel's ground without room before or
-    // after them (`.rk-rows`, rekta.css:82–83): a press on one, or Enter or Space on it, says so in `activated`; a held
+    // after them (`.rk-rows`, rekta.css:83–84): a press on one, or Enter or Space on it, says so in `activated`; a held
     // key acts once.
     component ListRows: Column {
         id: listRows

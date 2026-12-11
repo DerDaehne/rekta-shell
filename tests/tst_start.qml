@@ -714,7 +714,7 @@ TestCase {
         compare(findChild(dolphin, "name").color, Tokens.color.textPrimary);
     }
 
-    // The launch tile (tiles.md:144–159; rekta.css:203–214).
+    // The launch tile (tiles.md:144–159; rekta.css:204–215).
 
     function test_an_app_tile_has_its_icon_at_tile_icon_in_its_padding_and_its_name_at_the_foot_in_xs_semibold() {
         start.pinned = [Object.assign(fakeApp("dolphin", 1), { icon: largeIcon })];
@@ -839,7 +839,7 @@ TestCase {
         compare(best.Accessible.description, "bester treffer");
     }
 
-    // The preview tile (tiles.md:126–135; rekta.css:157–161).
+    // The preview tile (tiles.md:126–135; rekta.css:158–162).
 
     function test_a_running_tiles_foot_holds_the_apps_icon_at_20_and_the_title_in_s_on_the_tile_surface_without_a_count() {
         start.windows = [Object.assign(fakeWindow("Rekta Design — docs, a title longer than the tile", 30), { icon: largeIcon })];
@@ -875,7 +875,7 @@ TestCase {
         verify(ring.z > findChild(tile, "upper").z);
     }
 
-    // object-fit: cover (rekta.css:159)
+    // object-fit: cover (rekta.css:160)
     function test_a_preview_in_other_proportions_than_its_place_fills_it_whole_from_its_middle_and_the_rest_is_cut_off() {
         start.preview = previewComponent;
         start.windows = [Object.assign(fakeWindow("wide", 30), {

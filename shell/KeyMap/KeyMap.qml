@@ -127,7 +127,7 @@ Sheet {
 
     Component.onDestruction: removeLayer()
 
-    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:82–84).
+    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:83–85).
     Column {
         id: rowList
 
@@ -156,7 +156,7 @@ Sheet {
         }
     }
 
-    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:83), the key centred beside
+    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:84), the key centred beside
     // the words (site.css:63).
     component ShortcutRow: Item {
         id: row

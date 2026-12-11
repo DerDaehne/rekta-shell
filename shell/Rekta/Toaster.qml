@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 
-// The toast region (behaviour.md `toaster()`; rekta.css:1222–1315): one toast at a time, rising from the app bar, its
+// The toast region (behaviour.md `toaster()`; rekta.css:1223–1316): one toast at a time, rising from the app bar, its
 // trailing edge flush with that of the control that counts notifications, as Rekta's compact toast rises from the bar
-// (rekta.css:1488). A new toast replaces the one open and comes in once that one has gone; the same key with undo joins
+// (rekta.css:1489). A new toast replaces the one open and comes in once that one has gone; the same key with undo joins
 // the open toast instead and restarts its window. Escape inside a toast dismisses it (key layer 30); Ctrl+Z undoes while
 // an undo window is open, except in a text field (layer 25). A host whose toasts never take the keyboard as they come
 // gives a key of its own that brings it to a toast that stays (reach()). It stays on the toast layer, below floating
@@ -16,11 +16,11 @@ import QtQuick
 // as soon as the toast has come in, so that it stays in reach while the toast stands. The toast leaves over the count,
 // and a notification's toast that follows one still in sight comes in without the count giving way again. It came from
 // another program, so it glides whole from the bottom edge and back without a fade (states.md:123–127; motion.md:45;
-// rekta.css:1276–1282, :1488); a toast of the product's own rises 12px with a fade.
+// rekta.css:1277–1283, :1489); a toast of the product's own rises 12px with a fade.
 // A window without an app bar hangs its toasts from the top centre, as Rekta does sideways (`hangsFromTop`;
-// rekta.css:1234–1236, :1498). Deliberate deviations: sideways Rekta hangs toasts from the top centre, a notification's
+// rekta.css:1235–1237, :1499). Deliberate deviations: sideways Rekta hangs toasts from the top centre, a notification's
 // from the top edge; in the shell every toast comes from the bar, as a compact one does, so that a notification comes
-// from the control that counts it. Rekta's toast layer lies above the app bar (states.md:411–413), so its notification glides
+// from the control that counts it. Rekta's toast layer lies above the app bar (states.md:414–416), so its notification glides
 // over the bar; here the toasts' surface ends at the bar's top edge, and a notification comes from behind the bar.
 // A toast that has to leave while it still comes in goes from where it stands, where Rekta's jumps to its place first.
 // A notification's toast names its sender in a line of its own above the title, where Rekta has the name in the title or
@@ -202,7 +202,7 @@ Item {
         return true;
     }
 
-    // Toasts stand space-s above the bar (rekta.css:1488), or space-m below the top.
+    // Toasts stand space-s above the bar (rekta.css:1489), or space-m below the top.
     implicitHeight: (hangsFromTop ? Tokens.spaceM : Tokens.spaceS) + Array.from(cell.children).reduce((tallest, toast) => Math.max(tallest, toast.height), 0)
     z: Tokens.layerToast
 

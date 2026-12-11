@@ -450,7 +450,7 @@ TestCase {
         compare(panorama.scroller.contentWidth, reach + panorama.gap + spacer + Tokens.spaceXl);
     }
 
-    // Never flush at the edge (layout.md:65–74; rekta.js spread(), :1070–1094). Five sections of 622 px, the inset 48.
+    // Never flush at the edge (layout.md:72–81; rekta.js spread(), :1070–1094). Five sections of 622 px, the inset 48.
 
     // The window's edge with the first section at the start lies at least space-xl inside one section.
     function edgeInsideASection(panorama: var): bool {
@@ -649,7 +649,7 @@ TestCase {
         compare(panorama.scroller.contentX, 1340);
     }
 
-    // The wheel latch, rules 1 to 6 (layout.md:125–153; rekta.js:1029–1053).
+    // The wheel latch, rules 1 to 6 (layout.md:132–160; rekta.js:1029–1053).
 
     function test_events_closer_than_the_latch_are_one_gesture_however_long_it_lasts() {
         const down = {
@@ -1323,7 +1323,7 @@ TestCase {
         verify(!panorama.gliding);
     }
 
-    // The strip's own wheel (layout.md:155–158; rekta.js stripWheel()).
+    // The strip's own wheel (layout.md:162–165; rekta.js stripWheel()).
 
     function test_a_plain_vertical_wheel_over_a_strip_that_does_not_fit_moves_it_sideways() {
         const strip = createTemporaryObject(stripAndPanoramaComponent, testCase).strip;
