@@ -10,8 +10,6 @@ set -eu
 
 api=${REKTA_UPDATE_API:-https://api.github.com/repos/DerDaehne/rekta-shell/releases?per_page=1}
 copr=errornointernet/quickshell
-# Plasma 6.8 is in updates-testing only; drop this together with the one in ci-build.sh once Fedora ships it as stable.
-testing=--enablerepo=updates-testing
 
 die() {
 	echo "rekta-update: $*" >&2
@@ -108,7 +106,7 @@ check_kwin_pin() {
 	pin=$(rpm -qp --requires "$1" 2>/dev/null | sed -n 's/^kwin-libs.* = //p')
 	[ -n "$pin" ] || return 0
 	[ "$(rpm -q --qf '%{version}' kwin-libs 2>/dev/null)" != "$pin" ] || return 0
-	dnf -q repoquery "$testing" --available --qf '%{version}\n' kwin-libs 2>/dev/null | grep -qFx "$pin" && return 0
+	dnf -q repoquery --available --qf '%{version}\n' kwin-libs 2>/dev/null | grep -qFx "$pin" && return 0
 	die "release $tag was built for KWin $pin, which your repositories do not offer (Fedora's KWin has moved on). Nothing was changed; run rekta-update again once a release for your KWin is out."
 }
 
@@ -122,7 +120,7 @@ enable_copr() {
 install_rpms() {
 	action=install
 	if [ -z "$need" ]; then action=reinstall; fi
-	dnf_root "$testing" "$action" "$@"
+	dnf_root "$action" "$@"
 }
 
 parse_args() {

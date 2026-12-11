@@ -331,8 +331,9 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   so installed packages survive between runs. The serial console and monitor as FIFOs work
   exactly as in the `.#vm` recipe (`-serial pipe:... -monitor pipe:...`), with the login
   prompt about 100 seconds after QEMU starts. In the guest, `sudo dnf -y
-  --enablerepo=updates-testing install @kde-desktop-environment` takes a few minutes and
-  gives KWin 6.8.1; after `sudo systemctl set-default graphical.target` and a reboot the
+  install @kde-desktop-environment` takes a few minutes and gives KWin 6.8 from the stable updates (never
+  enable `updates-testing`: it carries a newer Qt than the Quickshell COPR is built for); after
+  `sudo systemctl set-default graphical.target` and a reboot the
   Plasma Login Manager is up. The VM is never built by `nix flake check`.
 - The overlay (`overlays.default`) builds `rekta-shell` against the importing
   configuration's nixpkgs.
@@ -358,6 +359,10 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   (`%{_kwin_version}` from `kwin-devel`): KWin 6.8 loads an effect only when its plugin IID names KWin's own
   `major.minor.patch` and skips it otherwise. A Fedora KWin update is therefore held back by `dnf` until an RPM
   built against it is installed; `ci-install-test.sh` checks the pin.
+- Build, install test, `rekta-update` and the Fedora VM use only `fedora` and `updates`, never `updates-testing`: it
+  carries the next Qt (6.12 while the stable one is 6.11), and the Quickshell COPR is built against the stable one,
+  whose private-API symbols Quickshell needs exactly. `ci-install-test.sh` names a Qt minor that rekta-shell wants and
+  the COPR's Quickshell lacks in one sentence before dnf runs.
 - `%check` runs the QML tests against Fedora's Qt and typeface, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - Every push to `main` leaves the RPM and SRPM as a workflow artifact named

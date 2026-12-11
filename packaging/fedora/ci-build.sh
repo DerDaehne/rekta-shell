@@ -6,11 +6,10 @@ out=${1:?usage: ci-build.sh <output directory>}
 spec=packaging/fedora/rekta-shell.spec
 version=$(sh packaging/version.sh safe)
 
-# Plasma 6.8 is in updates-testing only. Drop --enablerepo=updates-testing once the
-# targeted Fedora release ships Plasma 6.8 as a stable update.
-dnf -y --enablerepo=updates-testing upgrade
-dnf -y --enablerepo=updates-testing install rpm-build rpmlint dnf5-plugins git
-dnf -y --enablerepo=updates-testing builddep "$spec"
+# Stable updates only: updates-testing carries the next Qt, which the Quickshell COPR is not built against.
+dnf -y upgrade
+dnf -y install rpm-build rpmlint dnf5-plugins git
+dnf -y builddep "$spec"
 
 git config --global --add safe.directory "$PWD"
 top=$(mktemp -d)

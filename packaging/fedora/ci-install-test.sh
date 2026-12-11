@@ -4,14 +4,32 @@
 set -eu
 dir=${1:?usage: ci-install-test.sh <directory holding the RPM>}
 
-# Drop --enablerepo=updates-testing together with the one in ci-build.sh.
-dnf -y --enablerepo=updates-testing install dnf5-plugins
+# Stable updates only, like ci-build.sh.
+dnf -y install dnf5-plugins
 dnf -y copr enable errornointernet/quickshell
+
+# The highest Qt minor (the 12 of Qt_6.12) among the requirements on stdin.
+qt_minor() {
+	sed -n 's/.*Qt_6\.\([0-9]*\)[_)].*/\1/p' | sort -n | tail -n 1
+}
+
+# Quickshell is built against one Qt and wants exactly it; rekta-shell may not want a newer one. Say so in one sentence
+# instead of leaving it to the solver's report.
+check_qt_minor() {
+	rekta=$(rpm -qp --requires "$1" | qt_minor)
+	quickshell=$(dnf repoquery --requires quickshell | qt_minor)
+	[ -n "$quickshell" ] || { echo "the Quickshell COPR offers no Quickshell that names its Qt version." >&2; exit 1; }
+	[ "${rekta:-0}" -le "$quickshell" ] && return 0
+	echo "rekta-shell wants Qt 6.$rekta, but Quickshell from the COPR is built against Qt 6.$quickshell; build rekta-shell against the Qt that Quickshell uses (stable updates, not updates-testing)." >&2
+	exit 1
+}
+check_qt_minor "$dir"/rekta-shell-[0-9]*.x86_64.rpm
+
 # The build job may have seen a newer mirror state than this one: the RPM needs exactly the
 # kwin-libs it was built against, which this container's mirror may not list yet. Retry on fresh metadata.
 installed=false
 for attempt in 1 2 3 4 5 6; do
-	if dnf -y --refresh --enablerepo=updates-testing install "$dir"/rekta-shell-[0-9]*.x86_64.rpm "$dir"/rekta-shell-backgrounds-[0-9]*.noarch.rpm "$dir"/rekta-shell-fonts-[0-9]*.noarch.rpm; then
+	if dnf -y --refresh install "$dir"/rekta-shell-[0-9]*.x86_64.rpm "$dir"/rekta-shell-backgrounds-[0-9]*.noarch.rpm "$dir"/rekta-shell-fonts-[0-9]*.noarch.rpm; then
 		installed=true
 		break
 	fi

@@ -1254,15 +1254,15 @@ in
         dnf -q repolist --enabled
         dnf copr --help
         sudo dnf -y copr enable errornointernet/quickshell
-        sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm
+        sudo dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm
         WANT
         diff want got
         : > dnf.log
         sh $update
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         : > dnf.log
         FAKE_UID=0 sh $update --yes
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
 
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes | grep "already up to date"
@@ -1271,11 +1271,11 @@ in
         # an installed older version is updated with install, both files, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
         if grep "up to date" out.log; then exit 1; fi
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y --enablerepo=updates-testing reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
@@ -1291,7 +1291,7 @@ in
         grep -v repoquery dnf.log && exit 1
         : > dnf.log
         FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.9 sh $update --yes
-        grep -F "sudo dnf -y --enablerepo=updates-testing install" dnf.log
+        grep -F "sudo dnf -y install" dnf.log
         : > dnf.log
 
         # every download goes through the one guarded curl call, with all its flags
@@ -1345,6 +1345,45 @@ in
         grep "accepts only https:// and file://" error.log
         test ! -s curl.log
         sh $update --help | grep "REKTA_UPDATE_API is for tests only"
+        touch $out
+      '';
+
+  # The install test names a Qt mismatch between rekta-shell and the COPR's Quickshell in one sentence before dnf runs.
+  # rpm and dnf are stand-ins: rpm prints the RPM's requirements, dnf logs and prints Quickshell's.
+  ci-install-test-names-qt-mismatch =
+    pkgs.runCommand "rekta-shell-ci-install-test-names-qt-mismatch" { }
+      ''
+        script=${../packaging/fedora/ci-install-test.sh}
+        mkdir bin rpms && touch rpms/rekta-shell-1.0-1.fc45.x86_64.rpm
+        printf '#!/bin/sh\ncase "$*" in -qp*--requires*) cat "$REKTA_REQUIRES" ;; *) exit 1 ;; esac\n' > bin/rpm
+        printf '#!/bin/sh\necho "dnf $*" >> "$DNF_LOG"\ncase "$*" in "repoquery --requires quickshell") cat "$QUICKSHELL_REQUIRES" ;; esac\n' > bin/dnf
+        chmod +x bin/*
+        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log REKTA_REQUIRES=$PWD/rekta.req QUICKSHELL_REQUIRES=$PWD/quickshell.req
+
+        # runs the script on the given requirements; it must stop at the check or, past it, at the stub rpm
+        run() {
+          printf '%s\n' $1 > rekta.req
+          printf '%s\n' $2 > quickshell.req
+          : > dnf.log
+          if sh $script rpms 2> error.log; then exit 1; fi
+        }
+
+        run "libQt6Core.so.6(Qt_6)(64bit) libQt6Core.so.6(Qt_6.12)(64bit)" "libQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)"
+        grep -Fx "rekta-shell wants Qt 6.12, but Quickshell from the COPR is built against Qt 6.11; build rekta-shell against the Qt that Quickshell uses (stable updates, not updates-testing)." error.log
+        if grep -F rekta-shell-1.0 dnf.log; then exit 1; fi
+
+        # the same Qt, or an older one wanted, goes on to install the RPMs; minors compare as numbers (10 is above 9)
+        run "libQt6Core.so.6(Qt_6.11)(64bit)" "libQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)"
+        if grep "wants Qt" error.log; then exit 1; fi
+        grep -F "install rpms/rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
+        run "libQt6Core.so.6(Qt_6.10)(64bit)" "libQt6Qml.so.6(Qt_6.9)(64bit) libQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)"
+        if grep "wants Qt" error.log; then exit 1; fi
+        grep -F "install rpms/rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
+
+        # a Quickshell that names no Qt version is told as such
+        run "libQt6Core.so.6(Qt_6.11)(64bit)" "libc.so.6()(64bit)"
+        grep -F "offers no Quickshell that names its Qt version" error.log
+        if grep -F rekta-shell-1.0 dnf.log; then exit 1; fi
         touch $out
       '';
 

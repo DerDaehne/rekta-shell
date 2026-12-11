@@ -403,9 +403,8 @@ command `rekta-update`; `rekta-update --force` installs the newest release again
 `--yes` answers dnf's questions with yes. It does the steps below for you: it finds the
 newest release for your Fedora version, downloads the RPMs as you (only `dnf` runs
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
-a file does not match, enables the Quickshell COPR if it is missing (dnf asks first), and
-takes Plasma 6.8 from `updates-testing` for that one run. It says so when everything
-is already up to date. When Fedora's KWin is newer than the one the release was built
+a file does not match, and enables the Quickshell COPR if it is missing (dnf asks first). It says so
+when everything is already up to date. When Fedora's KWin is newer than the one the release was built
 against, it explains that in one sentence and changes nothing; run it again once a newer
 release is out. It sends nothing about you or your machine, only plain requests to GitHub.
 
@@ -422,12 +421,12 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
    sudo dnf copr enable errornointernet/quickshell
    ```
 
-2. Plasma 6.8 is in Fedora 45's `updates-testing` repository for now. Until it
-   is stable, enable that repository once to bring Plasma up to 6.8 (this step
-   goes away when Fedora ships Plasma 6.8 as a stable update):
+2. Bring Plasma up to 6.8 with Fedora 45's regular updates. Do not enable
+   `updates-testing`: it carries the next Qt, and the Quickshell COPR is built
+   against the Qt of the regular updates:
 
    ```sh
-   sudo dnf --enablerepo=updates-testing upgrade
+   sudo dnf upgrade
    ```
 
 3. Download the RPM for your Fedora release and `SHA256SUMS` from the
