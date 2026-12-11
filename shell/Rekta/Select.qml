@@ -171,6 +171,7 @@ Item {
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             color: select.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
 

@@ -175,6 +175,7 @@ Item {
         text: item.lead
         textFormat: Text.PlainText
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeS
         font.weight: Tokens.fontWeightSemibold
         color: item.ink
@@ -191,6 +192,7 @@ Item {
         textFormat: Text.PlainText
         elide: Text.ElideRight
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeS
         font.weight: item.isBack ? Tokens.fontWeightSemibold : Font.Normal
         color: item.ink
@@ -241,6 +243,7 @@ Item {
         text: item.keyHint
         textFormat: Text.PlainText
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeXxs
         color: Tokens.color.textContrastHigh
     }

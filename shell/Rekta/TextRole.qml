@@ -18,6 +18,7 @@ Text {
     // A role may hold another program's words: never markup, so no tag in them styles the text or fetches an image.
     textFormat: Text.PlainText
     font.family: Tokens.fontSans
+    font.features: Typeface.features
     lineHeightMode: Text.FixedHeight
     lineHeight: lineHeightFactor * font.pixelSize
     topPadding: lineBoxTop

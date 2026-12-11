@@ -597,6 +597,7 @@ FocusScope {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.family: Tokens.fontSans
+                font.features: Typeface.features
                 font.pixelSize: Tokens.fontSizeS
                 font.weight: Tokens.fontWeightSemibold
                 color: toast.ink

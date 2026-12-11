@@ -224,6 +224,7 @@ FocusScope {
             readOnly: combo.disabled
             activeFocusOnTab: true
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             color: combo.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
             selectionColor: Tokens.color.accent

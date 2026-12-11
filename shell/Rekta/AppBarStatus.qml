@@ -44,8 +44,8 @@ Item {
     }
 
     // The room the words take with a limit, as the controls will be: whole pixels, at least 48.
-    // ponytail: FontMetrics measures the semibold word a little wider than the text draws it (6 px in 70 with Atkinson), so
-    // the bar reserves a little too much; measure the words with hidden texts if that ever shows.
+    // ponytail: FontMetrics measures a semibold word a little wider than the text draws it (4 px in 74 for a two-word status
+    // word in Figtree, offscreen), so the bar reserves a little too much; measure the words with hidden texts if that shows.
     function widthAt(count: int): real {
         return span(shownAt(count).map(word => wordWidth(word.word)));
     }
@@ -107,7 +107,7 @@ Item {
         font.family: Tokens.fontSans
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightSemibold
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
     }
 
     Item {

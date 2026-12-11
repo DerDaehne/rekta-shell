@@ -192,6 +192,7 @@ Row {
                 text: button.pending ? button.pendingText : button.text
                 textFormat: Text.PlainText
                 font.family: Tokens.fontSans
+                font.features: Typeface.features
                 font.pixelSize: Tokens.fontSizeS
                 font.weight: Tokens.fontWeightSemibold
                 color: button.ink

@@ -7,7 +7,7 @@ TextRole {
 
     font.pixelSize: Tokens.fontSizeXxs
     font.weight: Tokens.fontWeightRegular
-    font.features: ({ "tnum": 1 })
+    font.features: Typeface.tabular
     color: Status.secondaryInk(role, Tokens.color)
     wrapMode: Text.Wrap
 }

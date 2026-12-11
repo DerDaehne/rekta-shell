@@ -39,6 +39,7 @@ Item {
         id: metrics
 
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeXs
     }
 
@@ -47,7 +48,7 @@ Item {
 
         font.family: metrics.font.family
         font.pixelSize: metrics.font.pixelSize
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
     }
 
     TapHandler {

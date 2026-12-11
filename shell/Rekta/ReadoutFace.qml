@@ -50,7 +50,7 @@ Item {
         text: face.valueText
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightMedium
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
         color: Tokens.color.textPrimary
     }
 

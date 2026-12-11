@@ -51,6 +51,7 @@ Rectangle {
         clip: true
         activeFocusOnTab: true
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeS
         color: Tokens.color.textPrimary
         selectionColor: Tokens.color.accent

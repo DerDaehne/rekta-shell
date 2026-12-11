@@ -50,7 +50,7 @@ Row {
         text: tag.word
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightSemibold
-        font.features: ({ "tnum": tag.figures ? 1 : 0 })
+        font.features: tag.figures ? Typeface.tabular : Typeface.features
         lineHeightFactor: Tokens.lineHeightCompact
         color: tag.ink
     }

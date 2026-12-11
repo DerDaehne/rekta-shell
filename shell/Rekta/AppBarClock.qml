@@ -52,7 +52,7 @@ AppBarButton {
             text: clock.time
             font.pixelSize: Tokens.fontSizeXs
             font.weight: Tokens.fontWeightSemibold
-            font.features: ({ "tnum": 1 })
+            font.features: Typeface.tabular
             color: clock.ink
         }
 

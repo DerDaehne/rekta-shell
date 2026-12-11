@@ -136,7 +136,7 @@ Item {
             font.family: Tokens.fontSans
             font.pixelSize: Tokens.fontSizeS
             font.weight: Tokens.fontWeightMedium
-            font.features: ({ "tnum": 1 })
+            font.features: Typeface.tabular
             color: slider.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
         }
     }

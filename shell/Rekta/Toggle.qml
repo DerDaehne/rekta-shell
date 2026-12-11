@@ -62,6 +62,7 @@ Item {
             rightPadding: Tokens.spaceS
             text: toggle.label
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             font.weight: Tokens.fontWeightSemibold
             color: toggle.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
@@ -127,6 +128,7 @@ Item {
             width: Math.max(implicitWidth, Geometry.toggleWordWidth * font.pixelSize)
             text: toggle.checked ? toggle.onWord : toggle.offWord
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             font.weight: Tokens.fontWeightRegular
             color: toggle.disabled ? Tokens.color.disabled : Tokens.color.textContrastHigh

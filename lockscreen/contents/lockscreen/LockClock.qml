@@ -12,7 +12,7 @@ NavTitle {
     property real shrink: active ? 1 : ratio
 
     font.pixelSize: Tokens.fluid(Tokens.fontSizeDisplay, placeWidth)
-    font.features: ({ "tnum": 1 })
+    font.features: Typeface.tabular
     lineHeightFactor: Tokens.lineHeightTitle
     color: active ? Tokens.color.textPrimary : Tokens.color.textContrastHigh
     wrapMode: Text.NoWrap

@@ -320,7 +320,7 @@ FocusScope {
                 font.family: Tokens.fontSans
                 font.pixelSize: Tokens.fontSizeS
                 font.weight: Tokens.fontWeightSemibold
-                font.features: ({ "tnum": 1 })
+                font.features: Typeface.tabular
                 color: Tokens.color.textPrimary
             }
 

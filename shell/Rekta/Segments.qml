@@ -186,6 +186,7 @@ Item {
                         anchors.centerIn: parent
                         text: option.modelData
                         font.family: Tokens.fontSans
+                        font.features: Typeface.features
                         font.pixelSize: Tokens.fontSizeS
                         font.weight: Tokens.fontWeightSemibold
                         color: option.greyed ? (option.chosen ? Tokens.color.bg : Tokens.color.disabled) : option.lit ? Tokens.color.bg : Tokens.color.textPrimary

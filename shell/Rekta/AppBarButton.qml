@@ -289,6 +289,7 @@ Item {
                 width: Math.min(implicitWidth, control.maxWidth - x - Geometry.appBarControlPadding)
                 elide: Text.ElideRight
                 font.family: Tokens.fontSans
+                font.features: Typeface.features
                 font.pixelSize: Tokens.fontSizeXs
                 font.weight: Tokens.fontWeightSemibold
                 color: control.ink
@@ -374,7 +375,7 @@ Item {
         font.family: Tokens.fontSans
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightSemibold
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
         color: control.ink
     }
 

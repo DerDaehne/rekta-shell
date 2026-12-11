@@ -32,7 +32,7 @@ Column {
         text: stat.value
         font.pixelSize: Tokens.fluid(Tokens.fontSizeXxl, stat.placeWidth)
         font.weight: Tokens.fontWeightMedium
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
         lineHeightFactor: Geometry.statLineHeight
         color: Tokens.color.textPrimary
         wrapMode: stat.inFigures ? Text.NoWrap : Text.Wrap

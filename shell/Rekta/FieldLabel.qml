@@ -4,6 +4,7 @@ import QtQuick
 Text {
     textFormat: Text.PlainText
     font.family: Tokens.fontSans
+    font.features: Typeface.features
     font.pixelSize: Tokens.fontSizeXs
     font.weight: Tokens.fontWeightSemibold
     color: Tokens.color.textContrastHigh

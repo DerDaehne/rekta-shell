@@ -243,6 +243,7 @@ Item {
         opacity: tile.contentOpacity
         text: tile.word
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightSemibold
         color: Tokens.color.textPrimary

@@ -153,7 +153,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             text: number
             font.pixelSize: Tokens.fontSizeXs
-            font.features: ({ "tnum": 1 })
+            font.features: Typeface.tabular
             color: Tokens.color.textContrastHigh
             Accessible.role: Accessible.StaticText
             Accessible.name: `${month.weekWord} ${number}`
@@ -193,7 +193,7 @@ Item {
                 text: parent.day.getDate()
                 font.family: Tokens.fontSans
                 font.pixelSize: Tokens.fontSizeS
-                font.features: ({ "tnum": 1 })
+                font.features: Typeface.tabular
                 color: Tokens.color.textPrimary
             }
 

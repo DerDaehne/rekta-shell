@@ -225,6 +225,7 @@ SortableRow {
             id: widest
 
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             text: row.sizeOptions.reduce((longest, option) => option.text.length > longest.length ? option.text : longest, "")
         }

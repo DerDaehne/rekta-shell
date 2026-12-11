@@ -1,5 +1,6 @@
 module Rekta
 singleton Tokens 1.0 Tokens.qml
+singleton Typeface 1.0 Typeface.qml
 singleton Geometry 1.0 Geometry.qml
 singleton Prefs 1.0 Prefs.qml
 Icon 1.0 Icon.qml

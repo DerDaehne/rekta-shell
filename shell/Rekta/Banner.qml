@@ -351,7 +351,7 @@ Item {
                     visible: text !== ""
                     text: banner.timeLine
                     font.pixelSize: Tokens.fontSizeXs
-                    font.features: ({ "tnum": 1 })
+                    font.features: Typeface.tabular
                     color: Tokens.color.textPrimary
                 }
             }

@@ -47,6 +47,7 @@ Column {
             // The space belongs to the label's text, as in `<label>name <span class="rk-optional">`.
             text: ` ${field.optionalWord}`
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeXs
             font.weight: Tokens.fontWeightRegular
             color: Tokens.color.textContrastHigh
@@ -90,6 +91,7 @@ Column {
             readOnly: field.disabled || field.readOnly
             activeFocusOnTab: true
             font.family: Tokens.fontSans
+            font.features: Typeface.features
             font.pixelSize: Tokens.fontSizeS
             color: field.disabled ? Tokens.color.disabled : Tokens.color.textPrimary
             selectionColor: Tokens.color.accent

@@ -36,6 +36,7 @@ Column {
 
                 text: meter.label
                 font.family: Tokens.fontSans
+                font.features: Typeface.features
                 font.pixelSize: Tokens.fontSizeXs
                 color: Status.secondaryInk(meter, Tokens.color)
             }
@@ -54,7 +55,7 @@ Column {
             font.family: Tokens.fontSans
             font.pixelSize: Tokens.fontSizeS
             font.weight: Tokens.fontWeightMedium
-            font.features: ({ "tnum": 1 })
+            font.features: Typeface.tabular
             color: Tokens.color.textPrimary
         }
     }

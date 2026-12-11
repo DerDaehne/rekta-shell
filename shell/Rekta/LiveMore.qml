@@ -95,6 +95,7 @@ Item {
         anchors.centerIn: parent
         text: more.count === 1 ? "1 aktualisierung wartet · zeigen" : `${more.count} aktualisierungen warten · zeigen`
         font.family: Tokens.fontSans
+        font.features: Typeface.features
         font.pixelSize: Tokens.fontSizeXs
         font.weight: Tokens.fontWeightSemibold
         color: hover.hovered ? Tokens.color.textPrimary : Tokens.color.textContrastHigh

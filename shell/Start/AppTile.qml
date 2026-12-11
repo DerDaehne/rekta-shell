@@ -83,7 +83,7 @@ Tile {
         text: String(tile.shown)
         font.pixelSize: Tokens.fontSizeM
         font.weight: Tokens.fontWeightMedium
-        font.features: ({ "tnum": 1 })
+        font.features: Typeface.tabular
         lineHeightFactor: Geometry.launchCountLineHeight
         wrapMode: Text.NoWrap
     }
