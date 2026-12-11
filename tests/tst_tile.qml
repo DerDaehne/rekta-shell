@@ -388,13 +388,19 @@ TestCase {
         }
     }
 
+    // The drag takes time as a hand's does: the scroller takes it over from the speed the events' times give, and
+    // mouseDrag sends its steps within a millisecond or two.
     function test_a_scroller_around_it_takes_a_drag_that_starts_on_it_and_the_press_gives_up() {
         const scroller = createTemporaryObject(scrollerComponent, testCase);
+        verify(scroller.contentHeight > scroller.height, "premise: the content overflows the scroller");
         const tile = findChild(scroller, "tile");
         const activations = createTemporaryObject(spy, testCase, { target: tile });
-        mouseDrag(scroller, 60, 260, 0, -200);
+        mousePress(scroller, 60, 260);
+        for (let step = 1; step <= 10; step++)
+            mouseMove(scroller, 60, 260 - 20 * step, 16, Qt.LeftButton);
+        mouseRelease(scroller, 60, 60);
+        tryVerify(() => scroller.contentY > 0, 3000, "the scroller took the drag");
         tryVerify(() => !scroller.moving, 3000);
-        verify(scroller.contentY > 0, `scrolled to ${scroller.contentY}`);
         compare(activations.count, 0);
         verify(!tile.pressed);
     }
