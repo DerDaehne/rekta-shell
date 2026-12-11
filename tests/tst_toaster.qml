@@ -1760,6 +1760,7 @@ TestCase {
                             y: Tokens.spaceS
                             text: moment.modelData
                             font.family: Tokens.fontSans
+                            font.features: Typeface.features
                             font.pixelSize: Tokens.fontSizeXs
                             color: Tokens.color.textContrastHigh
                         }

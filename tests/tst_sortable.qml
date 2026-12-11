@@ -79,6 +79,7 @@ TestCase {
                             text: row.title
                             color: Tokens.color.textPrimary
                             font.family: Tokens.fontSans
+                            font.features: Typeface.features
                             font.pixelSize: Tokens.fontSizeM
 
                             TapHandler {

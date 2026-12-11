@@ -395,6 +395,36 @@ in
     touch $out
   '';
 
+  # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:266–278)
+  # from its text: every list names ss02 or comes from Typeface, and a text that sets a family sets its list beside it.
+  typeface-sets-ss02 = pkgs.runCommand "rekta-shell-typeface-sets-ss02" { } ''
+    files=$(find ${../shell} ${../settings} ${../lockscreen} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')
+    if grep -nE 'font\.features[[:space:]]*:' $files | grep -vE 'Typeface\.(features|tabular)|ss02'; then
+      echo "a font.features list without ss02 replaces Rekta's whole set: take Typeface.features or Typeface.tabular" >&2
+      exit 1
+    fi
+    for file in $files; do
+      awk '
+        { line[NR] = $0 }
+        END {
+          for (i = 1; i <= NR; i++) {
+            if (line[i] !~ /font\.family[[:space:]]*:/) continue
+            match(line[i], /^[[:space:]]*/)
+            indent = substr(line[i], 1, RLENGTH)
+            found = 0
+            for (j = i - 8; j <= i + 8; j++)
+              if (j >= 1 && j <= NR && index(line[j], indent "font.features") == 1) found = 1
+            if (!found) { printf "%s:%d: font.family without a font.features beside it\n", FILENAME, i; bad = 1 }
+          }
+          exit bad
+        }' "$file" || {
+        echo "a text sets a family without Typeface.features: it would lose ss02" >&2
+        exit 1
+      }
+    done
+    touch $out
+  '';
+
   # Touching Quickshell's DesktopEntries starts its watcher on every parent directory up to /, which reads all entries
   # again on any file there; the shell reads them through AppEntries alone. The session bar's and the Start's windows no
   # unit test can instantiate: their system monitor and pins follow the entries only as written here.

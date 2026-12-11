@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import Rekta
 
 TestCase {
     id: testCase
@@ -20,6 +21,7 @@ TestCase {
 
             text: "Hamburgefonstiv 0123456789"
             font.family: "Figtree"
+            font.features: Typeface.features
             font.pixelSize: 40
             font.weight: weightName
         }

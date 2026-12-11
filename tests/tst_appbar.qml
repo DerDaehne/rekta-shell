@@ -215,6 +215,11 @@ TestCase {
         return items.reduce((sum, item) => sum + item.width, 0) + bar.gap * (items.length - 1);
     }
 
+    // A bar that holds the controls above priority 0 and "more", but none of those below: they wait in "more".
+    function widthHoldingNoControlOfPriorityZero(): real {
+        return rowWidth(["back", "pause", "messages", "theme"].map(named)) + bar.gap + bar.more.implicitWidth + 2 * bar.padding;
+    }
+
     function test_a_control_is_at_least_48_square_in_either_density() {
         for (const density of ["compact", "comfortable"]) {
             Prefs.density = density;
@@ -567,6 +572,7 @@ TestCase {
     // only for its own menu.
     function test_while_the_surface_of_a_control_moved_into_more_is_open_more_holds_no_tint_and_is_not_expanded() {
         makeScene({ barWidth: 760 });
+        scene.barWidth = widthHoldingNoControlOfPriorityZero();
         settle();
         restPointerAway();
         const moved = named("in the background");
@@ -1040,7 +1046,7 @@ TestCase {
 
     function test_a_press_on_an_empty_part_of_the_bar_closes_the_menu_of_more() {
         makeScene({ barWidth: 760 });
-        const spot = Qt.point(endOf(named("back")) + Tokens.spaceM, bar.height / 2);
+        const spot = Qt.point(bar.padding / 2, bar.height / 2);
         verify(!controls().concat([bar.more]).some(control => control.visible && control.contains(control.mapFromItem(bar, spot))), "nothing stands there");
         mouseClick(bar.more, 10, 10);
         verify(bar.menu.open);
@@ -1150,7 +1156,7 @@ TestCase {
         const second = findChild(middle, "part 1");
         scene.barWidth = rowWidth(controls()) + 2 * bar.padding + bar.gap + first.implicitWidth + Tokens.spaceS + 40;
         compare(first.width, first.implicitWidth);
-        compare(second.x, Math.ceil(first.implicitWidth) + Tokens.spaceS);
+        compare(second.x, middle.advance("konsole", 0) + Tokens.spaceS);
         verify(second.truncated);
         compare(second.font.pixelSize, Tokens.fontSizeXs);
         compare(second.color, Tokens.color.textContrastHigh);

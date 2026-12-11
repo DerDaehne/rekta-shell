@@ -1885,7 +1885,7 @@ TestCase {
         compare(inSound("outputDevice").currentText, "Speakers");
         compare(inSound("inputDevice").currentText, "Microphone");
         compare(findChild(inSound("outputVolume"), "output").text, "62%");
-        compare(findChild(inSound("outputVolume"), "output").font.features, { "tnum": 1 }, "in tabular figures");
+        compare(findChild(inSound("outputVolume"), "output").font.features, Typeface.tabular, "in tabular figures");
         compare(inSound("outputDevice").Accessible.name, "ausgang Speakers", "the kind is read with the select");
         compare(inSound("inputDevice").Accessible.name, "eingang Microphone");
         compare(inSound("outputVolume").Accessible.name, "lautstärke ausgang");
@@ -2095,7 +2095,7 @@ TestCase {
         compare(findChild(rowOf(slider), "words").text, "helligkeit Built-in Screen");
         compare(slider.value, 0.2);
         compare(findChild(slider, "output").text, "20%");
-        compare(findChild(slider, "output").font.features, { "tnum": 1 });
+        compare(findChild(slider, "output").font.features, Typeface.tabular);
         compare(slider.Accessible.name, "helligkeit Built-in Screen");
         compare(control("display1Brightness").value, 0.3);
         compare(slider.width, rowOf(slider).width, "as wide as the row, below its words");
@@ -2935,7 +2935,7 @@ TestCase {
         const battery = findChild(rows[0], "battery");
         verify(battery.visible);
         compare(battery.text, "80%");
-        compare(battery.font.features, { "tnum": 1 }, "in tabular figures");
+        compare(battery.font.features, Typeface.tabular, "in tabular figures");
         compare(battery.font.weight, Tokens.fontWeightMedium, "a number to read as data");
         verify(!findChild(rows[1], "battery").visible, "where the device tells none");
         const end = findChild(rows[0], "end");

@@ -352,7 +352,7 @@ TestCase {
         const words = findChild(stat, "words");
         compare(number.font.pixelSize, Tokens.fluid(Tokens.fontSizeXxl, stat.placeWidth));
         compare(number.font.weight, Tokens.fontWeightMedium);
-        compare(number.font.features, { "tnum": 1 });
+        compare(number.font.features, Typeface.tabular);
         compare(number.lineHeight, number.font.pixelSize * Geometry.statLineHeight);
         compare(words.font.pixelSize, Tokens.fontSizeXs);
         compare(words.y, number.height, "in a tile the words sit right under the number");
