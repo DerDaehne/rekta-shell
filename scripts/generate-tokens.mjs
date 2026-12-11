@@ -116,7 +116,13 @@ function firstFamily(names) {
 	return names[0];
 }
 
+// The shell sets no typeface or metrics of its own, so a design without them is no design to follow.
+const REQUIRED_TYPOGRAPHY = ['font-sans', 'font-ascent', 'font-descent'];
+
 function typography(entries) {
+	for (const name of REQUIRED_TYPOGRAPHY) {
+		if (!(name in entries)) throw new Error(`typography:  is missing`);
+	}
 	return Object.entries(entries).map(([name, value]) => {
 		if (name === 'font-sans') return property('string', name, JSON.stringify(firstFamily(value)));
 		if (name === 'font-mono') return property('string', name, JSON.stringify(FONT_MONO));

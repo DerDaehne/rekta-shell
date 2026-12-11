@@ -126,6 +126,12 @@ test('the typeface and its ascent and descent are the ones Rekta gives', () => {
 	assert.match(tokens, /property real fontDescent: 0\.5\n/);
 });
 
+for (const name of ['font-sans', 'font-ascent', 'font-descent']) {
+	test(`a design without  stops the generator`, () => {
+		assertRefused((t) => delete t.typography[name], new RegExp(`typography:  is missing`));
+	});
+}
+
 test('a typeface that is no list of family names stops the generator', () => {
 	assertRefused((t) => (t.typography['font-sans'] = 'Figtree'), /font-sans: expected a list of family names/);
 });
