@@ -1,23 +1,23 @@
 import QtQuick
 
-// One row of a menu (states.md, "Floating surfaces"; rekta.css:1062–1070): a lowercase verb or option at the density's
+// One row of a menu (states.md, "Floating surfaces"; rekta.css:1063–1071): a lowercase verb or option at the density's
 // row height; a checkbox or radio option starts with a 10px square, filled when chosen; an option of a list that picks
-// a field's value keeps a 10 × 6px room at the start for the tick it carries when chosen (rekta.css:504–505); a key
+// a field's value keeps a 10 × 6px room at the start for the tick it carries when chosen (rekta.css:505–506); a key
 // hint sits at the end.
 // A disabled item stays in the list, greyed, and says why in its label ("print (needs a printer)"). The menu moves the
 // focus between rows; the focused row shows the ring inside and the hover colour, and an enabled row under the pointer
-// takes the hover colour too (rekta.css:1066, :1417). In a row narrower than its words they are cut.
+// takes the hover colour too (rekta.css:1067, :1418). In a row narrower than its words they are cut.
 Item {
     id: item
 
     property string text
     // item | checkbox | radio | option
     property string kind: "item"
-    // The option the keys are on in a list whose focus stays in its field: it looks focused (rekta.css:503).
+    // The option the keys are on in a list whose focus stays in its field: it looks focused (rekta.css:504).
     property bool active: false
     property bool checked: false
     // An image at the front of the row, 20px; when one row of a menu has one, every row's text starts at the same edge
-    // (rekta.css:1071–1080).
+    // (rekta.css:1072–1081).
     property url icon
     // The same, by the name of a Rekta icon.
     property string glyph
@@ -30,15 +30,15 @@ Item {
     property string disabledReason
     // Off with no reason to give: a foreign menu's entry that the app has turned off.
     property bool dimmed: false
-    // The room before and after the row's content: space-m inside a bordered menu (rekta.css:1063), none for rows that
-    // stand on a surface (`.rk-rows`, rekta.css:82–83).
+    // The room before and after the row's content: space-m inside a bordered menu (rekta.css:1064), none for rows that
+    // stand on a surface (`.rk-rows`, rekta.css:83–84).
     property real inset: Tokens.spaceM
     // Keeps the icon's room also for a row without one, so every text of a list starts at one edge.
     property bool iconSlot: false
     // Choosing it opens a deeper level the host swaps in, so the menu stays open. The row ends in a chevron pointing on
-    // (rekta.css:1084–1087).
+    // (rekta.css:1085–1088).
     property bool opensLevel: false
-    // The back row of a level (rekta.css:1088–1089): a chevron pointing back instead of an icon, words in text-contrast-high
+    // The back row of a level (rekta.css:1089–1090): a chevron pointing back instead of an icon, words in text-contrast-high
     // and semibold, no line below. It is no row with an icon, so it takes no part in the edge the others share.
     property bool isBack: false
     readonly property bool disabled: disabledReason !== "" || dimmed
@@ -70,12 +70,12 @@ Item {
     readonly property real onwardSpace: hasOnward ? Tokens.spaceS + Geometry.chevronSize : 0
     readonly property real textEdge: inset + chevronSpace + checkSpace + iconSpace + leadSpace
     readonly property string spoken: lead !== "" ? `${lead} ${label}` : label
-    // `.rk-menu-key { padding-left: space-l }` on top of the row's gap (rekta.css:1063, :1070)
+    // `.rk-menu-key { padding-left: space-l }` on top of the row's gap (rekta.css:1064, :1071)
     readonly property real keyGap: keyHint !== "" ? Tokens.spaceS + Tokens.spaceL : 0
     readonly property real keySpace: keyGap + key.width
     readonly property real endSpace: end.implicitWidth > 0 ? Tokens.spaceS + end.implicitWidth : 0
     // ponytail: Rekta does not yet say how a key hint and the chevron on share the row's end (both `margin-left: auto`,
-    // rekta.css:1070, :1087); its proposal stands meanwhile: the hint before the chevron, space-s between, the hint
+    // rekta.css:1071, :1088); its proposal stands meanwhile: the hint before the chevron, space-s between, the hint
     // shortened with an ellipsis so the chevron stays. Follow Rekta's answer once it comes.
     readonly property real keyRoom: width - textEdge - words.implicitWidth - endSpace - keyGap - onwardSpace - inset
 
@@ -86,7 +86,7 @@ Item {
     Accessible.name: spoken
     Accessible.checkable: checkable
     Accessible.checked: checked
-    // aria-selected: the option the keys are on, while the focus stays in the field (rekta.js:4609).
+    // aria-selected: the option the keys are on, while the focus stays in the field (rekta.js:4636).
     Accessible.selected: active
 
     function menuRows(): var {
@@ -94,7 +94,7 @@ Item {
     }
 
     // Focus the keyboard gives shows the whole of a cut label at once; focus a pointer gave does not (`:focus-visible`,
-    // rekta.js:3295).
+    // rekta.js:3322).
     onActiveFocusChanged: {
         if (activeFocus && !ring.hiddenByHost)
             labelTip.show();
@@ -248,7 +248,7 @@ Item {
         color: Tokens.color.textContrastHigh
     }
 
-    // Inside a row with room of its own, outside one that has none (rekta.css:46, :503).
+    // Inside a row with room of its own, outside one that has none (rekta.css:47, :504).
     FocusRing {
         id: ring
 

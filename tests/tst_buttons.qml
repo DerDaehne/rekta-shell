@@ -262,7 +262,7 @@ TestCase {
 
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
 
-    // Sampled frame by frame against rekta.css:359: scale over duration-press on ease-base, both ways at the same pace.
+    // Sampled frame by frame against rekta.css:360: scale over duration-press on ease-base, both ways at the same pace.
     function sinkStray(box: var, from: real, to: real, act: var): real {
         const ticks = Glide.ticks(testCase);
         const steps = Glide.record(box, "scale");

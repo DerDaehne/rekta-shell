@@ -1,11 +1,11 @@
 import QtQuick
 
-// A panorama section (layout.md:76–123; rekta.css `.rk-sec`, :1195–1203, :1577): a heading and what belongs to it,
+// A panorama section (layout.md:83–130; rekta.css `.rk-sec`, :1196–1204, :1580): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
-// its content's height and stands space-xl below the section above, with no line between (rekta.css:1198–1200).
+// its content's height and stands space-xl below the section above, with no line between (rekta.css:1199–1201).
 // Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
-// where the section stands (rekta.css:1573–1577); stacked nothing clips.
+// where the section stands (rekta.css:1576–1580); stacked nothing clips.
 Item {
     id: section
 
@@ -19,7 +19,7 @@ Item {
     property bool stacked: false
     property bool separated: false
     readonly property bool headingFocused: headline.activeFocus
-    // The scrollbar's gutter (layout.md:48–52): while the section overflows it is this much wider than the panorama gives
+    // The scrollbar's gutter (layout.md:48–59): while the section overflows it is this much wider than the panorama gives
     // its body, which stays as wide as without it; stacked or fitting there is none. Written when the heights change and not
     // bound: the panorama lays out in the middle of the scroller's content height changing, and a binding would read it there.
     property real gutter: 0
@@ -41,7 +41,7 @@ Item {
         headline.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1200).
+    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1201).
     readonly property real topSpace: stacked && separated ? 0 : Tokens.spaceXl
 
     implicitHeight: topSpace + column.height + Tokens.spaceXl
@@ -63,7 +63,7 @@ Item {
     Flickable {
         id: scroller
 
-        // The scroll padding of a focus brought into view (rekta.css:1577 `scroll-padding-block`).
+        // The scroll padding of a focus brought into view (rekta.css:1580 `scroll-padding-block`).
         readonly property real ringRoom: section.ringReach
 
         x: -section.ringReach
@@ -87,7 +87,7 @@ Item {
                 id: column
 
                 y: section.topSpace
-                // Sideways a section keeps space-s clear on the right (rekta.css:1577).
+                // Sideways a section keeps space-s clear on the right (rekta.css:1580).
                 width: section.stacked ? section.width : section.bodyWidth - Tokens.spaceS
                 spacing: Tokens.spaceL
 

@@ -1,9 +1,9 @@
 import QtQuick
 
-// A short question in a sheet (behaviour.md, `confirm()`; rekta.js:3073–3103): the question as its title, a line under
+// A short question in a sheet (behaviour.md, `confirm()`; rekta.js:3100–3130): the question as its title, a line under
 // it, cancel and ok. The safe answer is the primary button and takes the focus; Escape and the shading answer cancel.
 // For an action that cannot be undone the safe answer is cancel, and ok carries the error square before
-// its word (forms.md, "Dialog levels"; rekta.js:3091). Its own safe answer is its way out, so it has no close button.
+// its word (forms.md, "Dialog levels"; rekta.js:3118). Its own safe answer is its way out, so it has no close button.
 Sheet {
     id: confirm
 

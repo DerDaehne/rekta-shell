@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The app bar (navigation.md, "App bar"; rekta.css:835–908, :1493; rekta.js appbar(), :2828–3027): along the bottom,
+// The app bar (navigation.md, "App bar"; rekta.css:836–909, :1494; rekta.js appbar(), :2855–3054): along the bottom,
 // frosted glass, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half
@@ -20,7 +20,7 @@ import QtQuick
 // where they are. The running things (`running`) stand against the centre item's leading edge, `gap` apart; with it they
 // are one unit that stands in the middle of the bar. The first running thing moves the centre item half the group's
 // width, with its gap, towards the trailing side, the last one leaving moves it back, and the unit glides like anything
-// that re-flows (navigation.md:340–361, :503–525; behaviour.md:1039–1081; rekta.js twoSides() :2882, settle() :2960–2972).
+// that re-flows (navigation.md:340–361, :503–525; behaviour.md:1044–1086; rekta.js twoSides() :2909, settle() :2987–2999).
 //
 // The status words (`AppBarStatus`) never move into "more", as the live state never does in Rekta (navigation.md,
 // "When the bar is full"); on their side the middle and the other controls give way to them first, then the words give
@@ -32,7 +32,7 @@ Rectangle {
     default property alias content: strip.data
     // One of the content items, centred in the bar.
     property Item centre: null
-    // Sideways (the viewport wide and tall enough) the bar takes desktop padding (rekta.css:1491–1493).
+    // Sideways (the viewport wide and tall enough) the bar takes desktop padding (rekta.css:1492–1494).
     property real viewportHeight: Window.height
     // The window "more" has to fit in; the bar runs along its bottom.
     property size area: Qt.size(Window.width, Window.height)
@@ -43,7 +43,7 @@ Rectangle {
     // While it slides away or back; a host keeps its window until it is out of sight.
     readonly property bool sliding: slide.running
     // Glass is the ground under more contrast, less transparency and on the black ground: the bar then shows its edge toward
-    // the page, drawn inside its top (rekta.css:1637–1655); on glass its blur parts it (layout.md:99–102).
+    // the page, drawn inside its top (rekta.css:1640–1658); on glass its blur parts it (layout.md:106–109).
     readonly property bool edged: Tokens.moreContrast || Tokens.reducedTransparency || (Tokens.theme === "dark" && Tokens.ground === "black")
     readonly property real padding: Prefs.sizeClass(width, viewportHeight) === "sideways" ? Tokens.spaceXl : Tokens.spaceM
     readonly property real gap: Tokens.spaceXs
@@ -64,7 +64,7 @@ Rectangle {
     property bool ready: false
     // The room the bar last laid itself out in (roomKey()).
     property string laidOutIn: ""
-    // Where the menu rises, in the bar's coordinates: above "more" at the trailing edge (rekta.css:904–908).
+    // Where the menu rises, in the bar's coordinates: above "more" at the trailing edge (rekta.css:905–909).
     readonly property var menuPlace: floatPlace(moreButton, Qt.size(moreMenu.width, moreMenu.height))
 
     // Where a floating surface of one of the bar's controls goes, in the bar's coordinates (Placement.float in `area`).
@@ -199,7 +199,7 @@ Rectangle {
     }
 
     // The unit leaves the trailing side less room than "more", which that side can always shrink to, needs: the running
-    // things give way for it (rekta.js twoSides() floor(), :2908–2914).
+    // things give way for it (rekta.js twoSides() floor(), :2935–2941).
     function crowdsTrailing(sides: var, moved: var): bool {
         const trailing = sides[sides.length - 1];
         if (!centre || !trailing.packEnd || !trailing.items.some(item => (item as AppBarButton)?.present === true))
