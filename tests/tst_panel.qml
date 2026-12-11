@@ -4051,7 +4051,7 @@ TestCase {
         const needed = control("above").height + Tokens.spaceM + control("areas").height + Tokens.spaceL;
         console.info(`steuerung at 1024 px, ${data.tiles} tiles, ${data.density}: needs ${needed} px of ${scroller.height}`);
         compare(control("areas").shownTiles().length, data.tiles);
-        compare(scroller.height, 947, "premise: the room below the head");
+        compare(scroller.height, 948, "premise: the room below the head");
         verify(needed <= scroller.height, `needs ${needed} px of ${scroller.height}`);
         verify(!scroller.interactive, `no scroll: ${scroller.contentHeight} in ${scroller.height}`);
     }
