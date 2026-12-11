@@ -7,6 +7,7 @@ import Rekta
 import RektaShell.DBus
 import Start
 import "ContactSheets.js" as ContactSheets
+import "Frames.js" as Frames
 import "Glide.js" as Glide
 
 // "zuletzt" in the start place: the files used last, as rows that open them; live changes, holding still, the empty and
@@ -271,6 +272,32 @@ TestCase {
             verify(named("panorama").fit, `fits with ${spare} px spare`);
             verify(section.x + section.width <= start.width - gap, `${section.x + section.width} past the inset with ${spare} px spare`);
         }
+    }
+
+    function test_zuletzt_tipping_into_overflow_through_its_files_never_ends_past_the_inset_in_any_frame() {
+        makeScene(testCase, 1920, 900, true);
+        start.pinned = Array.from({
+            length: 60
+        }, (_, i) => fakeApp(`app ${i}`, 1));
+        openNow();
+        const unit = start.unitStep;
+        start.width = 4 * Tokens.spaceXl + 4 * unit + 7 * unit + Geometry.scrollbarGutter + 2;
+        const grid = findChild(named("pinned"), "grid");
+        tryCompare(grid, "columns", 7);
+        const sections = ["running", "pinned", "today", "recent"].map(named);
+        const watch = Frames.record(testCase.Window.window, () => ({
+                    reach: Frames.reachOf(sections),
+                    limit: start.width - Tokens.spaceXl
+                }));
+        for (let k = 0; k < 40 && named("recent").gutter === 0; k++) {
+            use(`file ${k}.pdf`, k + 1);
+            waitForRendering(start);
+        }
+        tryCompare(named("recent"), "gutter", Geometry.scrollbarGutter);
+        tryCompare(grid, "columns", 6);
+        waitForRendering(start);
+        watch.stop();
+        compare(Frames.pastTheLimit(watch.frames), []);
     }
 
     function test_the_files_used_last_stand_newest_first_with_icon_name_folder_and_time() {

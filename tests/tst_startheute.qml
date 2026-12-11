@@ -7,6 +7,7 @@ import Panel
 import Rekta
 import Start
 import State
+import "Frames.js" as Frames
 import "Glide.js" as Glide
 
 // "heute" in the start place: what plays and the newest three notifications, as rows that only show them; live changes,
@@ -303,6 +304,34 @@ TestCase {
             verify(named("panorama").fit, `fits with ${spare} px spare`);
             verify(section.x + section.width <= start.width - gap, `${section.x + section.width} past the inset with ${spare} px spare`);
         }
+    }
+
+    function test_heute_tipping_into_overflow_through_its_content_never_ends_past_the_inset_in_any_frame() {
+        const scene = makeScene(testCase, 1920, 900);
+        start.pinned = Array.from({
+            length: 60
+        }, (_, i) => fakeApp(`app ${i}`, 1));
+        three();
+        openNow();
+        const unit = start.unitStep;
+        start.width = 3 * Tokens.spaceXl + 2 * unit + 7 * unit + Geometry.scrollbarGutter + 2;
+        const sections = ["running", "pinned", "today", "recent"].map(named);
+        tryCompare(findChild(named("pinned"), "grid"), "columns", 7);
+        scene.height = 485;
+        waitForRendering(start);
+        compare(named("today").gutter, 0, "it fits before the player stands in it");
+        const watch = Frames.record(testCase.Window.window, () => ({
+                    reach: Frames.reachOf(sections),
+                    limit: start.width - Tokens.spaceXl,
+                    columns: start.pinnedUnits
+                }));
+        play({});
+        tryCompare(named("today"), "gutter", Geometry.scrollbarGutter);
+        tryCompare(findChild(named("pinned"), "grid"), "columns", 6);
+        waitForRendering(start);
+        watch.stop();
+        compare(watch.frames.filter(frame => frame.columns === 6).length > 0, true, "a frame drew the narrower pinned");
+        compare(Frames.pastTheLimit(watch.frames), []);
     }
 
     function test_heute_has_the_heading_of_the_other_sections() {

@@ -5,6 +5,7 @@ import QtTest
 import Rekta
 import Start
 import "ContactSheets.js" as ContactSheets
+import "Frames.js" as Frames
 
 // The start place as a panorama: the strip of section titles, the sections "läuft" and "angeheftet", the wheel and swipe
 // at its ends, the keys, and the search in its place. The Start's other behaviour is tst_start.qml.
@@ -380,6 +381,29 @@ TestCase {
             verify(named("panorama").fit, `fits with ${spare} px spare`);
             lastSectionStopsAtTheInset();
         }
+    }
+
+    function test_running_tipping_into_overflow_through_its_windows_never_ends_past_the_inset_in_any_frame() {
+        openAt(4 * Tokens.spaceXl + 2 * unit(2) + unit(6) + Geometry.scrollbarGutter + 2, 900, {
+            windows: manyWindows(1),
+            pinned: appsPinned(60)
+        });
+        const grid = findChild(named("pinned"), "grid");
+        tryCompare(grid, "columns", 6);
+        const sections = ["running", "pinned", "today", "recent"].map(named);
+        const watch = Frames.record(testCase.Window.window, () => ({
+                    reach: Frames.reachOf(sections),
+                    limit: start.width - Tokens.spaceXl
+                }));
+        for (let count = 2; count <= 12 && named("running").gutter === 0; count++) {
+            start.windows = manyWindows(count);
+            waitForRendering(start);
+        }
+        tryCompare(named("running"), "gutter", Geometry.scrollbarGutter);
+        tryCompare(grid, "columns", 5);
+        waitForRendering(start);
+        watch.stop();
+        compare(Frames.pastTheLimit(watch.frames), []);
     }
 
     function test_pinned_keeps_its_width_while_the_start_waits_hidden_for_the_windows() {

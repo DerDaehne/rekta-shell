@@ -43,8 +43,14 @@ Item {
 
     implicitHeight: column.height + 2 * Tokens.spaceXl
 
+    // What the gutter is in a box `boxHeight` high, read from the content alone: a place that sizes one section by its neighbours'
+    // gutters reads it in the same pass as the neighbour overflows, before the panorama has set the neighbour's height.
+    function gutterIn(boxHeight: real, stackedBox: bool): real {
+        return stackedBox || implicitHeight - boxHeight <= 1 ? 0 : Geometry.scrollbarGutter;
+    }
+
     function fitGutter() {
-        gutter = stacked || implicitHeight - height <= 1 ? 0 : Geometry.scrollbarGutter;
+        gutter = gutterIn(height, stacked);
     }
 
     onImplicitHeightChanged: fitGutter()

@@ -143,11 +143,6 @@ FocusScope {
     // "angeheftet" is as many units wide as its tiles need in the rows it holds, at least four and only while it fits
     // with "heute" and "zuletzt" before the trailing inset; on a panorama past the window it keeps four (layout.md:231–233 against :31–32).
     readonly property int pinnedUnits: fittedPinnedUnits()
-    // What the neighbours' scrollbar gutters add to their widths, taken once their layout is done: a gutter that changed in the
-    // middle of that layout would change "angeheftet"'s width in the middle of it too.
-    property real runningGutter: 0
-    property real todayGutter: 0
-    property real recentGutter: 0
     // What was typed: the text of the search's line.
     property alias query: line.text
     // The search shows, or is on its way, in place of the pivot and the places.
@@ -207,18 +202,18 @@ FocusScope {
         return Math.max(1, Math.floor((place.height - 2 * Tokens.spaceXl - headingMeasure.height - Tokens.spaceL + Tokens.spaceS) / unitStep));
     }
 
-    function takeNeighbourGutters() {
-        runningGutter = runningSection.gutter;
-        todayGutter = todaySection.gutter;
-        recentGutter = recentSection.gutter;
+    // What a neighbour's scrollbar adds to its width, read from its content and the panorama's box, which the panorama's layout
+    // does not write: "angeheftet" then follows in the same pass as the neighbour overflows.
+    function gutterOf(neighbour: Section): real {
+        return neighbour.gutterIn(panorama.height, !panorama.sideways);
     }
 
     function fittedPinnedUnits(): int {
         // Not runningSection.visible: that is false while the Start is hidden, and the width would change as it shows.
         // Rekta's own gap, not panorama.gap: that one follows from the sections' widths, this one's among them.
         // The neighbours that overflow are wider by their scrollbar's gutter.
-        const before = shownRunning.length > 0 ? runningSection.sectionWidth + runningGutter + Tokens.spaceXl : 0;
-        const after = todaySection.sectionWidth + todayGutter + Tokens.spaceXl + (showRecent ? recentSection.sectionWidth + recentGutter + Tokens.spaceXl : 0);
+        const before = shownRunning.length > 0 ? runningSection.sectionWidth + gutterOf(runningSection) + Tokens.spaceXl : 0;
+        const after = todaySection.sectionWidth + gutterOf(todaySection) + Tokens.spaceXl + (showRecent ? recentSection.sectionWidth + gutterOf(recentSection) + Tokens.spaceXl : 0);
         const free = panorama.width - 2 * panorama.inset - before - after;
         const room = Math.floor(free / unitStep);
         const rows = rowsHeld(panorama);
@@ -1841,30 +1836,6 @@ FocusScope {
                 start.closingTick(time);
             else
                 start.fingerTick(time);
-        }
-    }
-
-    Connections {
-        target: runningSection
-
-        function onGutterChanged() {
-            Qt.callLater(start.takeNeighbourGutters);
-        }
-    }
-
-    Connections {
-        target: todaySection
-
-        function onGutterChanged() {
-            Qt.callLater(start.takeNeighbourGutters);
-        }
-    }
-
-    Connections {
-        target: recentSection
-
-        function onGutterChanged() {
-            Qt.callLater(start.takeNeighbourGutters);
         }
     }
 
