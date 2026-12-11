@@ -221,7 +221,7 @@ SortableRow {
             currentIndex = Qt.binding(() => row.sizeOptions.findIndex(option => option.value === row.size));
         }
 
-        // A Text draws up to a few px wider than a TextMetrics measures, and the chosen text would be cut.
+        // Measured on a Text, like the one that draws the chosen option, so the width follows what is drawn.
         Text {
             id: widest
 

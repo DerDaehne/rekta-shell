@@ -127,8 +127,8 @@ test('the typeface and its ascent and descent are the ones Rekta gives', () => {
 });
 
 for (const name of ['font-sans', 'font-ascent', 'font-descent']) {
-	test(`a design without  stops the generator`, () => {
-		assertRefused((t) => delete t.typography[name], new RegExp(`typography:  is missing`));
+	test(`a design without ${name} stops the generator`, () => {
+		assertRefused((t) => delete t.typography[name], new RegExp(`typography: ${name} is missing`));
 	});
 }
 

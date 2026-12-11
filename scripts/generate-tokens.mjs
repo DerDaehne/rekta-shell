@@ -121,7 +121,7 @@ const REQUIRED_TYPOGRAPHY = ['font-sans', 'font-ascent', 'font-descent'];
 
 function typography(entries) {
 	for (const name of REQUIRED_TYPOGRAPHY) {
-		if (!(name in entries)) throw new Error(`typography:  is missing`);
+		if (!(name in entries)) throw new Error(`typography: ${name} is missing`);
 	}
 	return Object.entries(entries).map(([name, value]) => {
 		if (name === 'font-sans') return property('string', name, JSON.stringify(firstFamily(value)));
