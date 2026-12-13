@@ -81,7 +81,7 @@ QtObject {
                     y: part.lift
                 }
             }
-            // The transform it carries, added to its item when it starts and taken off when it is let go.
+            // The transform it carries, added to its item when its turn is planned and taken off when it is let go.
             property QtObject pose: null
 
             // A fading part fades as one, as CSS opacity does: drawn into a layer only while it is see-through.
