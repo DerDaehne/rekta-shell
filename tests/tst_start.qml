@@ -1059,6 +1059,18 @@ TestCase {
         verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
     }
 
+    function test_a_change_of_place_back_to_start_turns_at_half_rekta_s_pace_too() {
+        Prefs.motion = "on";
+        openNow();
+        keyClick(Qt.Key_Right);
+        tryVerify(() => !turner.running, 3000);
+        keyClick(Qt.Key_Left);
+        verify(turner.back);
+        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 0.5);
+        tryVerify(() => turner.arrivingTurns.length > 0 && turner.arrivingTurns[0].part.item.visible, 3000);
+        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
+    }
+
     // KWin's fade-back fades the whole surface, glass and blur together; a glass that faded itself would stand at p².
     function glassWhole(): bool {
         const glass = findChild(start, "glass");
