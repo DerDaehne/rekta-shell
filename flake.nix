@@ -56,6 +56,11 @@
         rekta-backgrounds = pkgs.callPackage ./nix/backgrounds.nix { };
         # Data only: Figtree as Rekta pins it, the shell's typeface; the modules install it.
         rekta-figtree = pkgs.callPackage ./nix/figtree.nix { };
+        # The Plymouth themes rekta and rekta-light, written from the tokens; plymouth/ holds them checked in.
+        plymouth-themes = pkgs.callPackage ./nix/plymouth-themes.nix {
+          dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
+          font = "${rekta-design}/core/fonts/figtree-300.ttf";
+        };
         # The QML tests once more, keeping the contact sheets they render; never part of the flake check.
         contact-sheets = self.checks.${pkgs.stdenv.hostPlatform.system}.qml-tests.override {
           contactSheets = true;
@@ -75,8 +80,10 @@
           tokens = app (
             pkgs.callPackage ./nix/tokens-app.nix {
               dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
+              plymouth-themes = self.packages.${pkgs.stdenv.hostPlatform.system}.plymouth-themes;
             }
           );
+          plymouth-shot = app (pkgs.callPackage ./nix/plymouth-shot.nix { });
           nested = app (
             pkgs.callPackage ./nix/nested.nix {
               inherit rekta-shell;

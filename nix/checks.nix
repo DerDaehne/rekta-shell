@@ -18,6 +18,8 @@ let
     ];
   };
   dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
+  plymouth-themes = self.packages.${pkgs.stdenv.hostPlatform.system}.plymouth-themes;
+  figtreeLight = "${self.inputs.rekta-design}/core/fonts/figtree-300.ttf";
   qt = pkgs.kdePackages;
   inherit (pkgs) lib;
   # Every KWin effect whose motion Rekta defines, as kwin/kwinrc locks it.
@@ -826,10 +828,15 @@ in
     touch $out
   '';
 
+  # The Plymouth themes are written from the same tokens, so a token change that leaves them behind fails here too.
   tokens-drift =
     pkgs.runCommand "rekta-shell-tokens-drift" { nativeBuildInputs = [ pkgs.nodejs ]; }
       ''
         node ${../scripts/generate-tokens.mjs} ${dist} ${../shell} --check
+        for theme in rekta rekta-light; do
+          diff -r ${plymouth-themes}/$theme ${../plymouth}/$theme \
+            || { echo "plymouth/$theme differs from the tokens. Regenerate it with: nix run .#tokens" >&2; exit 1; }
+        done
         touch $out
       '';
 
@@ -861,10 +868,41 @@ in
     '';
 
   generator-tests =
-    pkgs.runCommand "rekta-shell-generator-tests" { nativeBuildInputs = [ pkgs.nodejs ]; }
+    pkgs.runCommand "rekta-shell-generator-tests"
+      {
+        nativeBuildInputs = [
+          pkgs.nodejs
+          pkgs.imagemagick
+        ];
+      }
       ''
         export HOME="$TMPDIR"
         REKTA_DESIGN_DIST=${dist} node --test ${../scripts}/generate-tokens.test.mjs
+        REKTA_DESIGN_DIST=${dist} FIGTREE_LIGHT=${figtreeLight} PLYMOUTH_TEMPLATE=${../plymouth/rekta.script.in} \
+          node --test ${../scripts}/generate-plymouth.test.mjs
+        touch $out
+      '';
+
+  # The themes in Plymouth itself, on virtual screens: it needs a user namespace to run as the root it insists on. A sandbox
+  # without them (GitHub's runners restrict them) skips the check with a line saying so.
+  plymouth-boot =
+    pkgs.runCommand "rekta-shell-plymouth-boot"
+      {
+        nativeBuildInputs = [
+          pkgs.nodejs
+          pkgs.imagemagick
+          pkgs.util-linux
+          (pkgs.callPackage ./plymouth-shot.nix { })
+        ];
+      }
+      ''
+        export HOME="$TMPDIR"
+        if ! unshare -Ur true 2>/dev/null; then
+          echo "plymouth-boot: SKIPPED, this build sandbox allows no user namespaces" >&2
+          touch $out
+          exit 0
+        fi
+        REKTA_DESIGN_DIST=${dist} PLYMOUTH_THEMES=${../plymouth} node --test ${../scripts}/plymouth-boot.test.mjs
         touch $out
       '';
 

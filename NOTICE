@@ -26,6 +26,10 @@ rekta-shell — provenance notice
    The Nix package rekta-figtree and the Fedora RPM rekta-shell-fonts install
    that file for the system.
 
+   plymouth/*/word*.png are pictures of the word "rekta" set in Figtree Light,
+   drawn from Rekta Design's core/fonts/figtree-300.ttf at the pinned commit by
+   scripts/generate-plymouth.mjs. The pictures contain no font software.
+
 3. Background images
    backgrounds/ holds images generated with Claude, dedicated to the public
    domain under CC0 1.0 (backgrounds/LICENSE). convert-sky.py there records how

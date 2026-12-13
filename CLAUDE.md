@@ -185,6 +185,17 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
   picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in
   `tests/pictures/`, which the `rekta-sky-samples` check keeps equal to the pinned Rekta.
+- `plymouth/` holds the Plymouth themes `rekta` (dark) and `rekta-light` for the start of a device: `rekta.script.in` is the template
+  (Rekta's rule for the large busy line at the start of a device: the firmware's logo where Plymouth puts it, the word centred at the
+  bottom, the line between them, on every screen); `scripts/generate-plymouth.mjs` writes `rekta/` and `rekta-light/` (descriptor,
+  script, the word's picture from Rekta's `figtree-300.ttf`, the line's ink) from the tokens, checked in like `Tokens.qml`: regenerate
+  with `nix run .#tokens`, never edit them; `tokens-drift` fails when one differs. The script is written in the subset that Plymouth's
+  script language and JavaScript both read, so `generate-plymouth.test.mjs` runs it against stand-ins for Plymouth's script library
+  (exact measures for several screens, with and without a logo; the segment at 0, 300 and 900 ms). `plymouth-boot` shows the themes in
+  Plymouth itself (its X11 renderer on a virtual screen, as root of a user namespace) and measures the pictures; `nix run
+  .#plymouth-shot -- <theme dir> WxH <out.png> [--logo FILE.bmp] [--scale N] [--heads] [--shots N]` writes such a picture (a 24-bit BMP
+  stands in for the firmware's logo). The logo is read through `Image()` with a path of `../` to `/sys/firmware/acpi/bgrt/image`, set in
+  the descriptor's `[script-env-vars]`; Plymouth has no function for it.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into
