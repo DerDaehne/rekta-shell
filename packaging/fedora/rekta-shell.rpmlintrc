@@ -1,2 +1,3 @@
-# The name of the typeface is not in rpmlint's dictionary.
+# The names of the typeface and of the project are not in rpmlint's dictionary.
 addFilter(r"spelling-error \('Figtree',")
+addFilter(r"spelling-error \('rekta',")

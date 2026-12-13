@@ -32,7 +32,7 @@ $installed
 rpm -V rekta-shell
 # Quickshell is ours, replaced Fedora's, runs, and was built against exactly the Qt this system has.
 rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E '^0\.3\.2-1\.rekta\.fc[0-9]+$'
-quickshell --version | grep -F 'quickshell 0.3.2'
+quickshell --version | grep -F 'Quickshell 0.3.2'
 qt_minor=$(rpm -q --qf '%{version}' qt6-qtbase | cut -d. -f2)
 rpm -q --requires quickshell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
 if rpm -q --requires quickshell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi

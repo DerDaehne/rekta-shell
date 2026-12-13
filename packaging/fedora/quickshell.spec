@@ -45,7 +45,7 @@ Provides:       desktop-notification-daemon = %{version}-%{release}
 Provides:       PolicyKit-authentication-agent = %{version}-%{release}
 
 %description
-Quickshell is a toolkit for building status bars, widgets, lockscreens, and
+Quickshell is a toolkit for building status bars, widgets, lock screens, and
 other desktop components using QtQuick. It can be used alongside a Wayland
 compositor to build a complete desktop environment.
 
@@ -57,14 +57,15 @@ echo '%{source_sha256}  %{SOURCE0}' | sha256sum --check -
 %autosetup -C
 
 %build
-# cpptrace, which the crash handler needs, is not in Fedora
+# cpptrace, which the crash handler needs, is not in Fedora; the tarball has no .git, so the tag's commit goes in as the revision
 %cmake -GNinja \
-	-DCMAKE_BUILD_TYPE=RelWithDebInfo \
-	-DCMAKE_SKIP_INSTALL_RPATH=ON \
-	-DDISTRIBUTOR="rekta-shell" \
-	-DDISTRIBUTOR_DEBUGINFO_AVAILABLE=YES \
-	-DINSTALL_QML_PREFIX=%{_lib}/qt6/qml \
-	-DCRASH_HANDLER=OFF
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DCMAKE_SKIP_INSTALL_RPATH=ON \
+    -DDISTRIBUTOR="rekta-shell" \
+    -DDISTRIBUTOR_DEBUGINFO_AVAILABLE=YES \
+    -DINSTALL_QML_PREFIX=%{_lib}/qt6/qml \
+    -DCRASH_HANDLER=OFF \
+    -DGIT_REVISION=4f508be500dea6e5732cc3d50382a0048b17e7b1
 %cmake_build
 
 %install
