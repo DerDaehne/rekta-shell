@@ -127,7 +127,7 @@ fun draw_segment(d, segment)
   local.left = round(Math.Max(0, segment.left * d.layout.track_width));
   local.right = round(Math.Min(d.layout.track_width, segment.right * d.layout.track_width));
   # Whole inside the track the segment keeps one width, so its picture is scaled again only when it meets an end.
-  if (segment.left >= 0 && segment.right <= 1) local.right = local.left + round(busy_segment * d.layout.track_width);
+  if (segment.left >= 0 && segment.right <= 1) local.right = Math.Min(round(d.layout.track_width), local.left + round(busy_segment * d.layout.track_width));
   if (local.right <= local.left) {
     d.line.SetOpacity(0);
     return 0;
