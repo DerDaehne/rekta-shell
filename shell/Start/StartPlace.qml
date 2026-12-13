@@ -497,8 +497,8 @@ FocusScope {
         return null;
     }
 
-    // The Start's own turns, in and out, run at its tempo: it is a place called up, so its parts rise, the pivot ahead of
-    // the rest, and turn out about the leading edge; a change of place inside it turns at Rekta's pace.
+    // The Start's own turns, in and out, and the change between its places run at its tempo: it is a place called up, so
+    // its parts rise, the pivot ahead of the rest, and turn out about the leading edge (motion.md:63).
     function turnIn() {
         turn(null, body, {
             tempo: Geometry.startTempo,
@@ -630,7 +630,8 @@ FocusScope {
     function goToPlace(index: int) {
         forgetTileFocus();
         turn(index === 0 ? appsPlace : startPlace, index === 0 ? startPlace : appsPlace, {
-            back: index === 0
+            back: index === 0,
+            tempo: Geometry.startTempo
         });
     }
 

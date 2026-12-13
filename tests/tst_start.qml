@@ -1050,13 +1050,13 @@ TestCase {
         verify(last.at >= Tokens.durationPress - 20, "the press keeps its own time");
     }
 
-    function test_a_change_of_place_inside_the_start_keeps_rekta_s_pace() {
+    function test_a_change_of_place_inside_the_start_turns_at_half_rekta_s_pace_both_places_being_called_up() {
         Prefs.motion = "on";
         openNow();
         keyClick(Qt.Key_Right);
-        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 1);
+        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 0.5);
         tryVerify(() => turner.arrivingTurns.length > 0, 3000);
-        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 1);
+        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
     }
 
     // KWin's fade-back fades the whole surface, glass and blur together; a glass that faded itself would stand at p².

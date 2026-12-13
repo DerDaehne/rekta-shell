@@ -312,6 +312,18 @@ TestCase {
         }
     }
 
+    // Sampled per frame: the change between start and "alle apps" is a change between two places called up (motion.md:63).
+    function test_a_change_of_place_inside_the_start_turns_at_half_pace_in_real_frames() {
+        openNow();
+        keyClick(Qt.Key_Right);
+        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
+        const started = Date.now();
+        tryVerify(() => !turner.running, 5000);
+        const took = Date.now() - started;
+        const plannedEnd = Math.max(...turner.arrivingTurns.map(turn => turn.at + turn.duration));
+        verify(took >= plannedEnd - 50 && took <= plannedEnd + 150, `${took} ms for a plan of ${plannedEnd}`);
+    }
+
     function test_under_reduced_motion_the_start_stands_open_at_once_and_closes_at_once() {
         Prefs.motion = "off";
         compare(named("waitForWindows").interval, 0);
