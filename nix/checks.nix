@@ -1307,6 +1307,7 @@ in
         #!/bin/sh
         case "$*" in
         "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
+        "-q --requires quickshell") [ -z "''${FAKE_QS_PIN:-}" ] || echo "libQt6Qml.so.6(Qt_6.''${FAKE_QS_PIN}_PRIVATE_API)(64bit)" ;;
         -qp*--requires*) case "$*" in
           *quickshell-0*) [ -z "''${FAKE_QT_PIN:-}" ] || echo "libQt6Qml.so.6(Qt_6.''${FAKE_QT_PIN}_PRIVATE_API)(64bit)"; exit 0 ;;
           *rekta-shell-extra*) pin=''${FAKE_PIN_EXTRA:-} ;;
@@ -1411,11 +1412,24 @@ in
           if grep "up to date" out.log; then exit 1; fi
           dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
         done
-        # a newer Quickshell stops the update like any newer package
+        # a newer Quickshell is kept with one sentence while the older rekta-shell is installed without it
+        pkgs45_without_qs=''${pkgs45#quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm }
         : > dnf.log
-        FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes > out.log
-        grep "the installed quickshell (0.3.3-1.fc45) is newer than release v1.0" out.log
+        FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes > out.log 2> error.log
+        test "$(sed -n 1p out.log)" = "quickshell 0.3.3-1.fc45 is newer than the release's 0.3.2-1.rekta.qt612.fc45; kept."
+        grep "rekta-shell 0.9-1 is installed" out.log
+        test ! -s error.log
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45_without_qs"
+        # a kept Quickshell alone does not make an update due
+        : > dnf.log
+        FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes | grep "already up to date"
         test ! -s dnf.log
+        # a kept Quickshell built for another Qt than the system's is named in one sentence on stderr, the update goes on
+        : > dnf.log
+        FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 FAKE_QS_PIN=11 sh $update --yes > out.log 2> error.log
+        test "$(cat error.log)" = "the installed quickshell was built for Qt 6.11 but the system has Qt 6.12, so the shell will not start until a matching quickshell is installed."
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45_without_qs"
+        : > dnf.log
 
         # Quickshell runs only on the Qt it was built against: the system's Qt, or an older one that the repositories can bring up, is fine
         for qt in "6.11.2 6.11.2" "6.10.3 6.11.2" "6.11.2 6.12.1"; do
@@ -1541,7 +1555,7 @@ in
         case "$*" in
         *'--requires quickshell') cat "$FAKE_REQUIRES" ;;
         *'--requires rekta-shell') exit 1 ;;
-        *'%{release}'*quickshell) echo "0.3.2-1.rekta.qt''${FAKE_QT_TAG:-612}.fc45" ;;
+        *'%{release}'*quickshell) echo "0.3.2-1.rekta.qt''${FAKE_QT_TAG-612}.fc45" ;;
         *'--qf'*quickshell) echo "''${FAKE_FEDORA_QS:-0.2.1}" ;;
         *'%{version}'*qt6-qtbase) printf '%s' "''${FAKE_QT:-6.12.1}" ;;
         esac
@@ -1589,12 +1603,14 @@ in
         FAKE_REQUIRES=$PWD/req.mixed refused "one requirement names Qt 6.11"
         FAKE_REQUIRES=$PWD/req.none refused "it names no Qt"
         FAKE_QT_TAG=611 refused "its release names Qt 6.11 on Qt 6.12"
+        FAKE_QT_TAG= refused "its release names no Qt"
         FAKE_VERSION="Quickshell 0.2.1" refused "it prints another version"
         FAKE_REPOS=$PWD/repos.copr refused "a COPR is listed"
 
-        # a Fedora whose Quickshell is not 0.2 has nothing to replace and the test stops before installing
+        # a Fedora whose Quickshell is not 0.2 has nothing to replace: the test stops before installing and says so
         FAKE_FEDORA_QS=0.3.2 run
         if grep -F -e "--refresh" calls.log; then exit 1; fi
+        test "$(cat error.log)" = "Fedora now ships quickshell 0.3.2 (0.3 or newer), so there is nothing to replace; the replace-0.2 step of this test no longer applies and must be adapted."
         touch $out
       '';
 

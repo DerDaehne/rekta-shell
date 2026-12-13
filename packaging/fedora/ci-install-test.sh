@@ -15,7 +15,14 @@ done
 
 # Fedora's own Quickshell is 0.2 and must give way to ours. Stable updates only, never updates-testing.
 dnf -y install quickshell
-rpm -q --qf '%{version}\n' quickshell | grep -E '^0\.2\.'
+fedora_quickshell=$(rpm -q --qf '%{version}\n' quickshell)
+case $fedora_quickshell in
+0.2.*) ;;
+*)
+	echo "Fedora now ships quickshell $fedora_quickshell (0.3 or newer), so there is nothing to replace; the replace-0.2 step of this test no longer applies and must be adapted." >&2
+	exit 1
+	;;
+esac
 
 # The build job may have seen a newer mirror state than this one: the RPMs need exactly the Qt and the
 # kwin-libs they were built against, which this container's mirror may not list yet. Retry on fresh metadata.

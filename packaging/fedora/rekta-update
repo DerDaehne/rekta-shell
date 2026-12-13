@@ -172,13 +172,29 @@ parse_args() {
 	done
 }
 
-# Sets need (an install or update is due) and stops when an installed package is newer or all are current.
+# Warns when the installed Quickshell was built for another Qt than the system's: the shell would not start with it.
+warn_if_quickshell_qt_differs() {
+	minor=$(rpm -q --requires quickshell 2>/dev/null | sed -n 's/.*(Qt_6\.\([0-9]*\)_PRIVATE_API).*/\1/p' | sort -un | tail -n 1)
+	[ -n "$minor" ] || return 0
+	have=$(rpm -q --qf '%{version}' qt6-qtbase 2>/dev/null | cut -d. -f2)
+	[ "$have" != "$minor" ] || return 0
+	echo "the installed quickshell was built for Qt 6.$minor but the system has Qt 6.$have, so the shell will not start until a matching quickshell is installed." >&2
+}
+
+# Sets need (an install or update is due) and stops when another installed package is newer or all are current.
+# A newer Quickshell (Fedora may ship its own) is kept: it leaves names and the other packages go on.
 decide_action() {
 	need=
 	for name; do
 		package=${name%%-[0-9]*}
 		case $(installed_state "$package" "$work/$name") in
 		newer)
+			if [ "$package" = quickshell ]; then
+				echo "quickshell $(installed_version quickshell) is newer than the release's $(rpm -qp --qf '%{version}-%{release}' "$work/$name"); kept."
+				warn_if_quickshell_qt_differs
+				names=$(printf '%s\n' "$names" | grep -vxF "$name")
+				continue
+			fi
 			echo "the installed $package ($(installed_version "$package")) is newer than release $tag; nothing was changed."
 			exit 0
 			;;
@@ -209,6 +225,8 @@ main() {
 	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
 	verify_checksums "$@"
 	decide_action "$@"
+	# shellcheck disable=SC2086 # as above
+	set -- $names
 
 	for name; do
 		check_kwin_pin "$work/$name"
