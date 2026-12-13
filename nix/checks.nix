@@ -1624,6 +1624,41 @@ in
         touch $out
       '';
 
+  # A run's totals come from the file only the runner writes: the bus daemon's stderr shares the log and may stand before "Totals:" as a half line.
+  # dbus-run-session and dbus-send are stand-ins, and the runner prints such a half line before its totals (or a failure).
+  qml-test-runner-reads-its-own-result-file =
+    pkgs.runCommand "rekta-shell-qml-test-runner-reads-its-own-result-file" { }
+      ''
+        script=${../tests/run-qml-tests.sh}
+        mkdir -p bin root/shell root/tests && touch root/tests/tst_ok.qml root/tests/tst_bad.qml session.conf
+        printf '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n' > bin/dbus-run-session
+        printf '#!/bin/sh\n' > bin/dbus-send
+        cat > bin/runner <<'RUNNER'
+        #!/bin/sh
+        while [ $# -gt 0 ]; do
+          case $1 in -o) case $2 in -,txt) ;; *) result=''${2%,txt} ;; esac; shift ;; -input) input=$2 ;; esac
+          shift
+        done
+        printf 'dbus-daemon[189]: ' >&2
+        sleep 0.2
+        case $input in
+        *tst_bad.qml) printf 'FAIL!  : tst_bad::test_x() boom\nTotals: 1 passed, 1 failed, 0 skipped, 0 blacklisted\n' | tee "$result"; exit 1 ;;
+        *) printf 'Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted\n' | tee "$result" ;;
+        esac
+        RUNNER
+        chmod +x bin/*
+        export PATH=$PWD/bin:$PATH QMLTESTRUNNER=$PWD/bin/runner DBUS_SESSION_CONFIG=$PWD/session.conf NIX_BUILD_CORES=1
+
+        sh $script $PWD/root tst_ok.qml > ok.out
+        grep -Fx "Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted" ok.out
+
+        if sh $script $PWD/root tst_ok.qml tst_bad.qml > bad.out; then exit 1; fi
+        grep -Fx "Totals: 4 passed, 1 failed, 0 skipped, 0 blacklisted" bad.out
+        grep -Fx "tst_bad: FAIL!  : tst_bad::test_x() boom" bad.out
+        if grep "ended without a result" bad.out; then exit 1; fi
+        touch $out
+      '';
+
   # The release script keeps the base and orders session releases for dnf; rpm's own comparison is the judge.
   release-schema =
     pkgs.runCommand "rekta-shell-release-schema"

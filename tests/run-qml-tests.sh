@@ -56,6 +56,7 @@ list_jobs() {
 	done
 }
 
+# The result of a run is read from a file only the runner writes: the bus daemon's stderr shares the log and may leave a half line before Totals.
 # A bus of its own for each file, which exists only while it runs. The stand-ins take the place of the modules from
 # Quickshell and Plasma that a service imports. Each run prints its result as it ends.
 list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
@@ -66,6 +67,7 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 		xhr=
 		[ "$file" != tst_splash.qml ] || xhr=QML_XHR_ALLOW_FILE_READ=1
 		status=0
+		: > "$logs/$name.result"
 		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} ${xhr:+"$xhr"} \
 			${QML_IMPORT_PATH+"QML_IMPORT_PATH=$QML_IMPORT_PATH"} ${QT_PLUGIN_PATH+"QT_PLUGIN_PATH=$QT_PLUGIN_PATH"} ${XDG_DATA_DIRS+"XDG_DATA_DIRS=$XDG_DATA_DIRS"} \
 			${FONTCONFIG_FILE+"FONTCONFIG_FILE=$FONTCONFIG_FILE"} ${QT_QUICK_BACKEND+"QT_QUICK_BACKEND=$QT_QUICK_BACKEND"} \
@@ -73,10 +75,10 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 			dbus-run-session --config-file="$conf" -- timeout "$limit" \
 			"$runner" ${sheets:+-file-selector "$sheets"} -import "$root/shell" -import "$root/tests/stand-ins" \
 			-input "$root/tests/$file" \
-			> "$logs/$name.log" 2>&1 || status=$?
+			-o "$logs/$name.result,txt" -o -,txt > "$logs/$name.log" 2>&1 || status=$?
 		[ "$status" -ne 124 ] || echo "timed out after $limit s" >> "$logs/$name.log"
 		[ "$status" -eq 0 ] || : > "$logs/$name.failed"
-		echo "$name: $(grep "^Totals:" "$logs/$name.log" || tail -n 1 "$logs/$name.log")"
+		echo "$name: $(grep "^Totals:" "$logs/$name.result" || tail -n 1 "$logs/$name.log")"
 	}
 	run "${1%.qml}" "$1"
 	[ $# -lt 3 ] || run "${1%.qml}-$2" "$1" "$3"
@@ -85,16 +87,16 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 failures=""
 for log in "$logs"/*.log; do
 	name=$(basename "$log" .log)
-	if [ -e "$logs/$name.failed" ] || ! grep -q '^Totals:' "$log"; then
+	if [ -e "$logs/$name.failed" ] || ! grep -q "^Totals:" "$logs/$name.result"; then
 		failures="$failures $name"
 		echo "=== $name failed:"
 		cat "$log"
 	fi
 done
 awk '/^Totals:/ { passed += $2; failed += $4; skipped += $6; blacklisted += $8 }
-	END { printf "Totals: %d passed, %d failed, %d skipped, %d blacklisted\n", passed, failed, skipped, blacklisted }' "$logs"/*.log
+	END { printf "Totals: %d passed, %d failed, %d skipped, %d blacklisted\n", passed, failed, skipped, blacklisted }' "$logs"/*.result
 [ -n "$failures" ] || exit 0
 for name in $failures; do
-	{ grep -e '^FAIL!' -e '^timed out' "$logs/$name.log" || echo "ended without a result"; } | sed "s/^/$name: /"
+	{ grep -e "^FAIL!" "$logs/$name.result" || grep -e "^timed out" "$logs/$name.log" || echo "ended without a result"; } | sed "s/^/$name: /"
 done
 exit 1
