@@ -6,6 +6,7 @@ import QtTest
 import Notices
 import Panel
 import Rekta
+import Settings
 import "ContactSheets.js" as ContactSheets
 import "Glide.js" as Glide
 import "RingCut.js" as RingCut
@@ -25,6 +26,9 @@ TestCase {
     property int locksAsked: 0
     property var chosenProfiles: []
     property var chosenDensities: []
+    // The lists of wide tiles the panel asked to keep, oldest first, and whether the settings take them.
+    property var wideAsked: []
+    property bool wideTakes: true
     property var chosenDevices: []
     // The brightness the sliders asked for, as [display, value], oldest first.
     property var brightnessSets: []
@@ -108,6 +112,13 @@ TestCase {
             onPairingAsked: testCase.pairingAsked += 1
             sheets: panel.sheets
             levels: panel.levels
+            floats: panel.floatLayer
+            onSizeChosen: (area, columns) => {
+                const list = PanelTiles.sized(controlsFacet.wide, area, columns);
+                testCase.wideAsked = [...testCase.wideAsked, list];
+                if (testCase.wideTakes)
+                    controlsFacet.wide = list;
+            }
             // As the host has it, with the networks' own calls.
             onWifiChosen: on => {
                 testCase.wifiSwitches = [...testCase.wifiSwitches, on];
@@ -393,6 +404,48 @@ TestCase {
         }
     }
 
+    // Three panels over a place: every tile small, ton wide, and two tiles wide.
+    Component {
+        id: sizesSheetComponent
+
+        Rectangle {
+            width: frames.width + 2 * Tokens.spaceM
+            height: frames.height + 2 * Tokens.spaceM
+            color: Tokens.color.textContrastLow
+
+            Row {
+                id: frames
+
+                objectName: "frames"
+                x: Tokens.spaceM
+                y: Tokens.spaceM
+                spacing: Tokens.spaceM
+
+                Repeater {
+                    model: 3
+
+                    Item {
+                        required property int index
+                        readonly property var wide: [[], ["sound"], ["network", "display"]][index]
+
+                        objectName: "frame"
+                        width: 520
+                        height: 960
+
+                        Behind {
+                            anchors.fill: parent
+                        }
+
+                        ShellPanel {
+                            objectName: "panel"
+                            anchors.fill: parent
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
@@ -400,6 +453,8 @@ TestCase {
         locksAsked = 0;
         chosenProfiles = [];
         chosenDensities = [];
+        wideAsked = [];
+        wideTakes = true;
         chosenDevices = [];
         brightnessSets = [];
         sessionAsked = 0;
@@ -418,6 +473,7 @@ TestCase {
         controls = side.controls;
         board = findChild(scene, "board");
         toaster = findChild(scene, "toaster");
+        controls.toaster = toaster;
         named("opener").forceActiveFocus();
     }
 
@@ -1823,6 +1879,403 @@ TestCase {
                 grabImage(contact).save(`panel-battery-sheet-${look[0]}-${theme}.png`);
                 contact.destroy();
             }
+        }
+    }
+
+    // The tiles' sizes, which the user chooses (klein or breit)
+
+    // Every tile of the grid there is: sound, network, bluetooth, the battery and the display, in a window tall enough to show them.
+    function giveAllTiles() {
+        testCase.height = 960;
+        scene.height = 900;
+        giveSound(controls);
+        giveNetworks(controls);
+        giveBluetooth(controls);
+        giveBattery(controls);
+        giveDisplays(controls);
+    }
+
+    // The grid's tiles as "area@column,row", in the grid's order.
+    function cells(): var {
+        return control("areas").placed.map(cell => `${cell.tile.objectName.replace("Tile", "")}@${cell.column},${cell.row}`);
+    }
+
+    function rightClickTile(name: string, x: real, y: real) {
+        mouseClick(control(name), x, y, Qt.RightButton);
+    }
+
+    function sizeMenu(): var {
+        return control("sizeMenu");
+    }
+
+    function sizeRow(word: string): var {
+        return Array.from(sizeMenu().rows).find(row => row.objectName === "size" && row.text === word);
+    }
+
+    function test_without_a_choice_every_tile_is_small_and_two_stand_in_a_row() {
+        giveAllTiles();
+        showSettled(0);
+        compare(cells(), ["sound@0,0", "network@1,0", "bluetooth@0,1", "quiet@1,1", "battery@0,2", "display@1,2", "session@0,3"]);
+        const grid = control("areas");
+        for (const cell of grid.placed)
+            compare(cell.tile.width, grid.cellWidth, cell.tile.objectName);
+    }
+
+    function test_a_wide_tile_takes_the_whole_width_and_the_rest_follow_in_pairs() {
+        giveAllTiles();
+        controls.wide = ["sound"];
+        showSettled(0);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,1", "quiet@0,2", "battery@1,2", "display@0,3", "session@1,3"]);
+        compare(control("soundTile").width, control("areas").width);
+        compare(control("networkTile").width, control("areas").cellWidth);
+    }
+
+    function test_a_small_tile_after_a_wide_one_fills_the_hole_beside_the_tile_before_it() {
+        giveAllTiles();
+        controls.wide = ["network"];
+        showSettled(0);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,0", "quiet@0,2", "battery@1,2", "display@0,3", "session@1,3"]);
+    }
+
+    function test_two_wide_tiles_leave_no_hole_that_a_later_small_one_could_fill() {
+        giveAllTiles();
+        controls.wide = ["sound", "bluetooth"];
+        showSettled(0);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@0,2", "quiet@1,1", "battery@0,3", "display@1,3", "session@0,4"]);
+    }
+
+    function test_each_key_makes_its_own_tile_wide_and_no_other_data() {
+        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"].map(area => ({ tag: area, area: area }));
+    }
+
+    function test_each_key_makes_its_own_tile_wide_and_no_other(data) {
+        giveAllTiles();
+        controls.wide = [data.area];
+        showSettled(0);
+        const tiles = control("areas").shownTiles();
+        compare(tiles.length, 7);
+        compare(tiles.filter(tile => tile.columns === 2).length, 1);
+        compare(PanelTiles.areas.map(area => area.key).indexOf(data.area), tiles.findIndex(tile => tile.columns === 2));
+    }
+
+    function test_a_tile_that_is_missing_takes_no_room_whatever_its_size() {
+        giveSound(controls);
+        controls.wide = ["network", "battery"];
+        showSettled(0);
+        compare(cells(), ["sound@0,0", "quiet@1,0", "display@0,1", "session@1,1"]);
+    }
+
+    function test_names_that_are_no_area_and_a_value_that_is_no_list_make_no_tile_wide() {
+        giveAllTiles();
+        showSettled(0);
+        for (const wrong of [["sunset"], "sound", null, { sound: true }]) {
+            controls.wide = wrong;
+            compare(control("soundTile").columns, 1, JSON.stringify(wrong));
+        }
+    }
+
+    function test_the_new_sizes_flow_over_duration_moderate_and_ease_base_while_the_panel_shows_and_end_exact() {
+        giveAllTiles();
+        showSettled(0);
+        Prefs.motion = "on";
+        const presence = findChild(controls, "tilePresence");
+        const sound = control("soundTile");
+        const network = control("networkTile");
+        const grid = control("areas");
+        controls.wide = ["sound"];
+        const growing = presence.moving.find(motion => motion.item === sound);
+        verify(growing, "the tile that grows is scaled from its old size");
+        fuzzyCompare(growing.from.sx, grid.cellWidth / grid.width, 1e-6);
+        compare(growing.duration, Tokens.durationModerate);
+        compare(growing.curve, Tokens.easeBase);
+        compare(sound.contentOpacity, 0, "its words wait until resizeContentFrom");
+        const gliding = presence.moving.find(motion => motion.item === network);
+        verify(gliding, "the tile that makes room glides");
+        fuzzyCompare(gliding.from.x, grid.cellWidth + Tokens.spaceS, 1e-3, "from its old column");
+        fuzzyCompare(gliding.from.y, -(grid.rowSize + Tokens.spaceS), 1e-3, "and its old row");
+        compare(gliding.duration, Tokens.durationModerate);
+        compare(gliding.curve, Tokens.easeBase);
+        tryVerify(() => !presence.running, Tokens.durationModerate * 4);
+        compare(sound.width, grid.width);
+        compare(sound.contentOpacity, 1);
+        compare(network.x, 0);
+        compare(network.y, sound.height + Tokens.spaceS);
+    }
+
+    function test_a_new_size_stands_at_once_while_the_panel_is_away_and_under_reduced_motion() {
+        giveAllTiles();
+        Prefs.motion = "on";
+        const presence = findChild(controls, "tilePresence");
+        controls.wide = ["sound"];
+        compare(control("soundTile").columns, 2, "away");
+        compare(presence.moving.length, 0);
+        showSettled(0);
+        Prefs.motion = "off";
+        controls.wide = ["network"];
+        compare(control("networkTile").width, control("areas").width, "reduced motion");
+        compare(control("soundTile").width, control("areas").cellWidth);
+        verify(!presence.running);
+        compare(control("soundTile").contentOpacity, 1);
+    }
+
+    function test_a_list_that_makes_the_same_tiles_wide_neither_moves_anything_nor_restarts_a_flow_that_runs() {
+        giveAllTiles();
+        controls.wide = ["sound"];
+        showSettled(0);
+        Prefs.motion = "on";
+        const presence = findChild(controls, "tilePresence");
+        controls.wide = ["sound", "sunset"];
+        verify(!presence.running);
+        controls.wide = ["network"];
+        const flow = presence.moving.slice();
+        verify(flow.length > 0);
+        controls.wide = ["network", "sunset"];
+        compare(presence.moving, flow, "the flow goes on where it is");
+        controls.wide = ["network"];
+        compare(presence.moving, flow);
+        tryVerify(() => !presence.running, Tokens.durationModerate * 4);
+    }
+
+    function test_each_gesture_that_asks_for_the_menu_opens_it_and_none_opens_the_level() {
+        giveAllTiles();
+        showSettled(0);
+        const tile = control("networkTile");
+        rightClickTile("networkTile", 30, 40);
+        verify(sizeMenu().open, "right click");
+        sizeMenu().close(false);
+        tile.forceActiveFocus();
+        keyClick(Qt.Key_F10, Qt.ShiftModifier);
+        verify(sizeMenu().open, "Shift+F10");
+        verify(sizeRow("klein").activeFocus, "with the first row in focus");
+        keyClick(Qt.Key_Escape);
+        verify(!sizeMenu().open);
+        verify(tile.activeFocus, "Escape gives the tile the focus back");
+        keyClick(Qt.Key_Menu);
+        verify(sizeMenu().open, "the menu key");
+        sizeMenu().close(false);
+        const touch = touchEvent(tile);
+        touch.press(0, tile, 40, 60).commit();
+        tryVerify(() => sizeMenu().open, Tokens.durationLongPress * 3, "a long press");
+        touch.release(0, tile, 40, 60).commit();
+        verify(sizeMenu().open, "the release leaves it open");
+        verify(!findChild(controls, "network").open, "no gesture opened the level");
+    }
+
+    function test_the_menu_has_the_heading_groesse_and_klein_and_breit_with_the_current_size_chosen() {
+        giveAllTiles();
+        controls.wide = ["bluetooth"];
+        showSettled(0);
+        rightClickTile("networkTile", 30, 40);
+        const rows = Array.from(sizeMenu().rows);
+        const heading = rows.findIndex(row => row.visible && row.text === "größe");
+        compare(sizeMenu().items().map(row => row.text), ["klein", "breit"]);
+        verify(heading >= 0 && heading < rows.indexOf(sizeRow("klein")), "the heading stands before the sizes");
+        verify(sizeRow("klein").checked);
+        verify(!sizeRow("breit").checked);
+        compare(sizeRow("klein").kind, "radio");
+        sizeMenu().close(false);
+        rightClickTile("bluetoothTile", 30, 40);
+        verify(!sizeRow("klein").checked);
+        verify(sizeRow("breit").checked);
+    }
+
+    function test_the_menu_floats_in_the_panel_at_the_pointer() {
+        giveAllTiles();
+        showSettled(0);
+        const tile = control("soundTile");
+        rightClickTile("soundTile", 30, 40);
+        compare(sizeMenu().parent, side.floatLayer);
+        const at = tile.mapToItem(side.floatLayer, 30, 40);
+        compare(sizeMenu().x, Math.round(at.x));
+        compare(sizeMenu().y, Math.round(at.y));
+    }
+
+    function test_near_the_panels_edges_the_menu_turns_to_stay_space_m_inside_the_panel() {
+        giveAllTiles();
+        showSettled(0);
+        const tile = control("sessionTile");
+        rightClickTile("sessionTile", tile.width - 4, tile.height - 4);
+        const floats = side.floatLayer;
+        const menu = sizeMenu();
+        verify(menu.x >= Tokens.spaceM, "leading edge");
+        verify(menu.x + menu.width <= floats.width - Tokens.spaceM, "trailing edge");
+        verify(menu.y >= Tokens.spaceM, "top");
+        verify(menu.y + menu.height <= floats.height - Tokens.spaceM, "bottom");
+        compare(menu.side, "above");
+    }
+
+    function test_choosing_breit_writes_the_list_toasts_and_the_tile_grows() {
+        giveAllTiles();
+        controls.wide = ["display"];
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        mouseClick(sizeRow("breit"));
+        compare(wideAsked, [["display", "sound"]]);
+        compare(toaster.open.text, "ton: breit");
+        verify(!sizeMenu().open);
+        compare(control("soundTile").columns, 2);
+        verify(!findChild(controls, "sound").open, "choosing opened no level");
+    }
+
+    function test_choosing_a_size_from_the_keyboard_gives_the_tile_the_focus_back() {
+        giveAllTiles();
+        controls.wide = ["sound"];
+        showSettled(0);
+        const tile = control("soundTile");
+        tile.forceActiveFocus();
+        keyClick(Qt.Key_Menu);
+        verify(sizeRow("breit").checked);
+        keyClick(Qt.Key_Home);
+        keyClick(Qt.Key_Return);
+        compare(wideAsked, [[]]);
+        compare(toaster.open.text, "ton: klein");
+        verify(tile.activeFocus);
+    }
+
+    function test_choosing_the_size_a_tile_has_writes_nothing_and_toasts_nothing() {
+        giveAllTiles();
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        mouseClick(sizeRow("klein"));
+        compare(wideAsked, []);
+        compare(toaster.open, null);
+        verify(!sizeMenu().open);
+    }
+
+    function test_ctrl_z_while_the_toast_stands_puts_that_tile_back_and_keeps_later_changes_of_others() {
+        giveAllTiles();
+        controls.wide = ["network"];
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        mouseClick(sizeRow("breit"));
+        compare(controls.wide, ["network", "sound"]);
+        controls.wide = ["network", "sound", "display"];
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        compare(wideAsked[wideAsked.length - 1], ["network", "display"]);
+        compare(control("soundTile").columns, 1);
+        compare(control("displayTile").columns, 2);
+    }
+
+    // A panel scrolled low, every tile wide, with the menu of its last tile open.
+    function openMenuInScrolledPanel(): var {
+        giveAllTiles();
+        controls.wide = ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"];
+        scene.height = 500;
+        showSettled(0);
+        const scroller = named("scroller");
+        verify(scroller.interactive, "the panel scrolls");
+        scroller.contentY = scroller.contentHeight - scroller.height;
+        rightClickTile("sessionTile", 30, 40);
+        verify(sizeMenu().open, "the menu opened");
+        return scroller;
+    }
+
+    function test_a_scroll_that_moves_the_menus_tile_closes_the_menu() {
+        const scroller = openMenuInScrolledPanel();
+        const before = control("sessionTile").mapToItem(side.floatLayer, 0, 0).y;
+        mouseWheel(scroller, 100, 100, 0, 240);
+        tryVerify(() => !sizeMenu().open, 1000, "the menu goes with the scroll");
+        verify(Math.abs(control("sessionTile").mapToItem(side.floatLayer, 0, 0).y - before) > Geometry.contextMenuScrollSlop, "the tile moved");
+    }
+
+    function test_a_scroll_by_no_more_than_the_slop_leaves_the_menu_open_and_one_by_more_closes_it() {
+        const scroller = openMenuInScrolledPanel();
+        scroller.contentY -= Geometry.contextMenuScrollSlop;
+        verify(sizeMenu().open, "as far as the slop");
+        scroller.contentY -= 1;
+        verify(!sizeMenu().open, "beyond it");
+    }
+
+    function test_a_scroll_after_the_menu_closed_is_no_business_of_it() {
+        const scroller = openMenuInScrolledPanel();
+        sizeMenu().close(false);
+        rightClickTile("sessionTile", 30, 40);
+        verify(sizeMenu().open);
+        mouseClick(sizeRow("klein"));
+        verify(!sizeMenu().open);
+        scroller.contentY -= 50;
+        verify(!sizeMenu().open);
+    }
+
+    function test_ctrl_z_after_making_a_wide_tile_small_makes_it_wide_again_and_leaves_the_others() {
+        giveAllTiles();
+        controls.wide = ["sound", "display"];
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        mouseClick(sizeRow("klein"));
+        compare(controls.wide, ["display"]);
+        compare(toaster.open.text, "ton: klein");
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        compare(wideAsked[wideAsked.length - 1], ["display", "sound"]);
+        compare(control("soundTile").columns, 2);
+        compare(control("displayTile").columns, 2);
+        compare(control("networkTile").columns, 1);
+    }
+
+    function test_a_press_outside_the_menu_closes_it_and_reaches_what_lies_beneath() {
+        giveAllTiles();
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        verify(sizeMenu().open);
+        mouseClick(control("displayTile"), 20, 20);
+        verify(!sizeMenu().open);
+        verify(findChild(controls, "display").open, "the press went on to the tile");
+        compare(wideAsked, []);
+    }
+
+    function test_the_menu_closes_with_the_panel_and_when_its_tile_goes() {
+        giveAllTiles();
+        showSettled(0);
+        rightClickTile("batteryTile", 30, 40);
+        verify(sizeMenu().open);
+        controls.battery.present = false;
+        verify(!sizeMenu().open, "its tile has gone");
+        rightClickTile("soundTile", 30, 40);
+        verify(sizeMenu().open);
+        side.close();
+        tryVerify(() => !side.open, Tokens.durationModerate * 4);
+        verify(!sizeMenu().open);
+    }
+
+    function test_while_the_settings_cannot_be_written_the_sizes_are_greyed_with_the_reason_and_change_nothing() {
+        giveAllTiles();
+        controls.wideReason = "datei nicht lesbar";
+        showSettled(0);
+        rightClickTile("soundTile", 30, 40);
+        compare(sizeRow("breit").label, "breit (datei nicht lesbar)");
+        verify(sizeRow("breit").disabled);
+        mouseClick(sizeRow("breit"));
+        compare(wideAsked, []);
+        compare(toaster.open, null);
+    }
+
+    function test_every_tile_of_the_grid_has_the_size_menu() {
+        giveAllTiles();
+        showSettled(0);
+        for (const name of ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "displayTile", "sessionTile"])
+            verify(control(name).hasMenu, name);
+    }
+
+    function test_contact_sheet_of_the_tile_sizes_in_both_themes() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        testCase.height = 1100;
+        for (const theme of ["light", "dark"]) {
+            Prefs.theme = theme;
+            const sheet = createTemporaryObject(sizesSheetComponent, testCase);
+            for (const frame of Array.from(findChild(sheet, "frames").children).filter(child => child.objectName === "frame")) {
+                const panel = findChild(frame, "panel");
+                giveSound(panel.controls);
+                giveNetworks(panel.controls);
+                giveBluetooth(panel.controls);
+                giveBattery(panel.controls);
+                giveDisplays(panel.controls);
+                panel.controls.wide = frame.wide;
+                panel.show(0, true);
+            }
+            waitForRendering(sheet);
+            grabImage(sheet).save(`panel-sizes-sheet-${theme}.png`);
+            sheet.destroy();
         }
     }
 

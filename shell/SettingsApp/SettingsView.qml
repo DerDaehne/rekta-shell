@@ -36,6 +36,10 @@ FocusScope {
             groups: ["suche", "angeheftet", "zuletzt"]
         },
         {
+            title: "steuerung",
+            groups: ["kacheln"]
+        },
+        {
             title: "sitzung",
             groups: ["problem melden"]
         }
@@ -119,14 +123,12 @@ FocusScope {
             "fläche": surfaceFields,
             "suche": escapeField,
             "angeheftet": pinnedField,
+            "kacheln": tilesField,
             "zuletzt": recentField
         })
     // Why the fields cannot be changed (forms.md, "Disabled controls say why"): the short cause stands beside each
     // control, as Rekta's disabled examples do, and the hint below says cause and remedy in one sentence.
-    readonly property string disabledReason: ({
-            broken: "datei nicht lesbar",
-            newer: "datei zu neu"
-        })[settings.fault] ?? ""
+    readonly property string disabledReason: settings.faultWord
     readonly property string problem: ({
             broken: "settings.json ist kein gültiges json. korrigiere oder lösche die datei, dann lässt sich hier wieder etwas ändern.",
             newer: "settings.json stammt von einer neueren rekta-version. aktualisiere rekta, um hier etwas zu ändern."
@@ -621,6 +623,20 @@ FocusScope {
             file: view.startFile
             apps: view.apps
             toaster: view.toaster
+        }
+    }
+
+    Component {
+        id: tilesField
+
+        Setting {
+            hint: "wie breit jede kachel im seitenpanel „steuerung“ steht: klein ist die halbe, breit die ganze breite."
+            problem: view.problem
+
+            PanelTileSizes {
+                width: parent.width
+                settings: view.settings
+            }
         }
     }
 

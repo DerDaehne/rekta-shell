@@ -8,6 +8,7 @@ import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import Quickshell.Wayland
+import Rekta
 import RektaShell.Apps
 import org.kde.plasma.workspace.dbus as DBus
 import Notices
@@ -27,8 +28,10 @@ PanelWindow {
     id: surface
 
     required property Launcher launcher
-    // Opens its write gate for the density only.
+    // Writes the density and the sizes of the tiles; every other setting is the app's alone.
     required property Layers settings
+    // Shows the toast that offers undo after a change of a tile's size.
+    required property Toaster toaster
     required property ShellScreen primaryScreen
     // The default audio devices, bound by their tracker so their volume and muted are valid.
     required property PwNode sink
@@ -197,6 +200,11 @@ PanelWindow {
             onConnectionChosen: (device, connect) => surface.actOnSystemBus(`${connect ? "connect" : "disconnect"} ${device.name}`, () => connect ? device.connect() : device.disconnect())
             sheets: panel.sheets
             levels: panel.levels
+            floats: panel.floatLayer
+            toaster: surface.toaster
+            wide: surface.settings.value("panelWide")
+            wideReason: surface.settings.faultWord
+            onSizeChosen: (area, columns) => PanelTiles.write(surface.settings, area, columns)
             // NetworkManager is asked only once it runs, for the same reason as BlueZ. Quickshell's models are untyped.
             networking: surface.networkManagerRunning ? Networking : null
             wifiDevice: surface.networkDevices.find(device => device.type === DeviceType.Wifi) ?? null

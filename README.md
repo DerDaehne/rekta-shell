@@ -329,6 +329,11 @@ while the shell runs, for example `{ "version": 1, "background": "rekta" }`.
 The settings app ("rekta einstellungen") writes that file; nothing in the Nix
 configuration does.
 
+How wide each tile of the side panel stands is a choice of the user alone and has no option:
+`panelWide` in `settings.json` lists the areas whose tile is two units wide (`sound`, `network`,
+`bluetooth`, `doNotDisturb`, `battery`, `display`, `session`); every other tile is one unit wide. The
+settings app (place "steuerung") and the tile's own menu write it, and the open panel follows.
+
 ## Using rekta as a second session on NixOS
 
 - **Switch sessions:** log out and pick "rekta" in the display manager's

@@ -23,11 +23,12 @@ ShellRoot {
         ready: Array.from(grounds.instances).every(ground => (ground as Ground).drawn) && (start.drawn || !start.visible)
     }
 
-    // The side panel writes the density; every other setting is the app's alone, which the shell only follows.
+    // The side panel writes the density and the sizes of its tiles; every other setting is the app's alone, which the shell
+    // only follows.
     SettingsFiles {
         id: settingsFiles
 
-        writableKeys: ["density"]
+        writableKeys: ["density", "panelWide"]
     }
 
     Binding {
@@ -212,6 +213,7 @@ ShellRoot {
         id: sidePanel
 
         settings: settingsFiles
+        toaster: toasts.toaster
         launcher: appLauncher
         primaryScreen: primary.screen
         sink: keys.sink

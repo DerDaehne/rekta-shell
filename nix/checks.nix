@@ -488,6 +488,7 @@ in
         Rekta/ListRow.qml 1
         Rekta/LongList.qml 2
         Rekta/MenuSeparator.qml 1
+        SettingsApp/PanelTileSizes.qml 2
         SettingsApp/PinnedApps.qml 1
         SettingsApp/PinnedRow.qml 1
         Start/Recent.qml 1
@@ -676,6 +677,30 @@ in
   panel-user-name = pkgs.runCommand "rekta-shell-panel-user-name" { } ''
     grep -qF 'userName: Quickshell.env("USER") ?? ""' ${../shell/ControlPanel.qml} || {
       echo "ControlPanel.qml: the session level's name must come from Quickshell.env(\"USER\") with an empty fallback" >&2
+      exit 1
+    }
+    touch $out
+  '';
+
+  # Wiring no unit test can instantiate: the side panel keeps the sizes of its tiles in the user's settings, which the
+  # shell may write (tst_settings.qml and tst_panel.qml hold what Layers and Controls make of them).
+  panel-tile-sizes-wiring = pkgs.runCommand "rekta-shell-panel-tile-sizes-wiring" { } ''
+    grep -qF 'writableKeys: ["density", "panelWide"]' ${../shell/shell.qml} || {
+      echo "shell.qml: the shell must be allowed to write panelWide, the sizes of the panel's tiles" >&2
+      exit 1
+    }
+    for wiring in 'wide: surface.settings.value("panelWide")' 'wideReason: surface.settings.faultWord' 'floats: panel.floatLayer' 'toaster: surface.toaster'; do
+      grep -qF "$wiring" ${../shell/ControlPanel.qml} || {
+        echo "ControlPanel.qml: the controls lack \"$wiring\"" >&2
+        exit 1
+      }
+    done
+    grep -xF '            onSizeChosen: (area, columns) => PanelTiles.write(surface.settings, area, columns)' ${../shell/ControlPanel.qml} >/dev/null || {
+      echo "ControlPanel.qml: a size chosen in the panel must be written through PanelTiles.write, which keeps the other tiles" >&2
+      exit 1
+    }
+    grep -A4 -xF '        id: sidePanel' ${../shell/shell.qml} | grep -qF 'toaster: toasts.toaster' || {
+      echo "shell.qml: the side panel needs the toasts' toaster for the undo of a size" >&2
       exit 1
     }
     touch $out

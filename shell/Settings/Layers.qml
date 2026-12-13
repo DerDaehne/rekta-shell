@@ -22,6 +22,7 @@ QtObject {
             contrast: "system",
             density: "auto",
             ground: "normal",
+            panelWide: [],
             searchEscape: "close",
             seeThrough: "none",
             seeThroughStep: "slight",
@@ -37,6 +38,11 @@ QtObject {
     // or "" when it can be written.
     readonly property string fault: faultOf(userContent)
     readonly property var userValues: fault === "broken" ? {} : userContent
+    // Why no value can be written, in a few words for a control that says so beside itself; "" when it can be.
+    readonly property string faultWord: ({
+            broken: "datei nicht lesbar",
+            newer: "datei zu neu"
+        })[fault] ?? ""
     // The accent the ground brings (colour.md:344–372): with the picture sky the one chosen for it, its default rose for a
     // name it does not bring, as the app shows it; ink with every other ground.
     readonly property string accent: value("background") !== "sky" ? "ink" : value("skyAccent") === "himmel" ? "himmel" : "rose"
@@ -67,7 +73,7 @@ QtObject {
     // A value counts only for a setting there is and only in the type of that setting's own value, so a mistyped file
     // cannot reach the shell.
     function fits(key: string, candidate: var): bool {
-        return builtIn.hasOwnProperty(key) && candidate !== undefined && typeof candidate === typeof builtIn[key];
+        return builtIn.hasOwnProperty(key) && candidate !== undefined && typeof candidate === typeof builtIn[key] && Array.isArray(candidate) === Array.isArray(builtIn[key]);
     }
 
     // What a setting is without the user's file.

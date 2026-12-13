@@ -237,4 +237,38 @@ TestCase {
         verify(layers.set("searchEscape", "back"));
         compare(written().startTempo, "rekta");
     }
+
+    function test_no_tile_of_the_side_panel_is_wide_until_the_user_lists_it() {
+        compare(layers.value("panelWide"), []);
+        layers.userText = '{"version":1,"panelWide":["sound","display"]}';
+        compare(layers.value("panelWide"), ["sound", "display"]);
+        verify(layers.differs("panelWide"));
+    }
+
+    function test_a_panel_wide_that_is_no_list_is_ignored() {
+        for (const wrong of ['"sound"', '{"sound":true}', "null", "3", "true"]) {
+            layers.userText = `{"version":1,"panelWide":${wrong}}`;
+            compare(layers.value("panelWide"), [], wrong);
+        }
+    }
+
+    function test_the_shell_may_write_the_panels_tile_sizes_through_a_closed_gate_and_keeps_the_other_keys() {
+        layers.writableKeys = ["density", "panelWide"];
+        layers.userText = '{"version":1,"background":"rekta","futureKey":[1]}';
+        verify(layers.set("panelWide", ["session"]));
+        compare(written().panelWide, ["session"]);
+        compare(written().background, "rekta");
+        compare(written().futureKey, [1]);
+        verify(!layers.set("panelWide", "session"));
+        verify(!layers.set("panelWide", {}));
+        verify(!layers.set("background", "solid"));
+    }
+
+    function test_a_broken_file_is_not_written_and_every_tile_stays_small() {
+        layers.writableKeys = ["panelWide"];
+        layers.userText = "{broken";
+        compare(layers.value("panelWide"), []);
+        verify(!layers.set("panelWide", ["sound"]));
+        compare(writes.count, 0);
+    }
 }

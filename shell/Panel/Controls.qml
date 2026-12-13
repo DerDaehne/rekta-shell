@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 import State
+import Settings
 
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, anzeige, sitzung:
@@ -95,6 +96,19 @@ Item {
     property Item sheets
     // Where the areas' levels stand: the host's panel below its head, the room this facet fills.
     property Item levels
+    // Where the menu of a tile floats: the host's layer over its sheets.
+    property Item floats
+    // Shows the toast that offers undo after a change (Toaster); null for none.
+    property var toaster: null
+    // The areas whose tiles are two units wide, as the user's settings list them (PanelTiles), and why they cannot be
+    // changed now ("" when they can). The grid shows them with motion while the panel shows, so it follows `shownWide`.
+    property var wide: []
+    property string wideReason
+    property var shownWide: []
+    // The area the open size menu is for.
+    property string menuArea
+    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3458).
+    property point menuTileAt
     readonly property bool bluetoothOn: bluetooth?.enabled ?? false
     readonly property bool wifiOn: networking?.wifiEnabled ?? false
     readonly property bool hasNetwork: wifiDevice !== null || wiredDevice !== null
@@ -134,6 +148,8 @@ Item {
 
     // A command for the host to run on the session.
     signal run(var command)
+    // An area's tile is to take `columns` units: the host keeps it (a list of names would reach it as a sequence, not an array).
+    signal sizeChosen(string area, int columns)
     signal lockAsked
     signal powerProfileChosen(int profile)
     // A device to make the default of its kind.
@@ -157,6 +173,62 @@ Item {
     signal disconnectAsked(var network)
     // A secured network joins with the password the sheet asked for.
     signal passwordChosen(var network, string password)
+
+    function columnsOf(area: string): int {
+        return PanelTiles.columnsOf(shownWide, area);
+    }
+
+    // The tiles whose width changes glide to their new places and sizes (motion.md:151); nothing moves when the same tiles stay
+    // wide, and a panel that does not show has no tiles to glide.
+    function followWide() {
+        if (PanelTiles.same(wide, shownWide))
+            return;
+        const next = wide;
+        tilePresence.change([], areaGrid.shownTiles(), () => shownWide = next, () => [], 0);
+    }
+
+    // A tile asks for its menu at `at` in the tile (collections.md:124–129): the sizes, the current one chosen, standing
+    // in the panel, turned to stay in it.
+    function openSizeMenu(tile: Tile, at: point, area: string) {
+        menuArea = area;
+        const columns = PanelTiles.columnsOf(wide, area);
+        sizeRows().forEach((row, k) => row.checked = PanelTiles.sizes[k].columns === columns);
+        sizeMenu.close(false);
+        sizeMenu.control = tile;
+        sizeMenu.openAt(0);
+        // Only an open menu's rows are shown, so the first one it may choose is found once it is open.
+        if (sizeMenu.focusedIndex() >= 0)
+            sizeMenu.focusAt(Math.max(0, sizeMenu.items().findIndex(item => !item.disabled)));
+        const place = Placement.at(tile.mapToItem(floats, at.x, at.y), sizeMenu.measured(), sizeMenu.area);
+        sizeMenu.x = place.x;
+        sizeMenu.y = place.y;
+        sizeMenu.side = place.side;
+        menuTileAt = tile.mapToItem(floats, 0, 0);
+    }
+
+    function menuTileMoved() {
+        const now = sizeMenu.control?.mapToItem(floats, 0, 0) ?? null;
+        if (!now || Math.abs(now.x - menuTileAt.x) > Geometry.contextMenuScrollSlop || Math.abs(now.y - menuTileAt.y) > Geometry.contextMenuScrollSlop)
+            sizeMenu.close(false);
+    }
+
+    function sizeRows(): var {
+        return Array.from(sizeMenu.rows).filter(row => row.objectName === "size");
+    }
+
+    // A choice writes the list and offers to undo it, which puts the tile back as it was then.
+    function chooseSize(item: MenuItem) {
+        const size = PanelTiles.sizes[sizeRows().indexOf(item)];
+        const area = menuArea;
+        const was = PanelTiles.columnsOf(wide, area);
+        if (!size || size.columns === was)
+            return;
+        sizeChosen(area, size.columns);
+        const name = PanelTiles.areas.find(each => each.key === area).name;
+        toaster?.show(`${name}: ${size.name}`, {
+            undo: () => sizeChosen(area, was)
+        });
+    }
 
     // The dark button and the switch of "nicht stören" do this; the Start's commands too.
     function setDark(on: bool) {
@@ -416,7 +488,11 @@ Item {
     // at least space-m free, then the grid (rekta.css:1217–1218).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
-    Component.onCompleted: followStreams()
+    onWideChanged: followWide()
+    Component.onCompleted: {
+        shownWide = wide;
+        followStreams();
+    }
 
     ListModel {
         id: shownStreams
@@ -426,6 +502,81 @@ Item {
         id: streamPresence
 
         objectName: "streamPresence"
+    }
+
+    Presence {
+        id: tilePresence
+
+        objectName: "tilePresence"
+    }
+
+    // A press outside the menu closes it and goes on to what lies beneath (rekta.js contextMenu(), `outside`).
+    MouseArea {
+        objectName: "outsideSizeMenu"
+        parent: controls.floats
+        width: parent?.width ?? 0
+        height: parent?.height ?? 0
+        z: Tokens.layerFloat - 1
+        visible: sizeMenu.open
+        acceptedButtons: Qt.AllButtons
+        onPressed: mouse => {
+            sizeMenu.close(false);
+            mouse.accepted = false;
+        }
+        onWheel: wheel => wheel.accepted = false
+    }
+
+    // The sizes a tile may take under their heading, the current one chosen.
+    Menu {
+        id: sizeMenu
+
+        objectName: "sizeMenu"
+        parent: controls.floats
+        width: implicitWidth
+        height: implicitHeight
+        area: Qt.size(parent?.width ?? 0, parent?.height ?? 0)
+        onChosen: item => controls.chooseSize(item)
+        onOpenChanged: {
+            if (!open && activeFocus)
+                focus = false;
+        }
+
+        MenuLabel {
+            text: "größe"
+        }
+
+        Repeater {
+            model: PanelTiles.sizes
+
+            delegate: MenuItem {
+                required property var modelData
+
+                objectName: "size"
+                kind: "radio"
+                text: modelData.name
+                disabledReason: controls.wideReason
+            }
+        }
+    }
+
+    // Follows the menu's tile through its scroller: one that moves it closes the menu, one that leaves it where it was does not.
+    Connections {
+        target: sizeMenu.open ? Reveal.scrollerOf(sizeMenu.control) : null
+        ignoreUnknownSignals: true
+
+        function onContentYChanged() {
+            controls.menuTileMoved();
+        }
+    }
+
+    // The menu goes with its tile, also when the panel goes and its tiles with it.
+    Connections {
+        target: sizeMenu.control
+
+        function onVisibleChanged() {
+            if (!sizeMenu.control.visible)
+                sizeMenu.close(false);
+        }
     }
 
     // What stands above the grid, from the top (states.md:338–345).
@@ -492,10 +643,11 @@ Item {
         rowSize: shownTiles().reduce((most, tile) => Math.max(most, tile.implicitHeight), 0)
         oneTabStop: true
 
-        OpenerTile {
+        AreaTile {
             id: soundTile
 
             objectName: "soundTile"
+            area: "sound"
             visible: controls.output !== null || controls.input !== null
             glyph: "speaker"
             name: "ton"
@@ -503,10 +655,11 @@ Item {
             onActivated: soundLevel.showFromTile()
         }
 
-        OpenerTile {
+        AreaTile {
             id: networkTile
 
             objectName: "networkTile"
+            area: "network"
             visible: controls.hasNetwork
             glyph: "wireless"
             name: "netz"
@@ -514,10 +667,11 @@ Item {
             onActivated: networkLevel.showFromTile()
         }
 
-        OpenerTile {
+        AreaTile {
             id: bluetoothTile
 
             objectName: "bluetoothTile"
+            area: "bluetooth"
             visible: controls.bluetooth !== null
             glyph: "bluetooth"
             name: "bluetooth"
@@ -525,20 +679,22 @@ Item {
             onActivated: bluetoothLevel.showFromTile()
         }
 
-        OpenerTile {
+        AreaTile {
             id: quietTile
 
             objectName: "quietTile"
+            area: "doNotDisturb"
             glyph: "bell"
             name: "nicht stören"
             stateWord: controls.quietWord
             onActivated: quietLevel.showFromTile()
         }
 
-        OpenerTile {
+        AreaTile {
             id: batteryTile
 
             objectName: "batteryTile"
+            area: "battery"
             visible: controls.battery.exists
             glyph: "battery"
             name: "akku"
@@ -563,25 +719,38 @@ Item {
         }
 
         // ponytail: `window` stands in for the display until Rekta has an icon for it; take Rekta's once it does.
-        OpenerTile {
+        AreaTile {
             id: displayTile
 
             objectName: "displayTile"
+            area: "display"
             glyph: "window"
             name: "anzeige"
             stateWord: controls.displayWord
             onActivated: displayLevel.showFromTile()
         }
 
-        OpenerTile {
+        AreaTile {
             id: sessionTile
 
             objectName: "sessionTile"
+            area: "session"
             glyph: "user"
             name: "sitzung"
             stateWord: controls.userName
             onActivated: sessionLevel.showFromTile()
         }
+    }
+
+    // An opener tile of the grid: as wide as the user chose, with a menu for the choice.
+    component AreaTile: OpenerTile {
+        id: areaTile
+
+        required property string area
+
+        columns: controls.columnsOf(area)
+        hasMenu: true
+        onMenuAsked: at => controls.openSizeMenu(areaTile, at, area)
     }
 
     AreaLevel {

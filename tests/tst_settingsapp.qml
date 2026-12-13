@@ -224,7 +224,7 @@ TestCase {
             host.app.set("contrast", theme === "black-contrast" ? "more" : "normal");
             for (const columns of [2, 1]) {
                 host.width = columns === 2 ? 900 : Tokens.bpSidewaysScrollMin - 1;
-                for (let place = 0; place < 3; place++) {
+                for (let place = 0; place < 4; place++) {
                     pivot().select(place);
                     tryVerify(() => page(place).visible && !turner().running);
                     repaintWhole();
@@ -234,15 +234,15 @@ TestCase {
         }
     }
 
-    function test_the_places_are_aussehen_start_and_sitzung_in_a_nav_strip() {
-        compare(Array.from(pivot().titles), ["aussehen", "start", "sitzung"]);
+    function test_the_places_are_aussehen_start_steuerung_and_sitzung_in_a_nav_strip() {
+        compare(Array.from(pivot().titles), ["aussehen", "start", "steuerung", "sitzung"]);
         compare(pivot().level, "nav");
         compare(pivot().currentIndex, 0);
     }
 
     function test_the_window_title_names_the_place_then_the_app() {
         compare(view.windowTitle, "aussehen · rekta einstellungen");
-        pivot().select(2);
+        pivot().select(3);
         compare(view.windowTitle, "sitzung · rekta einstellungen");
     }
 
@@ -340,9 +340,9 @@ TestCase {
         keyClick(Qt.Key_Right);
         compare(pivot().currentIndex, 1);
         keyClick(Qt.Key_End);
-        compare(pivot().currentIndex, 2);
+        compare(pivot().currentIndex, 3);
         keyClick(Qt.Key_Left);
-        compare(pivot().currentIndex, 1);
+        compare(pivot().currentIndex, 2);
         keyClick(Qt.Key_Home);
         compare(pivot().currentIndex, 0);
     }
@@ -1574,5 +1574,78 @@ TestCase {
         host.shell.userText = host.app.userText;
         tryCompare(findChild(control("background"), "why"), "text", "eigenes bild nicht lesbar");
         tryVerify(() => host.shellPicture.reported);
+    }
+
+    // The place "steuerung": the sizes of the side panel's tiles
+
+    function sizeSelect(area: string): var {
+        return findChild(control(`tile-${area}`), "size");
+    }
+
+    function areaKeys(): var {
+        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"];
+    }
+
+    function test_steuerung_comes_after_start_with_the_group_kacheln_and_one_row_for_each_tile_in_the_grids_order() {
+        pivot().select(2);
+        compare(view.places[2].title, "steuerung");
+        compare(view.places[2].groups, ["kacheln"]);
+        compare(areaKeys().map(area => findChild(control(`tile-${area}`), "name").text), ["ton", "netz", "bluetooth", "nicht stören", "akku", "anzeige", "sitzung"]);
+        const rows = areaKeys().map(area => control(`tile-${area}`));
+        for (let k = 1; k < rows.length; k++)
+            verify(rows[k].mapToItem(view, 0, 0).y > rows[k - 1].mapToItem(view, 0, 0).y, "in the grid's order");
+    }
+
+    function test_each_row_has_a_select_of_klein_and_breit_that_says_klein_without_a_choice() {
+        for (const area of areaKeys()) {
+            const select = sizeSelect(area);
+            compare(select.options.map(option => option.text), ["klein", "breit"], area);
+            compare(select.currentText, "klein", area);
+        }
+        compare(sizeSelect("battery").Accessible.name, "größe von akku klein", "the row of a tile this machine lacks stays");
+    }
+
+    function test_a_choice_writes_the_list_keeps_the_other_keys_and_the_shell_follows() {
+        host.app.userText = '{"version":1,"density":"compact","futureKey":[1]}';
+        sizeSelect("sound").choose(1);
+        compare(written().panelWide, ["sound"]);
+        compare(written().density, "compact");
+        compare(written().futureKey, [1]);
+        compare(host.shell.value("panelWide"), ["sound"]);
+        sizeSelect("session").choose(1);
+        compare(written().panelWide, ["sound", "session"]);
+        sizeSelect("sound").choose(0);
+        compare(written().panelWide, ["session"]);
+        compare(sizeSelect("sound").currentText, "klein");
+        compare(sizeSelect("session").currentText, "breit");
+    }
+
+    function test_a_change_by_hand_shows_in_the_rows_at_once_and_a_name_that_is_no_area_stays_in_the_file() {
+        host.app.userText = '{"version":1,"panelWide":["sunset","display"]}';
+        compare(sizeSelect("display").currentText, "breit");
+        compare(sizeSelect("sound").currentText, "klein");
+        sizeSelect("display").choose(0);
+        compare(written().panelWide, ["sunset"]);
+    }
+
+    function test_a_row_is_chosen_from_the_keyboard_and_the_screen_reader_says_the_size() {
+        const select = sizeSelect("network");
+        select.forceActiveFocus(Qt.TabFocusReason);
+        compare(select.Accessible.name, "größe von netz klein");
+        keyClick(Qt.Key_Down);
+        compare(written().panelWide, ["network"]);
+        compare(select.Accessible.name, "größe von netz breit");
+        verify(select.activeFocus);
+    }
+
+    function test_a_broken_file_locks_the_rows_with_the_cause_and_writes_nothing() {
+        ignoreWarning(/settings.json holds no JSON object/);
+        host.app.userText = "{ not json";
+        for (const area of areaKeys()) {
+            compare(sizeSelect(area).disabledReason, "datei nicht lesbar", area);
+            compare(sizeSelect(area).currentText, "klein", area);
+        }
+        sizeSelect("sound").choose(1);
+        compare(host.app.userText, "{ not json");
     }
 }
