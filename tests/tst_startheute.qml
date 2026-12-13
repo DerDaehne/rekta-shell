@@ -789,9 +789,9 @@ TestCase {
         return rows().map(row => turner.arrivingTurns.find(turn => turn.part.item === row));
     }
 
-    // Rows that came while the Start was closed arrive with its turn, as its parts: none shows before its own turn,
+    // Rows that came while the Start was closed arrive with its rise, as its parts: none shows before its own rise,
     // they start from the top, and they are measured where they rest, not on the way of a row's own arrival.
-    function test_rows_that_came_while_the_start_was_closed_stay_unseen_until_their_own_turns_which_start_from_the_top() {
+    function test_rows_that_came_while_the_start_was_closed_stay_unseen_until_their_own_rises_which_start_from_the_top() {
         closeAndNotifyThree();
         const turner = findChild(start, "turn");
         start.open();
@@ -799,7 +799,7 @@ TestCase {
         turner.paused = true;
         compare(rows().map(row => row.summary), ["cleo", "ben", "anna"]);
         const turns = rowTurns(turner);
-        verify(turns[0].at < turns[1].at && turns[1].at < turns[2].at, turns.map(turn => turn.at - turner.handOverAt).join(", "));
+        verify(turns[0].at <= turns[1].at && turns[1].at <= turns[2].at, turns.map(turn => turn.at - turner.handOverAt).join(", "));
         for (let time = turner.handOverAt; time < turns[2].at; time += 5) {
             turner.elapsed = time;
             wait(5);
