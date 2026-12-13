@@ -593,6 +593,7 @@ QtObject {
     readonly property real busySegment: 0.3
     readonly property real busyFrom: -0.35
     readonly property real busyTo: 1.05
+    readonly property real busyLargeTrack: 0.8
     readonly property real dotsStagger: 0.07
     readonly property real dotsFrom: -0.02
     readonly property real dotsMiddleStart: 0.44
