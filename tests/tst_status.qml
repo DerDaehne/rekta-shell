@@ -298,6 +298,7 @@ TestCase {
         compare(line.Accessible.name, "");
         verify(!findChild(line, "word").visible);
     }
+
     function test_the_dots_fly_one_after_another() {
         const dots = createTemporaryObject(dotsComponent, testCase);
         const all = Array.from(dots.children).filter(child => child.position !== undefined);
