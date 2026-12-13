@@ -70,6 +70,12 @@ TestCase {
         compare(findChild(splash, "busySegment").ink, Tokens.color.textContrastMedium, "the line stands whole");
     }
 
+    function test_the_splash_reads_the_three_files_the_starter_appends_after_the_package() {
+        const splash = createTemporaryObject(splashComponent, testCase, { settingsFiles: noFiles });
+        compare(splash.settingsFilesOf(["ksplashqml", "/package", "/defaults.json", "/settings.json", "/kdeglobals"]),
+            ["/defaults.json", "/settings.json", "/kdeglobals"]);
+    }
+
     function test_a_path_with_a_space_a_percent_and_a_hash_is_read_as_it_is_written() {
         createTemporaryObject(splashComponent, testCase, { settingsFiles: ["", `${fixtures}/odd dir %41#x/settings.json`, ""] });
         compare(Prefs.ground, "black");

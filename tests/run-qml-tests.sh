@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the QML tests in the working directory, each file in a runner and on a bus of its own, at most six files at once.
 # Given test file names, it runs only those. The caller sets QML_IMPORT_PATH, QT_PLUGIN_PATH, XDG_DATA_DIRS, FONTCONFIG_FILE,
-# QT_QUICK_BACKEND, HOME and LANG, and puts dbus-run-session and dbus-send on PATH; no other variable reaches the tests but QML_XHR_ALLOW_FILE_READ (the splash's test reads files),
+# QT_QUICK_BACKEND, HOME and LANG, and puts dbus-run-session and dbus-send on PATH; no other variable reaches the tests but QML_XHR_ALLOW_FILE_READ, which only the splash's test gets,
 # so neither the desktop's bus, display nor QML modules can; they run offscreen and find no system bus. QMLTESTRUNNER names the runner
 # (default: qmltestrunner on PATH), DBUS_SESSION_CONFIG the config each private bus is made from (default /usr/share/dbus-1/session.conf), TZDIR the zone files for the
 # clock test, NIX_BUILD_CORES the cores to use (default and 0: all). CONTACT_SHEETS=1 also renders the contact sheets
@@ -62,8 +62,11 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 	run() {
 		name=$1 file=$2
 		shift 2
+		# Only the splash test reads files from QML, so no other test can hide a file read that fails in the shell.
+		xhr=
+		[ "$file" != tst_splash.qml ] || xhr=QML_XHR_ALLOW_FILE_READ=1
 		status=0
-		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} QML_XHR_ALLOW_FILE_READ=1 \
+		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} ${xhr:+"$xhr"} \
 			${QML_IMPORT_PATH+"QML_IMPORT_PATH=$QML_IMPORT_PATH"} ${QT_PLUGIN_PATH+"QT_PLUGIN_PATH=$QT_PLUGIN_PATH"} ${XDG_DATA_DIRS+"XDG_DATA_DIRS=$XDG_DATA_DIRS"} \
 			${FONTCONFIG_FILE+"FONTCONFIG_FILE=$FONTCONFIG_FILE"} ${QT_QUICK_BACKEND+"QT_QUICK_BACKEND=$QT_QUICK_BACKEND"} \
 			QT_QPA_PLATFORM=offscreen DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent/system_bus_socket "$@" \

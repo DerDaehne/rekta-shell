@@ -1044,6 +1044,11 @@ in
           echo "the module's package does not carry background $2 as its default" >&2
           exit 1
         fi
+        # The splash reads the same defaults, so it stands on the ground the shell fades in on.
+        if ! grep -qF "\"$1/share/rekta-shell/defaults.json\"" "$1/libexec/rekta-ksplash"; then
+          echo "the module's rekta-ksplash does not hand the splash the defaults file" >&2
+          exit 1
+        fi
       }
       for unit in ${lib.escapeShellArgs userUnits}; do
         test -f ${
