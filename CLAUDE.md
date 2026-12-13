@@ -355,7 +355,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 ## Release and RPM artifacts
 
 - `.github/workflows/rpm.yml` runs the privacy scan, builds the RPM and SRPM in a Fedora container for each Fedora
-  release of its matrix (`releases` job, one place: 44 and 45, both with KWin 6.8 and Qt 6.11 in `updates`),
+  release of its matrix (`releases` job, one place: 44 and 45, both with KWin 6.8 in `updates`),
   and installs the RPMs in a fresh container of the same release with Quickshell from its COPR. A release is
   published only when every build and install test of the matrix passed. `ci-build.sh` copies every `rekta-shell*` binary
   RPM (debuginfo and debugsource excluded) and `ci-install-test.sh` installs every one it finds: a new sub-package
