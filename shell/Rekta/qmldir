@@ -26,6 +26,7 @@ Meter 1.0 Meter.qml
 MeterTrack 1.0 MeterTrack.qml
 Progress 1.0 Progress.qml
 BusyLine 1.0 BusyLine.qml
+BusyLineLarge 1.0 BusyLineLarge.qml
 Dots 1.0 Dots.qml
 internal BusySegment BusySegment.qml
 internal TextRole TextRole.qml

@@ -383,8 +383,8 @@ in
   # height, surface-2 and the soft status roles. A rectangle is square except a tile (2px) and the round parts built on
   # its radius, so any other radius is a rectangle Rekta does not draw.
   rekta-aliases-unread = pkgs.runCommand "rekta-shell-rekta-aliases-unread" { } ''
-    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen}; then
-      echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, rowHeight, surface2 or a soft status role)" >&2
+    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\bbeadsTrack\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen}; then
+      echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, beadsTrack, rowHeight, surface2 or a soft status role)" >&2
       exit 1
     fi
     if grep -rnE --include='*.qml' --exclude=Tokens.qml '\b(radius|(top|bottom)(Left|Right)Radius): ' ${../shell} ${../settings} ${../lockscreen} |

@@ -50,6 +50,16 @@ TestCase {
     }
 
     Component {
+        id: largeComponent
+
+        BusyLineLarge {
+            width: 1000
+            y: 100
+            text: "starting"
+        }
+    }
+
+    Component {
         id: dotsComponent
 
         Dots {
@@ -95,6 +105,12 @@ TestCase {
                 Progress { width: parent.width }
                 BusyLine { width: parent.width; shown: true }
                 Dots { width: parent.width; text: "installing" }
+                Item {
+                    width: parent.width
+                    height: 80 + Tokens.spaceS
+
+                    BusyLineLarge { y: 80; width: parent.width; text: "starting" }
+                }
             }
         }
     }
@@ -212,6 +228,76 @@ TestCase {
         compare(segment.x, 0);
     }
 
+    function test_the_large_busy_line_is_as_thick_as_space_s_with_its_segment_on_the_track() {
+        const line = createTemporaryObject(largeComponent, testCase);
+        const track = findChild(line, "busySegment");
+        const segment = findChild(line, "segment");
+        compare(line.height, Tokens.spaceS);
+        compare(track.x, (1 - Tokens.busyLargeTrack) / 2 * 1000);
+        compare(track.width, Tokens.busyLargeTrack * 1000);
+        compare(track.height, Tokens.spaceS);
+        compare(segment.width, track.width * Tokens.busySegment);
+        const steps = Glide.record(segment, "position");
+        tryVerify(() => steps.length > 2, Tokens.durationBusy, "the segment runs");
+        for (const step of steps)
+            verify(step.value >= Tokens.busyFrom && step.value <= Tokens.busyTo, `${step.value} lies on the run`);
+        verify(steps[steps.length - 1].value > steps[0].value, "it runs forward");
+        compare(segment.x, segment.position * track.width, "its place follows its leading edge");
+    }
+
+    function test_the_large_busy_line_runs_from_left_to_right_also_when_mirrored() {
+        const line = createTemporaryObject(largeComponent, testCase, { "LayoutMirroring.enabled": true, "LayoutMirroring.childrenInherit": true });
+        const track = findChild(line, "busySegment");
+        const segment = findChild(line, "segment");
+        const steps = Glide.record(segment, "position");
+        tryVerify(() => steps.length > 2, Tokens.durationBusy, "the segment runs");
+        verify(steps[steps.length - 1].value > steps[0].value, "forward");
+        compare(segment.x, segment.position * track.width);
+        compare(track.x, (1 - Tokens.busyLargeTrack) / 2 * 1000);
+        compare(segment.mapToItem(line, 0, 0).x, track.x + segment.x, "in the line's own left-to-right frame");
+    }
+
+    function test_under_reduced_motion_the_large_busy_line_stands_whole_in_medium_contrast_and_the_word_keeps_its_ink() {
+        Prefs.motion = "off";
+        const line = createTemporaryObject(largeComponent, testCase);
+        const track = findChild(line, "busySegment");
+        const segment = findChild(line, "segment");
+        compare(track.ink, Tokens.color.textContrastMedium);
+        compare(segment.width, Tokens.busyLargeTrack * 1000);
+        compare(segment.x, 0);
+        compare(findChild(line, "word").color, Tokens.color.textPrimary);
+    }
+
+    function test_the_large_busy_line_does_nothing_while_it_is_hidden_and_runs_the_moment_it_shows() {
+        const line = createTemporaryObject(largeComponent, testCase, { visible: false });
+        const segment = findChild(line, "segment");
+        const steps = Glide.record(segment, "position");
+        waitForRendering(line);
+        waitForRendering(line);
+        compare(steps.length, 0);
+        line.visible = true;
+        tryVerify(() => steps.length > 0, Tokens.durationBusy, "it runs once shown");
+    }
+
+    function test_the_large_busy_line_is_a_progress_bar_named_by_its_word_above_it_without_taking_room() {
+        const line = createTemporaryObject(largeComponent, testCase);
+        const word = findChild(line, "word");
+        compare(line.Accessible.role, Accessible.ProgressBar);
+        compare(line.Accessible.name, "starting");
+        compare(word.text, "starting");
+        verify(word.visible);
+        compare(word.width, 1000);
+        compare(word.horizontalAlignment, Text.AlignHCenter);
+        compare(word.font.weight, Tokens.fontWeightLight);
+        compare(word.y + word.height, -Tokens.spaceL);
+        compare(line.implicitHeight, Tokens.spaceS);
+    }
+
+    function test_the_large_busy_line_without_a_word_has_no_name_and_no_word() {
+        const line = createTemporaryObject(largeComponent, testCase, { text: "" });
+        compare(line.Accessible.name, "");
+        verify(!findChild(line, "word").visible);
+    }
     function test_the_dots_fly_one_after_another() {
         const dots = createTemporaryObject(dotsComponent, testCase);
         const all = Array.from(dots.children).filter(child => child.position !== undefined);
