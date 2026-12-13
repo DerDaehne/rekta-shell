@@ -365,7 +365,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   and installs the RPMs in a fresh container of the same release over Fedora's own Quickshell 0.2. A release is
   published only when every build and install test of the matrix passed. Quickshell 0.3.2 is built by us, in the same job
   and after the same `dnf upgrade` as rekta-shell, so both stand on one Qt: `packaging/fedora/quickshell.spec` (name
-  `quickshell`, release `1.rekta%{?dist}`, which sorts above any other build of that version and of Fedora's 0.2, and below the
+  `quickshell`, release `1.rekta.qt<minor>%{?dist}` (the Qt minor of the build, from `%{_qt6_version}`, so a rebuild against a newer Qt is a newer package that dnf installs over the old one), which sorts above any other build of that version and of Fedora's 0.2, and below the
   next Quickshell release; the tarball from the project's own server, bound to its sha256 in `%prep`; no crash handler,
   as Fedora has no cpptrace). RPM turns its use of Qt's private API into `Requires: …(Qt_6.N_PRIVATE_API)`, so it
   installs only on the Qt it was built against. `ci-build.sh` copies every `quickshell*` and `rekta-shell*` binary
@@ -381,7 +381,8 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 - Build, install test, `rekta-update` and the Fedora VM use only `fedora` and `updates`, never `updates-testing`: it
   carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
   Qt minor that comes after a release is not met by it: `rekta-update` says so in one sentence and changes nothing
-  until a release built against that Qt is out (a scheduled rebuild at Fedora's Qt jumps is not set up yet).
+  until a release built against that Qt is out. Whether `dnf upgrade` holds Qt back until then is untried (a scheduled
+  rebuild at Fedora's Qt jumps is not set up yet).
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of

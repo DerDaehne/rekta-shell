@@ -1,7 +1,10 @@
 Name:           quickshell
 Version:        0.3.2
-# "rekta" sorts above the same version built elsewhere and above Fedora's 0.2, and below the next Quickshell release
-Release:        1.rekta%{?dist}
+# The Qt minor (6.12 is qt612) is part of the Release: a rebuild against a newer Qt is a newer package, which dnf installs
+# over the old one (the same name, version and release would be skipped). "rekta" sorts above the same version built elsewhere
+# and above Fedora's 0.2, and below the next Quickshell release.
+%global qt_tag %(echo %{?_qt6_version} | cut -d. -f1,2 | tr -d .)
+Release:        1.rekta.qt%{qt_tag}%{?dist}
 Summary:        Flexible QtQuick based desktop shell toolkit
 
 # Code is LGPL (LICENSE-GPL is the text it refers to); the Wayland protocol files are BSD-3-Clause (Hyprland),
@@ -57,7 +60,8 @@ echo '%{source_sha256}  %{SOURCE0}' | sha256sum --check -
 %autosetup -C
 
 %build
-# cpptrace, which the crash handler needs, is not in Fedora; the tarball has no .git, so the tag's commit goes in as the revision
+# cpptrace, which the crash handler needs, is not in Fedora.
+# GIT_REVISION is the commit of the tag in Version (the tarball has no .git): change it with Version and source_sha256.
 %cmake -GNinja \
     -DCMAKE_BUILD_TYPE=RelWithDebInfo \
     -DCMAKE_SKIP_INSTALL_RPATH=ON \

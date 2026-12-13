@@ -30,10 +30,10 @@ for attempt in 1 2 3 4 5 6; do
 done
 $installed
 rpm -V rekta-shell
-# Quickshell is ours, replaced Fedora's, runs, and was built against exactly the Qt this system has.
-rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E '^0\.3\.2-1\.rekta\.fc[0-9]+$'
-quickshell --version | grep -F 'Quickshell 0.3.2'
+# Quickshell is ours, replaced Fedora's, runs, and was built against exactly the Qt this system has, which its release names.
 qt_minor=$(rpm -q --qf '%{version}' qt6-qtbase | cut -d. -f2)
+rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E "^0\.3\.2-1\.rekta\.qt6${qt_minor}\.fc[0-9]+\$"
+quickshell --version | grep -F 'Quickshell 0.3.2'
 rpm -q --requires quickshell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
 if rpm -q --requires quickshell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
 # No third-party repository is in play.

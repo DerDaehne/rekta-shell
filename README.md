@@ -460,10 +460,10 @@ The package depends on the exact KWin version it was built against (for
 example `kwin-libs = 6.8.2`): KWin loads the shell's two KWin effects only when
 they were built for its own version, down to the patch release. When Fedora
 publishes a newer KWin, `dnf upgrade` keeps KWin at the installed version
-until a rekta-shell RPM built against the new KWin is installed. The same holds for Qt: the `quickshell` RPM
-uses Qt's private API and runs only on the Qt minor it was built against (its requirement `Qt_6.N_PRIVATE_API`
-says which), so a Qt minor that Fedora publishes later waits for a release built against it; `rekta-update` says
-so in one sentence and changes nothing.
+until a rekta-shell RPM built against the new KWin is installed. The `quickshell` RPM likewise uses Qt's private API and runs only on the Qt
+minor it was built against (its requirement `Qt_6.N_PRIVATE_API` and its release, `qt612` for Qt 6.12, say which). After a Qt minor
+that Fedora publishes later you need a release built against it; `rekta-update` says so in one sentence and changes
+nothing when the release was built for another Qt than your system's.
 
 ### Defaults, update, removal
 

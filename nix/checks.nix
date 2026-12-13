@@ -1285,9 +1285,9 @@ in
         update=${../packaging/fedora/rekta-update}
         mkdir bin hang logcurl tmp release && cd release
         for n in 44 45; do
-          printf quickshell$n > quickshell-0.3.2-1.rekta.fc$n.x86_64.rpm
-          printf qsdebug$n > quickshell-debuginfo-0.3.2-1.rekta.fc$n.x86_64.rpm
-          printf qssource$n > quickshell-0.3.2-1.rekta.fc$n.src.rpm
+          printf quickshell$n > quickshell-0.3.2-1.rekta.qt612.fc$n.x86_64.rpm
+          printf qsdebug$n > quickshell-debuginfo-0.3.2-1.rekta.qt612.fc$n.x86_64.rpm
+          printf qssource$n > quickshell-0.3.2-1.rekta.qt612.fc$n.src.rpm
           printf shell$n > rekta-shell-1.0-1.fc$n.x86_64.rpm
           printf backgrounds$n > rekta-shell-backgrounds-1.0-1.fc$n.noarch.rpm
           printf fonts$n > rekta-shell-fonts-1.0-1.fc$n.noarch.rpm
@@ -1301,7 +1301,7 @@ in
         { printf '{"tag_name":"v1.0","assets":['; for f in *; do printf '{"browser_download_url":"file://%s/%s"},' "$PWD" "$f"; done; printf '{}]}'; } > ../api.json
         cd ..
         cp -r release pristine
-        pkgs45="quickshell-0.3.2-1.rekta.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm"
+        pkgs45="quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm"
         pkgs44=$(echo "$pkgs45" | sed s/fc45/fc44/g)
         cat > bin/rpm <<'STUB'
         #!/bin/sh
@@ -1313,11 +1313,11 @@ in
           *) pin=''${FAKE_PIN:-} ;;
           esac
           [ -z "$pin" ] || echo "kwin-libs(x86-64) = $pin" ;;
-        -qp*) case "$*" in *quickshell-0*) printf 0.3.2-1.rekta.fc45 ;; *) printf 1.0-1 ;; esac ;;
+        -qp*) case "$*" in *quickshell-0*) printf 0.3.2-1.rekta.qt612.fc45 ;; *) printf 1.0-1 ;; esac ;;
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
-          quickshell) have=''${FAKE_INSTALLED_QS:-''${FAKE_INSTALLED:+0.3.2-1.rekta.fc45}} ;;
+          quickshell) have=''${FAKE_INSTALLED_QS:-''${FAKE_INSTALLED:+0.3.2-1.rekta.qt612.fc45}} ;;
           qt6-qtbase) have=''${FAKE_QT:-6.12.1} ;;
           *) have=''${FAKE_INSTALLED:-} ;;
           esac
@@ -1404,8 +1404,8 @@ in
           test ! -s dnf.log
         done
 
-        # an older Quickshell (Fedora's 0.2, or a build of the same version from elsewhere) is replaced with the release's; one that is not installed comes along
-        for qs in 0.2.1^git20260209.dacfa9d-6.fc45 0.3.2-1.fc45 none; do
+        # an older Quickshell (Fedora's 0.2, a build of the same version from elsewhere, or ours built against an older Qt) is replaced with the release's; one that is not installed comes along
+        for qs in 0.2.1^git20260209.dacfa9d-6.fc45 0.3.2-1.fc45 0.3.2-1.rekta.qt611.fc45 none; do
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=$qs sh $update --yes > out.log
           if grep "up to date" out.log; then exit 1; fi
@@ -1489,11 +1489,11 @@ in
           test -z "$(ls -A tmp)"
           cp pristine/* release/
         }
-        for f in quickshell-0.3.2-1.rekta.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm; do
+        for f in quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm; do
           printf tampered >> release/$f
           refuses "does not match SHA256SUMS"
         done
-        for word in quickshell-0.3.2-1.rekta.fc45 rekta-shell-1.0-1.fc45 backgrounds-1.0-1.fc45 fonts-1.0-1.fc45 extra-1.0-1.fc45; do
+        for word in quickshell-0.3.2-1.rekta.qt612.fc45 rekta-shell-1.0-1.fc45 backgrounds-1.0-1.fc45 fonts-1.0-1.fc45 extra-1.0-1.fc45; do
           grep -v "$word" pristine/SHA256SUMS > release/SHA256SUMS
           refuses "exactly one checksum"
         done
@@ -1509,7 +1509,7 @@ in
           grep -F -e "$flag" curl.log
         done
         if PATH=$PWD/hang:$PATH sh $update --yes 2> error.log; then exit 1; fi
-        grep "could not download quickshell-0.3.2-1.rekta.fc45.x86_64.rpm" error.log
+        grep "could not download quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm" error.log
         grep -F -e "--proto =file,https --proto-redir =https" curl.log
 
         # only https and file lists are accepted
@@ -1522,38 +1522,85 @@ in
       '';
 
   # The install test replaces Fedora's Quickshell with the build's, installing every binary package of the build,
-  # Quickshell and rekta-shell with its sub-packages, and none of its source or debug packages.
-  # rpm and dnf are stand-ins that log; the script stops at the first answer of rpm that is not ours.
+  # Quickshell and rekta-shell with its sub-packages, and none of its source or debug packages. It then insists that Quickshell
+  # is ours, runs, was built for the Qt of the system (named in its release and in its private-API requirements) and
+  # comes from no COPR. rpm, dnf and quickshell are stand-ins that log and answer per call; the script runs up to its
+  # first question about rekta-shell, which the stand-in refuses, so reaching that call means every Quickshell check passed.
   ci-install-test-installs-every-package =
     pkgs.runCommand "rekta-shell-ci-install-test-installs-every-package" { }
       ''
         script=${../packaging/fedora/ci-install-test.sh}
         mkdir bin rpms
-        for f in quickshell-0.3.2-1.rekta.fc45.x86_64.rpm quickshell-0.3.2-1.rekta.fc45.src.rpm quickshell-debuginfo-0.3.2-1.rekta.fc45.x86_64.rpm \
-          quickshell-debugsource-0.3.2-1.rekta.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm \
+        for f in quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm quickshell-debuginfo-0.3.2-1.rekta.qt612.fc45.x86_64.rpm \
+          quickshell-debugsource-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm \
           rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-1.0-1.fc45.src.rpm rekta-shell-debuginfo-1.0-1.fc45.x86_64.rpm \
           rekta-shell-debugsource-1.0-1.fc45.x86_64.rpm; do touch rpms/$f; done
-        printf '#!/bin/sh\necho "rpm $*" >> "$DNF_LOG"\necho "''${FAKE_QUICKSHELL:-0.2.1}"\n' > bin/rpm
-        printf '#!/bin/sh\necho "dnf $*" >> "$DNF_LOG"\n' > bin/dnf
+        cat > bin/rpm <<'STUB'
+        #!/bin/sh
+        echo "rpm $*" >> "$CALLS"
+        case "$*" in
+        *'--requires quickshell') cat "$FAKE_REQUIRES" ;;
+        *'--requires rekta-shell') exit 1 ;;
+        *'%{release}'*quickshell) echo "0.3.2-1.rekta.qt''${FAKE_QT_TAG:-612}.fc45" ;;
+        *'--qf'*quickshell) echo "''${FAKE_FEDORA_QS:-0.2.1}" ;;
+        *'%{version}'*qt6-qtbase) printf '%s' "''${FAKE_QT:-6.12.1}" ;;
+        esac
+        STUB
+        cat > bin/dnf <<'STUB'
+        #!/bin/sh
+        echo "dnf $*" >> "$CALLS"
+        case "$*" in *repolist*) cat "$FAKE_REPOS" ;; esac
+        STUB
+        cat > bin/quickshell <<'STUB'
+        #!/bin/sh
+        echo "''${FAKE_VERSION:-Quickshell 0.3.2 (revision r, distributed by d)}"
+        STUB
         chmod +x bin/*
-        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log
-        : > dnf.log
-        if sh $script rpms 2> error.log; then exit 1; fi
+        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log
+        printf 'libQt6Gui.so.6(Qt_6.12_PRIVATE_API)(64bit)\nlibQt6Qml.so.6(Qt_6.12_PRIVATE_API)(64bit)\nlibc.so.6()(64bit)\n' > req.ok
+        printf 'libQt6Gui.so.6(Qt_6.11_PRIVATE_API)(64bit)\nlibc.so.6()(64bit)\n' > req.old
+        printf 'libQt6Gui.so.6(Qt_6.12_PRIVATE_API)(64bit)\nlibQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)\n' > req.mixed
+        printf 'libc.so.6()(64bit)\n' > req.none
+        printf 'libQt6Gui.so.6(Qt_6.13_PRIVATE_API)(64bit)\n' > req.new
+        printf 'fedora\nupdates\n' > repos.ok
+        printf 'fedora\ncopr:copr.fedorainfracloud.org:someone:quickshell\nupdates\n' > repos.copr
+        export FAKE_REQUIRES=$PWD/req.ok FAKE_REPOS=$PWD/repos.ok
+
+        run() {
+          : > calls.log
+          if sh $script rpms 2> error.log; then echo "the install test ended without asking about rekta-shell" >&2; exit 1; fi
+        }
+        reached() { grep -F -e '--requires rekta-shell' calls.log > /dev/null; }
 
         # Fedora's Quickshell is installed and checked to be 0.2 first, then the build goes in over it, all in one call
-        test "$(sed -n '1,2p' dnf.log)" = "dnf -y install quickshell
+        run
+        test "$(sed -n '1,2p' calls.log)" = "dnf -y install quickshell
         rpm -q --qf %{version}\n quickshell"
-        grep -Fx "dnf -y --refresh install rpms/quickshell-0.3.2-1.rekta.fc45.x86_64.rpm rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm" dnf.log
+        grep -Fx "dnf -y --refresh install rpms/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm" calls.log
+        # every Quickshell check passes on a Quickshell that is ours, for this Qt, without a COPR, on another Qt as well
+        reached
+        FAKE_QT=6.13.0 FAKE_QT_TAG=613 FAKE_REQUIRES=$PWD/req.new run
+        reached
+
+        # each check fails the test before it reaches rekta-shell: a Quickshell for another Qt (in its requirements, in one of
+        # them, in none, or only in its release), a wrong version, a COPR
+        refused() { run; if reached; then echo "reached rekta-shell although $1" >&2; exit 1; fi; }
+        FAKE_REQUIRES=$PWD/req.old refused "its requirements name Qt 6.11 on Qt 6.12"
+        FAKE_REQUIRES=$PWD/req.mixed refused "one requirement names Qt 6.11"
+        FAKE_REQUIRES=$PWD/req.none refused "it names no Qt"
+        FAKE_QT_TAG=611 refused "its release names Qt 6.11 on Qt 6.12"
+        FAKE_VERSION="Quickshell 0.2.1" refused "it prints another version"
+        FAKE_REPOS=$PWD/repos.copr refused "a COPR is listed"
 
         # a Fedora whose Quickshell is not 0.2 has nothing to replace and the test stops before installing
-        : > dnf.log
-        if FAKE_QUICKSHELL=0.3.2 sh $script rpms 2> error.log; then exit 1; fi
-        if grep -F -e "--refresh" dnf.log; then exit 1; fi
+        FAKE_FEDORA_QS=0.3.2 run
+        if grep -F -e "--refresh" calls.log; then exit 1; fi
         touch $out
       '';
 
   # The Quickshell spec builds the pinned tarball and nothing else: a download that differs from the pinned sum ends the
-  # build before it starts, and the build leaves out the crash handler (cpptrace is not in Fedora).
+  # build before it starts, and the build leaves out the crash handler (cpptrace is not in Fedora). The release names the
+  # Qt minor of the build, so a rebuild against a newer Qt is a different package for dnf.
   quickshell-spec-pins-its-source =
     pkgs.runCommand "rekta-shell-quickshell-spec-pins-its-source"
       {
@@ -1562,6 +1609,11 @@ in
       ''
         mkdir sources
         rpmspec -P --define "_sourcedir $PWD/sources" ${../packaging/fedora/quickshell.spec} 2>/dev/null > expanded
+        for qt in 6.11.3 6.12.1 6.13.0; do
+          rpmspec -P --define "_qt6_version $qt" --define "dist .fc45" --define "_sourcedir $PWD/sources" ${../packaging/fedora/quickshell.spec} 2>/dev/null > expanded-qt
+          minor=$(echo $qt | cut -d. -f2)
+          grep -Ex "Release:[[:space:]]+1\.rekta\.qt6$minor\.fc45" expanded-qt
+        done
         grep -E '^Release:[[:space:]]+1\.rekta' expanded
         grep -F 'archive/v0.3.2.tar.gz#/quickshell-0.3.2.tar.gz' expanded
         grep -F -e '-DCRASH_HANDLER=OFF' expanded
@@ -1643,11 +1695,16 @@ in
                 newer 0.1.6 "$third"
 
                 # our Quickshell replaces a third-party build of its version and of the 0.2 series, and gives way to the next one
+                # and a rebuild against a newer Qt (its minor is in the release) replaces the one before it, minors compared as numbers
                 for fc in fc44 fc45; do
-                  newer 0.3.2-1.rekta.$fc 0.3.2-1.$fc
-                  newer 0.3.2-1.rekta.$fc 0.2.1^git20260209.dacfa9d-6.$fc
-                  newer 0.3.3-1.$fc 0.3.2-1.rekta.$fc
-                  newer 0.3.3-1.rekta.$fc 0.3.2-1.rekta.$fc
+                  newer 0.3.2-1.rekta.qt612.$fc 0.3.2-1.$fc
+                  newer 0.3.2-1.rekta.qt612.$fc 0.2.1^git20260209.dacfa9d-6.$fc
+                  newer 0.3.3-1.$fc 0.3.2-1.rekta.qt612.$fc
+                  newer 0.3.3-1.rekta.qt612.$fc 0.3.2-1.rekta.qt612.$fc
+                  newer 0.3.2-1.rekta.qt613.$fc 0.3.2-1.rekta.qt612.$fc
+                  newer 0.3.2-1.rekta.qt610.$fc 0.3.2-1.rekta.qt69.$fc
+                  newer 0.3.2-1.rekta.qt69.$fc 0.3.2-1.$fc
+                  newer 0.3.3-1.$fc 0.3.2-1.rekta.qt613.$fc
                 done
 
                 git commit -q --allow-empty -m lower
@@ -1673,19 +1730,20 @@ in
 
                 # the release holds every binary RPM of both Fedoras, each package's SRPM of the newest one and rekta-update; SHA256SUMS names exactly those
                 mkdir rel && cd rel
-                for fc in fc44 fc45; do
-                  touch quickshell-0.3.2-1.rekta.$fc.x86_64.rpm quickshell-0.3.2-1.rekta.$fc.src.rpm rekta-shell-1.0-1.$fc.x86_64.rpm \
+                for fcqt in fc44:qt611 fc45:qt612; do
+                  fc=''${fcqt%:*}; qt=''${fcqt#*:}
+                  touch quickshell-0.3.2-1.rekta.$qt.$fc.x86_64.rpm quickshell-0.3.2-1.rekta.$qt.$fc.src.rpm rekta-shell-1.0-1.$fc.x86_64.rpm \
                     rekta-shell-1.0-1.$fc.src.rpm rekta-shell-fonts-1.0-1.$fc.noarch.rpm
                 done
                 printf update > rekta-update
                 LC_ALL=C sh ${../packaging/fedora/ci-release-assets.sh} . > "$TMPDIR/assets"
-                test "$(cat "$TMPDIR/assets")" = "quickshell-0.3.2-1.rekta.fc44.x86_64.rpm
-        quickshell-0.3.2-1.rekta.fc45.x86_64.rpm
+                test "$(cat "$TMPDIR/assets")" = "quickshell-0.3.2-1.rekta.qt611.fc44.x86_64.rpm
+        quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm
         rekta-shell-1.0-1.fc44.x86_64.rpm
         rekta-shell-1.0-1.fc45.x86_64.rpm
         rekta-shell-fonts-1.0-1.fc44.noarch.rpm
         rekta-shell-fonts-1.0-1.fc45.noarch.rpm
-        quickshell-0.3.2-1.rekta.fc45.src.rpm
+        quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm
         rekta-shell-1.0-1.fc45.src.rpm
         rekta-update
         SHA256SUMS"
@@ -1698,6 +1756,12 @@ in
                 grep -Fx '    needs: [privacy, shellcheck, build, install-test]' ${../.github/workflows/rpm.yml}
                 grep -F 'quickshell*.rpm "$top"/RPMS/*/rekta-shell*.rpm; do' packaging/fedora/ci-build.sh
                 grep -F '*-debuginfo-* | *-debugsource-*) ;;' packaging/fedora/ci-build.sh
+                # Quickshell is built before rekta-shell, from the spec that pins its source, and the release step takes its files from the one script
+                q=$(grep -nF 'rpmbuild -ba --define "_topdir $top" "$quickshell_spec"' packaging/fedora/ci-build.sh | cut -d: -f1)
+                r=$(grep -nF 'rpmbuild -ba --define "_topdir $top" "$spec"' packaging/fedora/ci-build.sh | cut -d: -f1)
+                test -n "$q" && test -n "$r" && test "$q" -lt "$r"
+                grep -Fx 'quickshell_spec=packaging/fedora/quickshell.spec' packaging/fedora/ci-build.sh
+                grep -F 'ci-release-assets.sh rpms' ${../.github/workflows/rpm.yml}
                 touch $out
       '';
 
