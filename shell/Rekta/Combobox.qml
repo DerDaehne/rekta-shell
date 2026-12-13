@@ -192,7 +192,7 @@ FocusScope {
         height: Tokens.controlHeight
         color: Tokens.color.bg
         border.width: Geometry.inputBorder
-        // Hover only with a pointer that hovers (rekta.css:1440).
+        // Hover only with a pointer that hovers (rekta.css:1453).
         border.color: {
             if (combo.disabled)
                 return Tokens.color.disabled;
@@ -347,7 +347,7 @@ FocusScope {
             x: Tokens.spaceM
             width: parent.width - 2 * Tokens.spaceM
             visible: combo.shown.length === 0
-            // `.rk-float` sets the compact line height (rekta.css:1076).
+            // `.rk-float` sets the compact line height (rekta.css:1089).
             lineHeightFactor: Tokens.lineHeightCompact
             text: combo.filtering ? combo.noMatch(combo.query) : combo.nothingYet
         }

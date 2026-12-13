@@ -2964,7 +2964,7 @@ TestCase {
         verify(level.open);
     }
 
-    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:83–84, :1185–1189): the rows, the switch, the
+    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:83–84, :1198–1202): the rows, the switch, the
     // back rows and the list of all start at the content's edge, and the rows end at it.
     function test_the_rows_of_netz_and_bluetooth_and_their_lists_of_all_stand_at_the_contents_edges_data() {
         return [
@@ -4943,7 +4943,7 @@ TestCase {
         growth.run.resume();
     }
 
-    // rekta.css:1198: a level's ground lies under its rows, as the panel's ground did.
+    // rekta.css:1211: a level's ground lies under its rows, as the panel's ground did.
     function test_a_standing_level_shows_its_rows_on_its_ground() {
         giveSound(controls);
         const level = showLevel("sound");
@@ -5303,7 +5303,7 @@ TestCase {
         keyRelease(Qt.Key_Return);
     }
 
-    // The room below the head cuts the level off (rekta.css:1141, :1176): growing from a tile that shows only in part
+    // The room below the head cuts the level off (rekta.css:1154, :1189): growing from a tile that shows only in part
     // under the head, nothing of it reaches the pivot, and the close button over it takes a press.
     function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_head_and_the_close_button_takes_a_press() {
         giveSound(controls);
@@ -5514,7 +5514,7 @@ TestCase {
         }
     }
 
-    // rekta.css:1198, motion.md:152: what the level grows over stays where it was and shows unchanged beside its box.
+    // rekta.css:1211, motion.md:152: what the level grows over stays where it was and shows unchanged beside its box.
     // Tall enough for the grid to stand well below the panel's head.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
         testCase.height = 960;

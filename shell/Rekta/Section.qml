@@ -1,11 +1,11 @@
 import QtQuick
 
-// A panorama section (layout.md:83–130; rekta.css `.rk-sec`, :1215–1223, :1605): a heading and what belongs to it,
+// A panorama section (layout.md:83–130; rekta.css `.rk-sec`, :1228–1236, :1619): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
-// its content's height and stands space-xl below the section above, with no line between (rekta.css:1218–1220).
+// its content's height and stands space-xl below the section above, with no line between (rekta.css:1231–1233).
 // Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
-// where the section stands (rekta.css:1601–1605); stacked nothing clips.
+// where the section stands (rekta.css:1615–1619); stacked nothing clips.
 Item {
     id: section
 
@@ -41,7 +41,7 @@ Item {
         headline.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1220).
+    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1233).
     readonly property real topSpace: stacked && separated ? 0 : Tokens.spaceXl
 
     implicitHeight: topSpace + column.height + Tokens.spaceXl
@@ -63,7 +63,7 @@ Item {
     Flickable {
         id: scroller
 
-        // The scroll padding of a focus brought into view (rekta.css:1605 `scroll-padding-block`).
+        // The scroll padding of a focus brought into view (rekta.css:1619 `scroll-padding-block`).
         readonly property real ringRoom: section.ringReach
 
         x: -section.ringReach
@@ -87,7 +87,7 @@ Item {
                 id: column
 
                 y: section.topSpace
-                // Sideways a section keeps space-s clear on the right (rekta.css:1605).
+                // Sideways a section keeps space-s clear on the right (rekta.css:1619).
                 width: section.stacked ? section.width : section.bodyWidth - Tokens.spaceS
                 spacing: Tokens.spaceL
 

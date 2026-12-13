@@ -3,12 +3,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:306–379; rekta.css:1191–1206). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:306–379; rekta.css:1204–1219). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own: as tall as the tallest
 // level of the tiles that show (at most the room that shows), its top edge at its tile's, and it scrolls in itself when
 // it is longer than that. Its controls stand a focus ring's reach inside its edges. It starts with the back row
 // "zurück · name", then the area's rows space-m apart, without the group's heading, as in Rekta's own panel
-// (site/index.html:1040–1043). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
+// (site/index.html:1044–1047). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
 // "Growing into a level"); the focus goes in as it opens, to its first control, and back to its tile as it leaves, at
 // once (states.md:373–375): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:285–296, :348–349): a list it opens (a PanelLevel among its `levels`)
@@ -180,7 +180,7 @@ Flickable {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1198), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1211), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -225,7 +225,7 @@ Flickable {
         target: level.parent
     }
 
-    // A focus ring's reach inside the level's edges, which clip (rekta.css:1199–1202).
+    // A focus ring's reach inside the level's edges, which clip (rekta.css:1212–1215).
     Column {
         id: column
 
@@ -236,7 +236,7 @@ Flickable {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1185–1189): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1198–1202): at the rows' edge.
         MenuItem {
             id: back
 

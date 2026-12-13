@@ -45,7 +45,7 @@ FocusScope {
     readonly property string windowTitle: `${places[place].title} · rekta einstellungen`
     // The same rule as the pivot's: sideways when wide and tall enough, else compact.
     readonly property int columns: Prefs.sizeClass(width, height) === "sideways" ? 2 : 1
-    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1215; Panorama.inset).
+    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1228; Panorama.inset).
     readonly property real inset: columns === 2 ? Tokens.spaceXl : Tokens.spaceM
     // Two columns of two tile units, with the gap between and the pivot's inset on both sides.
     readonly property real minimumWidth: 4 * Tokens.tileUnit + Tokens.spaceXl + 2 * Tokens.spaceXl
@@ -232,7 +232,7 @@ FocusScope {
     }
 
     // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
-    // (site/index.html:767) or while it cannot be shown.
+    // (site/index.html:771) or while it cannot be shown.
     function groundReason(index: int): string {
         return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
     }
@@ -559,7 +559,7 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:766–774).
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:770–778).
             Button {
                 objectName: "choosePicture"
                 text: "bild wählen…"
@@ -727,7 +727,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1219); sideways they stand space-xl apart (layout.md:97–100).
+                    // Each group carries its own space-xl above and below (rekta.css:1232); sideways they stand space-xl apart (layout.md:97–100).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -743,7 +743,7 @@ FocusScope {
                             objectName: `group-${modelData}`
                             width: page.columnWidth
                             // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
-                            // one before it with no line between (layout.md:83–130; rekta.css:1219–1222).
+                            // one before it with no line between (layout.md:83–130; rekta.css:1232–1235).
                             topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
@@ -764,7 +764,7 @@ FocusScope {
         }
     }
 
-    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1254–1268, :1524).
+    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1267–1281, :1537).
     Toaster {
         id: toaster
 

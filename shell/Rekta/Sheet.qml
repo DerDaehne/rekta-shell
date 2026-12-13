@@ -1,11 +1,11 @@
 import QtQuick
 
-// A sheet (states.md, "Layers"; forms.md, "A form in a sheet"; behaviour.md, `sheet()`; rekta.css:1140–1208): a short
+// A sheet (states.md, "Layers"; forms.md, "A form in a sheet"; behaviour.md, `sheet()`; rekta.css:1153–1221): a short
 // question hanging from the top edge over the shading, while everything behind stays where it was. It comes 16px down
 // with a fade over duration-short and leaves the way it came in 0.8 × that (motion.md, "Sheets"). It holds the focus
 // while it is open and gives it back once it has gone. Escape (a key layer), the shading and its close button are
 // close requests: while `dirty` it asks first, in its own place. The host lays it over its whole surface, above the
-// toasts, has what lies behind blurred (rekta.css:1148) and routes keys to KeyLayers.
+// toasts, has what lies behind blurred (rekta.css:1161) and routes keys to KeyLayers.
 Item {
     id: sheet
 
@@ -28,12 +28,12 @@ Item {
     // Set by show(), request() and close(): open from show() until it has gone, asking while the question shows.
     property bool open: false
     property bool asking: false
-    // Runs from 0 to 1 as it comes in, and back to 0 as it leaves; the shading comes and goes with it (rekta.css:1149–1150,
+    // Runs from 0 to 1 as it comes in, and back to 0 as it leaves; the shading comes and goes with it (rekta.css:1162–1163,
     // rekta.js:1931–1936).
     property real entry: 1
     // Set by a host that has KWin blur what lies behind and shows its whole surface by surfaceOpacity. The sheet then
     // shows by that once more, so shading and sheet show by entry, and so does KWin's blur, which goes with the square
-    // of the surface's opacity: shading and blur fade as one (rekta.css:1148–1149).
+    // of the surface's opacity: shading and blur fade as one (rekta.css:1161–1162).
     property bool surfaceFades: false
     readonly property real surfaceOpacity: surfaceFades ? Math.sqrt(entry) : 1
     readonly property real shift: -(1 - entry) * Geometry.sheetShift
@@ -217,7 +217,7 @@ Item {
         }
     }
 
-    // `margin: 0 auto auto; width: min(32rem, 100%); max-height: calc(100dvh - space-xl)`, `border: 0` (rekta.css:1141–1143): the
+    // `margin: 0 auto auto; width: min(32rem, 100%); max-height: calc(100dvh - space-xl)`, `border: 0` (rekta.css:1154–1156): the
     // ground alone parts it from the page.
     Rectangle {
         id: panel
@@ -253,7 +253,7 @@ Item {
             Flickable {
                 id: scroller
 
-                // `padding: space-l space-m`, space-xl at the sides in a sideways viewport (rekta.css:1142, :1518–1522)
+                // `padding: space-l space-m`, space-xl at the sides in a sideways viewport (rekta.css:1155, :1531–1535)
                 readonly property real inset: sheet.sideways ? Tokens.spaceXl : Tokens.spaceM
 
                 objectName: "scroller"
@@ -264,7 +264,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 clip: true
 
-                // `.rk-sheet > * + * { margin-top: space-m }` (rekta.css:1151)
+                // `.rk-sheet > * + * { margin-top: space-m }` (rekta.css:1164)
                 Column {
                     id: form
 
@@ -282,7 +282,7 @@ Item {
                     }
                 }
 
-                // The question takes the sheet's place, in it (rekta.css:1169).
+                // The question takes the sheet's place, in it (rekta.css:1182).
                 Column {
                     id: question
 
@@ -320,7 +320,7 @@ Item {
                     }
                 }
 
-                // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1166)
+                // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1179)
                 IconButton {
                     objectName: "close"
                     visible: sheet.closeButton && !sheet.asking
@@ -350,12 +350,12 @@ Item {
 
         property alias kicker: kickerText.text
         property alias title: titleText.text
-        // The kicker keeps clear of the close button (rekta.css:1167).
+        // The kicker keeps clear of the close button (rekta.css:1180).
         property bool besideClose: false
 
         width: parent.width
         visible: kicker !== "" || title !== ""
-        // `.rk-sheet .rk-kicker + * { margin-top: space-xs }` (rekta.css:1152)
+        // `.rk-sheet .rk-kicker + * { margin-top: space-xs }` (rekta.css:1165)
         spacing: Tokens.spaceXs
 
         Kicker {

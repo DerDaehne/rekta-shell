@@ -412,8 +412,8 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1175): what stands above the grid,
-    // at least space-m free, then the grid (rekta.css:1204–1205).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1188): what stands above the grid,
+    // at least space-m free, then the grid (rekta.css:1217–1218).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
     Component.onCompleted: followStreams()

@@ -3,7 +3,7 @@ import "Status.js" as Status
 
 // A button is its word (forms.md, "Buttons"; rekta.css:351–392). One height per density; the kind ranks it, not its
 // size: the primary takes the accent, a destructive one puts the error square before its word and is never filled.
-// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:351–354, :1670); a
+// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:351–354, :1684); a
 // press sinks the whole button (rekta.css:360, :363). A running action says what it does at the same width and runs
 // the line under it (states.md, "Pending actions"); a button that cannot act stays focusable and says why beside it
 // (forms.md, "Disabled controls say why"). A click gives no focus, so the ring shows only for the keyboard, like
@@ -208,7 +208,7 @@ Row {
             font: label.font
         }
 
-        // `inset: auto 0 -6px` on the padding box (rekta.css:963): under the button, as wide as inside its frame.
+        // `inset: auto 0 -6px` on the padding box (rekta.css:976): under the button, as wide as inside its frame.
         BusyLine {
             objectName: "pendingLine"
             x: Geometry.buttonBorder
@@ -223,7 +223,7 @@ Row {
             }
         }
 
-        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1359).
+        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1372).
         FocusRing {
             id: ring
 

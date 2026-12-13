@@ -234,7 +234,7 @@ Item {
         }
 
         // A job's state under its words, across the words and the time: its status tag, then while it runs its bar over
-        // the rest (Rekta's showcase, site/site.css:228–229; site/index.html:765). Once it ends, the bar is gone
+        // the rest (Rekta's showcase, site/site.css:233–234; site/index.html:769). Once it ends, the bar is gone
         // (site/site.js:1139).
         Item {
             id: stateLine
@@ -266,7 +266,7 @@ Item {
             }
         }
 
-        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1314).
+        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1327).
         Rectangle {
             objectName: "tint"
             anchors.fill: parent

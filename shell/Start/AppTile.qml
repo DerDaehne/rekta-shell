@@ -26,7 +26,7 @@ Tile {
     property string shownLine
 
     opens: true
-    // The name is read first, then the count, then the line in sight (tiles.md:157–159; site/index.html:926).
+    // The name is read first, then the count, then the line in sight (tiles.md:157–159; site/index.html:930).
     Accessible.name: [name, shown > 0 ? `${shown} ungelesen` : "", lineText.visible ? shownLine : ""].filter(part => part !== "").join(", ")
     Accessible.description: best ? "bester treffer" : ""
     held: hovered || activeFocus

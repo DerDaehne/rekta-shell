@@ -5,46 +5,46 @@ import QtQuick
 // density (rekta.css:3–8), and the few numbers of its motion that rekta.css and rekta.js write out. Each value names
 // the rule it comes from in Rekta Design at the pinned commit.
 QtObject {
-    // `.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }` (rekta.css:84), and the app bar's edge `box-shadow: inset 0 1px 0` (:1672)
+    // `.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }` (rekta.css:84), and the app bar's edge `box-shadow: inset 0 1px 0` (:1686)
     readonly property real hairline: 1
     // `.rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px }` (rekta.css:47)
     readonly property real focusRingWidth: 2
     readonly property real focusRingOffset: 2
     // `.rk-errors:focus-visible { outline-offset: 4px }` (rekta.css:455), `.rk-chart-svg:focus-visible` (:711): the largest offset a control gives its ring
     readonly property real focusRingOffsetFar: 4
-    // `.rk-sec { --_rk-ring-reach: calc(2px + 4px) }` (rekta.css:1605): a clipping container leaves this much free at an edge
+    // `.rk-sec { --_rk-ring-reach: calc(2px + 4px) }` (rekta.css:1619): a clipping container leaves this much free at an edge
     readonly property real focusRingReach: focusRingWidth + focusRingOffsetFar
     // `.rk-tile:focus-visible { outline: 2px solid currentColor; outline-offset: -5px }` (rekta.css:133)
     readonly property real focusRingInsetOnFill: 5
     // `.rk-kicker { letter-spacing: 0.02em }` (rekta.css:59), in em of the kicker's own size
     readonly property real kickerLetterSpacing: 0.02
-    // `.rk-key { line-height: 1.5 }` (rekta.css:1124)
+    // `.rk-key { line-height: 1.5 }` (rekta.css:1137)
     readonly property real keyLineHeight: 1.5
     // `.rk-clamp { line-clamp: 3 }` on the one main title (rekta.css:146)
     readonly property int titleMaxLines: 3
 
-    // `.rk-region[aria-busy='true']::before { height: 2px }` (rekta.css:941–942)
+    // `.rk-region[aria-busy='true']::before { height: 2px }` (rekta.css:954–955)
     readonly property real busyLineHeight: 2
     // `.rk-progress { height: 4px; background: color-mix(in srgb, currentColor 20%, transparent) }` (rekta.css:241)
     readonly property real progressHeight: 4
     readonly property real progressTrackOpacity: 0.2
     // `.rk-meter { height: 6px }` (rekta.css:752)
     readonly property real meterHeight: 6
-    // A level indicator's value: `.rk-toast-level { min-width: 4ch }` (rekta.css:1332)
+    // A level indicator's value: `.rk-toast-level { min-width: 4ch }` (rekta.css:1345)
     readonly property int levelValueMinChars: 4
-    // `.rk-tag { gap: 6px }`, `.rk-tag::before { width: 8px; height: 8px }` (rekta.css:849–850)
+    // `.rk-tag { gap: 6px }`, `.rk-tag::before { width: 8px; height: 8px }` (rekta.css:862–863)
     // The same square starts a field's error: `.rk-field[data-status='error'] .rk-hint::before { width: 8px; height: 8px;
     // margin-right: 6px }` (rekta.css:449), and a destructive button's word: `.rk-btn[data-status='error']::before`
     // (rekta.css:368)
     readonly property real tagGap: 6
     readonly property real tagMark: 8
     // In the ink toast: `.rk-toast:not([data-status]) .rk-tag::before { box-shadow: 0 0 0 1px currentColor }`
-    // (rekta.css:1277)
+    // (rekta.css:1290)
     readonly property real tagEdge: 1
     // `.rk-dots > i { width: 4px; height: 4px }`, five of them (rekta.css:770–774)
     readonly property int dotCount: 5
     readonly property real dotSize: 4
-    // Under reduced motion `left: calc(50% - 22px + n × 10px)` (rekta.css:1645)
+    // Under reduced motion `left: calc(50% - 22px + n × 10px)` (rekta.css:1659)
     readonly property real dotRestOffset: 22
     readonly property real dotRestSpacing: 10
     // `.rk-input { padding: 0 12px; border: 1px solid … }`, in error `padding-inline: 11px; border: 2px solid …` (rekta.css:431, :447)
@@ -52,7 +52,7 @@ QtObject {
     readonly property real inputBorder: 1
     readonly property real inputErrorBorder: 2
     // `.rk-search { max-width: 24rem }`, its icon `left: 10px; width: 16px; height: 16px`, the input's text from 32px
-    // (rekta.css:997–999); a rem is 16 logical px
+    // (rekta.css:1010–1012); a rem is 16 logical px
     readonly property real searchMaxWidth: 384
     readonly property real searchIconStart: 10
     readonly property real searchIconSize: 16
@@ -92,9 +92,9 @@ QtObject {
     readonly property real sliderOutputWidth: 3.5
     // `.rk-segments > label { border: 2px solid … }`, joined by `margin-left: -2px` (rekta.css:582, :585)
     readonly property real segmentBorder: 2
-    // `.rk-btn { border: 2px solid transparent }` (rekta.css:358); more contrast colours it (:1670)
+    // `.rk-btn { border: 2px solid transparent }` (rekta.css:358); more contrast colours it (:1684)
     readonly property real buttonBorder: 2
-    // `.rk-btn[data-rk-pending]::after { inset: auto 0 -6px }` (rekta.css:963): the line runs under the button and ends
+    // `.rk-btn[data-rk-pending]::after { inset: auto 0 -6px }` (rekta.css:976): the line runs under the button and ends
     // 6px below its padding box
     readonly property real pendingLineBelow: 6
     // `.rk-btn--icon > svg { width: 20px; height: 20px }` (rekta.css:388)
@@ -105,7 +105,7 @@ QtObject {
     // `.rk-tile-word { top: 10px; right: 12px }` (rekta.css:134)
     readonly property real tileWordTop: 10
     readonly property real tileWordRight: 12
-    // Under more contrast `.rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark) }` (rekta.css:1669)
+    // Under more contrast `.rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark) }` (rekta.css:1683)
     readonly property real tileStatusFrame: 2
     // A press gives up once the pointer moves this far: `> (start.touch ? 8 : 4)` (rekta.js:348)
     readonly property real pressSlopMouse: 4
@@ -122,15 +122,15 @@ QtObject {
     // `.rk-actions > .rk-why { flex: 1 1 12rem }` (rekta.css:462); the web build writes 16px as 1rem
     readonly property real whyBasis: 192
     // `.rk-float { min-width: 12rem; max-width: min(24rem, …); max-height: min(24rem, 60dvh); border: 1px solid … }`
-    // (rekta.css:1074–1075); a rem is 16 logical px, as the web build writes lengths (scripts/build.mjs:91)
+    // (rekta.css:1087–1088); a rem is 16 logical px, as the web build writes lengths (scripts/build.mjs:91)
     readonly property real floatMinWidth: 192
     readonly property real floatMaxSize: 384
     readonly property real floatMaxHeightShare: 0.6
     readonly property real floatBorder: 1
     // `@keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)) } }`, 4px from below
-    // when above its control (rekta.css:1078–1080; the tip :616–617)
+    // when above its control (rekta.css:1091–1093; the tip :616–617)
     readonly property real floatShift: 4
-    // `.rk-menu-item:focus-visible { outline-offset: -2px }` (rekta.css:1086), the active row of a long list's
+    // `.rk-menu-item:focus-visible { outline-offset: -2px }` (rekta.css:1099), the active row of a long list's
     // (rekta.css:672) and the grip's (rekta.css:657)
     readonly property real focusRingInsetInRow: 2
     // A long list's row: `padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s))` (rekta.css:668); chosen, a
@@ -144,18 +144,18 @@ QtObject {
     readonly property real listCheckAngle: -45
     // Beyond the rows in view, `over = 6` more either side exist (rekta.js:3932)
     readonly property int listRowsAround: 6
-    // `.rk-ghost { width: 8em; height: 0.75em }` (rekta.css:955), in em of the text size
+    // `.rk-ghost { width: 8em; height: 0.75em }` (rekta.css:968), in em of the text size
     readonly property real ghostWidth: 8
     readonly property real ghostHeight: 0.75
     // `.rk-menu-item[role='menuitemcheckbox']::before { width: 10px; height: 10px; border: 1px solid currentColor }`
-    // (rekta.css:1088)
+    // (rekta.css:1101)
     readonly property real menuCheck: 10
     readonly property real menuCheckBorder: 1
     // `.rk-menu-item[aria-haspopup='menu']::after, .rk-menu-back::before { width: 6px; height: 6px; border-width: 1.6px 1.6px 0 0 }`
-    // (rekta.css:1104–1105); the chevron back is turned -135° and set 2px to the trailing side: `.rk-menu-back::before
-    // { transform: translateX(2px) rotate(-135deg) }` (rekta.css:1109); the chevron on, at the end of an item with a
+    // (rekta.css:1117–1118); the chevron back is turned -135° and set 2px to the trailing side: `.rk-menu-back::before
+    // { transform: translateX(2px) rotate(-135deg) }` (rekta.css:1122); the chevron on, at the end of an item with a
     // level, is turned 45° and set 2px to the leading side: `.rk-menu-item[aria-haspopup='menu']::after
-    // { transform: translateX(-2px) rotate(45deg) }` (rekta.css:1107)
+    // { transform: translateX(-2px) rotate(45deg) }` (rekta.css:1120)
     readonly property real chevronSize: 6
     readonly property real chevronStroke: 1.6
     readonly property real chevronBackTurn: -135
@@ -166,17 +166,17 @@ QtObject {
     readonly property real tipMaxWidth: 320
     readonly property real tipPaddingY: 4
     // `.rk-ab { gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px }`, `.rk-ab svg { width: 20px; height: 20px }`
-    // (rekta.css:861, :873)
+    // (rekta.css:874, :886)
     readonly property real appBarControl: 48
     readonly property real appBarControlPadding: 10
     readonly property real appBarControlGap: 6
     readonly property real appBarGlyph: 20
-    // `.rk-ab-mid[data-rk-priority='pinned'] { max-width: 50% }` of the bar (rekta.css:897)
+    // `.rk-ab-mid[data-rk-priority='pinned'] { max-width: 50% }` of the bar (rekta.css:910)
     readonly property real appBarPinnedShare: 0.5
     // A bar with little room shows "at most three" running things, the ones used last (navigation.md, "A few running
     // things, by last use", :389).
     readonly property int appBarRecentRuns: 3
-    // The glass's blur, `.rk-appbar { backdrop-filter: blur(12px) }` (rekta.css:858). KWin blurs the shell's glass at
+    // The glass's blur, `.rk-appbar { backdrop-filter: blur(12px) }` (rekta.css:871). KWin blurs the shell's glass at
     // its strength 5, the closest to 12px (kwin/kwinrc), which measures 32px from 10 to 90 % across a sharp edge at 1x.
     // Bjørge's dual filter measures the same in three passes down and up with each tap 2.05 half texels out;
     // rekta-fadeback blurs what lies behind a see-through window with it, as glass is.
@@ -185,7 +185,7 @@ QtObject {
 
     // rekta-core's month: today 2px inside its day-cell, `in = { cell.x + 2, … }` (core/src/controls.c:921).
     // ponytail: a week column one cell wide is the shell's own from before Rekta had a month to look at; 0.6.0 has no
-    // week column (core/src/controls.c:896–898; rekta.css:1064–1068).
+    // week column (core/src/controls.c:896–898; rekta.css:1077–1081).
     readonly property real monthTodayInset: 2
     readonly property real monthWeekColumn: Tokens.dayCell
 
@@ -234,26 +234,26 @@ QtObject {
 
     // `.rk-icon { width: 20px; height: 20px }` (rekta.css:620)
     readonly property real iconSize: 20
-    // `.rk-toast { max-width: 32rem }` sideways (rekta.css:1525)
+    // `.rk-toast { max-width: 32rem }` sideways (rekta.css:1538)
     readonly property real toastMaxWidth: 512
-    // A toast rises 12px from the app bar, compact: `.rk-toasts { --_rk-from: 12px }` (rekta.css:1514) in `@keyframes
-    // rk-toast-in { from { opacity: 0; transform: translateY(var(--_rk-from)) } }` (rekta.css:1334). A level display is a
-    // toast (`.rk-toast--level`, rekta.css:1328) and arrives as one (motion.md:46), so a display alone rises the same.
+    // A toast rises 12px from the app bar, compact: `.rk-toasts { --_rk-from: 12px }` (rekta.css:1527) in `@keyframes
+    // rk-toast-in { from { opacity: 0; transform: translateY(var(--_rk-from)) } }` (rekta.css:1347). A level display is a
+    // toast (`.rk-toast--level`, rekta.css:1341) and arrives as one (motion.md:46), so a display alone rises the same.
     readonly property real toastRise: 12
-    // A notification's toast leaves over `calc(0.6 * var(--rk-duration-short))` (rekta.css:1300)
+    // A notification's toast leaves over `calc(0.6 * var(--rk-duration-short))` (rekta.css:1313)
     readonly property real toastEdgeOutShare: 0.6
-    // A notification's title and text, each: `.rk-toast-text { line-clamp: 2 }` (rekta.css:1295)
+    // A notification's title and text, each: `.rk-toast-text { line-clamp: 2 }` (rekta.css:1308)
     readonly property int toastMaxLines: 2
-    // The action's divider: `border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent)` (rekta.css:1312)
+    // The action's divider: `border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent)` (rekta.css:1325)
     readonly property real toastDividerOpacity: 0.2
-    // `.rk-toast-act:focus-visible { outline: 2px solid currentColor; outline-offset: -10px }` (rekta.css:1315)
+    // `.rk-toast-act:focus-visible { outline: 2px solid currentColor; outline-offset: -10px }` (rekta.css:1328)
     readonly property real toastFocusInset: 10
-    // The undo window's line: `border-top: 2px solid` (rekta.css:1322)
+    // The undo window's line: `border-top: 2px solid` (rekta.css:1335)
     readonly property real toastLine: 2
-    // `@keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px) } }` (rekta.css:1360)
+    // `@keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px) } }` (rekta.css:1373)
     readonly property real bannerShift: 8
     // The button that says how many updates wait: `.rk-live-more { padding: 2px var(--rk-space-s) }` (rekta.css:703); it
-    // arrives with `@keyframes rk-arrive { from { opacity: 0; transform: translateY(-8px) } }` (rekta.css:1210)
+    // arrives with `@keyframes rk-arrive { from { opacity: 0; transform: translateY(-8px) } }` (rekta.css:1223)
     readonly property real liveMorePadding: 2
     readonly property real arriveDrop: 8
 
@@ -270,9 +270,9 @@ QtObject {
     // A row dragged towards its trailing edge past half its width goes when let go (motion.md:42).
     readonly property real rowPullAway: 0.5
 
-    // `.rk-sheet { width: min(32rem, 100%) }` (rekta.css:1141), a rem being 16 logical px
+    // `.rk-sheet { width: min(32rem, 100%) }` (rekta.css:1154), a rem being 16 logical px
     readonly property real sheetMaxWidth: 512
-    // `@keyframes rk-from-top { from { opacity: 0; transform: translateY(-16px) } }` (rekta.css:1208); a sheet leaves
+    // `@keyframes rk-from-top { from { opacity: 0; transform: translateY(-16px) } }` (rekta.css:1221); a sheet leaves
     // back up the same way (rekta.js:1934)
     readonly property real sheetShift: 16
 

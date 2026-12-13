@@ -145,7 +145,7 @@ Item {
         height: Tokens.controlHeight
         color: Tokens.color.bg
         border.width: Geometry.inputBorder
-        // Hover only with a pointer that hovers (rekta.css:1440); dark while its list is open, as rekta-core draws it.
+        // Hover only with a pointer that hovers (rekta.css:1453); dark while its list is open, as rekta-core draws it.
         border.color: {
             if (select.disabled)
                 return Tokens.color.disabled;

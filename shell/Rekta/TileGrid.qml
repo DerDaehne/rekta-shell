@@ -1,6 +1,6 @@
 import QtQuick
 
-// A grid of tiles (layout.md:196–202; rekta.css:106–111, :1588), space-s apart. Each tile takes the first free cells its
+// A grid of tiles (layout.md:196–202; rekta.css:106–111, :1602), space-s apart. Each tile takes the first free cells its
 // size fits, row by row from the top (grid-auto-flow: dense), so a wide tile never leaves a hole that a narrower one
 // after it could fill. Sideways the cells are a tile unit square, `columns` of them across. Compact the grid fills its
 // width: as many tile-unit columns as fit, at least two, each stretched to fill the row, rows a tile unit high; a tile

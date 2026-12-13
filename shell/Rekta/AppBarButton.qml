@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A control of the app bar (navigation.md, "App bar"; rekta.css:860–873, :1441): a glyph and a word, never a glyph
+// A control of the app bar (navigation.md, "App bar"; rekta.css:873–886, :1454): a glyph and a word, never a glyph
 // alone, at least 48px square in every density, no frame; hover and press lay `hover` under it, and so does a surface
-// of its own while it is open (navigation.md:483–495; rekta.css:868). A click gives no focus, so the ring shows only
+// of its own while it is open (navigation.md:483–495; rekta.css:881). A click gives no focus, so the ring shows only
 // for the keyboard. A control that cannot act stays focusable and is read with its reason; the reason shows as its
 // tooltip (on touch when it is tapped) and moves into "more" with it, as Rekta has it in the bar (forms.md:407–417). A
 // count follows the word ("meldungen 3"); a new count peeks in as a live tile's news does (motion.md, "Live tile news";
@@ -27,7 +27,7 @@ Item {
     readonly property string tipText: disabled ? disabledReason : tip
     // An image URL shown as a picture icon instead of the glyph, such as a program's icon.
     property string picture
-    // A running thing (navigation.md, "Running things in the bar"; rekta.css:878–880): no wider than two tile units, its
+    // A running thing (navigation.md, "Running things in the bar"; rekta.css:891–893): no wider than two tile units, its
     // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`inFront`).
     property bool running: false
     property bool inFront: false
@@ -285,7 +285,7 @@ Item {
                 x: Geometry.appBarControlPadding + box.glyph
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
-                // Cut where the control reaches its widest (rekta.css:879).
+                // Cut where the control reaches its widest (rekta.css:892).
                 width: Math.min(implicitWidth, control.maxWidth - x - Geometry.appBarControlPadding)
                 elide: Text.ElideRight
                 font.family: Tokens.fontSans

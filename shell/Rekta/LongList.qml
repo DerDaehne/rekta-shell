@@ -127,7 +127,7 @@ FocusScope {
         }
     }
 
-    // Still placeholders hold the rows' place until the first rows come (rekta.css:955–956); nothing shimmers.
+    // Still placeholders hold the rows' place until the first rows come (rekta.css:968–969); nothing shimmers.
     Column {
         objectName: "ghosts"
         y: Geometry.hairline
@@ -157,7 +157,7 @@ FocusScope {
         }
     }
 
-    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:957).
+    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:970).
     Body {
         objectName: "empty"
         y: Geometry.hairline + Tokens.spaceM

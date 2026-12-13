@@ -3,10 +3,10 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1142), the full height
+// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1155), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
 // the trailing edge over duration-moderate with ease-out and leaves the way it came in 0.8 × that, as a sheet leaves
-// (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1170–1181) nothing beside it is shaded
+// (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1183–1194) nothing beside it is shaded
 // or blocked and it arrives on ease-out. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:432–438), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
 // first. A swipe from its host (drawIn(), drawOut()) moves it as a finger on it does. Focus starts at the first control
@@ -378,8 +378,8 @@ FocusScope {
             objectName: "ground"
             width: parent.width
             height: parent.height
-            // Nothing in it paints outside the panel, as a sheet cuts its content off at its padding box (rekta.css:1141,
-            // :1176), not even a facet on its way in.
+            // Nothing in it paints outside the panel, as a sheet cuts its content off at its padding box (rekta.css:1154,
+            // :1189), not even a facet on its way in.
             clip: true
 
             // A place's strip, the nav level; at this width it takes the facet sizes (Pivot, compact).
@@ -389,7 +389,7 @@ FocusScope {
                 objectName: "pivot"
                 x: Tokens.spaceM
                 y: Tokens.spaceL
-                // Clear of the close button, as a sheet's kicker is (rekta.css:1167).
+                // Clear of the close button, as a sheet's kicker is (rekta.css:1180).
                 width: sidePanel.contentWidth - Tokens.touchTarget
                 level: "nav"
                 titles: sidePanel.titles
@@ -405,7 +405,7 @@ FocusScope {
                 objectName: "scroller"
                 y: pivot.y + pivot.height
                 width: parent.width
-                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1141, :1175).
+                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1154, :1188).
                 height: parent.height - y
                 contentWidth: width
                 contentHeight: facetHolder.height + Tokens.spaceL
@@ -430,7 +430,7 @@ FocusScope {
                 }
             }
 
-            // Over the facet's scroll (`.rk-levels`, rekta.css:1197): each level on its own ground, and none past the
+            // Over the facet's scroll (`.rk-levels`, rekta.css:1210): each level on its own ground, and none past the
             // head while it grows out of a tile that shows only in part. It shows while no level stands, so
             // that a level to open can be measured here.
             Item {
@@ -464,7 +464,7 @@ FocusScope {
                 }
             }
 
-            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1166); last in the
+            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1179); last in the
             // focus chain, as in a sheet's form (forms.md:345), and under the facet's sheets.
             IconButton {
                 id: closeButton

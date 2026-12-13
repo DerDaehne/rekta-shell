@@ -2,8 +2,8 @@ import QtQuick
 
 // An empty region says what is empty and why in one sentence where its content would start, and the way on, if there is
 // one, below the sentence, space-s apart, with space-m of room above and below them (states.md, "Empty";
-// rekta.css:957–958). A failed one says cause and remedy the same way, in text-primary after the error square, and the
-// way on is its retry (states.md, "Failed"; rekta.css:959–960).
+// rekta.css:970–971). A failed one says cause and remedy the same way, in text-primary after the error square, and the
+// way on is its retry (states.md, "Failed"; rekta.css:972–973).
 Item {
     id: empty
 
