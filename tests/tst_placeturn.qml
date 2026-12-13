@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "Landing.js" as Landing
 
 TestCase {
     id: testCase
@@ -296,20 +297,8 @@ TestCase {
         return Array.from(item.transform).find(transform => (transform as Translate) !== null) ?? null;
     }
 
-    // Rekta's ease-landing, a cubic-bezier through (x1, y1) and (x2, y2): where a motion is `share` of the way along its time.
     function landing(share: real): real {
-        const [x1, y1, x2, y2] = Tokens.easeLanding;
-        const at = (a, b, t) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
-        let low = 0;
-        let high = 1;
-        for (let i = 0; i < 40; i++) {
-            const mid = (low + high) / 2;
-            if (at(x1, x2, mid) < share)
-                low = mid;
-            else
-                high = mid;
-        }
-        return at(y1, y2, (low + high) / 2);
+        return Landing.at(share, Tokens.easeLanding);
     }
 
     // Starts the turn from the first place to the second with its clock stopped, so each test sets the moment.

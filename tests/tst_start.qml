@@ -2780,6 +2780,29 @@ TestCase {
         }
     }
 
+    // The Start rising at the moments after its hand-over, the pivot ahead and the rest in waves behind it.
+    function test_contact_sheet_of_the_start_rising() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        for (const theme of ["light", "dark"]) {
+            useColours(theme);
+            const backdrop = createTemporaryObject(backdropComponent, testCase);
+            const sheet = sheetStart(backdrop);
+            mouseMove(backdrop, backdrop.width - 1, backdrop.height - 1);
+            Prefs.motion = "on";
+            sheet.open();
+            const rising = findChild(sheet, "turn");
+            tryVerify(() => rising.running, 2000);
+            rising.paused = true;
+            for (const time of [0, 75, 225, 300, 450, 640]) {
+                rising.elapsed = rising.handOverAt + time;
+                waitForRendering(backdrop);
+                grabImage(backdrop).save(`start-rise-${theme}-${time}.png`);
+            }
+            verify(!rising.running, `${theme}: every part let go as it landed`);
+        }
+    }
+
     function test_contact_sheet_of_the_compact_start_at_720_by_1280() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");

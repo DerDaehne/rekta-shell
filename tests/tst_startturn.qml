@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import Start
+import "Landing.js" as Landing
 
 // How the Start's parts move: they rise in reading order, the pivot ahead, on the way in from the windows; they turn out
 // about Rekta's leading edge on the way out, and between its places. The Start here is 1600 × 900 with three pinned apps,
@@ -279,6 +280,26 @@ TestCase {
         verify(turner.leavingTurns.length > 0, "turning out after the press");
         for (const item of items)
             compare(liftOf(item), 0, item.objectName);
+    }
+
+    // A finger takes the opening to `share` of its way: every part stands where its plan puts it at that moment.
+    function test_a_finger_at_0_half_and_the_whole_way_leaves_every_part_on_its_plan() {
+        Prefs.motion = "on";
+        for (const share of [0, 0.5, 1]) {
+            start.followFinger(start.screenHeight / 2 * share);
+            const time = share * start.openingTime - named("waitForWindows").interval;
+            for (const turn of turner.arrivingTurns) {
+                const name = `${turn.part.item.objectName} at ${share}`;
+                const liftAt = moment => Tokens.arriveDistance * (1 - Landing.at(Math.min(1, Math.max(0, (moment - turn.at) / turn.duration)), Tokens.easeLanding));
+                const fadeAt = moment => Landing.at(Math.min(1, Math.max(0, (moment - turn.at) / turn.fade)), Tokens.easeLanding);
+                const frame = 1000 / 240;
+                const lift = liftOf(turn.part.item);
+                const fade = turn.part.item.opacity;
+                verify(lift <= liftAt(time - frame) + 1e-6 && lift >= liftAt(time + frame) - 1e-6, `${name}: lift ${lift}`);
+                verify(fade >= fadeAt(time - frame) - 1e-6 && fade <= fadeAt(time + frame) + 1e-6, `${name}: fade ${fade}`);
+            }
+        }
+        start.letFingerGo();
     }
 
     function test_a_change_of_place_inside_the_start_turns_about_rekta_s_leading_edge_and_rises_nowhere() {

@@ -67,17 +67,22 @@ QtObject {
             property real fade: leaving ? 1 : 0
             property bool holding: true
 
-            property Rotation rotation: Rotation {
-                axis: part.turn.axis
-                origin.x: part.turn.originX
-                origin.y: part.turn.originY
-                distanceToPlane: part.turn.perspective
-                angle: part.angle
+            property Component rotation: Component {
+                Rotation {
+                    axis: part.turn.axis
+                    origin.x: part.turn.originX
+                    origin.y: part.turn.originY
+                    distanceToPlane: part.turn.perspective
+                    angle: part.angle
+                }
             }
-            property Translate rise: Translate {
-                y: part.lift
+            property Component rise: Component {
+                Translate {
+                    y: part.lift
+                }
             }
-            readonly property QtObject pose: rising ? rise : rotation
+            // The transform it carries, added to its item when it starts and taken off when it is let go.
+            property QtObject pose: null
 
             // A fading part fades as one, as CSS opacity does: drawn into a layer only while it is see-through.
             property Binding opacityHeld: Binding {
@@ -160,7 +165,10 @@ QtObject {
                     item.transform = Array.from(item.transform).filter(transform => transform !== pose);
             }
 
-            Component.onCompleted: item.transform = Array.from(item.transform).concat([pose])
+            Component.onCompleted: {
+                pose = (rising ? rise : rotation).createObject(part);
+                item.transform = Array.from(item.transform).concat([pose]);
+            }
         }
     }
 
