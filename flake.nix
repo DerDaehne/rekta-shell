@@ -35,10 +35,15 @@
       };
 
       # Opt-in: importing either module changes nothing until programs.rekta-shell.enable is set.
-      nixosModules.default = {
-        imports = [ ./nix/nixos-module.nix ];
-        programs.rekta-shell.versionSuffix = nixpkgs.lib.mkDefault versionSuffix;
-      };
+      nixosModules.default =
+        { pkgs, ... }:
+        {
+          imports = [ ./nix/nixos-module.nix ];
+          programs.rekta-shell.versionSuffix = nixpkgs.lib.mkDefault versionSuffix;
+          programs.rekta-shell.plymouth.package =
+            nixpkgs.lib.mkDefault
+              self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-plymouth;
+        };
       homeManagerModules.default = {
         imports = [ ./nix/home-module.nix ];
         programs.rekta-shell.versionSuffix = nixpkgs.lib.mkDefault versionSuffix;
@@ -56,6 +61,11 @@
         rekta-backgrounds = pkgs.callPackage ./nix/backgrounds.nix { };
         # Data only: Figtree as Rekta pins it, the shell's typeface; the modules install it.
         rekta-figtree = pkgs.callPackage ./nix/figtree.nix { };
+        # Data only: the checked-in Plymouth themes where NixOS finds them, and Rekta's Figtree Regular for Plymouth's own text.
+        rekta-plymouth = pkgs.callPackage ./nix/plymouth.nix {
+          font = "${rekta-design}/core/fonts/figtree-400.ttf";
+          licence = "${rekta-design}/core/fonts/OFL.txt";
+        };
         # The Plymouth themes rekta and rekta-light, written from the tokens; plymouth/ holds them checked in.
         plymouth-themes = pkgs.callPackage ./nix/plymouth-themes.nix {
           dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;

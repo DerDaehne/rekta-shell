@@ -294,8 +294,8 @@ user's profile. The session itself runs the NixOS module's package, so it takes 
 NixOS module's options; the home-manager options only set the defaults of the commands
 in the profile, such as `rekta-settings`, so set the same values there if you want the
 settings app to show the same defaults. Importing the modules
-changes nothing until a configuration sets `programs.rekta-shell.enable`, which is
-off by default. Once enabled, `installFont` (default on) also installs the typeface
+changes nothing until a configuration sets `programs.rekta-shell.enable` (or, for the boot splash alone,
+`programs.rekta-shell.plymouth.enable`), both off by default. Once enabled, `installFont` (default on) also installs the typeface
 Figtree (SIL OFL 1.1; the font file Rekta Design pins lives in
 `fonts/figtree/` with its licence, and the flake package `rekta-figtree` carries it); set it to
 `false` when your configuration provides the typeface itself.
@@ -394,7 +394,7 @@ regular updates. It replaces Fedora's `quickshell` 0.2 if that is installed, so 
 get 0.3.2 as well. If you enabled the Quickshell COPR before, switch it off with `sudo dnf copr disable errornointernet/quickshell`.
 
 **With the script.** `rekta-update` installs every package (quickshell, rekta-shell, rekta-shell-backgrounds,
-rekta-shell-fonts and any the project adds later) of the newest release that was built for your Fedora
+rekta-shell-fonts, rekta-shell-plymouth and any the project adds later) of the newest release that was built for your Fedora
 version, pre-releases included, and later updates them. Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
@@ -539,6 +539,53 @@ Claude and are CC0 ([backgrounds/LICENSE](backgrounds/LICENSE)). "sky" is also o
 grounds: the shell finds it on the XDG data path, where the enabled modules put the package and
 the RPM requires it. WebP needs Qt's `qtimageformats`: the shell's wrappers bring it, and the RPM
 requires it.
+
+## Boot splash
+
+rekta ships a boot splash for Plymouth, the part of the system that draws the screen while the device starts: the
+themes `rekta` (dark) and `rekta-light`. The firmware's logo stays where the firmware drew it, the word "rekta"
+stands at the bottom edge in the middle, and Rekta's large busy line runs between them from left to right. With the
+firmware's logo shown, the ground is black in both themes; without one, it is the theme's own. The splash belongs to
+the system, not to a session: it looks the same whether you pick rekta or Plasma afterwards, and the splash after
+login stays what each session has. Nothing changes until you choose it; no install picks a theme for you.
+
+**On NixOS** set `programs.rekta-shell.plymouth.enable = true;` and, for the light theme,
+`programs.rekta-shell.plymouth.theme = "light";` (default `"dark"`). It needs neither the rekta session nor
+`programs.rekta-shell.enable`, and it exists only in the NixOS module. It sets `boot.plymouth.enable`, `theme`,
+`themePackages` and `font` as defaults (`lib.mkDefault`), so a `boot.plymouth` setting of your own wins. The font is
+Rekta's Figtree Regular (`figtree-400.ttf`, SIL OFL 1.1); it serves only the text Plymouth draws itself.
+
+**On Fedora** install the package and choose a theme yourself:
+
+```sh
+sudo dnf install rekta-shell-plymouth    # rekta-update installs it with the rest; it chooses nothing
+plymouth-set-default-theme               # your theme now: note it
+sudo plymouth-set-default-theme -R rekta # or rekta-light; -R rebuilds the initramfs
+```
+
+**The way back.** On NixOS, drop the option (or set it to `false`) and rebuild. On Fedora, set the theme you noted
+and rebuild the initramfs before you remove the package: `sudo plymouth-set-default-theme -R <your old theme>`
+(`plymouth-set-default-theme --list` names the installed ones).
+
+**Limits.**
+
+- The logo is read from `/sys/firmware/acpi/bgrt/image`, a path Plymouth's script plugin does not document, and drawn
+  by Plymouth's own rule (its middle at 38.2 % of the height). Laptop firmware with offsets of its own, desktop firmware
+  that centres the logo vertically and rotated panels can therefore show it elsewhere, so it may jump when Plymouth
+  takes over. On a screen with scale 2 Plymouth reports logical pixels: logo and word are drawn twice as large and soft.
+- Without a logo file (virtual machines, some devices) only the ground, the word and the line show, in the same places.
+  If a future Plymouth checks that path, the splash shows no logo, nothing else changes.
+- The path goes up through the theme's directory to the root of the file system with twelve `../`: the directory must
+  stay at most twelve levels deep (Fedora's has five, NixOS's seven). The `rekta-plymouth` and `nixos-module-plymouth`
+  checks and the spec's `%check` keep it so.
+- The line counts frames at 60 Hz, so under load it runs slower, never faster.
+- Plymouth's own text (the password prompt of an encrypted disk, until the splash draws that itself) is set in
+  Figtree Regular on NixOS and in the system's font on Fedora.
+- A machine whose graphics driver loads only after the initrd has started (some proprietary drivers do) may show the
+  splash late or not at all. Loading the driver's kernel modules in the initrd ("early KMS") helps. The theme sets
+  nothing of the kind, as it is a setting of the device and its driver. NixOS: list the modules in
+  `boot.initrd.kernelModules`. Fedora: name them with `add_drivers+=" … "` in a file in `/etc/dracut.conf.d/`, then run
+  `sudo dracut -f`. Your driver's own documentation names the modules.
 
 ## A link for "problem melden"
 

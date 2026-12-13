@@ -8,6 +8,7 @@
 let
   cfg = config.programs.rekta-shell;
   shared = import ./shell-options.nix { inherit lib; };
+  plymouth = cfg.plymouth;
 in
 {
   imports = shared.removed;
@@ -25,30 +26,60 @@ in
       defaultText = lib.literalExpression "rekta-shell built with this system's pkgs";
       description = "The rekta-shell package; it carries the session, its user units and the plasmashell drop-in.";
     };
+
+    plymouth = {
+      enable = lib.mkEnableOption "the boot splash of rekta-shell: the firmware's logo, the word rekta and a large line. It does not need the rekta session. It sets boot.plymouth.enable, theme, themePackages and font as defaults, so a setting of your own wins; turn it off to return to the system's own splash";
+
+      theme = lib.mkOption {
+        type = lib.types.enum [
+          "dark"
+          "light"
+        ];
+        default = "dark";
+        description = "The colours of the boot splash, dark or light; with the firmware's logo shown the ground is black in both. It works once plymouth.enable is set.";
+      };
+
+      package = lib.mkOption {
+        type = lib.types.package;
+        internal = true;
+        description = "The boot splash's themes and its font; the flake sets it.";
+      };
+    };
   }
   // shared.options;
 
-  config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = config.services.desktopManager.plasma6.enable;
-        message = "programs.rekta-shell runs on Plasma's services; enable services.desktopManager.plasma6 too.";
-      }
-    ]
-    ++ shared.assertionsOf cfg;
+  config = lib.mkMerge [
+    (lib.mkIf cfg.enable {
+      assertions = [
+        {
+          assertion = config.services.desktopManager.plasma6.enable;
+          message = "programs.rekta-shell runs on Plasma's services; enable services.desktopManager.plasma6 too.";
+        }
+      ]
+      ++ shared.assertionsOf cfg;
 
-    fonts.packages = lib.optionals cfg.installFont [
-      (pkgs.callPackage ./figtree.nix { })
-    ];
+      fonts.packages = lib.optionals cfg.installFont [
+        (pkgs.callPackage ./figtree.nix { })
+      ];
 
-    services.displayManager.sessionPackages = [ cfg.package ];
-    systemd.packages = [ cfg.package ];
-    # On the system's XDG data path, so the desktop entries the package brings are found, and the picture of the ground
-    # "sky" with them, which Plasma's wallpaper picker lists too.
-    environment.systemPackages = [
-      cfg.package
-      (pkgs.callPackage ./backgrounds.nix { })
-    ];
-    environment.pathsToLink = [ "/share/wallpapers" ];
-  };
+      services.displayManager.sessionPackages = [ cfg.package ];
+      systemd.packages = [ cfg.package ];
+      # On the system's XDG data path, so the desktop entries the package brings are found, and the picture of the ground
+      # "sky" with them, which Plasma's wallpaper picker lists too.
+      environment.systemPackages = [
+        cfg.package
+        (pkgs.callPackage ./backgrounds.nix { })
+      ];
+      environment.pathsToLink = [ "/share/wallpapers" ];
+    })
+
+    (lib.mkIf plymouth.enable {
+      boot.plymouth = {
+        enable = lib.mkDefault true;
+        theme = lib.mkDefault (if plymouth.theme == "light" then "rekta-light" else "rekta");
+        themePackages = lib.mkDefault [ plymouth.package ];
+        font = lib.mkDefault "${plymouth.package}/share/rekta-plymouth/figtree-400.ttf";
+      };
+    })
+  ];
 }

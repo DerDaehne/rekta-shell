@@ -24,6 +24,11 @@ case $fedora_quickshell in
 	;;
 esac
 
+# The boot splash themes only install: the system's theme is the same after them as before. plymouth-scripts brings
+# plymouth-set-default-theme; it is installed first so that the answer before the install is on record.
+dnf -y install plymouth-scripts
+theme_before=$(plymouth-set-default-theme)
+
 # The build job may have seen a newer mirror state than this one: the RPMs need exactly the Qt and the
 # kwin-libs they were built against, which this container's mirror may not list yet. Retry on fresh metadata.
 installed=false
@@ -80,6 +85,21 @@ rpm -qL rekta-shell-fonts | grep -Fx /usr/share/licenses/rekta-shell-fonts/OFL.t
 fc-list : family file | grep -F '/usr/share/fonts/rekta-shell/' | grep -Fw Figtree
 # The shell brings it: its text is set in it.
 rpm -q --requires rekta-shell | grep -Fx "rekta-shell-fonts = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
+# The boot splash: installed as data, no theme chosen, both themes offered, and the admin's choice then takes hold.
+rpm -V rekta-shell-plymouth
+test "$(rpm -q --qf '%{version}' rekta-shell-plymouth)" = "$(sh packaging/version.sh rpm)"
+test "$(rpm -q --qf '%{arch}' rekta-shell-plymouth)" = noarch
+rpm -q --qf '%{license}\n' rekta-shell-plymouth | grep -Fx MIT
+test -z "$(rpm -q --scripts --triggers rekta-shell-plymouth)"
+test "$(plymouth-set-default-theme)" = "$theme_before"
+plymouth-set-default-theme --list | grep -Fx rekta
+plymouth-set-default-theme --list | grep -Fx rekta-light
+diff -r plymouth/rekta /usr/share/plymouth/themes/rekta
+diff -r plymouth/rekta-light /usr/share/plymouth/themes/rekta-light
+plymouth-set-default-theme rekta
+test "$(plymouth-set-default-theme)" = rekta
+plymouth-set-default-theme "$theme_before"
+test "$(plymouth-set-default-theme)" = "$theme_before"
 # The update script is the package's and the release's one file, and runs on this system.
 # rpmbuild rewrites only the shebang (/bin/sh to /usr/bin/sh), so everything after line 1 must match.
 test -x /usr/bin/rekta-update

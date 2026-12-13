@@ -95,6 +95,21 @@ Rekta Design pins. Fedora has no package of it; rekta-shell, its lock screen
 and the login splash set their text in it, so it belongs to the system's
 fonts.
 
+%package plymouth
+Summary:        Boot splash themes of rekta-shell for Plymouth: rekta and rekta-light
+License:        MIT
+BuildArch:      noarch
+# The themes run in Plymouth's script plugin, a package of its own
+Requires:       plymouth-plugin-script
+
+%description plymouth
+The boot splash of rekta-shell for Plymouth, in two themes: rekta (dark) and
+rekta-light. They show the logo of the firmware where the firmware put it,
+the word rekta below it and a large line running between them. Installing the
+package chooses no theme: pick one with
+"plymouth-set-default-theme -R rekta", and go back with
+"plymouth-set-default-theme -R <your old theme>".
+
 %prep
 %autosetup -n rekta-shell-%{safe_version}
 
@@ -109,6 +124,8 @@ printf '{ "background": "solid" }\n' > %{buildroot}%{_sysconfdir}/rekta-shell/de
 install -Dpm755 packaging/fedora/rekta-update %{buildroot}%{_bindir}/rekta-update
 install -d %{buildroot}%{_datadir}/wallpapers
 cp -pr backgrounds/rekta-sky %{buildroot}%{_datadir}/wallpapers/
+install -d %{buildroot}%{_datadir}/plymouth/themes
+cp -pr plymouth/rekta plymouth/rekta-light %{buildroot}%{_datadir}/plymouth/themes/
 install -Dpm644 'fonts/figtree/Figtree[wght].ttf' '%{buildroot}%{_datadir}/fonts/rekta-shell/Figtree[wght].ttf'
 
 %check
@@ -139,6 +156,17 @@ if [ "$rekta" != "$plasma" ]; then
     echo "the rekta drop-in runs '$rekta' through rekta-ksplash, plasma-ksplash.service runs '$plasma'" >&2
     exit 1
 fi
+
+# The themes name the directory they are installed in, and the logo's path goes up through it to the root of the file system.
+for theme in rekta rekta-light; do
+    descriptor=%{buildroot}%{_datadir}/plymouth/themes/$theme/$theme.plymouth
+    test "$(sed -n 's/^ImageDir=//p' $descriptor)" = %{_datadir}/plymouth/themes/$theme
+    test "$(sed -n 's/^ScriptFile=//p' $descriptor)" = %{_datadir}/plymouth/themes/$theme/$theme.script
+    test -f %{buildroot}%{_datadir}/plymouth/themes/$theme/$theme.script
+    levels=$(sed -n 's/^ImageDir=//p' $descriptor | tr -cd / | wc -c)
+    up=$(sed -n 's/^logo_file=//p' $descriptor | grep -o '\.\./' | wc -l)
+    test "$levels" -le "$up"
+done
 
 # Plasma reads these in every session: the package may put nothing there.
 for path in %{_datadir}/kwin %{_qt6_plugindir}/kwin %{_sysconfdir}/xdg; do
@@ -211,6 +239,11 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %files backgrounds
 %license backgrounds/LICENSE
 %{_datadir}/wallpapers/rekta-sky/
+
+%files plymouth
+%license LICENSE
+%{_datadir}/plymouth/themes/rekta/
+%{_datadir}/plymouth/themes/rekta-light/
 
 %files fonts
 %license fonts/figtree/OFL.txt

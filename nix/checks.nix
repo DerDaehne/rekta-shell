@@ -60,6 +60,21 @@ let
     assertions:
     lib.any (a: !a.assertion && lib.hasInfix "set it to the picture's path" a.message) assertions;
 
+  # A NixOS system of the given modules, and the derivation of its toplevel, without building anything.
+  system =
+    modules:
+    (self.inputs.nixpkgs.lib.nixosSystem {
+      modules = [
+        {
+          nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
+          boot.isContainer = true;
+          system.stateVersion = "26.11";
+        }
+      ]
+      ++ modules;
+    }).config;
+  toplevel = modules: (system modules).system.build.toplevel.drvPath;
+
   # The home-manager module evaluated with stand-ins for home.packages, fonts.fontconfig.enable and assertions, so the checks need no home-manager input.
   homeConfig =
     modules:
@@ -953,19 +968,6 @@ in
 
   nixos-module =
     let
-      system =
-        modules:
-        (self.inputs.nixpkgs.lib.nixosSystem {
-          modules = [
-            {
-              nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system;
-              boot.isContainer = true;
-              system.stateVersion = "26.11";
-            }
-          ]
-          ++ modules;
-        }).config;
-      toplevel = modules: (system modules).system.build.toplevel.drvPath;
       # The kind of system the module is imported into, so the comparison sees what it could change there:
       # the display manager's sessions, user units and Plasma's own packages.
       plasma = {
@@ -1200,6 +1202,135 @@ in
         echo "the package without defaults names a defaults file" >&2
         exit 1
       fi
+      touch $out
+    '';
+
+  # The boot splash's data: the checked-in themes with this package's own directory in their descriptors, Rekta's own font
+  # file, and a directory shallow enough for the descriptor's ../ chain to reach the root of the file system.
+  rekta-plymouth =
+    let
+      package = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-plymouth;
+      rektaFonts = "${self.inputs.rekta-design}/core/fonts";
+    in
+    pkgs.runCommand "rekta-shell-rekta-plymouth" { } ''
+      for theme in rekta rekta-light; do
+        dir=${package}/share/plymouth/themes/$theme
+        diff -r -x $theme.plymouth ${../plymouth}/$theme $dir
+        sed "s|/usr/share/plymouth/themes|${package}/share/plymouth/themes|" ${../plymouth}/$theme/$theme.plymouth > expected.plymouth
+        diff expected.plymouth $dir/$theme.plymouth
+        for descriptor in ${../plymouth}/$theme/$theme.plymouth $dir/$theme.plymouth; do
+          levels=$(sed -n 's/^ImageDir=//p' $descriptor | tr -cd / | wc -c)
+          up=$(sed -n 's/^logo_file=//p' $descriptor | grep -o '\.\./' | wc -l)
+          test "$levels" -le "$up" || { echo "$descriptor: the image directory is $levels levels deep, ../ goes up $up" >&2; exit 1; }
+        done
+      done
+      cmp ${rektaFonts}/figtree-400.ttf ${package}/share/rekta-plymouth/figtree-400.ttf
+      cmp ${rektaFonts}/OFL.txt ${package}/share/licenses/rekta-plymouth/OFL.txt
+      touch $out
+    '';
+
+  # The NixOS option for the boot splash: off it changes nothing, on it sets the theme, its package and Rekta's font as
+  # defaults that a setting of the person's own beats, and NixOS's initrd finds the theme with the directory it needs.
+  nixos-module-plymouth =
+    let
+      module = self.nixosModules.default;
+      package = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-plymouth;
+      enable = {
+        programs.rekta-shell.plymouth.enable = true;
+      };
+      enabled = system [
+        module
+        enable
+      ];
+      withTheme =
+        theme:
+        system [
+          module
+          enable
+          { programs.rekta-shell.plymouth.theme = theme; }
+        ];
+      own = system [
+        module
+        enable
+        {
+          boot.plymouth = {
+            enable = false;
+            theme = "breeze";
+            themePackages = [ ];
+            font = "/srv/fonts/own.ttf";
+          };
+        }
+      ];
+      # plymouth itself from the cache: only the themes' own derivation is built here.
+      initrd =
+        theme:
+        (system [
+          module
+          enable
+          {
+            programs.rekta-shell.plymouth.theme = theme;
+            boot.initrd.systemd.enable = true;
+            boot.plymouth.package = pkgs.plymouth;
+          }
+        ]).boot.initrd.systemd.contents;
+    in
+    assert lib.assertMsg (
+      toplevel [ ] == toplevel [ module ]
+    ) "importing the NixOS module changed a system with the boot splash options at their defaults";
+    assert lib.assertMsg (
+      toplevel [ ] == toplevel [
+        module
+        { programs.rekta-shell.plymouth.theme = "light"; }
+      ]
+    ) "the boot splash's theme changed a system that does not enable the boot splash";
+    assert lib.assertMsg (
+      toplevel [ ] == toplevel [
+        module
+        { programs.rekta-shell.enable = false; }
+      ]
+    ) "the session's option changed a system that does not enable the module";
+    assert lib.assertMsg (!(system [ module ]).boot.plymouth.enable) "the boot splash is on by default";
+    assert lib.assertMsg enabled.boot.plymouth.enable
+      "the boot splash option does not turn Plymouth on";
+    assert lib.assertMsg (lib.all (
+      a: a.assertion
+    ) enabled.assertions) "the boot splash alone, without the session, fails an assertion";
+    assert lib.assertMsg (
+      enabled.boot.plymouth.theme == "rekta"
+    ) "the boot splash is not dark by default";
+    assert lib.assertMsg (
+      (withTheme "light").boot.plymouth.theme == "rekta-light"
+    ) "the theme light does not name rekta-light";
+    assert lib.assertMsg (lib.elem package enabled.boot.plymouth.themePackages)
+      "the theme package is not handed to NixOS";
+    assert lib.assertMsg (
+      enabled.boot.plymouth.font == "${package}/share/rekta-plymouth/figtree-400.ttf"
+    ) "the font is not Rekta's figtree-400.ttf";
+    assert lib.assertMsg (
+      !own.boot.plymouth.enable
+      && own.boot.plymouth.theme == "breeze"
+      && !lib.elem package own.boot.plymouth.themePackages
+      && own.boot.plymouth.font == "/srv/fonts/own.ttf"
+    ) "a boot.plymouth setting of the person's own does not win";
+    pkgs.runCommand "rekta-shell-nixos-module-plymouth" { } ''
+      check() {
+        themes=$1; fonts=$2; theme=$3
+        descriptor=$themes/$theme/$theme.plymouth
+        image_dir=$(sed -n 's/^ImageDir=//p' $descriptor)
+        test "$image_dir" = "$themes/$theme" || { echo "$descriptor: ImageDir is $image_dir, not $themes/$theme" >&2; exit 1; }
+        test "$(sed -n 's/^ScriptFile=//p' $descriptor)" = "$themes/$theme/$theme.script"
+        test -f $image_dir/word.png
+        levels=$(printf %s "$image_dir" | tr -cd / | wc -c)
+        up=$(sed -n 's/^logo_file=//p' $descriptor | grep -o '\.\./' | wc -l)
+        test "$levels" -le "$up" || { echo "$descriptor: the image directory is $levels levels deep, ../ goes up $up" >&2; exit 1; }
+        cmp ${self.inputs.rekta-design}/core/fonts/figtree-400.ttf $fonts/figtree-400.ttf
+      }
+      check ${(initrd "dark")."/etc/plymouth/themes".source} ${
+        (initrd "dark")."/etc/plymouth/fonts".source
+      } rekta
+      check ${(initrd "light")."/etc/plymouth/themes".source} ${
+        (initrd "light")."/etc/plymouth/fonts".source
+      } rekta-light
       touch $out
     '';
 
@@ -1610,8 +1741,8 @@ in
         mkdir bin rpms
         for f in quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm quickshell-debuginfo-0.3.2-1.rekta.qt612.fc45.x86_64.rpm \
           quickshell-debugsource-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm \
-          rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-1.0-1.fc45.src.rpm rekta-shell-debuginfo-1.0-1.fc45.x86_64.rpm \
-          rekta-shell-debugsource-1.0-1.fc45.x86_64.rpm; do touch rpms/$f; done
+          rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-plymouth-1.0-1.fc45.noarch.rpm rekta-shell-1.0-1.fc45.src.rpm \
+          rekta-shell-debuginfo-1.0-1.fc45.x86_64.rpm rekta-shell-debugsource-1.0-1.fc45.x86_64.rpm; do touch rpms/$f; done
         cat > bin/rpm <<'STUB'
         #!/bin/sh
         echo "rpm $*" >> "$CALLS"
@@ -1627,6 +1758,11 @@ in
         #!/bin/sh
         echo "dnf $*" >> "$CALLS"
         case "$*" in *repolist*) cat "$FAKE_REPOS" ;; esac
+        STUB
+        cat > bin/plymouth-set-default-theme <<'STUB'
+        #!/bin/sh
+        echo "plymouth-set-default-theme $*" >> "$CALLS"
+        echo spinner
         STUB
         cat > bin/quickshell <<'STUB'
         #!/bin/sh
@@ -1653,7 +1789,11 @@ in
         run
         test "$(sed -n '1,2p' calls.log)" = "dnf -y install quickshell
         rpm -q --qf %{version}\n quickshell"
-        grep -Fx "dnf -y --refresh install rpms/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm" calls.log
+        grep -Fx "dnf -y --refresh install rpms/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm rpms/rekta-shell-plymouth-1.0-1.fc45.noarch.rpm" calls.log
+        # The system's boot splash theme is read before the install, which comes after it
+        test "$(sed -n 3p calls.log)" = "dnf -y install plymouth-scripts"
+        test "$(sed -n 4p calls.log | cut -d' ' -f1)" = plymouth-set-default-theme
+        test "$(sed -n 5p calls.log | cut -d' ' -f1-3)" = "dnf -y --refresh"
         # every Quickshell check passes on a Quickshell that is ours, for this Qt, without a COPR, on another Qt as well
         reached
         FAKE_QT=6.13.0 FAKE_QT_TAG=613 FAKE_REQUIRES=$PWD/req.new run
