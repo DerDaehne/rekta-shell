@@ -30,3 +30,10 @@ rekta-shell — provenance notice
    backgrounds/ holds images generated with Claude, dedicated to the public
    domain under CC0 1.0 (backgrounds/LICENSE). convert-sky.py there records how
    the shipped file was derived from the original.
+
+4. Quickshell (Fedora RPM)
+   The release's `quickshell` RPM is Quickshell 0.3.2 built unmodified from its upstream source
+   (packaging/fedora/quickshell.spec); the source RPM next to it holds the source it was built from.
+   Quickshell: https://quickshell.org
+   Licence: LGPL-3.0, with the BSD-3-Clause, HPND-sell-variant and MIT licences of the Wayland
+   protocol files it carries

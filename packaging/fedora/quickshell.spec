@@ -1,6 +1,6 @@
 Name:           quickshell
 Version:        0.3.2
-# "rekta" sorts above the same version from Fedora's or the COPR's build and below the next Quickshell release
+# "rekta" sorts above the same version built elsewhere and above Fedora's 0.2, and below the next Quickshell release
 Release:        1.rekta%{?dist}
 Summary:        Flexible QtQuick based desktop shell toolkit
 

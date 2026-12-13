@@ -224,7 +224,7 @@ changes nothing.
 `programs.rekta-shell.enable = true;`. Your display manager then offers "rekta" beside
 "Plasma". See [Installation on NixOS](#installation-on-nixos).
 
-**On Fedora** with Plasma 6.8: install the RPM with Quickshell from its COPR. See
+**On Fedora** with Plasma 6.8: install the RPMs; Quickshell 0.3 comes with them. See
 [Installation on Fedora](#installation-on-fedora).
 
 ## Status
@@ -383,10 +383,12 @@ configuration does.
 ## Installation on Fedora
 
 Fedora is supported as an x86_64 RPM, built for Fedora 44 and 45. Requirements: a Fedora
-release that ships Plasma 6.8 or newer (both do in their regular updates), and Quickshell 0.3,
-which Fedora does not package yet.
+release that ships Plasma 6.8 or newer (both do in their regular updates). Quickshell 0.3, which Fedora does not
+package (it has 0.2), comes with every release as a `quickshell` RPM of its own, built against the Qt of Fedora's
+regular updates. It replaces Fedora's `quickshell` 0.2 if that is installed, so other shells that use Quickshell 0.2
+get 0.3.2 as well. If you enabled the Quickshell COPR before, switch it off with `sudo dnf copr disable errornointernet/quickshell`.
 
-**With the script.** `rekta-update` installs every rekta-shell package (rekta-shell, rekta-shell-backgrounds,
+**With the script.** `rekta-update` installs every package (quickshell, rekta-shell, rekta-shell-backgrounds,
 rekta-shell-fonts and any the project adds later) of the newest release that was built for your Fedora
 version, pre-releases included, and later updates them. Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
@@ -405,10 +407,9 @@ command `rekta-update`; `rekta-update --force` installs the newest release again
 newest release, picks the RPMs built for your Fedora version (44 or 45; for any other it names the
 built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
-a file does not match, and enables the Quickshell COPR if it is missing (dnf asks first). It says so
-when everything is already up to date. When Fedora's KWin is newer than the one the release was built
-against, it explains that in one sentence and changes nothing; run it again once a newer
-release is out. It sends nothing about you or your machine, only plain requests to GitHub.
+a file does not match. It says so when everything is already up to date. When Fedora's KWin or Qt
+is newer than the one the release was built against, it explains that in one sentence and changes nothing; run it
+again once a newer release is out. It sends nothing about you or your machine, only plain requests to GitHub.
 
 The RPMs are not signed, so neither `dnf` nor the script can verify who built them: the
 check is the `SHA256SUMS` of the same release, fetched over HTTPS from GitHub. That
@@ -416,32 +417,24 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
 
 **By hand**, the same in steps:
 
-1. Enable the Quickshell repository first. It is a third-party COPR and not part
-   of this project:
-
-   ```sh
-   sudo dnf copr enable errornointernet/quickshell
-   ```
-
-2. Bring Plasma up to 6.8 with Fedora's regular updates. Do not enable
-   `updates-testing`: it carries the next Qt, and the Quickshell COPR is built
-   against the Qt of the regular updates:
+1. Bring Plasma up to 6.8 with Fedora's regular updates. Do not enable `updates-testing`: it
+   carries the next Qt, and Quickshell's RPM is built against the Qt of the regular updates:
 
    ```sh
    sudo dnf upgrade
    ```
 
-3. Download the RPM for your Fedora release and `SHA256SUMS` from the
+2. Download the RPMs for your Fedora release and `SHA256SUMS` from the
    [GitHub release](https://github.com/DerDaehne/rekta-shell/releases) of the
-   version you want (the file name carries the Fedora release: `fc44` or `fc45`),
-   then check it and install it:
+   version you want (the file names carry the Fedora release: `fc44` or `fc45`),
+   then check them and install them:
 
    ```sh
    sha256sum -c --ignore-missing SHA256SUMS
-   sudo dnf install ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
+   sudo dnf install ./quickshell*.fc45.x86_64.rpm ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
-   (use `fc44` on Fedora 44). The RPM is not signed, so `dnf` does not verify it; the checksum is the check.
+   (use `fc44` on Fedora 44). The RPMs are not signed, so `dnf` does not verify them; the checksum is the check.
 
    Until the first release is tagged, and to try the state of `main` between
    releases, download the workflow artifact of a build of `main` instead (it
@@ -452,13 +445,13 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
    gh run list -R DerDaehne/rekta-shell -w rpm -b main -L 1 --json databaseId -q '.[0].databaseId'   # the run id
    gh run view <run-id> -R DerDaehne/rekta-shell              # lists the artifacts: rekta-shell-<version>-fc44-<sha7> and ...-fc45-<sha7>
    gh run download <run-id> -R DerDaehne/rekta-shell -n rekta-shell-<version>-fc45-<sha7>   # or fc44, whichever your Fedora is
-   sudo dnf install ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
+   sudo dnf install ./quickshell*.fc45.x86_64.rpm ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
-   The artifact holds the RPM and the source RPM but no `SHA256SUMS`; it comes from the
+   The artifact holds the RPMs and the source RPMs but no `SHA256SUMS`; it comes from the
    project's own build of that commit.
 
-4. Log out and pick "rekta" in the login manager's session list: the gear icon
+3. Log out and pick "rekta" in the login manager's session list: the gear icon
    in GDM, the session selector in the Plasma Login Manager or SDDM. To go back,
    log out and pick "Plasma". The login manager preselects the last session, so
    after a failed rekta login pick Plasma explicitly.
@@ -467,7 +460,10 @@ The package depends on the exact KWin version it was built against (for
 example `kwin-libs = 6.8.2`): KWin loads the shell's two KWin effects only when
 they were built for its own version, down to the patch release. When Fedora
 publishes a newer KWin, `dnf upgrade` keeps KWin at the installed version
-until a rekta-shell RPM built against the new KWin is installed.
+until a rekta-shell RPM built against the new KWin is installed. The same holds for Qt: the `quickshell` RPM
+uses Qt's private API and runs only on the Qt minor it was built against (its requirement `Qt_6.N_PRIVATE_API`
+says which), so a Qt minor that Fedora publishes later waits for a release built against it; `rekta-update` says
+so in one sentence and changes nothing.
 
 ### Defaults, update, removal
 

@@ -341,7 +341,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   exactly as in the `.#vm` recipe (`-serial pipe:... -monitor pipe:...`), with the login
   prompt about 100 seconds after QEMU starts. In the guest, `sudo dnf -y
   install @kde-desktop-environment` takes a few minutes and gives KWin 6.8 from the stable updates (never
-  enable `updates-testing`: it carries a newer Qt than the Quickshell COPR is built for); after
+  enable `updates-testing`: it carries a newer Qt than the Quickshell RPM is built for); after
   `sudo systemctl set-default graphical.target` and a reboot the
   Plasma Login Manager is up. The VM is never built by `nix flake check`.
 - The overlay (`overlays.default`) builds `rekta-shell` against the importing
@@ -362,10 +362,16 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 
 - `.github/workflows/rpm.yml` runs the privacy scan, builds the RPM and SRPM in a Fedora container for each Fedora
   release of its matrix (`releases` job, one place: 44 and 45, both with KWin 6.8 in `updates`),
-  and installs the RPMs in a fresh container of the same release with Quickshell from its COPR. A release is
-  published only when every build and install test of the matrix passed. `ci-build.sh` copies every `rekta-shell*` binary
+  and installs the RPMs in a fresh container of the same release over Fedora's own Quickshell 0.2. A release is
+  published only when every build and install test of the matrix passed. Quickshell 0.3.2 is built by us, in the same job
+  and after the same `dnf upgrade` as rekta-shell, so both stand on one Qt: `packaging/fedora/quickshell.spec` (name
+  `quickshell`, release `1.rekta%{?dist}`, which sorts above any other build of that version and of Fedora's 0.2, and below the
+  next Quickshell release; the tarball from the project's own server, bound to its sha256 in `%prep`; no crash handler,
+  as Fedora has no cpptrace). RPM turns its use of Qt's private API into `Requires: …(Qt_6.N_PRIVATE_API)`, so it
+  installs only on the Qt it was built against. `ci-build.sh` copies every `quickshell*` and `rekta-shell*` binary
   RPM (debuginfo and debugsource excluded) and `ci-install-test.sh` installs every one it finds: a new sub-package
-  needs no change there. The steps live in `packaging/fedora/ci-*.sh`,
+  needs no change there. `ci-release-assets.sh` writes `SHA256SUMS` and lists the release's files: every binary RPM and,
+  of each package, the SRPM of the newest Fedora. The steps live in `packaging/fedora/ci-*.sh`,
   so the Fedora VM runs the same commands: there, `ci-build.sh` runs in a `git init` copy of the VM's `src/` (a `git archive`
   without `.git`) after `dnf install git`, as the workflow does before the checkout.
 - The RPM uses Fedora's own KWin and requires exactly the `kwin-libs` version it was built against
@@ -373,22 +379,22 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `major.minor.patch` and skips it otherwise. A Fedora KWin update is therefore held back by `dnf` until an RPM
   built against it is installed; `ci-install-test.sh` checks the pin.
 - Build, install test, `rekta-update` and the Fedora VM use only `fedora` and `updates`, never `updates-testing`: it
-  carries the next Qt (6.12 while the stable one is 6.11), and the Quickshell COPR is built against the stable one,
-  whose private-API symbols Quickshell needs exactly. `ci-install-test.sh` names a Qt minor that rekta-shell wants and
-  the COPR's Quickshell lacks in one sentence before dnf runs.
+  carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
+  Qt minor that comes after a release is not met by it: `rekta-update` says so in one sentence and changes nothing
+  until a release built against that Qt is out (a scheduled rebuild at Fedora's Qt jumps is not set up yet).
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
-- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` RPM of the newest
-  release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
-  `SHA256SUMS`, the KWin pin on each, and installs them in one dnf call. For a Fedora the release has no RPMs for
+- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of
+  the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
+  `SHA256SUMS`, the KWin and Qt pins on each, and installs them in one dnf call. For a Fedora the release has no RPMs for
   it says which it has, in one sentence, exit 1, before any RPM is downloaded. `rekta-update-checks-before-dnf`
-  proves this with stubs (44, 45, 43, an invented sub-package).
+  proves this with stubs (44, 45, 43, an invented sub-package, an older Quickshell, a Qt other than the release's).
 - Every push to `main` leaves the RPM and SRPM as a workflow artifact named
   `rekta-shell-<version>-fc<release>-<sha7>` (30 days; pull requests 7 days):
   `gh run download <run-id> -n <artifact name>`.
 - Tags are `v` plus the spec's `Version` in tag form (`packaging/version.sh tag`; `ci-check-tag.sh` checks it). A tag
   publishes the GitHub release with the RPMs of every Fedora release (the file names carry `.fc44`/`.fc45`), one SRPM
-  (the newest Fedora's) and one `SHA256SUMS` over all of them; its notes are the annotated tag's message, and every
+  of each package (the newest Fedora's) and one `SHA256SUMS` over all of them; its notes are the annotated tag's message, and every
   `0.x.y` is a pre-release.
 - Release schema (superseding the earlier 0.1.N one, which raised the patch number with every release, 0.1.1 to 0.1.5): the
   SemVer base stays until the maintainer raises it (a beta, 1.0, a large step). At the end of each session the

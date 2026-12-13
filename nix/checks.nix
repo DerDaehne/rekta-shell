@@ -1642,7 +1642,7 @@ in
                 newer "$newbase" "$third"
                 newer 0.1.6 "$third"
 
-                # our Quickshell replaces the COPR's and Fedora's of its version and of the 0.2 series, and gives way to the next one
+                # our Quickshell replaces a third-party build of its version and of the 0.2 series, and gives way to the next one
                 for fc in fc44 fc45; do
                   newer 0.3.2-1.rekta.$fc 0.3.2-1.$fc
                   newer 0.3.2-1.rekta.$fc 0.2.1^git20260209.dacfa9d-6.$fc
