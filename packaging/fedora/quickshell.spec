@@ -88,5 +88,5 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_qt6_qmldir}/Quickshell/
 
 %changelog
-* Sun Dec 13 2026 rekta-shell maintainers - 0.3.2-1.rekta
+* Sun Dec 13 2026 rekta-shell maintainers - 0.3.2-1.rekta.qt%{qt_tag}
 - Quickshell 0.3.2, built by the rekta-shell project against Fedora's Qt
