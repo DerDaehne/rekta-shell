@@ -2964,7 +2964,7 @@ TestCase {
         verify(level.open);
     }
 
-    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:83–84, :1166–1170): the rows, the switch, the
+    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:83–84, :1185–1189): the rows, the switch, the
     // back rows and the list of all start at the content's edge, and the rows end at it.
     function test_the_rows_of_netz_and_bluetooth_and_their_lists_of_all_stand_at_the_contents_edges_data() {
         return [
@@ -3687,7 +3687,7 @@ TestCase {
         verify(findChild(level, "back").activeFocus, "the focus on the back row then");
     }
 
-    // Each step up takes its key (rekta.js:2108–2113): none reaches what lies behind the panel; Escape on the tile
+    // Each step up takes its key (rekta.js:2135–2140): none reaches what lies behind the panel; Escape on the tile
     // closes the panel, ← on it stays in the grid.
     function test_escape_left_and_the_back_rows_go_from_the_list_of_all_up_to_the_level_and_then_to_the_tile_data() {
         const areas = [
@@ -4943,7 +4943,7 @@ TestCase {
         growth.run.resume();
     }
 
-    // rekta.css:1179: a level's ground lies under its rows, as the panel's ground did.
+    // rekta.css:1198: a level's ground lies under its rows, as the panel's ground did.
     function test_a_standing_level_shows_its_rows_on_its_ground() {
         giveSound(controls);
         const level = showLevel("sound");
@@ -4958,7 +4958,7 @@ TestCase {
         verify(ink > 50, `the back row's words show on the ground: ${ink} px`);
     }
 
-    // rekta.js grow() (:2018–2019): without a box to start on, or with nothing that shows to grow, it stands at once.
+    // rekta.js grow() (:2045–2046): without a box to start on, or with nothing that shows to grow, it stands at once.
     function test_a_level_whose_tile_does_not_show_stands_at_once_and_a_tile_that_does_not_show_does_not_grow_back() {
         giveSound(controls);
         showSettled(0);
@@ -5008,7 +5008,7 @@ TestCase {
         verify(pivot.activeFocus, "a focus in the head stays while a level stood");
     }
 
-    // Rekta's levels take Escape only from inside them (rekta.js:2111–2112); in the head it is the panel's.
+    // Rekta's levels take Escape only from inside them (rekta.js:2138–2139); in the head it is the panel's.
     function test_escape_in_the_panels_head_while_a_level_stands_closes_the_panel() {
         giveSound(controls);
         for (const name of ["pivot", "close"]) {
@@ -5096,7 +5096,7 @@ TestCase {
         }
     }
 
-    // motion.md, "Growing into a level"; rekta.js go() and grow() (:2015–2081): the box and the fill the tile shows as it
+    // motion.md, "Growing into a level"; rekta.js go() and grow() (:2042–2108): the box and the fill the tile shows as it
     // is let go, its press on it, scaled to the level's own over duration-moderate on ease-base.
     function test_a_level_grows_from_the_box_its_tile_shows_to_its_own_on_ease_base_its_fill_turning_from_the_tiles_to_the_ground() {
         giveSound(controls);
@@ -5142,7 +5142,7 @@ TestCase {
         compare(content.opacity, 1);
     }
 
-    // rekta.js out() (:2082–2090): the level is gone at once; the tile starts on the level's box in the ground and scales
+    // rekta.js out() (:2109–2117): the level is gone at once; the tile starts on the level's box in the ground and scales
     // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
     function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
         giveSound(controls);
@@ -5192,7 +5192,7 @@ TestCase {
         compare(ton.fillFrom, Qt.rgba(0, 0, 0, 0));
     }
 
-    // A newer change starts from what shows (rekta.js:2023, :2073, :2085): Escape mid-growth, and a press while the tile
+    // A newer change starts from what shows (rekta.js:2050, :2100, :2112): Escape mid-growth, and a press while the tile
     // grows back; the keys never wait for the motion (states.md:373–375).
     function test_escape_mid_growth_shrinks_from_the_box_and_fill_that_show_and_a_press_mid_way_back_grows_from_the_tiles() {
         giveSound(controls);
@@ -5303,7 +5303,7 @@ TestCase {
         keyRelease(Qt.Key_Return);
     }
 
-    // The room below the head cuts the level off (rekta.css:1122, :1157): growing from a tile that shows only in part
+    // The room below the head cuts the level off (rekta.css:1141, :1176): growing from a tile that shows only in part
     // under the head, nothing of it reaches the pivot, and the close button over it takes a press.
     function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_head_and_the_close_button_takes_a_press() {
         giveSound(controls);
@@ -5514,7 +5514,7 @@ TestCase {
         }
     }
 
-    // rekta.css:1179, motion.md:152: what the level grows over stays where it was and shows unchanged beside its box.
+    // rekta.css:1198, motion.md:152: what the level grows over stays where it was and shows unchanged beside its box.
     // Tall enough for the grid to stand well below the panel's head.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
         testCase.height = 960;

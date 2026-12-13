@@ -48,7 +48,7 @@ Item {
     // Runs from 0 to 1 as it leaves.
     property real leaving: 0
     readonly property bool going: leaving > 0 || goingOut.running
-    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3852–3855).
+    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:3879–3882).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
 
@@ -234,8 +234,8 @@ Item {
         }
 
         // A job's state under its words, across the words and the time: its status tag, then while it runs its bar over
-        // the rest (Rekta's showcase, site/site.css:227–228; site/index.html:786). Once it ends, the bar is gone
-        // (site/site.js:1138).
+        // the rest (Rekta's showcase, site/site.css:228–229; site/index.html:765). Once it ends, the bar is gone
+        // (site/site.js:1139).
         Item {
             id: stateLine
 
@@ -266,7 +266,7 @@ Item {
             }
         }
 
-        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1295).
+        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1314).
         Rectangle {
             objectName: "tint"
             anchors.fill: parent

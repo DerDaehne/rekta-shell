@@ -3,7 +3,7 @@ import "Status.js" as Status
 
 // A button is its word (forms.md, "Buttons"; rekta.css:351–392). One height per density; the kind ranks it, not its
 // size: the primary takes the accent, a destructive one puts the error square before its word and is never filled.
-// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:351–354, :1639); a
+// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:351–354, :1670); a
 // press sinks the whole button (rekta.css:360, :363). A running action says what it does at the same width and runs
 // the line under it (states.md, "Pending actions"); a button that cannot act stays focusable and says why beside it
 // (forms.md, "Disabled controls say why"). A click gives no focus, so the ring shows only for the keyboard, like
@@ -27,7 +27,7 @@ Row {
     // A running action refuses clicks but keeps its colours (rekta.css:369–371).
     readonly property bool refuses: pending || disabledReason !== ""
     readonly property bool disabled: disabledReason !== "" && !pending
-    // In an actions row the row says why, after its controls (rekta.css:461).
+    // In an actions row the row says why, after its controls (rekta.css:462).
     readonly property bool inActions: (parent?.parent as Actions) !== null
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
@@ -69,7 +69,7 @@ Row {
     Accessible.onPressAction: click()
 
     // Focus the keyboard gives shows the tip at once; focus a pointer gave, behind hidden rings, does not
-    // (`:focus-visible`, rekta.js:3322).
+    // (`:focus-visible`, rekta.js:3349).
     onActiveFocusChanged: {
         if (tip === "")
             return;
@@ -208,14 +208,14 @@ Row {
             font: label.font
         }
 
-        // `inset: auto 0 -6px` on the padding box (rekta.css:944): under the button, as wide as inside its frame.
+        // `inset: auto 0 -6px` on the padding box (rekta.css:963): under the button, as wide as inside its frame.
         BusyLine {
             objectName: "pendingLine"
             x: Geometry.buttonBorder
             y: box.height - Geometry.buttonBorder + Geometry.pendingLineBelow - height
             width: box.width - 2 * Geometry.buttonBorder
             busy: button.pending
-            // pending() takes the line away with the label (rekta.js:2147–2165): no busy-min under a button, and a
+            // pending() takes the line away with the label (rekta.js:2174–2192): no busy-min under a button, and a
             // new run waits busy-delay again.
             onBusyChanged: {
                 if (!busy)
@@ -223,7 +223,7 @@ Row {
             }
         }
 
-        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1340).
+        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1359).
         FocusRing {
             id: ring
 

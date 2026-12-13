@@ -1,14 +1,14 @@
 import QtQuick
 
-// A toggle button (forms.md:118–133; rekta.css:373–384): one frequent state that a press switches at once, for a
+// A toggle button (forms.md:133–148; rekta.css:373–384): one frequent state that a press switches at once, for a
 // compact row of them. Its icon beside its word, the state word below in xs. Pressed, it takes an ink fill with
 // ground-coloured words whatever the accent, as a chosen segment does (colour.md:275–282); not pressed, it is a quiet
 // button. The fill eases in and out like every button's background (rekta.css:360) and a press sinks it (rekta.css:363);
-// its frame is transparent, and more contrast colours it in its word's colour (rekta.css:1639). Focus and a disabled
+// its frame is transparent, and more contrast colours it in its word's colour (rekta.css:1670). Focus and a disabled
 // reason are every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a
 // disabled fill) and says why below. Its place gives its width; words too long for it are cut. It has one action:
 // what belongs to the state (the networks behind wireless) is in the level its area opens, never a second part of the
-// button (forms.md:125–129).
+// button (forms.md:140–144).
 Item {
     id: toggleButton
 
@@ -100,7 +100,7 @@ Item {
         }
 
         // Hover and press lay `hover` over it, never on a disabled one; pressed, it is an image over the ink and
-        // comes at once (rekta.css:378, :1412).
+        // comes at once (rekta.css:378, :1437).
         Rectangle {
             objectName: "press"
             anchors.fill: parent

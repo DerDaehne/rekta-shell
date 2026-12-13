@@ -9,7 +9,7 @@ Column {
 
     property string value
     property string label
-    // An icon before the words, in their colour, space-s before them as before a menu item's words (rekta.css:1072).
+    // An icon before the words, in their colour, space-s before them as before a menu item's words (rekta.css:1091).
     property string icon
     // The widest the stat may be among figures: past it, its number ends in an ellipsis on its one line, its words wrap.
     property real maximumWidth: Infinity
@@ -52,7 +52,7 @@ Column {
         color: stat.inFigures ? Status.secondaryInk(stat, Tokens.color) : Tokens.color.textPrimary
         wrapMode: Text.Wrap
 
-        // Centred on the first line, as an icon stands in a line of words (`vertical-align: middle`, rekta.css:619).
+        // Centred on the first line, as an icon stands in a line of words (`vertical-align: middle`, rekta.css:620).
         Icon {
             objectName: "wordsIcon"
             y: (words.lineHeight - height) / 2

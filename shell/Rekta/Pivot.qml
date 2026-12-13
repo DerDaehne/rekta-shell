@@ -111,7 +111,7 @@ Item {
     }
 
     Keys.onPressed: event => {
-        // Alt+Left is back (platforms.md:219–222), so a key with a modifier is not the strip's (rekta.js:1055, the panorama's).
+        // Alt+Left is back (platforms.md:219–222), so a key with a modifier is not the strip's (rekta.js:1082, the panorama's).
         if (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier))
             return;
         const count = titles.length;
@@ -183,7 +183,7 @@ Item {
     }
 
     // A plain vertical wheel over the strip moves it sideways, inside its own box; elsewhere the wheel is not its own
-    // (layout.md:162–165; rekta.js stripWheel(), :1174).
+    // (layout.md:162–165; rekta.js stripWheel(), :1201).
     MouseArea {
         anchors.fill: parent
         z: 1
@@ -201,7 +201,7 @@ Item {
         // The width the title takes at the active size; an inactive one takes this times the ratio.
         readonly property real restingWidth: word.implicitWidth
         readonly property real ratio: pivot.down ? 1 : pivot.inactiveSize / pivot.activeSize
-        // A title under the pointer darkens like the active one (rekta.css:1407).
+        // A title under the pointer darkens like the active one (rekta.css:1432).
         readonly property bool lit: active || hover.hovered
 
         objectName: `title-${index}`

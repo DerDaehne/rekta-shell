@@ -23,14 +23,14 @@ Item {
     property int buildIndex: 0
     // True while its live region holds still: news waits (live.md, "Holding still").
     property bool held: false
-    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4518; behaviour.md:239): a count.
+    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4545; behaviour.md:239): a count.
     // Without one, the first visible stat peeks.
     property TextRole peekPart: null
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:78–80).
     readonly property bool statusFill: status !== ""
     // A place turn keeps the tile that opened the next place pressed until it turns away (rekta.js turn.leave()).
     property bool kept: false
-    // Whether the pointer was over the tile when its press was kept: it keeps the tint while the place leaves (rekta.js:606).
+    // Whether the pointer was over the tile when its press was kept: it keeps the tint while the place leaves (rekta.js:633).
     property bool hoverKept: false
     // It has a context menu (collections.md, "Context menus"): a right click, a long press on touch and Shift+F10 or the
     // context-menu key ask for it through menuAsked, and none of them presses the tile.
@@ -49,7 +49,7 @@ Item {
     // How far it has sunk, 0 to 1, eased like a CSS transition: in over duration-press, back over duration-short.
     // Not bound to `pressed`, or sink moves before the Behavior's duration does and lets go in duration-press.
     property real sink: (press.held || kept) ? 1 : 0
-    // The tilt the sink has reached, in degrees; none under reduced motion, where a press only shrinks (rekta.css:1617).
+    // The tilt the sink has reached, in degrees; none under reduced motion, where a press only shrinks (rekta.css:1642).
     readonly property real tiltX: Tokens.reducedMotion ? 0 : -pressY * sink * Tokens.tileTilt
     readonly property real tiltY: Tokens.reducedMotion ? 0 : pressX * sink * Tokens.tileTilt
     readonly property real pressScale: 1 - sink * (1 - Tokens.tilePressScale)
@@ -190,7 +190,7 @@ Item {
         radius: Tokens.radiusTile
         color: Qt.tint(tile.fillColor, tile.fillFrom)
 
-        // Hover tints a tile that opens (rekta.css:1406); it is an image in the stylesheet, so it changes at once.
+        // Hover tints a tile that opens (rekta.css:1431); it is an image in the stylesheet, so it changes at once.
         Rectangle {
             objectName: "tint"
             anchors.fill: parent
@@ -410,7 +410,7 @@ Item {
         objectName: "area"
         property point start
         // Where it began in the window: the way a pointer has gone is counted on the screen, as rekta.js counts it in
-        // client coordinates (:348, :3416), never on the tile that shrinks and tilts under it as it sinks.
+        // client coordinates (:348, :3443), never on the tile that shrinks and tilts under it as it sinks.
         property point startInWindow
         property bool touch: false
         property bool moved: false

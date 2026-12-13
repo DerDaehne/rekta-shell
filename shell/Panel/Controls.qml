@@ -412,8 +412,8 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1156): what stands above the grid,
-    // at least space-m free, then the grid (rekta.css:1185–1186).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1175): what stands above the grid,
+    // at least space-m free, then the grid (rekta.css:1204–1205).
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
     onPlayingChanged: followStreams()
     Component.onCompleted: followStreams()
@@ -463,7 +463,7 @@ Item {
             }
 
             // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
-            // row of two space-s apart (forms.md:118–133; rekta.css:394).
+            // row of two space-s apart (forms.md:133–148; rekta.css:394).
             ToggleButton {
                 id: darkButton
 
@@ -1055,7 +1055,7 @@ Item {
 
         present: node !== null
 
-        // A field's label above its control, space-xs apart (forms.md:70; rekta.css:427–428).
+        // A field's label above its control, space-xs apart (forms.md:70; rekta.css:428–429).
         Column {
             spacing: Tokens.spaceXs
 
@@ -1068,7 +1068,7 @@ Item {
                 id: picker
 
                 objectName: `${deviceRow.kind}Device`
-                // As wide as the row (rekta.css:429, an input is 100% wide).
+                // As wide as the row (rekta.css:430, an input is 100% wide).
                 implicitWidth: deviceRow.width
                 label: deviceRow.name
                 options: deviceRow.devices.map(node => ({ text: controls.deviceName(node), value: node }))
@@ -1159,7 +1159,7 @@ Item {
         required property string glyph
         required property real volume
         required property bool muted
-        // What a press does, as the button's tip; its name says what it sets too (forms.md:374–379).
+        // What a press does, as the button's tip; its name says what it sets too (forms.md:389–394).
         readonly property string pressWord: muted ? "ton an" : "stumm schalten"
 
         implicitHeight: Math.max(muteButton.implicitHeight, volumeSlider.implicitHeight)
@@ -1180,7 +1180,7 @@ Item {
             }
         }
 
-        // The rest of the line, space-m after the button as the value is after the track (rekta.css:568).
+        // The rest of the line, space-m after the button as the value is after the track (rekta.css:569).
         Slider {
             id: volumeSlider
 

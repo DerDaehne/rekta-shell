@@ -45,7 +45,7 @@ FocusScope {
     readonly property string windowTitle: `${places[place].title} · rekta einstellungen`
     // The same rule as the pivot's: sideways when wide and tall enough, else compact.
     readonly property int columns: Prefs.sizeClass(width, height) === "sideways" ? 2 : 1
-    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1196; Panorama.inset).
+    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1215; Panorama.inset).
     readonly property real inset: columns === 2 ? Tokens.spaceXl : Tokens.spaceM
     // Two columns of two tile units, with the gap between and the pivot's inset on both sides.
     readonly property real minimumWidth: 4 * Tokens.tileUnit + Tokens.spaceXl + 2 * Tokens.spaceXl
@@ -105,7 +105,7 @@ FocusScope {
     // Rekta's advice on the picture just chosen, said once beneath the choice; the next choice takes it away
     // (shell.md:193–198).
     property string groundAdvice
-    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:1068–1109).
+    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:1069–1110).
     property int groundMeasure: 0
     readonly property GroundCheck groundCheck: GroundCheck {
         onMeasured: (number, answer) => {
@@ -232,7 +232,7 @@ FocusScope {
     }
 
     // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
-    // (site/index.html:790) or while it cannot be shown.
+    // (site/index.html:767) or while it cannot be shown.
     function groundReason(index: int): string {
         return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
     }
@@ -477,7 +477,7 @@ FocusScope {
                         id: groundChoice
 
                         objectName: "background"
-                        // Segments only where their options fit on one line, else a Select (forms.md:178–179); the focus
+                        // Segments only where their options fit on one line, else a Select (forms.md:193–194); the focus
                         // goes along.
                         readonly property bool fits: optionsWidth <= parent.width
 
@@ -559,7 +559,7 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:787–798).
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:766–774).
             Button {
                 objectName: "choosePicture"
                 text: "bild wählen…"
@@ -727,7 +727,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1200); sideways they stand space-xl apart (layout.md:97–100).
+                    // Each group carries its own space-xl above and below (rekta.css:1219); sideways they stand space-xl apart (layout.md:97–100).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -743,7 +743,7 @@ FocusScope {
                             objectName: `group-${modelData}`
                             width: page.columnWidth
                             // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
-                            // one before it with no line between (layout.md:83–130; rekta.css:1200–1203).
+                            // one before it with no line between (layout.md:83–130; rekta.css:1219–1222).
                             topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
@@ -764,7 +764,7 @@ FocusScope {
         }
     }
 
-    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1235–1249, :1499).
+    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1254–1268, :1524).
     Toaster {
         id: toaster
 
