@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs Plasma's ksplashqml command. Only in the rekta session does it get rekta's splash package, by its path so that
+# no list of Plasma's look-and-feel packages shows it, and the Rekta module the splash draws with. The splash fades onto
+# the shell's ground, so it reads the person's settings the way the shell does: it may read local files from QML, and
+# it takes their paths as its last three arguments (the Nix defaults, settings.json, kdeglobals).
+if [ "${XDG_SESSION_DESKTOP:-}" = rekta ]; then
+  export QML_IMPORT_PATH="@REKTA_SHELL_DIR@:@REKTA_QML_DIR@${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+  export QML_XHR_ALLOW_FILE_READ=1
+  config="${XDG_CONFIG_HOME:-$HOME/.config}"
+  set -- "$@" "@REKTA_SPLASH_DIR@" "@REKTA_DEFAULTS_FILE@" "$config/rekta-shell/settings.json" "$config/kdeglobals"
+fi
+exec "$@"

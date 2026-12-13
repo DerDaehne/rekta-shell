@@ -1,0 +1,9 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Description": "Rekta's splash for the rekta session: the ground, the word and the large busy line",
+        "Id": "rekta-splash",
+        "License": "MIT",
+        "Name": "rekta splash"
+    }
+}

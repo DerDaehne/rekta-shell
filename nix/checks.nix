@@ -12,6 +12,7 @@ let
       ../shell
       ../settings
       ../lockscreen
+      ../splash
       ../kwin/tabbox/rekta-recent/contents/ui
       ../tests
     ];
@@ -39,6 +40,7 @@ let
     "rekta-shell.service"
     "plasma-kwin_wayland.service.d/rekta-session.conf"
     "plasma-kded6.service.d/rekta-session.conf"
+    "plasma-ksplash.service.d/rekta-session.conf"
     "plasma-plasmashell.service.d/rekta-session.conf"
     "plasma-workspace.target.d/rekta-shell.conf"
   ];
@@ -132,6 +134,10 @@ in
     # rekta-kwin puts this directory on the import path of the greeter, whose lock screen asks the shell through it.
     test -f lib/qt-6/qml/RektaShell/DBus/qmldir
     grep -qx '\[Module-mprisservice\]\[$i\]' share/rekta-kded/kded5rc
+    # rekta-ksplash hands ksplashqml this package by its path; it lies where only the rekta session looks.
+    grep -qF '"${rekta-shell}/share/rekta-kwin/splash/rekta-splash"' libexec/rekta-ksplash
+    grep -qF '"KPackageStructure": "Plasma/LookAndFeel"' share/rekta-kwin/splash/rekta-splash/metadata.json
+    test -f share/rekta-kwin/splash/rekta-splash/contents/splash/Splash.qml
     # The greeter KWin starts finds the lock screen's package by this name, under KWin's data dirs alone.
     grep -qx '  export PLASMA_DEFAULT_SHELL=rekta-lockscreen' libexec/rekta-kwin
     grep -qF '"Id": "rekta-lockscreen"' share/rekta-kwin/plasma/shells/rekta-lockscreen/metadata.json
@@ -285,6 +291,18 @@ in
     touch $out
   '';
 
+  # The same for KSplash: its drop-in replaces ksplashqml's command in both sessions.
+  ksplash-drop-in-follows-plasma = pkgs.runCommand "rekta-shell-ksplash-drop-in-follows-plasma" { } ''
+    plasma=$(sed -n 's/^ExecStart=//p' ${qt.plasma-workspace}/share/systemd/user/plasma-ksplash.service)
+    rekta=$(sed -n 's|^ExecStart=${rekta-shell}/libexec/rekta-ksplash ||p' \
+      ${rekta-shell}/share/systemd/user/plasma-ksplash.service.d/rekta-session.conf)
+    if [ "$rekta" != "$plasma" ]; then
+      echo "the rekta drop-in runs '$rekta' through rekta-ksplash, plasma-ksplash.service runs '$plasma'" >&2
+      exit 1
+    fi
+    touch $out
+  '';
+
   # The spellings of "dock" that tell the fade-back the shell's surfaces apart (the Start's "dOck", the session bar's
   # "DOCK", the key map's "Dock" and others) are docks only while KWin ignores the case as it types a layer surface; else
   # KWin takes them for normal windows.
@@ -313,14 +331,16 @@ in
     pkgs.runCommand "rekta-shell-drop-ins-change-only-rekta" { } ''
       expect() {
         local script=$1 given=$2 handed=$3
-        if ! diff <(env -i $handed ${child} 'two words' --flag) \
+        shift 3
+        # What the script appends to the command, which the command gets as arguments of its own.
+        if ! diff <(env -i $handed ${child} 'two words' --flag "$@") \
           <(env -i $given ${rekta-shell}/libexec/$script ${child} 'two words' --flag) >&2; then
           echo "$script turns '$given' into more or less than '$handed'" >&2
           exit 1
         fi
       }
       session="XDG_CONFIG_DIRS=/session/xdg XDG_DATA_DIRS=/session/share QT_PLUGIN_PATH=/session/plugins QML_IMPORT_PATH=/session/qml"
-      for script in rekta-kwin rekta-kded; do
+      for script in rekta-kwin rekta-kded rekta-ksplash; do
         for desktop in XDG_SESSION_DESKTOP=KDE XDG_SESSION_DESKTOP= ""; do
           expect $script "$desktop $session" "$desktop $session"
           expect $script "$desktop" "$desktop"
@@ -332,6 +352,7 @@ in
       kded=${rekta-shell}/share/rekta-kded
       expect rekta-kded "$rekta $session" "$rekta $session XDG_CONFIG_DIRS=$kded:/session/xdg"
       expect rekta-kded "$rekta" "$rekta XDG_CONFIG_DIRS=$kded:/etc/xdg"
+      splash=${rekta-shell}/share/rekta-kwin/splash/rekta-splash
       kwin=${rekta-shell}/share/rekta-kwin
       plugins=${rekta-shell}/lib/rekta-kwin/plugins
       module=${rekta-shell}/share/rekta-shell:${rekta-shell}/lib/qt-6/qml
@@ -340,6 +361,12 @@ in
         XDG_DATA_DIRS=$kwin:/session/share QT_PLUGIN_PATH=$plugins:/session/plugins QML_IMPORT_PATH=$module:/session/qml $style"
       expect rekta-kwin "$rekta" "$rekta XDG_CONFIG_DIRS=$kwin/kwin:/etc/xdg XDG_DATA_DIRS=$kwin:/usr/local/share:/usr/share \
         QT_PLUGIN_PATH=$plugins QML_IMPORT_PATH=$module $style"
+      ksplash="QML_IMPORT_PATH=$module QML_XHR_ALLOW_FILE_READ=1"
+      expect rekta-ksplash "$rekta XDG_CONFIG_HOME=/cfg" "$rekta XDG_CONFIG_HOME=/cfg $ksplash" \
+        $splash "" /cfg/rekta-shell/settings.json /cfg/kdeglobals
+      expect rekta-ksplash "$rekta HOME=/user QML_IMPORT_PATH=/session/qml" \
+        "$rekta HOME=/user QML_IMPORT_PATH=$module:/session/qml QML_XHR_ALLOW_FILE_READ=1" \
+        $splash "" /user/.config/rekta-shell/settings.json /user/.config/kdeglobals
       touch $out
     '';
 
@@ -371,7 +398,7 @@ in
 
   # No unit test can load a surface: each blur goes through BlurRegion, which takes it away under less transparency.
   blur-goes-through-blur-region = pkgs.runCommand "rekta-shell-blur-goes-through-blur-region" { } ''
-    if grep -rn --include='*.qml' blurRegion ${../shell} ${../settings} ${../lockscreen} |
+    if grep -rn --include='*.qml' blurRegion ${../shell} ${../settings} ${../lockscreen} ${../splash} |
       grep -v 'BackgroundEffect.blurRegion: BlurRegion {$'; then
       echo "a surface blurs past BlurRegion, so less transparency would keep its blur" >&2
       exit 1
@@ -383,11 +410,11 @@ in
   # height, surface-2 and the soft status roles. A rectangle is square except a tile (2px) and the round parts built on
   # its radius, so any other radius is a rectangle Rekta does not draw.
   rekta-aliases-unread = pkgs.runCommand "rekta-shell-rekta-aliases-unread" { } ''
-    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\bbeadsTrack\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen}; then
+    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\bbeadsTrack\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
       echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, beadsTrack, rowHeight, surface2 or a soft status role)" >&2
       exit 1
     fi
-    if grep -rnE --include='*.qml' --exclude=Tokens.qml '\b(radius|(top|bottom)(Left|Right)Radius): ' ${../shell} ${../settings} ${../lockscreen} |
+    if grep -rnE --include='*.qml' --exclude=Tokens.qml '\b(radius|(top|bottom)(Left|Right)Radius): ' ${../shell} ${../settings} ${../lockscreen} ${../splash} |
       grep -vE '(radius|Radius): (Tokens\.radiusTile|2 \* Tokens\.radiusTile|parent\.radius|0)$'; then
       echo "a rectangle has a corner radius other than a tile's" >&2
       exit 1
@@ -398,7 +425,7 @@ in
   # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:266–278)
   # from its text: every list names ss02 or comes from Typeface, and a text that sets a family sets its list beside it.
   typeface-sets-ss02 = pkgs.runCommand "rekta-shell-typeface-sets-ss02" { } ''
-    files=$(find ${../shell} ${../settings} ${../lockscreen} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')
+    files=$(find ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')
     # tst_typeface sets the lists it compares with and without ss02 on purpose.
     if grep -nE --exclude=tst_typeface.qml 'font\.features[[:space:]]*:' $files | grep -vE 'Typeface\.(features|tabular)|ss02'; then
       echo "a font.features list without ss02 replaces Rekta's whole set: take Typeface.features or Typeface.tabular" >&2
@@ -430,7 +457,7 @@ in
   # again on any file there; the shell reads them through AppEntries alone. The session bar's and the Start's windows no
   # unit test can instantiate: their system monitor and pins follow the entries only as written here.
   apps-come-from-app-entries = pkgs.runCommand "rekta-shell-apps-come-from-app-entries" { } ''
-    if grep -rnE --include='*.qml' --include='*.js' '\bDesktopEntries\b|heuristicLookup' ${../shell} ${../settings} ${../lockscreen}; then
+    if grep -rnE --include='*.qml' --include='*.js' '\bDesktopEntries\b|heuristicLookup' ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
       echo "the shell reads desktop entries through Quickshell's DesktopEntries instead of AppEntries" >&2
       exit 1
     fi
@@ -588,7 +615,7 @@ in
   no-debug-logging = pkgs.runCommand "rekta-shell-no-debug-logging" { } ''
     if grep -rnE --include='*.qml' --include='*.js' \
       '\bconsole\.(log|debug|trace|dir|dirxml|table|time[A-Za-z]*|count[A-Za-z]*|assert)\b|(^|[^.A-Za-z0-9_])print\(' \
-      ${../shell} ${../settings} ${../lockscreen}; then
+      ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
       echo "debug output left in the code: use console.info, console.warn or console.error for output that is meant to stay" >&2
       exit 1
     fi

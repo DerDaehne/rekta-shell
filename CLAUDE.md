@@ -198,7 +198,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   a drop-in on `plasma-kded6.service` runs kded6 through `libexec/rekta-kded`, which only
   in the rekta session puts `share/rekta-kded` (a `kded5rc` that keeps KDE's media
   controller `mprisservice` unloaded, so the media keys reach the shell alone) before
-  `XDG_CONFIG_DIRS`; `kded-drop-in-follows-plasma` guards it. The package
+  `XDG_CONFIG_DIRS`; `kded-drop-in-follows-plasma` guards it. A drop-in on
+  `plasma-ksplash.service` runs `ksplashqml` through `libexec/rekta-ksplash`, which only
+  in the rekta session hands it the splash package `share/rekta-kwin/splash/rekta-splash`
+  by its path (Plasma lists nothing), the Rekta module, `QML_XHR_ALLOW_FILE_READ=1` and the
+  paths of the Nix defaults, `settings.json` and `kdeglobals` as its last three arguments, which
+  `SplashPrefs` reads for the theme, ground, contrast and reduced motion of the shell the splash fades
+  onto; `ksplash-drop-in-follows-plasma` guards it. The package
   installs them with their paths filled in (`share/wayland-sessions`, `libexec`,
   `lib/systemd/user`).
 - `lockscreen/` is the Plasma shell package `rekta-lockscreen` with only

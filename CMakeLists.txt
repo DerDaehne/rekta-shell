@@ -16,6 +16,7 @@ include(KDEInstallDirs)
 set(QUICKSHELL quickshell CACHE STRING "Quickshell, as the starter runs it")
 set(KWIN_WAYLAND_WRAPPER ${KDE_INSTALL_FULL_BINDIR}/kwin_wayland_wrapper CACHE FILEPATH "KWin's start command")
 set(KDED6 ${KDE_INSTALL_FULL_BINDIR}/kded6 CACHE FILEPATH "kded6's start command")
+set(KSPLASHQML ${KDE_INSTALL_FULL_BINDIR}/ksplashqml CACHE FILEPATH "ksplashqml, KSplash's start command")
 set(STARTPLASMA_WAYLAND ${KDE_INSTALL_FULL_BINDIR}/startplasma-wayland CACHE FILEPATH "Plasma's session start")
 set(PLASMA_DBUS_RUN_SESSION_IF_NEEDED ${KDE_INSTALL_FULL_LIBEXECDIR}/plasma-dbus-run-session-if-needed
     CACHE FILEPATH "Plasma's session bus starter")
@@ -30,6 +31,7 @@ set(REKTA_SETTINGS_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-settings)
 set(REKTA_KWIN_DATA_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kwin)
 set(REKTA_KWIN_PLUGIN_DIR ${KDE_INSTALL_FULL_LIBDIR}/rekta-kwin/plugins)
 set(REKTA_KDED_CONFIG_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kded)
+set(REKTA_SPLASH_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kwin/splash/rekta-splash)
 # Starts with a newline and ends a line in the starters, so an unset file leaves no blank line.
 set(REKTA_DEFAULTS_EXPORT "")
 if(REKTA_DEFAULTS_FILE)
@@ -47,6 +49,7 @@ configure_file(session/rekta.desktop ${generated}/rekta.desktop @ONLY)
 configure_file(session/rekta-session ${generated}/rekta-session @ONLY)
 configure_file(session/rekta-kwin ${generated}/rekta-kwin @ONLY)
 configure_file(session/rekta-kded ${generated}/rekta-kded @ONLY)
+configure_file(session/rekta-ksplash ${generated}/rekta-ksplash @ONLY)
 configure_file(session/rekta-shell.in ${generated}/rekta-shell @ONLY)
 configure_file(settings/rekta-settings.in ${generated}/rekta-settings @ONLY)
 configure_file(session/systemd/rekta-shell.service ${generated}/rekta-shell.service @ONLY)
@@ -54,6 +57,8 @@ configure_file(session/systemd/plasma-kwin_wayland.service.d/rekta-session.conf
     ${generated}/kwin-rekta-session.conf @ONLY)
 configure_file(session/systemd/plasma-kded6.service.d/rekta-session.conf
     ${generated}/kded-rekta-session.conf @ONLY)
+configure_file(session/systemd/plasma-ksplash.service.d/rekta-session.conf
+    ${generated}/ksplash-rekta-session.conf @ONLY)
 
 # KWin's parts live under rekta-kwin and kded's under rekta-kded, where only the rekta session looks; nothing goes into
 # share/kwin, etc/xdg or the plugin directory of Qt, which every session reads.
@@ -62,19 +67,22 @@ install(DIRECTORY kwin/effects kwin/tabbox DESTINATION ${KDE_INSTALL_DATADIR}/re
 install(FILES kwin/kwinrc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
 install(FILES session/kded5rc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kded)
 install(DIRECTORY lockscreen/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/plasma/shells/rekta-lockscreen)
+install(DIRECTORY splash/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/splash/rekta-splash)
 
 install(PROGRAMS ${generated}/rekta-shell ${generated}/rekta-settings DESTINATION ${KDE_INSTALL_BINDIR})
 install(FILES settings/shell.qml DESTINATION ${KDE_INSTALL_DATADIR}/rekta-settings)
 install(FILES settings/rekta-settings.desktop DESTINATION ${KDE_INSTALL_APPDIR})
 
 install(FILES ${generated}/rekta.desktop DESTINATION ${KDE_INSTALL_DATADIR}/wayland-sessions)
-install(PROGRAMS ${generated}/rekta-session ${generated}/rekta-kwin ${generated}/rekta-kded
+install(PROGRAMS ${generated}/rekta-session ${generated}/rekta-kwin ${generated}/rekta-kded ${generated}/rekta-ksplash
     DESTINATION ${KDE_INSTALL_LIBEXECDIR})
 install(FILES ${generated}/rekta-shell.service DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR})
 install(FILES ${generated}/kwin-rekta-session.conf
     DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}/plasma-kwin_wayland.service.d RENAME rekta-session.conf)
 install(FILES ${generated}/kded-rekta-session.conf
     DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}/plasma-kded6.service.d RENAME rekta-session.conf)
+install(FILES ${generated}/ksplash-rekta-session.conf
+    DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}/plasma-ksplash.service.d RENAME rekta-session.conf)
 install(FILES session/systemd/plasma-plasmashell.service.d/rekta-session.conf
     DESTINATION ${KDE_INSTALL_SYSTEMDUSERUNITDIR}/plasma-plasmashell.service.d)
 install(FILES session/systemd/plasma-workspace.target.d/rekta-shell.conf

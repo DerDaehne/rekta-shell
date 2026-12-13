@@ -28,6 +28,7 @@ BuildRequires:  qt6-qtbase-private-devel
 # Plasma's own units, which %%check compares the session's drop-ins with
 BuildRequires:  kwin
 BuildRequires:  kf6-kded
+BuildRequires:  plasma-workspace
 BuildRequires:  desktop-file-utils
 # The QML tests
 BuildRequires:  qt6-qtdeclarative-devel
@@ -129,6 +130,15 @@ if [ "$rekta" != "$plasma" ]; then
     echo "the rekta drop-in runs '$rekta' through rekta-kded, plasma-kded6.service runs '$plasma'" >&2
     exit 1
 fi
+# The same for KSplash.
+plasma=$(sed -n 's/^ExecStart=//p' %{_userunitdir}/plasma-ksplash.service)
+rekta=$(sed -n 's|^ExecStart=%{_libexecdir}/rekta-ksplash ||p' \
+    %{buildroot}%{_userunitdir}/plasma-ksplash.service.d/rekta-session.conf)
+test -n "$plasma"
+if [ "$rekta" != "$plasma" ]; then
+    echo "the rekta drop-in runs '$rekta' through rekta-ksplash, plasma-ksplash.service runs '$plasma'" >&2
+    exit 1
+fi
 
 # Plasma reads these in every session: the package may put nothing there.
 for path in %{_datadir}/kwin %{_qt6_plugindir}/kwin %{_sysconfdir}/xdg; do
@@ -175,6 +185,7 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %{_libexecdir}/rekta-session
 %{_libexecdir}/rekta-kwin
 %{_libexecdir}/rekta-kded
+%{_libexecdir}/rekta-ksplash
 %{_datadir}/rekta-shell/
 %{_datadir}/rekta-settings/
 %{_datadir}/rekta-kwin/
@@ -188,6 +199,8 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %{_userunitdir}/plasma-kwin_wayland.service.d/rekta-session.conf
 %dir %{_userunitdir}/plasma-kded6.service.d
 %{_userunitdir}/plasma-kded6.service.d/rekta-session.conf
+%dir %{_userunitdir}/plasma-ksplash.service.d
+%{_userunitdir}/plasma-ksplash.service.d/rekta-session.conf
 %dir %{_userunitdir}/plasma-plasmashell.service.d
 %{_userunitdir}/plasma-plasmashell.service.d/rekta-session.conf
 %dir %{_userunitdir}/plasma-workspace.target.d
