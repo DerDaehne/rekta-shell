@@ -183,7 +183,6 @@ TestCase {
         compare(turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]), escape);
         compare(start.closingTime, escapeTime);
         verify(turner.back, "back, the way it came");
-        compare(turner.edge, "bottom");
         finger.letGo();
     }
 

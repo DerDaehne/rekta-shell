@@ -112,9 +112,11 @@ TestCase {
                     spacing: Tokens.spaceM
 
                     Title {
+                        objectName: "heading"
                         text: "nightly 2"
                     }
                     Body {
+                        objectName: "result"
                         text: "ran 14 minutes, all 212 tests passed"
                     }
                     Row {
@@ -125,6 +127,7 @@ TestCase {
                             text: "run again"
                         }
                         Button {
+                            objectName: "logsButton"
                             text: "logs"
                             variant: "quiet"
                         }
@@ -286,6 +289,27 @@ TestCase {
     // The rotation a turning part carries, or null when it rests.
     function rotationOf(item: Item): var {
         return Array.from(item.transform).find(transform => (transform as Rotation) !== null) ?? null;
+    }
+
+    // The lift a rising part carries, or null when it rests.
+    function translateOf(item: Item): var {
+        return Array.from(item.transform).find(transform => (transform as Translate) !== null) ?? null;
+    }
+
+    // Rekta's ease-landing, a cubic-bezier through (x1, y1) and (x2, y2): where a motion is `share` of the way along its time.
+    function landing(share: real): real {
+        const [x1, y1, x2, y2] = Tokens.easeLanding;
+        const at = (a, b, t) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+        let low = 0;
+        let high = 1;
+        for (let i = 0; i < 40; i++) {
+            const mid = (low + high) / 2;
+            if (at(x1, x2, mid) < share)
+                low = mid;
+            else
+                high = mid;
+        }
+        return at(y1, y2, (low + high) / 2);
     }
 
     // Starts the turn from the first place to the second with its clock stopped, so each test sets the moment.
@@ -743,83 +767,204 @@ TestCase {
         compare(named("summary").opacity, 1);
     }
 
-    // How much wider a part's top edge shows than its bottom edge: above 0 when its top leans toward the viewer.
-    function topLean(item: Item): real {
-        const width = (left, right) => right.x - left.x;
-        const top = width(item.mapToItem(scene, 0, 0), item.mapToItem(scene, item.width, 0));
-        const bottom = width(item.mapToItem(scene, 0, item.height), item.mapToItem(scene, item.width, item.height));
-        return top - bottom;
+    readonly property real frame: 1000 / 240
+
+    // The second place rising at the Start's pace, its clock stopped at its hand-over.
+    function riseSecond(options: var) {
+        turner.go(null, second, Object.assign({
+            rise: true,
+            tempo: 0.5
+        }, options));
+        turner.paused = true;
     }
 
-    function test_folded_up_each_part_turns_on_its_own_bottom_line_from_its_middle_wherever_its_place_lies_and_whatever_clips_it() {
-        const clipped = createTemporaryObject(clippedComponent, testCase);
-        const clippedTurner = findChild(clipped, "turner");
-        clippedTurner.go(findChild(clipped, "place"), null, {
-            edge: "bottom"
+    function risingNames(): var {
+        return turner.arrivingTurns.map(turn => turn.part.item.objectName || "summary");
+    }
+
+    function startsAfterHandOver(): var {
+        return turner.arrivingTurns.map(turn => turn.at - turner.handOverAt);
+    }
+
+    function test_a_rising_part_waits_32_px_down_and_clear_then_shows_only_a_lift_and_a_fade_never_a_turn() {
+        riseSecond({
+            title: named("heading")
         });
-        clippedTurner.paused = true;
-        for (const name of ["flush", "lower", "beside"]) {
-            const rotation = rotationOf(findChild(clipped, name));
-            compare(rotation.axis, Qt.vector3d(1, 0, 0), name);
-            compare(rotation.origin, Qt.vector3d(85, 170, 0), name);
-            fuzzyCompare(rotation.distanceToPlane, 1004, 1e-9);
+        const tile = named("summary");
+        const turn = turnOf(turner.arrivingTurns, tile);
+        compare(translateOf(tile).y, Tokens.arriveDistance);
+        compare(tile.opacity, 0);
+        turner.elapsed = turn.at + turn.duration / 2;
+        const lift = translateOf(tile).y;
+        verify(lift > 0 && lift < Tokens.arriveDistance, `${lift}`);
+        for (const other of turner.arrivingTurns)
+            compare(rotationOf(other.part.item), null, other.part.item.objectName);
+    }
+
+    function test_every_part_rises_on_ease_landing_over_300_ms_and_fades_in_over_125_with_no_overshoot_frame_by_frame() {
+        riseSecond({
+            title: named("heading")
+        });
+        const turns = turner.arrivingTurns;
+        const end = Math.max(...turns.map(turn => turn.at + turn.duration));
+        const liftAt = (turn, time) => Tokens.arriveDistance * (1 - landing(Math.min(1, Math.max(0, (time - turn.at) / turn.duration))));
+        const fadeAt = (turn, time) => landing(Math.min(1, Math.max(0, (time - turn.at) / (125))));
+        const before = new Map(turns.map(turn => [turn, {
+                lift: Tokens.arriveDistance,
+                fade: 0
+            }]));
+        for (let time = 0; time <= end; time += frame) {
+            turner.elapsed = time;
+            for (const turn of turns) {
+                const item = turn.part.item;
+                const lift = translateOf(item)?.y ?? 0;
+                const fade = item.opacity;
+                const name = `${item.objectName} at ${time} ms`;
+                verify(lift >= 0 && lift <= before.get(turn).lift, `${name}: ${lift} after ${before.get(turn).lift}`);
+                verify(fade <= 1 && fade >= before.get(turn).fade, `${name}: ${fade} after ${before.get(turn).fade}`);
+                verify(lift <= liftAt(turn, time - frame) + 1e-6 && lift >= liftAt(turn, time + frame) - 1e-6, `${name}: lift ${lift}`);
+                verify(fade >= fadeAt(turn, time - frame) - 1e-6 && fade <= fadeAt(turn, time + frame) + 1e-6, `${name}: fade ${fade}`);
+                before.set(turn, {
+                    lift: lift,
+                    fade: fade
+                });
+            }
         }
-        clippedTurner.finish();
+        turner.elapsed = end;
+        compare(turner.turning.length, 0, "each part let go as it landed");
+        for (const turn of turns) {
+            compare(translateOf(turn.part.item), null, turn.part.item.objectName);
+            compare(turn.part.item.opacity, 1, turn.part.item.objectName);
+            compare(turn.part.item.layer.enabled, false, turn.part.item.objectName);
+        }
     }
 
-    function test_about_the_bottom_edge_a_part_leaving_forward_tips_its_top_toward_the_viewer_and_an_arriving_one_rises_with_its_top_from_behind() {
-        turnToSecond({
-            edge: "bottom"
+    function test_a_part_fades_in_before_it_has_finished_rising() {
+        riseSecond({
+            title: named("heading")
         });
-        const tile = named("tile1");
-        const leaving = turnOf(turner.leavingTurns, tile);
-        turner.elapsed = leaving.at + leaving.duration / 2;
-        verify(rotationOf(tile).angle < 0);
-        verify(topLean(tile) > 1, `${topLean(tile)}`);
-        turner.elapsed = turner.handOverAt;
-        const summary = named("summary");
-        const arriving = turnOf(turner.arrivingTurns, summary);
-        turner.elapsed = arriving.at + arriving.duration / 4;
-        verify(rotationOf(summary).angle > 0);
-        verify(topLean(summary) < -1, `${topLean(summary)}`);
+        const turn = turnOf(turner.arrivingTurns, named("summary"));
+        compare(turn.duration, 300);
+        compare(turn.fade, 125);
+        turner.elapsed = turn.at + 125;
+        compare(named("summary").opacity, 1);
+        verify(translateOf(named("summary")).y > 0, "still rising");
     }
 
-    function test_about_the_bottom_edge_a_part_going_back_tips_its_top_away_from_the_viewer() {
-        turnToSecond();
-        turner.elapsed = 5000;
-        turner.go(second, first, {
-            back: true,
-            edge: "bottom"
+    function test_the_title_rises_at_once_and_the_others_in_reading_order_from_75_percent_of_its_rise_a_greet_step_apart_four_steps_at_most() {
+        riseSecond({
+            title: named("heading")
+        });
+        compare(risingNames(), ["heading", "result", "rerun", "logsButton", "summary"]);
+        compare(startsAfterHandOver(), [0, 262.5, 300, 337.5, 337.5]);
+    }
+
+    function test_nothing_but_the_title_moves_until_it_is_75_percent_through_and_then_the_first_other_part_follows() {
+        riseSecond({
+            title: named("heading")
+        });
+        const others = turner.arrivingTurns.slice(1);
+        for (let time = 0; time < 262.5; time += frame) {
+            turner.elapsed = time;
+            for (const turn of others) {
+                compare(translateOf(turn.part.item).y, Tokens.arriveDistance, `${turn.part.item.objectName} at ${time} ms`);
+                compare(turn.part.item.opacity, 0);
+            }
+            if (time > 0)
+                verify(translateOf(named("heading")).y < Tokens.arriveDistance, `the title at ${time} ms`);
+        }
+        turner.elapsed = 262.5 + frame;
+        verify(translateOf(named("result")).y < Tokens.arriveDistance, "the first other part has begun");
+        compare(translateOf(named("rerun")).y, Tokens.arriveDistance, "the next waits for its own step");
+    }
+
+    function test_without_a_title_part_the_first_part_rises_at_once_and_the_others_a_step_apart() {
+        riseSecond();
+        compare(startsAfterHandOver(), [0, 37.5, 75, 112.5, 112.5]);
+        riseSecond({
+            title: named("away")
+        });
+        compare(startsAfterHandOver(), [0, 37.5, 75, 112.5, 112.5], "a title that is none of its parts gives no lead");
+    }
+
+    function test_the_rise_is_the_same_32_px_at_full_pace_and_its_times_are_double() {
+        riseSecond({
+            title: named("heading"),
+            tempo: 1
+        });
+        compare(startsAfterHandOver(), [0, 525, 600, 675, 675]);
+        const turn = turnOf(turner.arrivingTurns, named("summary"));
+        compare(turn.duration, 600);
+        compare(turn.fade, 250);
+        compare(translateOf(named("summary")).y, Tokens.arriveDistance);
+    }
+
+    function test_in_a_mirrored_place_the_row_rises_from_its_right_where_the_front_is() {
+        second.LayoutMirroring.enabled = true;
+        second.LayoutMirroring.childrenInherit = true;
+        riseSecond({
+            title: named("heading")
+        });
+        const rerun = named("rerun").mapToItem(scene, 0, 0).x;
+        const logs = named("logsButton").mapToItem(scene, 0, 0).x;
+        verify(rerun > logs, "the first button stands at the right");
+        verify(risingNames().indexOf("rerun") < risingNames().indexOf("logsButton"));
+    }
+
+    function test_a_place_that_rose_gives_its_tiles_no_second_build_in() {
+        riseSecond({
+            title: named("heading")
+        });
+        compare(named("summary").arrival, "turned");
+        turner.finish();
+        compare(named("summary").arrival, "turned");
+        compare(translateOf(named("summary")), null);
+    }
+
+    function test_a_rise_held_for_a_finger_stands_on_the_plan_at_any_moment_and_returns_to_its_first_pose() {
+        turner.go(null, second, {
+            rise: true,
+            tempo: 0.5,
+            title: named("heading")
         });
         turner.paused = true;
-        const tile = named("summary");
-        const turn = turnOf(turner.leavingTurns, tile);
-        turner.elapsed = turn.at + Tokens.turnOutWhole * turn.duration;
-        compare(rotationOf(tile).axis, Qt.vector3d(1, 0, 0));
-        verify(topLean(tile) < -1, `${topLean(tile)}`);
+        turner.keepsLanded = true;
+        const turns = turner.arrivingTurns;
+        const end = Math.max(...turns.map(turn => turn.at + turn.duration));
+        turner.elapsed = end;
+        compare(turner.turning.length, turns.length, "landed, every part is still held");
+        for (const turn of turns) {
+            compare(translateOf(turn.part.item).y, 0, turn.part.item.objectName);
+            compare(turn.part.item.opacity, 1);
+        }
+        turner.elapsed = 0;
+        for (const turn of turns) {
+            compare(translateOf(turn.part.item).y, Tokens.arriveDistance, turn.part.item.objectName);
+            compare(turn.part.item.opacity, 0);
+        }
+        turner.drop();
+        for (const turn of turns)
+            compare(translateOf(turn.part.item), null, turn.part.item.objectName);
     }
 
-    function test_about_the_bottom_edge_the_pressed_tile_turns_last_from_its_pressed_pose() {
-        const tile = named("tile5");
-        mousePress(tile, tile.width * 0.8, tile.height * 0.8);
-        mouseRelease(tile, tile.width * 0.8, tile.height * 0.8);
-        turnToSecond({
-            pressed: tile,
-            edge: "bottom"
+    function test_under_reduced_motion_a_rising_place_stands_at_once_whole_and_still() {
+        Prefs.motion = "off";
+        turner.go(null, second, {
+            rise: true,
+            tempo: 0.5,
+            title: named("heading")
         });
-        const turn = turnOf(turner.leavingTurns, tile);
-        compare(turner.leavingTurns[turner.leavingTurns.length - 1], turn, "it goes last");
-        compare(turn.axis, Qt.vector3d(1, 0, 0));
-        compare([turn.originX, turn.originY], [tile.width / 2, tile.height]);
-        turner.elapsed = turn.at + turn.duration / 2;
-        verify(tile.sink > 0 && tile.sink < 1, "the press lets go along the turn");
-        verify(topLean(tile) > 1, `${topLean(tile)}`);
+        verify(!turner.running);
+        verify(second.visible);
+        compare(landedSpy.count, 1);
+        for (const name of ["heading", "result", "rerun", "summary"]) {
+            compare(translateOf(named(name)), null, name);
+            compare(named(name).opacity, 1, name);
+        }
     }
 
     function test_a_turn_that_keeps_its_landed_parts_can_be_set_back_from_its_end_and_the_next_turn_lets_them_go() {
-        turner.go(null, second, {
-            edge: "bottom"
-        });
+        turner.go(null, second);
         turner.paused = true;
         turner.keepsLanded = true;
         const turns = turner.arrivingTurns;
@@ -840,8 +985,7 @@ TestCase {
 
     function test_a_held_turn_keeps_the_place_leaving_past_the_hand_over_its_parts_set_back_whole_and_dropped_at_rest() {
         turner.go(first, null, {
-            back: true,
-            edge: "bottom"
+            back: true
         });
         turner.paused = true;
         turner.keepsLanded = true;
@@ -861,9 +1005,7 @@ TestCase {
     }
 
     function test_a_paused_turn_shows_whatever_moment_its_elapsed_time_names_earlier_ones_too() {
-        turnToSecond({
-            edge: "bottom"
-        });
+        turnToSecond();
         const tile = named("tile0");
         const turn = turnOf(turner.leavingTurns, tile);
         turner.elapsed = turn.at + turn.duration * 0.6;
@@ -874,19 +1016,6 @@ TestCase {
         compare(rotationOf(tile).angle, 0);
         compare(tile.opacity, 1);
         verify(first.visible);
-    }
-
-    function test_under_reduced_motion_a_turn_about_the_bottom_edge_stands_at_once() {
-        Prefs.motion = "off";
-        turner.go(first, second, {
-            edge: "bottom"
-        });
-        verify(!turner.running);
-        verify(!first.visible);
-        verify(second.visible);
-        compare(landedSpy.count, 1);
-        compare(rotationOf(named("summary")), null);
-        compare(named("summary").opacity, 1);
     }
 
     // Starts the turn of one frame's own scene, its clock stopped.

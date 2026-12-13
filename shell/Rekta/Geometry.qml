@@ -195,8 +195,9 @@ QtObject {
     readonly property real sameHeftStagger: 0.5
     readonly property real sameHeftWithin: 0.05
 
-    // Tiles building in, and tiles with news at once, follow one another four steps at most, the rest with the fourth:
-    // `min(var(--rk-i, 0), 3)` (rekta.css:129–130), `Math.min(news.n, 3)` (rekta.js:4491)
+    // Tiles building in, tiles with news at once and the parts of a place rising follow one another four steps at most, the
+    // rest with the fourth: `min(var(--rk-i, 0), 3)` (rekta.css:129–130), `Math.min(news.n, 3)` (rekta.js:4491),
+    // `Math.min(i, 3)` (rekta.js:592)
     readonly property int greetSteps: 3
     // Coming and going in a list or a grid (rekta.js:4428–4429, :4437, :4441–4442, :4462): a tile arrives from
     // `translateY(6px) scale(0.96)`, a row from `translateY(-6px)`; both leave over `duration-short * 0.6`, a tile to
@@ -257,8 +258,8 @@ QtObject {
     readonly property real arriveDrop: 8
 
     // The Start is a place called up many times an hour, so it turns at half the pace of a place change, `called ? 0.5
-    // : 1` (motion.md:63; rekta.js:615), and the windows step back and forward with it. Every time and stagger of these
-    // turns is its token's times this.
+    // : 1` (motion.md:63; rekta.js:615), and the windows step back and forward with it. Every time and stagger of its
+    // rising and turning is its token's times this; the distance a part rises is not halved.
     readonly property real startTempo: 0.5
 
     // enter(): a row arrives from `translateY(-6px)` (rekta.js:4429); leave(): a row drifts to `translateX(12px)` over

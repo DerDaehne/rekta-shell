@@ -153,36 +153,6 @@ TestCase {
         compare(turns.map(turn => turn.duration), [0, 0]);
     }
 
-    // A box 100 from the screen's leading side and 200 from its top, 800 by 600: its bottom edge lies at 800.
-    readonly property var box: ({
-            x: 100,
-            y: 200,
-            width: 800,
-            height: 600
-        })
-
-    function boxed(x: real, y: real, width: real, height: real): var {
-        return Object.assign(part(x, y, width, height), {
-            clip: box
-        });
-    }
-
-    function test_rekta_s_turn_is_about_the_vertical_axis_and_the_bottom_edge_s_about_the_horizontal_one() {
-        const tilePart = boxed(140, 300, tile, tile);
-        compare(Turnstile.plan([tilePart], Tokens.durationShort, 0)[0].axis, Qt.vector3d(0, 1, 0));
-        compare(Turnstile.plan([tilePart], Tokens.durationShort, 0, "bottom")[0].axis, Qt.vector3d(1, 0, 0));
-    }
-
-    function test_folded_up_each_part_turns_about_its_own_bottom_edge_from_its_middle_in_800_plus_1_2_times_its_own_height() {
-        const tilePart = boxed(101, 300, 150, 150);
-        const line = boxed(400, 300, 348, 23);
-        const turns = Turnstile.plan([tilePart, line], 400, 0, "bottom");
-        compare([turnOf(turns, tilePart).originX, turnOf(turns, tilePart).originY], [75, 150]);
-        compare([turnOf(turns, line).originX, turnOf(turns, line).originY], [174, 23]);
-        fuzzyCompare(turnOf(turns, tilePart).perspective, 980, 1e-9);
-        fuzzyCompare(turnOf(turns, line).perspective, 827.6, 1e-9);
-    }
-
     // The Start as it opens at 1920 × 1080: its title, its strip, three section heads in a row, the first row of tiles
     // under "angeheftet" and a line of text beside them a little lower, given out of order.
     readonly property var startTitle: part(48, 0, 1824, 94)
@@ -194,62 +164,57 @@ TestCase {
     readonly property var smallTile: part(808, 267, 170, 170)
     readonly property var sentence: part(1212, 284, 348, 23)
     readonly property var startLayout: [sentence, smallTile, todayHead, wideTile, startStrip, pinnedHead, startTitle, runningHead]
+    readonly property var startInOrder: [startTitle, startStrip, runningHead, pinnedHead, todayHead, wideTile, smallTile, sentence]
 
-    function test_folded_up_the_parts_start_in_reading_order_a_row_one_stagger_after_the_row_above_its_parts_spread_over_that_stagger_front_to_back() {
-        const turns = Turnstile.plan(startLayout, 400, 0, "bottom");
-        compare(turns.map(turn => turn.part), [startTitle, startStrip, runningHead, pinnedHead, todayHead, wideTile, smallTile, sentence]);
-        compare(turns.map(turn => turn.at), [0, 30, 60, 70, 80, 90, 105, 120]);
+    function test_a_rising_place_starts_its_title_at_once_and_the_others_a_greet_step_apart_after_75_percent_of_the_title_four_steps_at_most() {
+        const turns = Turnstile.risePlan(startLayout, startTitle, 1000);
+        compare(turns.map(turn => turn.part), startInOrder);
+        compare(turns.map(turn => turn.at - 1000), [0, 525, 600, 675, 675, 675, 675, 675]);
     }
 
-    function test_folded_up_parts_whose_tops_round_to_one_multiple_of_8_share_a_row_and_the_next_multiple_starts_the_next_row() {
+    function test_every_rising_part_takes_duration_long_and_fades_over_duration_short_whatever_its_size() {
+        const turns = Turnstile.risePlan(startLayout, startTitle, 0);
+        compare(turns.map(turn => turn.duration), turns.map(() => 600));
+        compare(turns.map(turn => turn.fade), turns.map(() => 250));
+        compare(turns.map(turn => turn.rises), turns.map(() => true));
+    }
+
+    function test_without_a_title_among_the_parts_the_first_part_starts_at_once_and_the_rest_a_greet_step_apart() {
+        for (const title of [null, part(0, 0, 10, 10)])
+            compare(Turnstile.risePlan(startLayout, title, 0).map(turn => turn.at), [0, 75, 150, 225, 225, 225, 225, 225]);
+    }
+
+    function test_a_title_that_does_not_stand_first_starts_at_once_and_still_counts_as_its_step() {
+        const before = part(0, 0, 100, 20);
+        const title = part(200, 0, 100, 20);
+        const after = part(400, 0, 100, 20);
+        const turns = Turnstile.risePlan([after, title, before], title, 0);
+        compare(turns.map(turn => turn.part), [before, title, after]);
+        compare(turns.map(turn => turn.at), [450, 0, 600]);
+    }
+
+    function test_rising_parts_whose_tops_round_to_one_multiple_of_8_share_a_row_and_the_next_multiple_starts_the_next_row() {
         const atTop196 = part(0, 196, 100, 20);
         const atTop203 = part(200, 203, 100, 20);
         const atTop204 = part(0, 204, 100, 20);
-        const turns = Turnstile.plan([atTop204, atTop203, atTop196], 400, 1000, "bottom");
+        const turns = Turnstile.risePlan([atTop204, atTop203, atTop196], null, 1000);
         compare(turns.map(turn => turn.part), [atTop196, atTop203, atTop204]);
-        compare(turns.map(turn => turn.at), [1000, 1015, 1030]);
+        compare(turns.map(turn => turn.at), [1000, 1075, 1150]);
     }
 
-    function test_folded_up_a_row_of_seven_tiles_starts_its_last_one_before_the_first_of_the_row_below() {
-        const row = [0, 1, 2, 3, 4, 5, 6].map(column => part(48 + 178 * column, 267, 170, 170));
-        const below = part(48, 445, 170, 170);
-        const turns = Turnstile.plan([below, ...row.slice().reverse()], 400, 0, "bottom");
-        compare(turns.map(turn => turn.part), [...row, below]);
-        compare(turns.map(turn => Math.round(turn.at * 1000) / 1000), [0, 4.286, 8.571, 12.857, 17.143, 21.429, 25.714, 30]);
+    function test_in_a_mirrored_place_a_row_rises_from_its_right_edge_not_its_left() {
+        const wide = part(0, 0, 500, 20);
+        const narrow = part(100, 0, 100, 20);
+        const near = part(300, 0, 100, 20);
+        compare(Turnstile.risePlan([near, narrow, wide], null, 0, false).map(turn => turn.part), [wide, narrow, near]);
+        compare(Turnstile.risePlan([near, narrow, wide], null, 0, true).map(turn => turn.part), [wide, near, narrow]);
     }
 
-    function test_folded_up_heft_sets_only_how_long_a_part_takes() {
-        const square = part(808, 267, 150, 150);
-        const turns = Turnstile.plan([sentence, startTitle, square], 400, 0, "bottom");
-        compare(turns.map(turn => turn.part), [startTitle, square, sentence]);
-        compare(turns.map(turn => turn.at), [0, 30, 60]);
-        fuzzyCompare(turnOf(turns, startTitle).duration, 560, 1e-9);
-        fuzzyCompare(turnOf(turns, square).duration, 320, 1e-9);
-        fuzzyCompare(turnOf(turns, sentence).duration, 400 * Turnstile.heft(348, 23), 1e-9);
-    }
-
-    function test_folded_away_backwards_the_last_part_in_goes_first_and_the_title_last() {
-        const turns = Turnstile.plan(startLayout, 250, 0, "bottom", true);
-        const startOf = wanted => turnOf(turns, wanted).at;
-        compare([startTitle, startStrip, runningHead, pinnedHead, todayHead, wideTile, smallTile, sentence].map(startOf), [120, 90, 60, 50, 40, 30, 15, 0]);
-    }
-
-    function test_folded_away_the_pressed_tile_turns_last_about_its_own_bottom_edge_in_a_row_of_its_own() {
-        const pressed = part(452, 445, 170, 170);
-        const others = Turnstile.plan(startLayout, 250, 0, "bottom");
-        const turn = Turnstile.pressedTurn(pressed, 250, others, 0, "bottom");
-        compare(turn.at, 120);
-        compare(turn.axis, Qt.vector3d(1, 0, 0));
-        compare([turn.originX, turn.originY], [85, 170]);
-        fuzzyCompare(turn.perspective, 1004, 1e-9);
-    }
-
-    function test_under_reduced_motion_every_part_folds_at_once_and_in_no_time_either_way() {
+    function test_under_reduced_motion_every_part_rises_at_once_and_in_no_time() {
         Tokens.reducedMotion = true;
-        for (const backwards of [false, true]) {
-            const turns = Turnstile.plan(startLayout, Tokens.durationModerate, 0, "bottom", backwards);
-            compare(turns.map(turn => turn.at), [0, 0, 0, 0, 0, 0, 0, 0]);
-            compare(turns.map(turn => turn.duration), [0, 0, 0, 0, 0, 0, 0, 0]);
-        }
+        const turns = Turnstile.risePlan(startLayout, startTitle, 0);
+        compare(turns.map(turn => turn.at), [0, 0, 0, 0, 0, 0, 0, 0]);
+        compare(turns.map(turn => turn.duration), [0, 0, 0, 0, 0, 0, 0, 0]);
+        compare(turns.map(turn => turn.fade), [0, 0, 0, 0, 0, 0, 0, 0]);
     }
 }

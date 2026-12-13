@@ -1002,11 +1002,10 @@ TestCase {
         tryVerify(() => start.phase === "open", 3000);
     }
 
-    // The turns against Rekta's plan for the same parts from `from`, about the same edge: each part's time and the starts
-    // after `from` are `pace` of Rekta's. The starts are compared as a set: parts alike in row, place and heft may swap
-    // their order.
+    // The turns against Rekta's plan for the same parts from `from`: each part's time and the starts after `from` are
+    // `pace` of Rekta's. The starts are compared as a set: parts alike in row, place and heft may swap their order.
     function verifyPace(turns: var, rektaDuration: real, from: real, pace: real) {
-        const rekta = Turnstile.plan(turns.map(turn => turn.part), rektaDuration, from, turner.edge, turner.back);
+        const rekta = Turnstile.plan(turns.map(turn => turn.part), rektaDuration, from);
         verify(turns.length > 0);
         for (const turn of turns)
             fuzzyCompare(turn.duration, pace * rekta.find(planned => planned.part === turn.part).duration, 1e-9, "times");
@@ -1015,11 +1014,21 @@ TestCase {
         starts(turns).forEach((at, index) => fuzzyCompare(at, pace * rektaStarts[index], 1e-9, "starts"));
     }
 
-    function test_the_start_s_parts_turn_in_at_half_rekta_s_pace() {
+    function test_the_start_s_parts_rise_at_half_rekta_s_pace_by_its_rise_plan_the_distance_whole() {
         Prefs.motion = "on";
         start.open();
         tryVerify(() => turner.running, 2000);
-        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
+        const turns = turner.arrivingTurns;
+        const from = turner.handOverAt;
+        const title = turns.find(turn => turn.part.item === named("pivot")).part;
+        const rekta = Turnstile.risePlan(turns.map(turn => turn.part), title, from, false);
+        verify(turns.length > 0);
+        for (const turn of turns) {
+            const planned = rekta.find(other => other.part === turn.part);
+            fuzzyCompare(turn.duration, 0.5 * planned.duration, 1e-9, "time");
+            fuzzyCompare(turn.fade, 0.5 * planned.fade, 1e-9, "fade");
+            fuzzyCompare(turn.at - from, 0.5 * (planned.at - from), 1e-9, "start");
+        }
     }
 
     function test_closed_the_start_s_parts_turn_out_at_half_rekta_s_pace() {

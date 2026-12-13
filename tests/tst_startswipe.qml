@@ -121,6 +121,10 @@ TestCase {
         return Array.from(item.transform).find(transform => (transform as Rotation) !== null) ?? null;
     }
 
+    function liftOf(item: Item): var {
+        return (Array.from(item.transform).find(transform => (transform as Translate) !== null) as Translate)?.y ?? null;
+    }
+
     // The finger as far up as puts the opening at `time`.
     function fingerAt(time: real) {
         start.followFinger(time / start.openingTime * wholeWay);
@@ -169,7 +173,6 @@ TestCase {
         start.followFinger(1);
         compare(turner.arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]), meta);
         compare(start.openingTime, metaTime);
-        compare(turner.edge, "bottom");
     }
 
     function test_drawn_back_the_finger_takes_the_opening_back_and_no_part_is_let_go_on_the_way() {
@@ -178,11 +181,11 @@ TestCase {
         compare(turner.turning.length, parts, "landed, every part is still held");
         const first = turner.arrivingTurns[0];
         fingerAt(partsWait() + first.at + first.duration / 2);
-        const angle = rotationOf(first.part.item).angle;
-        verify(angle > 0 && angle < Tokens.turnstileInAngle, `halfway in again: ${angle}`);
+        const lift = liftOf(first.part.item);
+        verify(lift > 0 && lift < Tokens.arriveDistance, `halfway up again: ${lift}`);
         fingerAt(0);
         compare(turner.turning.length, parts);
-        compare(rotationOf(first.part.item).angle, Tokens.turnstileInAngle);
+        compare(liftOf(first.part.item), Tokens.arriveDistance);
         compare(first.part.item.opacity, 0);
     }
 
@@ -209,7 +212,7 @@ TestCase {
         verify(seen.every(moment => moment.at >= from), "no new run-up");
         verify(took < 0.75 * start.openingTime, `the last quarter, not all of it: ${took} ms of ${start.openingTime}`);
         verify(!turner.running);
-        compare(rotationOf(turner.arrivingTurns[0].part.item), null, "the parts are let go once landed");
+        compare(liftOf(turner.arrivingTurns[0].part.item), null, "the parts are let go once landed");
         verify(start.holdsKeyboard);
     }
 

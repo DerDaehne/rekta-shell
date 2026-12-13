@@ -11,8 +11,8 @@ import State
 // plays and the newest notifications (Today), then "zuletzt", the files used last (Recent); "alle apps" is a
 // panorama of the installed apps A–Z, a section for each initial, where a typed letter jumps to the next app it
 // starts. It opens once the windows are three quarters of their way back (Rekta's hand-over between places), its
-// parts folding up in reading order, and closes folding them away: back the way they came, the last part in first, or
-// forward after a press, the pressed tile last. While it turns in, its tiles take keys and presses; while it turns out,
+// parts rising in reading order, the pivot ahead, and closes turning them out about the leading edge: back with Escape,
+// or forward after a press, the pressed tile last. While it turns in, its tiles take keys and presses; while it turns out,
 // none. A letter typed in the start place searches, and so does what a calculation starts with: what is typed becomes
 // the title, "suche" beside it, and the apps that match stand below as tiles, the other kinds as rows. Until then the
 // start place shows Rekta's search field, "suchen", at the end of the pivot's row (stacked, under it), the way in for
@@ -497,12 +497,13 @@ FocusScope {
         return null;
     }
 
-    // The Start's own turns, in and out, run at its tempo and fold its parts up from the bottom it is swiped up from; a
-    // change of place inside it at Rekta's, about the leading edge.
+    // The Start's own turns, in and out, run at its tempo: it is a place called up, so its parts rise, the pivot ahead of
+    // the rest, and turn out about the leading edge; a change of place inside it turns at Rekta's pace.
     function turnIn() {
         turn(null, body, {
             tempo: Geometry.startTempo,
-            edge: "bottom"
+            rise: true,
+            title: pivot
         });
     }
 
@@ -537,8 +538,7 @@ FocusScope {
         turn(body, null, {
             back: back,
             pressed: pressed,
-            tempo: Geometry.startTempo,
-            edge: "bottom"
+            tempo: Geometry.startTempo
         });
     }
 

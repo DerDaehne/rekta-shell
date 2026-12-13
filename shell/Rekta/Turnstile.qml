@@ -4,8 +4,7 @@ import QtQuick
 // The timing of a place change (motion.md:62): when each part of a place starts to turn, how long it takes, the point
 // it turns about and the perspective it turns in. A part is a rectangle {x, y, width, height} on the screen; `clip`,
 // when given, is the box {x, y, width, height} that clips it, otherwise the screen's top left. It turns around the
-// leading edge of that box as Rekta's parts do, or with the edge "bottom" about its own bottom edge in reading order,
-// which Rekta does not know: the Start comes up from the edge a swipe starts at, each part folding up as Metro's did.
+// leading edge of that box as Rekta's parts do. A place called up does not turn in: its parts rise (risePlan).
 QtObject {
     // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:71–72), whatever size the
     // product's tiles are: light parts turn first and quickest, heavy ones later and slower.
@@ -50,19 +49,18 @@ QtObject {
         return parts.map(part => Tokens.turnstilePerspective + Tokens.turnstileReach * far.get(rowOf(part)));
     }
 
-    // Parts at one place keep the order they come in, as the web's stable sort keeps the page's; V4's sort may not.
-    function inReadingOrder(parts: var): var {
+    // Parts at one place keep the order they come in, as the web's stable sort keeps the page's; V4's sort may not. In a
+    // mirrored place the front is the right (rekta.js:583–586).
+    function inReadingOrder(parts: var, mirrored: var): var {
         const indexOf = new Map(parts.map((part, index) => [part, index]));
-        return parts.slice().sort((a, b) => (rowOf(a) - rowOf(b)) || (a.x - b.x) || (indexOf.get(a) - indexOf.get(b)));
+        const fromFront = (a, b) => mirrored ? (b.x + b.width) - (a.x + a.width) : a.x - b.x;
+        return parts.slice().sort((a, b) => (rowOf(a) - rowOf(b)) || fromFront(a, b) || (indexOf.get(a) - indexOf.get(b)));
     }
 
     // Every part in its order with its start (ms after `from`) and its time, `duration` being the token's time for a
-    // part of heft 1. About Rekta's leading edge the heft leads: parts of one heft follow one another in reading order,
-    // half a stagger apart, a few steps at most. With `edge` "bottom" the parts fold up instead (foldPlan), from the
-    // last to the first when `backwards`. Each turn names its axis and its origin and perspective.
-    function plan(parts: var, duration: real, from: real, edge: var, backwards: var): var {
-        if (edge === "bottom")
-            return foldPlan(parts, duration, from, backwards === true);
+    // part of heft 1. The heft leads: parts of one heft follow one another in reading order, half a stagger apart, a few
+    // steps at most. Each turn names its axis and its origin and perspective.
+    function plan(parts: var, duration: real, from: real): var {
         const ordered = inReadingOrder(parts);
         const perspectives = rowPerspectives(ordered);
         const seen = new Map();
@@ -86,44 +84,26 @@ QtObject {
         });
     }
 
-    // How many staggers after the first part each part starts, in reading order: a row one after the row above, its
-    // parts spread front to back over that one stagger, so none starts before a part in a row above it.
-    function readingSteps(ordered: var): var {
-        const rows = [...new Set(ordered.map(rowOf))];
-        const sizes = new Map();
-        for (const part of ordered)
-            sizes.set(rowOf(part), (sizes.get(rowOf(part)) || 0) + 1);
-        const seen = new Map();
-        return ordered.map(part => {
-            const row = rowOf(part);
-            const inRow = seen.get(row) || 0;
-            seen.set(row, inRow + 1);
-            return rows.indexOf(row) + inRow / sizes.get(row);
-        });
-    }
-
-    // Each part turns about its own bottom edge, from its middle across, in a perspective after its own height: it
-    // stays within its own box as it comes and goes, so none crosses another. The place reads in as a page does, its
-    // heft setting only how long a part takes; backwards the last part in goes first.
-    function foldPlan(parts: var, duration: real, from: real, backwards: bool): var {
-        const ordered = inReadingOrder(parts);
-        const steps = readingSteps(ordered);
-        const last = Math.max(0, ...steps);
+    // A place called up rises (motion.md:63; rekta.js:583–593): each part rises over duration-long, in reading order
+    // duration-greet apart, four steps at most (the rest go with the fourth), and fades in over duration-short. The title,
+    // when it is one of the parts, goes ahead alone: the others begin when it is turn-overlap through. Every turn names
+    // its `fade` time; the pace is the caller's.
+    function risePlan(parts: var, title: var, from: real, mirrored: var): var {
+        const ordered = inReadingOrder(parts, mirrored);
+        const lead = ordered.includes(title) ? Tokens.turnOverlap * Tokens.durationLong : 0;
         return ordered.map((part, index) => ({
                     part: part,
-                    at: from + (backwards ? last - steps[index] : steps[index]) * Tokens.durationStagger,
-                    duration: duration * heft(part.width, part.height),
-                    axis: Qt.vector3d(1, 0, 0),
-                    originX: part.width / 2,
-                    originY: part.height,
-                    perspective: Tokens.turnstilePerspective + Tokens.turnstileReach * part.height
+                    at: from + (part === title ? 0 : Math.min(index, Geometry.greetSteps) * Tokens.durationGreet + lead),
+                    duration: Tokens.durationLong,
+                    fade: Tokens.durationShort,
+                    rises: true
                 }));
     }
 
     // The pressed tile goes last, in a row of its own: when the last of the others starts, and not before `notBefore`
     // (the time it still needs to sink).
-    function pressedTurn(part: var, duration: real, others: var, notBefore: real, edge: var): var {
-        const turn = plan([part], duration, 0, edge, false)[0];
+    function pressedTurn(part: var, duration: real, others: var, notBefore: real): var {
+        const turn = plan([part], duration, 0)[0];
         turn.at = Math.max(notBefore, ...others.map(other => other.at));
         return turn;
     }
