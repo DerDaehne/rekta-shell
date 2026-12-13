@@ -25,11 +25,20 @@ check_qt_minor() {
 }
 check_qt_minor "$dir"/rekta-shell-[0-9]*.x86_64.rpm
 
+# Every rekta-shell package of the build, whatever its name.
+set --
+for rpm in "$dir"/rekta-shell*.rpm; do
+	case ${rpm##*/} in
+	*.src.rpm | *-debuginfo-* | *-debugsource-*) ;;
+	*) set -- "$@" "$rpm" ;;
+	esac
+done
+
 # The build job may have seen a newer mirror state than this one: the RPM needs exactly the
 # kwin-libs it was built against, which this container's mirror may not list yet. Retry on fresh metadata.
 installed=false
 for attempt in 1 2 3 4 5 6; do
-	if dnf -y --refresh install "$dir"/rekta-shell-[0-9]*.x86_64.rpm "$dir"/rekta-shell-backgrounds-[0-9]*.noarch.rpm "$dir"/rekta-shell-fonts-[0-9]*.noarch.rpm; then
+	if dnf -y --refresh install "$@"; then
 		installed=true
 		break
 	fi

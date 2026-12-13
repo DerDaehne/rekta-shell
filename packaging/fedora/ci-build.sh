@@ -18,5 +18,11 @@ git archive --prefix="rekta-shell-$version/" -o "$top/SOURCES/rekta-shell-$versi
 rpmbuild -ba --define "_topdir $top" "$spec"
 
 mkdir -p "$out"
-cp "$top"/RPMS/*/rekta-shell-[0-9]*.rpm "$top"/RPMS/*/rekta-shell-backgrounds-[0-9]*.rpm "$top"/RPMS/*/rekta-shell-fonts-[0-9]*.rpm "$top"/SRPMS/*.src.rpm "$out"
+for rpm in "$top"/RPMS/*/rekta-shell*.rpm; do
+	case ${rpm##*/} in
+	*-debuginfo-* | *-debugsource-*) ;;
+	*) cp "$rpm" "$out" ;;
+	esac
+done
+cp "$top"/SRPMS/*.src.rpm "$out"
 rpmlint --rpmlintrc packaging/fedora/rekta-shell.rpmlintrc "$out"/*.rpm

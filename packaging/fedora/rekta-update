@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs or updates rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts on Fedora from the newest GitHub release,
+# Installs or updates every rekta-shell RPM of the newest GitHub release that was built for this Fedora version,
 # pre-releases included. Usage: rekta-update [--force] [--yes] | --help
 #   --force  install the release again even when it is installed
 #   --yes    let dnf answer its questions (also the one about the COPR) with yes
@@ -42,7 +42,7 @@ dnf_root() {
 
 usage() {
 	echo "Usage: rekta-update [--force] [--yes]"
-	echo "Installs or updates rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts from the newest GitHub release."
+	echo "Installs or updates every rekta-shell package of the newest GitHub release built for your Fedora version."
 	echo "  --force  install the release again even when it is installed"
 	echo "  --yes    let dnf answer its questions with yes"
 	echo "The environment variable REKTA_UPDATE_API is for tests only."
@@ -60,18 +60,47 @@ check_platform() {
 	arch=$(uname -m)
 }
 
-# The download URL of the newest release's file whose name matches the extended regular expression.
-asset_url() {
-	printf '%s\n' "$release" |
-		grep -oE '"browser_download_url": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' |
-		grep -E "/$1\$" | head -n 1 || true
+asset_urls() {
+	printf '%s\n' "$release" | grep -oE '"browser_download_url": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/'
 }
 
-download_asset() {
-	url=$(asset_url "$1")
-	[ -n "$url" ] || die "the newest release ($tag) has no file for Fedora $fedora on $arch."
-	fetch --output "$work/${url##*/}" "$url" || die "could not download ${url##*/}; nothing was installed. Try again later."
-	echo "${url##*/}"
+asset_names() {
+	asset_urls | sed 's|.*/||'
+}
+
+# The download URL of the newest release's file whose name matches the extended regular expression.
+asset_url() {
+	asset_urls | grep -E "/$1\$" | head -n 1 || true
+}
+
+# One Fedora version per line: those the release has a rekta-shell RPM for.
+built_fedoras() {
+	asset_names | sed -n '/\.src\.rpm$/d;s/^rekta-shell-[0-9].*\.fc\([0-9][0-9]*\)\.[^.]*\.rpm$/\1/p' | sort -un
+}
+
+# One name per line: every binary RPM of rekta-shell and its sub-packages for this Fedora version and architecture.
+select_names() {
+	asset_names | grep -E "^rekta-shell(-[a-z][a-z0-9]*)?-[0-9][^/]*\.fc$fedora\.($arch|noarch)\.rpm\$" |
+		grep -vE -- '-debug(info|source)-[0-9]' | sort || true
+}
+
+# Sets names to the RPMs to install; stops before any download when the release has none for this system.
+choose_rpms() {
+	names=$(select_names)
+	if printf '%s\n' "$names" | grep -q '^rekta-shell-[0-9]'; then return 0; fi
+	built=$(built_fedoras)
+	[ -n "$built" ] || die "release $tag has no RPMs for Fedora; nothing was changed."
+	if printf '%s\n' "$built" | grep -qx "$fedora"; then
+		die "release $tag has no RPMs for Fedora $fedora on $arch; nothing was changed."
+	fi
+	list=$(printf '%s\n' "$built" | paste -sd, | sed 's/,/, /g;s/\(.*\), /\1 and /')
+	die "release $tag has RPMs for Fedora $list only, not for Fedora $fedora; nothing was changed."
+}
+
+download_rpms() {
+	for name; do
+		fetch --output "$work/$name" "$(asset_url "$name")" || die "could not download $name; nothing was installed. Try again later."
+	done
 }
 
 verify_checksums() {
@@ -101,7 +130,7 @@ installed_state() {
 	esac
 }
 
-# The RPM requires the exact KWin it was built against; dnf would stop with a long solver report if no repository offers it.
+# An RPM requires the exact KWin it was built against; dnf would stop with a long solver report if no repository offers it.
 check_kwin_pin() {
 	pin=$(rpm -qp --requires "$1" 2>/dev/null | sed -n 's/^kwin-libs.* = //p')
 	[ -n "$pin" ] || return 0
@@ -117,9 +146,11 @@ enable_copr() {
 	dnf_root copr enable "$copr"
 }
 
+# Takes the RPMs' file names, which lie in the work directory.
 install_rpms() {
 	action=install
 	if [ -z "$need" ]; then action=reinstall; fi
+	for name; do set -- "$@" "$work/$name"; shift; done
 	dnf_root "$action" "$@"
 }
 
@@ -136,19 +167,19 @@ parse_args() {
 	done
 }
 
-# Sets need (an install or update is due) and stops when the installed version is newer or current.
+# Sets need (an install or update is due) and stops when an installed package is newer or all are current.
 decide_action() {
-	states="$(installed_state rekta-shell "$work/$shell_rpm") $(installed_state rekta-shell-backgrounds "$work/$backgrounds_rpm") $(installed_state rekta-shell-fonts "$work/$fonts_rpm")"
-	case $states in
-	*newer*)
-		echo "the installed rekta-shell ($(installed_version rekta-shell)) is newer than release $tag; nothing was changed."
-		exit 0
-		;;
-	esac
 	need=
-	case $states in
-	*missing* | *older*) need=1 ;;
-	esac
+	for name; do
+		package=${name%%-[0-9]*}
+		case $(installed_state "$package" "$work/$name") in
+		newer)
+			echo "the installed $package ($(installed_version "$package")) is newer than release $tag; nothing was changed."
+			exit 0
+			;;
+		missing | older) need=1 ;;
+		esac
+	done
 	if [ -z "$need" ] && [ -z "$force" ]; then
 		echo "rekta-shell is already up to date ($(installed_version rekta-shell), release $tag)."
 		exit 0
@@ -166,16 +197,17 @@ main() {
 	release=$(fetch "$api") || die "could not read the release list (GitHub may limit requests); try again in an hour."
 	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
 	[ -n "$tag" ] || die "no release found."
-	shell_rpm=$(download_asset "rekta-shell-[0-9][^/]*\\.fc$fedora\\.$arch\\.rpm")
-	backgrounds_rpm=$(download_asset "rekta-shell-backgrounds-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
-	fonts_rpm=$(download_asset "rekta-shell-fonts-[0-9][^/]*\\.fc$fedora\\.noarch\\.rpm")
+	choose_rpms
+	# shellcheck disable=SC2086 # names hold file names without blanks, one per line
+	set -- $names
+	download_rpms "$@"
 	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
-	verify_checksums "$shell_rpm" "$backgrounds_rpm" "$fonts_rpm"
-	decide_action
+	verify_checksums "$@"
+	decide_action "$@"
 
-	check_kwin_pin "$work/$shell_rpm"
+	for name; do check_kwin_pin "$work/$name"; done
 	enable_copr
-	install_rpms "$work/$shell_rpm" "$work/$backgrounds_rpm" "$work/$fonts_rpm"
+	install_rpms "$@"
 	echo "rekta-shell $(installed_version rekta-shell) is installed. Log out and pick \"rekta\" in the login manager."
 }
 

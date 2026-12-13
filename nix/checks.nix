@@ -1235,9 +1235,11 @@ in
         touch $out
       '';
 
-  # rekta-update checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
+  # rekta-update picks every rekta-shell RPM of the release that matches the system's Fedora version (and none else),
+  # checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
   # gives up on a stalled server with a message, and leaves a newer installed version alone.
-  # rpm, dnf, sudo and id are stand-ins that log; curl reads the release from files.
+  # rpm, dnf, uname, sudo and id are stand-ins that log; curl reads the release from files.
+  # The release holds a sub-package the script has never heard of (extra), debug and source packages, and two Fedora versions.
   rekta-update-checks-before-dnf =
     pkgs.runCommand "rekta-shell-rekta-update-checks-before-dnf"
       {
@@ -1249,24 +1251,41 @@ in
       ''
         update=${../packaging/fedora/rekta-update}
         mkdir bin hang logcurl tmp release && cd release
-        printf shell > rekta-shell-1.0-1.fc45.x86_64.rpm
-        printf backgrounds > rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
-        printf fonts > rekta-shell-fonts-1.0-1.fc45.noarch.rpm
-        sha256sum *.rpm > SHA256SUMS
+        for n in 44 45; do
+          printf shell$n > rekta-shell-1.0-1.fc$n.x86_64.rpm
+          printf backgrounds$n > rekta-shell-backgrounds-1.0-1.fc$n.noarch.rpm
+          printf fonts$n > rekta-shell-fonts-1.0-1.fc$n.noarch.rpm
+          printf extra$n > rekta-shell-extra-1.0-1.fc$n.noarch.rpm
+          printf debuginfo$n > rekta-shell-debuginfo-1.0-1.fc$n.x86_64.rpm
+          printf debugsource$n > rekta-shell-debugsource-1.0-1.fc$n.x86_64.rpm
+          printf source$n > rekta-shell-1.0-1.fc$n.src.rpm
+        done
+        printf update > rekta-update
+        sha256sum * > SHA256SUMS
         { printf '{"tag_name":"v1.0","assets":['; for f in *; do printf '{"browser_download_url":"file://%s/%s"},' "$PWD" "$f"; done; printf '{}]}'; } > ../api.json
         cd ..
         cp -r release pristine
+        pkgs45="rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm"
+        pkgs44=$(echo "$pkgs45" | sed s/fc45/fc44/g)
         cat > bin/rpm <<'STUB'
         #!/bin/sh
         case "$*" in
-        "-E %fedora") echo 45 ;;
-        -qp*--requires*) [ -z "''${FAKE_PIN:-}" ] || echo "kwin-libs(x86-64) = $FAKE_PIN" ;;
+        "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
+        -qp*--requires*) case "$*" in *rekta-shell-extra*) pin=''${FAKE_PIN_EXTRA:-} ;; *) pin=''${FAKE_PIN:-} ;; esac
+          [ -z "$pin" ] || echo "kwin-libs(x86-64) = $pin" ;;
         -qp*) printf 1.0-1 ;;
-        -q*) [ -n "''${FAKE_INSTALLED:-}" ] && printf '%s' "$FAKE_INSTALLED" || exit 1 ;;
+        -q*) for last; do :; done
+          case $last in
+          rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
+          *) have=''${FAKE_INSTALLED:-} ;;
+          esac
+          [ "$have" != none ] || have=
+          [ -n "$have" ] && printf '%s' "$have" || exit 1 ;;
         --eval*) set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
           if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" = "$1" ]; then echo -1; else echo 1; fi ;;
         esac
         STUB
+        printf '#!/bin/sh\necho "''${FAKE_ARCH:-x86_64}"\n' > bin/uname
         cat > bin/dnf <<'STUB'
         #!/bin/sh
         echo "''${SUDO:+sudo }dnf $*" >> "$DNF_LOG"
@@ -1286,42 +1305,63 @@ in
         chmod +x bin/* hang/* logcurl/*
         export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
         : > dnf.log
+        # what dnf was last called with, without the directories
+        dnf_calls() { sed 's|/[^ ]*/||g' dnf.log; }
 
-        # dnf gets both local RPMs, through sudo, with -y exactly when asked
+        # dnf gets every local RPM of this Fedora version, through sudo, with -y exactly when asked
         sh $update --yes
-        sed 's|/[^ ]*/||g' dnf.log > got
-        cat > want <<'WANT'
+        dnf_calls > got
+        cat > want <<WANT
         dnf -q repolist --enabled
         dnf copr --help
         sudo dnf -y copr enable errornointernet/quickshell
-        sudo dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm
+        sudo dnf -y install $pkgs45
         WANT
         diff want got
         : > dnf.log
         sh $update
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        dnf_calls | grep -Fx "sudo dnf install $pkgs45"
         : > dnf.log
         FAKE_UID=0 sh $update --yes
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        dnf_calls | grep -Fx "dnf -y install $pkgs45"
+
+        # on Fedora 44 the same release gives the fc44 files and nothing of fc45
+        : > dnf.log
+        FAKE_FEDORA=44 sh $update --yes
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs44"
+        if dnf_calls | grep -F "fc45"; then exit 1; fi
 
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes | grep "already up to date"
         test ! -s dnf.log
 
-        # an installed older version is updated with install, both files, no "up to date"
+        # an installed older version is updated with install, every file, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
         if grep "up to date" out.log; then exit 1; fi
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y install rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
+        # one older sub-package is enough to update, and one that is not installed yet comes with the update
+        for extra in 0.9-1 none; do
+          : > dnf.log
+          FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_EXTRA=$extra sh $update --yes > out.log
+          if grep "up to date" out.log; then exit 1; fi
+          dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
+        done
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
-        sed 's|/[^ ]*/||g' dnf.log | grep -x 'sudo dnf -y reinstall rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm'
+        dnf_calls | grep -Fx "sudo dnf -y reinstall $pkgs45"
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
           FAKE_INSTALLED=2.0-1 sh $update $args > out.log
-          grep "is newer than release v1.0" out.log
+          grep "the installed rekta-shell (2.0-1) is newer than release v1.0" out.log
           if grep "up to date" out.log; then exit 1; fi
+          test ! -s dnf.log
+        done
+        # a newer sub-package stops the update as well, whatever the other packages are
+        for main in 1.0-1 0.9-1; do
+          FAKE_INSTALLED=$main FAKE_INSTALLED_EXTRA=2.0-1 sh $update --yes > out.log
+          grep "the installed rekta-shell-extra (2.0-1) is newer than release v1.0" out.log
           test ! -s dnf.log
         done
 
@@ -1333,17 +1373,45 @@ in
         FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.9 sh $update --yes
         grep -F "sudo dnf -y install" dnf.log
         : > dnf.log
+        # the pin of every selected file counts, not only the main package's
+        if FAKE_PIN_EXTRA=6.8.9 FAKE_AVAILABLE=6.8.90 sh $update --yes 2> error.log; then exit 1; fi
+        grep "built for KWin 6.8.9" error.log
+        grep -v repoquery dnf.log && exit 1
+        : > dnf.log
 
-        # every download goes through the one guarded curl call, with all its flags
+        # every download goes through the one guarded curl call, with all its flags; the other Fedora's, source and debug files stay on the server
         : > curl.log
         PATH=$PWD/logcurl:$PATH sh $update --yes
-        test "$(wc -l < curl.log)" -eq 5
+        test "$(wc -l < curl.log)" -eq 6
         for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =file,https --proto-redir =https"; do
           if grep -vF -e "$flag" curl.log; then exit 1; fi
         done
+        if grep -E 'fc44|src\.rpm|debug|/rekta-update$' curl.log; then exit 1; fi
         : > dnf.log
 
-        # every downloaded file has its own tampered and its own missing-entry case
+        # a Fedora version the release has no RPMs for ends with one sentence and exit 1, before any RPM is downloaded
+        stops() {
+          : > curl.log
+          status=0
+          PATH=$PWD/logcurl:$PATH sh $update --yes 2> error.log || status=$?
+          test "$status" -eq 1
+          test "$(cat error.log)" = "rekta-update: $1"
+          test "$(wc -l < curl.log)" -eq 1
+          if grep -F -e --output curl.log; then exit 1; fi
+          test ! -s dnf.log
+        }
+        FAKE_FEDORA=43 stops "release v1.0 has RPMs for Fedora 44 and 45 only, not for Fedora 43; nothing was changed."
+        FAKE_ARCH=aarch64 stops "release v1.0 has no RPMs for Fedora 45 on aarch64; nothing was changed."
+        # the built versions come from the file names: sorted, each once, source and sub-packages not counted
+        rel() { printf '{"tag_name":"v1.0","assets":['; for f; do printf '{"browser_download_url":"file:///x/%s"},' "$f"; done; printf '{}]}'; }
+        rel rekta-shell-1.0-1.fc46.x86_64.rpm rekta-shell-1.0-1.fc44.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.src.rpm rekta-shell-1.0-1.fc45.aarch64.rpm rekta-shell-1.0-1.fc47.src.rpm rekta-shell-backgrounds-1.0-1.fc43.noarch.rpm > api3.json
+        FAKE_FEDORA=43 REKTA_UPDATE_API=file://$PWD/api3.json stops "release v1.0 has RPMs for Fedora 44, 45 and 46 only, not for Fedora 43; nothing was changed."
+        rel rekta-shell-1.0-1.fc45.x86_64.rpm > api1.json
+        FAKE_FEDORA=44 REKTA_UPDATE_API=file://$PWD/api1.json stops "release v1.0 has RPMs for Fedora 45 only, not for Fedora 44; nothing was changed."
+        rel SHA256SUMS rekta-update > api0.json
+        REKTA_UPDATE_API=file://$PWD/api0.json stops "release v1.0 has no RPMs for Fedora; nothing was changed."
+
+        # every downloaded file has its own tampered and its own missing-entry case, the unknown sub-package's too
         refuses() {
           : > dnf.log
           if TMPDIR=$PWD/tmp sh $update --yes 2> error.log; then exit 1; fi
@@ -1352,18 +1420,14 @@ in
           test -z "$(ls -A tmp)"
           cp pristine/* release/
         }
-        printf tampered >> release/rekta-shell-1.0-1.fc45.x86_64.rpm
-        refuses "does not match SHA256SUMS"
-        printf tampered >> release/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm
-        refuses "does not match SHA256SUMS"
-        printf tampered >> release/rekta-shell-fonts-1.0-1.fc45.noarch.rpm
-        refuses "does not match SHA256SUMS"
-        grep -v 'rekta-shell-1.0-1' pristine/SHA256SUMS > release/SHA256SUMS
-        refuses "exactly one checksum"
-        grep -v 'backgrounds' pristine/SHA256SUMS > release/SHA256SUMS
-        refuses "exactly one checksum"
-        grep -v 'fonts' pristine/SHA256SUMS > release/SHA256SUMS
-        refuses "exactly one checksum"
+        for f in rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm; do
+          printf tampered >> release/$f
+          refuses "does not match SHA256SUMS"
+        done
+        for word in rekta-shell-1.0-1.fc45 backgrounds-1.0-1.fc45 fonts-1.0-1.fc45 extra-1.0-1.fc45; do
+          grep -v "$word" pristine/SHA256SUMS > release/SHA256SUMS
+          refuses "exactly one checksum"
+        done
         cat pristine/SHA256SUMS pristine/SHA256SUMS > release/SHA256SUMS
         refuses "exactly one checksum"
 

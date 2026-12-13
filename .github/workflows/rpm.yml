@@ -29,7 +29,7 @@ jobs:
     steps:
       - id: list
         # Fedora releases with Plasma 6.8; the one place to extend
-        run: echo "fedora=[\"45\"]" >> "$GITHUB_OUTPUT"
+        run: echo "fedora=[\"44\",\"45\"]" >> "$GITHUB_OUTPUT"
 
   build:
     needs: [privacy, releases]
