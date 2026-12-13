@@ -1,41 +1,24 @@
 #!/bin/sh
-# Installs the RPM on a clean Fedora system with Quickshell from its COPR and verifies it.
-# Usage: ci-install-test.sh <directory holding the RPM>. Needs root.
+# Installs the RPMs of the build on a clean Fedora system, over Fedora's own Quickshell, and verifies them.
+# Usage: ci-install-test.sh <directory holding the RPMs>. Needs root.
 set -eu
-dir=${1:?usage: ci-install-test.sh <directory holding the RPM>}
+dir=${1:?usage: ci-install-test.sh <directory holding the RPMs>}
 
-# Stable updates only, like ci-build.sh.
-dnf -y install dnf5-plugins
-dnf -y copr enable errornointernet/quickshell
-
-# The highest Qt minor (the 12 of Qt_6.12) among the requirements on stdin.
-qt_minor() {
-	sed -n 's/.*Qt_6\.\([0-9]*\)[_)].*/\1/p' | sort -n | tail -n 1
-}
-
-# Quickshell is built against one Qt and wants exactly it; rekta-shell may not want a newer one. Say so in one sentence
-# instead of leaving it to the solver's report.
-check_qt_minor() {
-	rekta=$(rpm -qp --requires "$1" | qt_minor)
-	quickshell=$(dnf repoquery --requires quickshell | qt_minor)
-	[ -n "$quickshell" ] || { echo "the Quickshell COPR offers no Quickshell that names its Qt version." >&2; exit 1; }
-	[ "${rekta:-0}" -le "$quickshell" ] && return 0
-	echo "rekta-shell wants Qt 6.$rekta, but Quickshell from the COPR is built against Qt 6.$quickshell; build rekta-shell against the Qt that Quickshell uses (stable updates, not updates-testing)." >&2
-	exit 1
-}
-check_qt_minor "$dir"/rekta-shell-[0-9]*.x86_64.rpm
-
-# Every rekta-shell package of the build, whatever its name.
+# Every binary package of the build, Quickshell and rekta-shell with its sub-packages, whatever their names.
 set --
-for rpm in "$dir"/rekta-shell*.rpm; do
+for rpm in "$dir"/quickshell-[0-9]*.rpm "$dir"/rekta-shell*.rpm; do
 	case ${rpm##*/} in
 	*.src.rpm | *-debuginfo-* | *-debugsource-*) ;;
 	*) set -- "$@" "$rpm" ;;
 	esac
 done
 
-# The build job may have seen a newer mirror state than this one: the RPM needs exactly the
-# kwin-libs it was built against, which this container's mirror may not list yet. Retry on fresh metadata.
+# Fedora's own Quickshell is 0.2 and must give way to ours. Stable updates only, never updates-testing.
+dnf -y install quickshell
+rpm -q --qf '%{version}\n' quickshell | grep -E '^0\.2\.'
+
+# The build job may have seen a newer mirror state than this one: the RPMs need exactly the Qt and the
+# kwin-libs they were built against, which this container's mirror may not list yet. Retry on fresh metadata.
 installed=false
 for attempt in 1 2 3 4 5 6; do
 	if dnf -y --refresh install "$@"; then
@@ -47,7 +30,14 @@ for attempt in 1 2 3 4 5 6; do
 done
 $installed
 rpm -V rekta-shell
-rpm -q quickshell | grep -E '^quickshell-0\.3\.'
+# Quickshell is ours, replaced Fedora's, runs, and was built against exactly the Qt this system has.
+rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E '^0\.3\.2-1\.rekta\.fc[0-9]+$'
+quickshell --version | grep -F 'quickshell 0.3.2'
+qt_minor=$(rpm -q --qf '%{version}' qt6-qtbase | cut -d. -f2)
+rpm -q --requires quickshell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
+if rpm -q --requires quickshell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
+# No third-party repository is in play.
+if dnf -q repolist --all | grep -i copr; then exit 1; fi
 # The effects load only in the KWin they were built against.
 rpm -q --requires rekta-shell | grep -Fx "kwin-libs(x86-64) = $(rpm -q --qf '%{version}' kwin-libs)"
 # The package is the spec's version, snapshot included.

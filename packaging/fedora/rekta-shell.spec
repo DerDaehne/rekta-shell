@@ -37,7 +37,7 @@ BuildRequires:  dbus-tools
 # The QML tests read the picture of the ground "sky", a WebP
 BuildRequires:  qt6-qtimageformats
 
-# Quickshell 0.3 comes from the COPR errornointernet/quickshell until Fedora has it
+# Quickshell 0.3: the release brings its own build (quickshell.spec), as Fedora has only 0.2
 Requires:       (quickshell >= 0.3 with quickshell < 0.4)
 # KWin loads an effect only when it was built against KWin's exact version and skips rekta-fadeback and
 # rekta-metahold otherwise; Fedora rebuilds its own KWin plugins with KWin, nothing rebuilds these. So dnf

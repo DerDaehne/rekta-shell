@@ -1,15 +1,14 @@
 #!/bin/sh
-# Installs or updates every rekta-shell RPM of the newest GitHub release that was built for this Fedora version,
-# pre-releases included. Usage: rekta-update [--force] [--yes] | --help
+# Installs or updates every RPM (rekta-shell and the Quickshell it needs) of the newest GitHub release that was built for
+# this Fedora version, pre-releases included. Usage: rekta-update [--force] [--yes] | --help
 #   --force  install the release again even when it is installed
-#   --yes    let dnf answer its questions (also the one about the COPR) with yes
+#   --yes    let dnf answer its questions with yes
 # Downloads run as you; only dnf runs through sudo. The RPMs are not signed: each file is checked against the
 # release's SHA256SUMS before dnf sees it. The script sends no data about you or your machine.
 # REKTA_UPDATE_API (tests only) replaces the URL of the release list; only https:// and file:// are accepted.
 set -eu
 
 api=${REKTA_UPDATE_API:-https://api.github.com/repos/DerDaehne/rekta-shell/releases?per_page=1}
-copr=errornointernet/quickshell
 
 die() {
 	echo "rekta-update: $*" >&2
@@ -42,7 +41,7 @@ dnf_root() {
 
 usage() {
 	echo "Usage: rekta-update [--force] [--yes]"
-	echo "Installs or updates every rekta-shell package of the newest GitHub release built for your Fedora version."
+	echo "Installs or updates every package of the newest GitHub release built for your Fedora version: rekta-shell and the Quickshell it needs."
 	echo "  --force  install the release again even when it is installed"
 	echo "  --yes    let dnf answer its questions with yes"
 	echo "The environment variable REKTA_UPDATE_API is for tests only."
@@ -78,9 +77,9 @@ built_fedoras() {
 	asset_names | sed -n '/\.src\.rpm$/d;s/^rekta-shell-[0-9].*\.fc\([0-9][0-9]*\)\.[^.]*\.rpm$/\1/p' | sort -un
 }
 
-# One name per line: every binary RPM of rekta-shell and its sub-packages for this Fedora version and architecture.
+# One name per line: every binary RPM of rekta-shell, its sub-packages and Quickshell for this Fedora version and architecture.
 select_names() {
-	asset_names | grep -E "^rekta-shell(-[a-z][a-z0-9]*)?-[0-9][^/]*\.fc$fedora\.($arch|noarch)\.rpm\$" |
+	asset_names | grep -E "^(rekta-shell(-[a-z][a-z0-9]*)?|quickshell)-[0-9][^/]*\.fc$fedora\.($arch|noarch)\.rpm\$" |
 		grep -vE -- '-debug(info|source)-[0-9]' | sort || true
 }
 
@@ -139,11 +138,17 @@ check_kwin_pin() {
 	die "release $tag was built for KWin $pin, which your repositories do not offer (Fedora's KWin has moved on). Nothing was changed; run rekta-update again once a release for your KWin is out."
 }
 
-enable_copr() {
-	dnf -q repolist --enabled | grep -qF "${copr%/*}:${copr#*/}" && return 0
-	dnf copr --help >/dev/null 2>&1 || dnf_root install dnf5-plugins
-	echo "Enabling the third-party Quickshell repository $copr (rekta-shell needs Quickshell 0.3)."
-	dnf_root copr enable "$copr"
+# Quickshell and the shell use Qt's private API and run only on the Qt minor they were built against. Without that Qt on the
+# system or in its repositories dnf would stop with a long solver report; a Qt older than the release may be upgraded.
+check_qt_pin() {
+	minor=$(rpm -qp --requires "$1" 2>/dev/null | sed -n 's/.*(Qt_6\.\([0-9]*\)_PRIVATE_API).*/\1/p' | sort -un | tail -n 1)
+	[ -n "$minor" ] || return 0
+	have=$(rpm -q --qf '%{version}' qt6-qtbase 2>/dev/null | cut -d. -f2)
+	[ "$have" != "$minor" ] || return 0
+	if [ "${have:-0}" -lt "$minor" ]; then
+		dnf -q repoquery --available --qf '%{version}\n' qt6-qtbase 2>/dev/null | grep -q "^6\.$minor\." && return 0
+	fi
+	die "release $tag was built for Qt 6.$minor, which your system does not have and your repositories do not offer (Fedora's Qt has moved on). Nothing was changed; run rekta-update again once a release for your Qt is out."
 }
 
 # Takes the RPMs' file names, which lie in the work directory.
@@ -205,8 +210,10 @@ main() {
 	verify_checksums "$@"
 	decide_action "$@"
 
-	for name; do check_kwin_pin "$work/$name"; done
-	enable_copr
+	for name; do
+		check_kwin_pin "$work/$name"
+		check_qt_pin "$work/$name"
+	done
 	install_rpms "$@"
 	echo "rekta-shell $(installed_version rekta-shell) is installed. Log out and pick \"rekta\" in the login manager."
 }
