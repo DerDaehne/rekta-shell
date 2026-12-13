@@ -623,10 +623,11 @@ TestCase {
         compare(status.mapToItem(face, status.width, 0).x, face.width - Tokens.spaceXl);
     }
 
-    // Plasma's modules are not on the test path, so Plasma's player cannot load here, as when it is missing or changed.
-    function test_without_plasmas_player_module_nothing_shows_and_the_password_still_reaches_pam() {
-        ignoreWarning(/org\.kde\.plasma\.private\.mpris/);
-        const playing = createTemporaryObject(playingComponent, testCase);
+    // The player's file is MissingPlayer.qml, whose module is not installed, so the test, not the system it runs on, decides that
+    // Plasma's player cannot load, as when it is missing or changed; a system with Plasma's own module would load the real one.
+    function test_a_player_that_cannot_load_shows_nothing_and_the_password_still_reaches_pam() {
+        ignoreWarning(/org\.example\.missing/);
+        const playing = createTemporaryObject(playingComponent, testCase, { source: Qt.resolvedUrl("MissingPlayer.qml") });
         tryCompare(playing, "status", Loader.Error);
         face = createTemporaryObject(faceComponent, testCase, {
             playingTitle: Qt.binding(() => playing.title),
@@ -643,12 +644,12 @@ TestCase {
         compare(responses()[0], ["respond", "rekta"]);
     }
 
-    function test_with_media_switched_off_in_the_lock_screen_settings_plasmas_player_is_not_even_loaded() {
-        const playing = createTemporaryObject(playingComponent, testCase, { shown: false });
+    function test_with_media_switched_off_in_the_lock_screen_settings_the_player_is_not_even_loaded() {
+        const playing = createTemporaryObject(playingComponent, testCase, { shown: false, source: Qt.resolvedUrl("MissingPlayer.qml") });
         compare(playing.status, Loader.Null);
         compare(playing.title, "");
         compare(playing.artist, "");
-        ignoreWarning(/org\.kde\.plasma\.private\.mpris/);
+        ignoreWarning(/org\.example\.missing/);
         playing.shown = true;
         tryCompare(playing, "status", Loader.Error, 5000, "switched on, it is loaded");
     }
