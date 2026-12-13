@@ -11,7 +11,7 @@
 
 let
   # The Fedora 45 Beta image: a pre-release that stays on the mirror until Fedora 45 is released
-  # (then it moves to releases/45/ under another name and hash). Plasma 6.8 is in no stable release yet.
+  # (then it moves to releases/45/ under another name and hash). Fedora 44 has no VM of its own: CI installs the RPMs in its container.
   image = fetchurl {
     url = "https://dl.fedoraproject.org/pub/fedora/linux/releases/test/45_Beta/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-45_Beta-1.3.x86_64.qcow2";
     sha256 = "06bd4382a3bc5e5f94cd520f9ee15bdfb38d7bb72552b27fe06d581ba9a84292";

@@ -319,7 +319,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   the radios, with the guest's firewall stopped for DHCP. Use public dummy SSIDs and
   passphrases only. Never scan, switch or connect on the host.
 - `nix run .#fedora-vm` boots a pinned Fedora cloud image (`nix/fedora-vm.nix`; the F45 Beta
-  image, because Plasma 6.8 is in no stable Fedora yet; it stays on the mirror until F45 is
+  image, one Fedora is enough for a session test (Fedora 44 is covered by the CI install test in its container); it stays on the mirror until F45 is
   released, then the file moves to `releases/45/` and the pin needs the new name and hash;
   the fetched image has no GC root, so a garbage collection may fetch it again) headless on
   KVM with user-mode networking only and no forwarded ports. Like `.#vm` it keeps the
@@ -354,8 +354,12 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 
 ## Release and RPM artifacts
 
-- `.github/workflows/rpm.yml` runs the privacy scan, builds the RPM and SRPM in a Fedora container,
-  and installs the RPM with Quickshell from its COPR. The steps live in `packaging/fedora/ci-*.sh`,
+- `.github/workflows/rpm.yml` runs the privacy scan, builds the RPM and SRPM in a Fedora container for each Fedora
+  release of its matrix (`releases` job, one place: 44 and 45, both with KWin 6.8 and Qt 6.11 in `updates`),
+  and installs the RPMs in a fresh container of the same release with Quickshell from its COPR. A release is
+  published only when every build and install test of the matrix passed. `ci-build.sh` copies every `rekta-shell*` binary
+  RPM (debuginfo and debugsource excluded) and `ci-install-test.sh` installs every one it finds: a new sub-package
+  needs no change there. The steps live in `packaging/fedora/ci-*.sh`,
   so the Fedora VM runs the same commands: there, `ci-build.sh` runs in a `git init` copy of the VM's `src/` (a `git archive`
   without `.git`) after `dnf install git`, as the workflow does before the checkout.
 - The RPM uses Fedora's own KWin and requires exactly the `kwin-libs` version it was built against
@@ -368,11 +372,17 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   the COPR's Quickshell lacks in one sentence before dnf runs.
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
+- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` RPM of the newest
+  release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
+  `SHA256SUMS`, the KWin pin on each, and installs them in one dnf call. For a Fedora the release has no RPMs for
+  it says which it has, in one sentence, exit 1, before any RPM is downloaded. `rekta-update-checks-before-dnf`
+  proves this with stubs (44, 45, 43, an invented sub-package).
 - Every push to `main` leaves the RPM and SRPM as a workflow artifact named
   `rekta-shell-<version>-fc<release>-<sha7>` (30 days; pull requests 7 days):
   `gh run download <run-id> -n <artifact name>`.
 - Tags are `v` plus the spec's `Version` in tag form (`packaging/version.sh tag`; `ci-check-tag.sh` checks it). A tag
-  publishes the GitHub release with RPMs, SRPM and `SHA256SUMS`; its notes are the annotated tag's message, and every
+  publishes the GitHub release with the RPMs of every Fedora release (the file names carry `.fc44`/`.fc45`), one SRPM
+  (the newest Fedora's) and one `SHA256SUMS` over all of them; its notes are the annotated tag's message, and every
   `0.x.y` is a pre-release.
 - Release schema (superseding the earlier 0.1.N one, which raised the patch number with every release, 0.1.1 to 0.1.5): the
   SemVer base stays until the maintainer raises it (a beta, 1.0, a large step). At the end of each session the

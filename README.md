@@ -382,11 +382,13 @@ configuration does.
 
 ## Installation on Fedora
 
-Fedora is supported as an x86_64 RPM. Requirements: a Fedora release that ships
-Plasma 6.8 or newer, and Quickshell 0.3, which Fedora does not package yet.
+Fedora is supported as an x86_64 RPM, built for Fedora 44 and 45. Requirements: a Fedora
+release that ships Plasma 6.8 or newer (both do in their regular updates), and Quickshell 0.3,
+which Fedora does not package yet.
 
-**With the script.** `rekta-update` installs rekta-shell, rekta-shell-backgrounds and rekta-shell-fonts from
-the newest release, pre-releases included, and later updates them. Download it from the
+**With the script.** `rekta-update` installs every rekta-shell package (rekta-shell, rekta-shell-backgrounds,
+rekta-shell-fonts and any the project adds later) of the newest release that was built for your Fedora
+version, pre-releases included, and later updates them. Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
 
@@ -400,7 +402,8 @@ sh rekta-update
 The RPM installs the same script as `/usr/bin/rekta-update`, so an update is the one
 command `rekta-update`; `rekta-update --force` installs the newest release again, and
 `--yes` answers dnf's questions with yes. It does the steps below for you: it finds the
-newest release for your Fedora version, downloads the RPMs as you (only `dnf` runs
+newest release, picks the RPMs built for your Fedora version (44 or 45; for any other it names the
+built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
 a file does not match, and enables the Quickshell COPR if it is missing (dnf asks first). It says so
 when everything is already up to date. When Fedora's KWin is newer than the one the release was built
@@ -420,7 +423,7 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
    sudo dnf copr enable errornointernet/quickshell
    ```
 
-2. Bring Plasma up to 6.8 with Fedora 45's regular updates. Do not enable
+2. Bring Plasma up to 6.8 with Fedora's regular updates. Do not enable
    `updates-testing`: it carries the next Qt, and the Quickshell COPR is built
    against the Qt of the regular updates:
 
@@ -430,15 +433,15 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
 
 3. Download the RPM for your Fedora release and `SHA256SUMS` from the
    [GitHub release](https://github.com/DerDaehne/rekta-shell/releases) of the
-   version you want (the file name carries the release, for example `fc45`),
+   version you want (the file name carries the Fedora release: `fc44` or `fc45`),
    then check it and install it:
 
    ```sh
    sha256sum -c --ignore-missing SHA256SUMS
-   sudo dnf install ./rekta-shell-*.fc45.x86_64.rpm
+   sudo dnf install ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
-   The RPM is not signed, so `dnf` does not verify it; the checksum is the check.
+   (use `fc44` on Fedora 44). The RPM is not signed, so `dnf` does not verify it; the checksum is the check.
 
    Until the first release is tagged, and to try the state of `main` between
    releases, download the workflow artifact of a build of `main` instead (it
@@ -447,9 +450,9 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
 
    ```sh
    gh run list -R DerDaehne/rekta-shell -w rpm -b main -L 1 --json databaseId -q '.[0].databaseId'   # the run id
-   gh run view <run-id> -R DerDaehne/rekta-shell              # lists the artifact: rekta-shell-<version>-fc45-<sha7>
-   gh run download <run-id> -R DerDaehne/rekta-shell -n rekta-shell-<version>-fc45-<sha7>
-   sudo dnf install ./rekta-shell-*.fc45.x86_64.rpm
+   gh run view <run-id> -R DerDaehne/rekta-shell              # lists the artifacts: rekta-shell-<version>-fc44-<sha7> and ...-fc45-<sha7>
+   gh run download <run-id> -R DerDaehne/rekta-shell -n rekta-shell-<version>-fc45-<sha7>   # or fc44, whichever your Fedora is
+   sudo dnf install ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
    The artifact holds the RPM and the source RPM but no `SHA256SUMS`; it comes from the
