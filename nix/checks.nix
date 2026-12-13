@@ -1452,13 +1452,15 @@ in
         touch $out
       '';
 
-  # The install test names a Qt mismatch between rekta-shell and the COPR's Quickshell in one sentence before dnf runs.
+  # The install test names a Qt mismatch between rekta-shell and the COPR's Quickshell in one sentence before dnf runs,
+  # and installs every binary rekta-shell package of the build, none of its source or debug packages.
   # rpm and dnf are stand-ins: rpm prints the RPM's requirements, dnf logs and prints Quickshell's.
   ci-install-test-names-qt-mismatch =
     pkgs.runCommand "rekta-shell-ci-install-test-names-qt-mismatch" { }
       ''
         script=${../packaging/fedora/ci-install-test.sh}
-        mkdir bin rpms && touch rpms/rekta-shell-1.0-1.fc45.x86_64.rpm
+        mkdir bin rpms && touch rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm \
+          rpms/rekta-shell-1.0-1.fc45.src.rpm rpms/rekta-shell-debuginfo-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-debugsource-1.0-1.fc45.x86_64.rpm
         printf '#!/bin/sh\ncase "$*" in -qp*--requires*) cat "$REKTA_REQUIRES" ;; *) exit 1 ;; esac\n' > bin/rpm
         printf '#!/bin/sh\necho "dnf $*" >> "$DNF_LOG"\ncase "$*" in "repoquery --requires quickshell") cat "$QUICKSHELL_REQUIRES" ;; esac\n' > bin/dnf
         chmod +x bin/*
@@ -1479,7 +1481,7 @@ in
         # the same Qt, or an older one wanted, goes on to install the RPMs; minors compare as numbers (10 is above 9)
         run "libQt6Core.so.6(Qt_6.11)(64bit)" "libQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)"
         if grep "wants Qt" error.log; then exit 1; fi
-        grep -F "install rpms/rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
+        grep -Fx "dnf -y --refresh install rpms/rekta-shell-1.0-1.fc45.x86_64.rpm rpms/rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rpms/rekta-shell-extra-1.0-1.fc45.noarch.rpm" dnf.log
         run "libQt6Core.so.6(Qt_6.10)(64bit)" "libQt6Qml.so.6(Qt_6.9)(64bit) libQt6Qml.so.6(Qt_6.11_PRIVATE_API)(64bit)"
         if grep "wants Qt" error.log; then exit 1; fi
         grep -F "install rpms/rekta-shell-1.0-1.fc45.x86_64.rpm" dnf.log
@@ -1580,6 +1582,13 @@ in
                 test "$(cat "$TMPDIR/names")" = "rekta-shell-0.1.5.20261122.1830gitabc1234-1.fc45.src.rpm
         rekta-shell-0.1.5.20261122.1830gitabc1234-1.fc45.x86_64.rpm"
                 sha256sum *.rpm > SHA256SUMS && sha256sum --check SHA256SUMS >/dev/null
+                cd ..
+
+                # the matrix builds and tests Fedora 44 and 45, builds copy every rekta-shell package but the debug ones, and a release waits for every run
+                grep -F 'echo "fedora=[\"44\",\"45\"]"' ${../.github/workflows/rpm.yml}
+                grep -Fx '    needs: [privacy, shellcheck, build, install-test]' ${../.github/workflows/rpm.yml}
+                grep -F 'rekta-shell*.rpm; do' packaging/fedora/ci-build.sh
+                grep -F '*-debuginfo-* | *-debugsource-*) ;;' packaging/fedora/ci-build.sh
                 touch $out
       '';
 
