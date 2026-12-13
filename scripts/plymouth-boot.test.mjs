@@ -110,6 +110,18 @@ for (const theme of ['rekta', 'rekta-light']) {
 	});
 }
 
+test('a logo that is not square and has odd sizes stands where two-step puts it, in whole pixels cut off, and the line runs below its lower edge (1366x768)', () => {
+	const logo = { width: 241, height: 97 };
+	execFileSync('magick', ['-size', '241x97', 'xc:black', '-fill', '#d0d0d0', '-draw', 'rectangle 20,20 220,76', '-depth', '8', `BMP3:${join(work, 'wide.bmp')}`]);
+	const ground = hex(tokens.themes.black.bg);
+	const pictures = shoot('rekta', '1366x768', ['--logo', join(work, 'wide.bmp')], 8).map(read);
+	const expected = expectedLayout(tokens, { width: 1366, height: 768, logo, word: wordPicture });
+	assert.deepEqual([expected.logoX, expected.logoTop], [562, 245]);
+	const mark = inkBox(pictures[0], ground, [0, 0, 1366, expected.markBottom + 3]);
+	assert.deepEqual(mark, { left: expected.logoX + 20, top: expected.logoTop + 20, right: expected.logoX + 221, bottom: expected.logoTop + 77 });
+	expectLine(pictures, ground, 1366, 768, logo);
+});
+
 test('a file that is no picture, one that is not 24 bit and an empty one are no logo: the theme\'s own ground and nothing above the free area', () => {
 	const ground = hex(tokens.themes.dark.bg);
 	writeFileSync(join(work, 'garbage.bmp'), 'this is not a picture, only text\n'.repeat(8));

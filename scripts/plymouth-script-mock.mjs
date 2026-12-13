@@ -75,7 +75,7 @@ export function runTheme({ directory, logoFile, logo = null, displays }) {
 		Window: window,
 		Sprite,
 		Image: images,
-		Math: Object.assign(Object.create(Math), { Int: Math.trunc, Clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)), Min: Math.min, Max: Math.max }),
+		Math: Object.assign(Object.create(Math), { Int: Math.floor, Clamp: (v, lo, hi) => Math.min(hi, Math.max(lo, v)), Min: Math.min, Max: Math.max }),
 		Plymouth: { SetRefreshFunction: (f) => (state.refresh = f), SetRefreshRate: (rate) => (state.refreshRate = rate) },
 	};
 	const script = readFileSync(`${directory}/${directory.split('/').pop()}.script`, 'utf8');

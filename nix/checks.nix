@@ -884,7 +884,7 @@ in
       '';
 
   # The themes in Plymouth itself, on virtual screens: it needs a user namespace to run as the root it insists on. A sandbox
-  # without them (GitHub's runners restrict them) skips the check with a line saying so.
+  # without them (GitHub's runners restrict them) skips it: $out says ran or skipped, and the CI turns skipped into a warning.
   plymouth-boot =
     pkgs.runCommand "rekta-shell-plymouth-boot"
       {
@@ -899,11 +899,11 @@ in
         export HOME="$TMPDIR"
         if ! unshare -Ur true 2>/dev/null; then
           echo "plymouth-boot: SKIPPED, this build sandbox allows no user namespaces" >&2
-          touch $out
+          echo skipped > $out
           exit 0
         fi
         REKTA_DESIGN_DIST=${dist} PLYMOUTH_THEMES=${../plymouth} node --test ${../scripts}/plymouth-boot.test.mjs
-        touch $out
+        echo ran > $out
       '';
 
   qml-tests = pkgs.callPackage ./qml-tests.nix {

@@ -17,3 +17,9 @@ jobs:
           persist-credentials: false
       - uses: cachix/install-nix-action@448cde739abec1eaf0646249e3d25bb8d9bc7702 # v31.11.2
       - run: nix flake check -L
+      - name: Report a skipped plymouth-boot
+        run: |
+          out=$(nix build --no-link --print-out-paths .#checks.x86_64-linux.plymouth-boot)
+          if [ "$(cat "$out")" = skipped ]; then
+            echo "::warning title=plymouth-boot skipped::this runner's Nix sandbox allows no user namespaces, so the Plymouth themes were not shown in plymouthd"
+          fi

@@ -21,7 +21,8 @@ export function expectedLayout(tokens, { width, height, logo, word }) {
 	const wide = width >= breakpoint['bp-sideways-scroll-min'] && height > breakpoint['bp-short-height'];
 	const padding = wide ? spacing['space-xl'] : spacing['space-m'];
 	const wordTop = height - padding - box;
-	const logoTop = logo ? LOGO_CENTRE * height - logo.height / 2 : null;
+	// Plymouth's two-step puts a logo in whole pixels, cutting (plugin.c:523–524): height * 382 / 1000 - h / 2.
+	const logoTop = logo ? Math.trunc(height * 382 / 1000) - Math.trunc(logo.height / 2) : null;
 	const markBottom = logo ? logoTop + logo.height : LOGO_CENTRE * height;
 	const scale = size / nav.max;
 	return {
@@ -34,7 +35,7 @@ export function expectedLayout(tokens, { width, height, logo, word }) {
 		lineTop: (markBottom + wordTop) / 2 - spacing['space-s'] / 2,
 		trackX: (1 - motion['busy-large-track']) / 2 * width,
 		trackWidth: motion['busy-large-track'] * width,
-		logoX: logo ? (width - logo.width) / 2 : null,
+		logoX: logo ? Math.trunc((width - logo.width) / 2) : null,
 		logoTop,
 	};
 }

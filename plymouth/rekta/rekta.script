@@ -34,7 +34,8 @@ fun page_padding(width, height)
   return page_padding_narrow;
 }
 
-# Where the word, the line and the logo stand on a screen of this size; mark is the logo's image or NULL.
+# Where the word, the line and the logo stand on a screen of this size; mark is the logo's image or NULL. The logo goes where
+# Plymouth's own two-step theme puts it, in whole pixels cut off.
 fun layout(width, height, mark)
 {
   local.l = [];
@@ -46,8 +47,8 @@ fun layout(width, height, mark)
   local.l.track_x = (1 - line_track) / 2 * width;
   local.l.track_width = line_track * width;
   if (mark != NULL) {
-    local.l.logo_x = (width - mark.GetWidth()) / 2;
-    local.l.logo_y = logo_centre * height - mark.GetHeight() / 2;
+    local.l.logo_x = Math.Int((width - mark.GetWidth()) / 2);
+    local.l.logo_y = Math.Int(logo_centre * height) - Math.Int(mark.GetHeight() / 2);
     local.mark_bottom = local.l.logo_y + mark.GetHeight();
   }
   local.l.line_y = (local.mark_bottom + local.l.word_top) / 2 - line_thickness / 2;
@@ -87,10 +88,11 @@ fun build_display(index, origin_x)
   local.d.word = Sprite(word_image.Scale(local.word_width, local.word_height));
   local.d.word.SetPosition(origin_x + round((local.d.width - local.word_width) / 2), round(local.d.layout.word_top), 2);
   local.d.line = Sprite();
+  local.d.line_width = 0;
   local.d.line.SetPosition(origin_x, round(local.d.layout.line_y), 3);
   if (logo_image != NULL) {
     local.d.logo = Sprite(logo_image);
-    local.d.logo.SetPosition(origin_x + round(local.d.layout.logo_x), round(local.d.layout.logo_y), 1);
+    local.d.logo.SetPosition(origin_x + local.d.layout.logo_x, local.d.layout.logo_y, 1);
   }
   Window.SetX(index, origin_x);
   Window.SetY(index, 0);
@@ -124,11 +126,16 @@ fun draw_segment(d, segment)
 {
   local.left = round(Math.Max(0, segment.left * d.layout.track_width));
   local.right = round(Math.Min(d.layout.track_width, segment.right * d.layout.track_width));
+  # Whole inside the track the segment keeps one width, so its picture is scaled again only when it meets an end.
+  if (segment.left >= 0 && segment.right <= 1) local.right = local.left + round(busy_segment * d.layout.track_width);
   if (local.right <= local.left) {
     d.line.SetOpacity(0);
     return 0;
   }
-  d.line.SetImage(line_image.Scale(local.right - local.left, line_thickness));
+  if (local.right - local.left != d.line_width) {
+    d.line.SetImage(line_image.Scale(local.right - local.left, line_thickness));
+    d.line_width = local.right - local.left;
+  }
   d.line.SetX(d.origin_x + round(d.layout.track_x) + local.left);
   d.line.SetOpacity(1);
   return 0;

@@ -7,7 +7,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { generate } from './generate-plymouth.mjs';
-import { expectedLayout, expectedSegment, readTokens, roundHalfUp, LOGO_CENTRE } from './plymouth-expect.mjs';
+import { expectedLayout, expectedSegment, readTokens, roundHalfUp } from './plymouth-expect.mjs';
 import { pngSize, runTheme } from './plymouth-script-mock.mjs';
 
 const dist = process.env.REKTA_DESIGN_DIST;
@@ -156,9 +156,9 @@ test('with a logo the free area ends at its lower edge, with its middle at 38.2 
 	const state = run('rekta', { displays: [{ width: 1920, height: 1080 }], logo: LOGO });
 	state.frames(1);
 	const logo = state.sprites.find((s) => s.z === 1);
-	assert.equal(logo.y, roundHalfUp(LOGO_CENTRE * 1080 - 80));
+	assert.equal(logo.y, 332);
 	assert.equal(logo.x, 880);
-	assert.equal(state.sprites.find((s) => s.z === 3).y, roundHalfUp((LOGO_CENTRE * 1080 + 80 + 938.4) / 2 - 4));
+	assert.equal(state.sprites.find((s) => s.z === 3).y, roundHalfUp((412 + 80 + 938.4) / 2 - 4));
 });
 
 test('the segment starts left of the track, crosses it from the left to the right and leaves right of it, as BusySegment does', () => {
@@ -264,4 +264,35 @@ test('a missing logo file leaves the screen to the word and the line and no logo
 	const state = run('rekta', { displays: [{ width: 1920, height: 1080 }] });
 	state.frames(1);
 	assert.equal(state.sprites.find((s) => s.z === 1), undefined);
+});
+
+// A firmware's logo is rarely square; Plymouth's two-step places it in whole pixels, cutting (plugin.c:523–524).
+for (const [width, height, logo] of [[1920, 1080, { width: 240, height: 96 }], [1366, 768, { width: 241, height: 97 }], [1080, 1920, { width: 300, height: 120 }]]) {
+	test(`on ${width}x${height} a ${logo.width}x${logo.height} logo stands where two-step puts it and the free area ends at its lower edge`, () => {
+		const state = run('rekta', { displays: [{ width, height }], logo: { file: logoFile, ...logo } });
+		state.frames(1);
+		const x = Math.trunc((width - logo.width) / 2);
+		const y = Math.trunc(height * 382 / 1000) - Math.trunc(logo.height / 2);
+		const sprite = state.sprites.find((s) => s.z === 1);
+		assert.deepEqual([sprite.x, sprite.y], [x, y]);
+		const wordTop = expectedLayout(tokens, { width, height, logo: null, word: word() }).wordTop;
+		assert.equal(state.sprites.find((s) => s.z === 3).y, roundHalfUp((y + logo.height + wordTop) / 2 - tokens.spacing['space-s'] / 2));
+	});
+}
+
+test('the line\'s picture is scaled again only when its width changes: once, while the segment is whole inside the track', () => {
+	const state = run('rekta', { displays: [{ width: 1920, height: 1080 }] });
+	const trackEnd = 0.1 * 1920 + 0.8 * 1920;
+	let [visible, changed, last] = [0, 0, null];
+	for (let frame = 0; frame < 72; frame++) {
+		state.frames(1);
+		const line = state.sprites.find((s) => s.z === 3);
+		if (line.opacity !== 1) continue;
+		visible++;
+		if (line.image !== last) changed++;
+		last = line.image;
+		assert.ok(line.x + line.image.width <= trackEnd);
+	}
+	assert.ok(visible > 60);
+	assert.ok(changed <= visible - 30, `${changed} of ${visible} frames scaled the picture again`);
 });

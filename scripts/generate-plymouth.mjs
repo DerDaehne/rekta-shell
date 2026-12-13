@@ -17,7 +17,7 @@ const LOGO_CENTRE = 0.382;
 const REFRESH_RATE = 60;
 // The logo the firmware left, exported by the kernel (the same file two-step reads, plugin.c:1349–1353). Plymouth's
 // script plugin has no function for it, but Image() joins the name to the theme's image directory unchecked
-// (src/plugins/splash/script/script-lib-image.c:69), so enough ../ reach the root from any directory.
+// (src/plugins/splash/script/script-lib-image.c:69), so ../ reach the root from an image directory up to LEVELS_UP deep and no deeper: the packaging must keep it shallower.
 // ponytail: undocumented; if Plymouth checks the path the theme shows no logo, the case of a machine without one. Upgrade: a
 // function in Plymouth's script plugin, or two-step.
 const LOGO_FILE = 'sys/firmware/acpi/bgrt/image';
