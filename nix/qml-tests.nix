@@ -30,7 +30,7 @@ runCommand (if contactSheets then "rekta-shell-contact-sheets" else "rekta-shell
     # The WebP plugin reads the picture of the ground "sky", which lies on the data path as the modules install it.
     QT_PLUGIN_PATH = "${kdePackages.qtbase}/lib/qt-6/plugins:${kdePackages.qtimageformats}/lib/qt-6/plugins";
     XDG_DATA_DIRS = "${rekta-backgrounds}/share";
-    QML_IMPORT_PATH = "${kdePackages.qtdeclarative}/lib/qt-6/qml:${rekta-shell}/lib/qt-6/qml:${counterpart}/lib/qt-6/qml";
+    QML_IMPORT_PATH = "${kdePackages.qtdeclarative}/lib/qt-6/qml:${rekta-shell}/lib/qt-6/qml:${counterpart}/lib/qt-6/qml:${kdePackages.libksysguard}/lib/qt-6/qml";
     DBUS_SESSION_CONFIG = "${dbus}/share/dbus-1/session.conf";
     TZDIR = "${tzdata}/share/zoneinfo";
     LANG = "C.UTF-8";

@@ -9,7 +9,7 @@ qt_add_qml_module(dbuscounterpart
     URI DBusCounterpart
     PLUGIN_TARGET dbuscounterpart
     SOURCES accessiblenodes.cpp accessiblenodes.h counterpart.cpp counterpart.h fakenetworkmanager.cpp fakenetworkmanager.h
-        filefixture.cpp filefixture.h
+        filefixture.cpp filefixture.h systemstats.cpp systemstats.h
 )
 target_link_libraries(dbuscounterpart PRIVATE Qt6::DBus Qt6::Gui Qt6::Quick)
 

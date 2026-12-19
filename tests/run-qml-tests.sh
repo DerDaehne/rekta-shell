@@ -34,6 +34,13 @@ without_rekta_dbus() {
 	done | paste -sd : -
 }
 
+# The import path without the directory that holds libksysguard's sensor module.
+without_sensors() {
+	printf '%s\n' "${QML_IMPORT_PATH:-}" | tr : '\n' | while read -r dir; do
+		[ -e "$dir/org/kde/ksysguard/sensors" ] || printf '%s\n' "$dir"
+	done | paste -sd : -
+}
+
 # One job per line: a test file, then the name and environment of a second run of it. The second run follows the
 # first, so the contact sheets it saves over the first one's are always its own.
 list_jobs() {
@@ -49,6 +56,8 @@ list_jobs() {
 		tst_pictureicon.qml) echo "tst_pictureicon.qml scaled QT_SCALE_FACTOR=2" ;;
 		# Without the shell's D-Bus module the lock screen shows no count of notifications and still unlocks.
 		tst_lockscreen.qml) echo "tst_lockscreen.qml without-dbus QML_IMPORT_PATH=$(without_rekta_dbus)" ;;
+		# Without libksysguard's sensor module the system values are unavailable and the shell still runs.
+		tst_systemstats.qml) echo "tst_systemstats.qml without-sensors QML_IMPORT_PATH=$(without_sensors)" ;;
 		# Desktop entries read in German, for their translations.
 		tst_appentries.qml) echo "tst_appentries.qml german LC_MESSAGES=de_DE.UTF-8@euro" ;;
 		*) echo "${file##*/}" ;;
