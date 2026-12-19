@@ -333,6 +333,36 @@ in
     touch $out
   '';
 
+  # rekta-metahold hands the keys it held on as KWin's forwarding filter does, after KWin has said the keyboard changes,
+  # and the shell frees them through the method the effect exports.
+  metahold-hands-keys-on-as-kwin-does =
+    pkgs.runCommand "rekta-shell-metahold-hands-keys-on-as-kwin-does" { }
+      ''
+        # Read to files: `grep -q` ending a pipeline early would hand tar a SIGPIPE, which pipefail reports as a miss.
+        tar -xOf ${qt.kwin.src} --wildcards '*/src/input.cpp' > input.cpp
+        tar -xOf ${qt.kwin.src} --wildcards '*/src/wayland/seat.h' > seat.h
+        sed -n '/^class ForwardInputFilter/,/^};/p' input.cpp > forward.cpp
+        for line in 'input()->keyboard()->update();' 'seat->notifyKeyboardKey(event->nativeScanCode, event->state, event->serial);'; do
+          grep -qF "$line" forward.cpp || {
+            echo "KWin's ForwardInputFilter no longer passes a key on with '$line'; rekta-metahold's KeyHold::flush copies it" >&2
+            exit 1
+          }
+        done
+        grep -qF 'void focusedKeyboardSurfaceAboutToChange(SurfaceInterface *nextSurface);' seat.h || {
+          echo "KWin's seat no longer says focusedKeyboardSurfaceAboutToChange; rekta-metahold waits for it" >&2
+          exit 1
+        }
+        grep -qF 'Q_SCRIPTABLE void releaseKeys()' ${../kwin/metahold/metahold.cpp} || {
+          echo "rekta-metahold no longer exports releaseKeys, which the Start's Meta shortcut calls" >&2
+          exit 1
+        }
+        grep -qF '"org.kde.rekta.MetaHold", "releaseKeys"' ${../shell/StartSurface.qml} || {
+          echo "the Start's Meta shortcut no longer calls rekta-metahold's releaseKeys" >&2
+          exit 1
+        }
+        touch $out
+      '';
+
   # Both drop-ins run Plasma's commands through their scripts in Plasma too, so only in the rekta session may a script
   # change what the command gets. A child stands in for the command: it sees the same, run through a script with one
   # environment, as run directly with the environment the script must hand on.
