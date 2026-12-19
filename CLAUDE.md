@@ -198,6 +198,14 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   entries, bytes and pins, a removal waiting `undoWindow` in a bin that `undo()` empties back into the list, and the entry of the
   program that owned the selection offered again when that program ends, if it still stands. It never writes, logs or sends
   content; `services/Clipboard.qml` sets it from the `clipboard*` settings (off unless `clipboardHistory` is set).
+
+- `shell/services/SystemStats.qml` is the service for processor, memory, graphics and temperature: four quantities with `value`, `available`,
+  `reason` and a `series` of the last 24 samples, one per `interval` (1 s). It reads KDE's ksystemstats through libksysguard's QML module
+  `org.kde.ksysguard.sensors`, which only `SystemSensors.qml` imports and `SystemStats` loads with a `Loader` while `watching` is true: the
+  sensors exist only then, so nothing is subscribed (and ksystemstats not even started) while no consumer is visible, and a shell without the
+  module starts and says why the values are missing (`system-sensors-behind-a-loader` guards it). The module is on the import path of the
+  wrapper, the nested session, `rekta-qmllint` and the tests; `tests/tst_systemstats.qml` runs against `FakeSystemStats` (in
+  `tests/counterpart/`), a ksystemstats stand-in on the test bus that records subscribe and unsubscribe, and a second time without the module.
 - `plymouth/` holds the Plymouth themes `rekta` (dark) and `rekta-light` for the start of a device: `rekta.script.in` is the template
   (Rekta's rule for the large busy line at the start of a device: the firmware's logo where Plymouth puts it, the word centred at the
   bottom, the line between them, on every screen); `scripts/generate-plymouth.mjs` writes `rekta/` and `rekta-light/` (descriptor,
