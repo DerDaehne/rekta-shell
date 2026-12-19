@@ -6,7 +6,7 @@ import "Status.js" as Status
 // that just happened; with a status, that fill, for a failure whose control has gone (states.md, "Pending actions").
 // It stays its window, duration-toast, which holds while it is hovered or has focus. With undo, the window closes as a
 // 2px line, stepped once a second. A deliberate deviation: Rekta also shows the seconds as a figure beside the action
-// (rekta.js:1620 `.rk-toast-count`, rekta.css:1329), which beside the verb ("undo 4") reads as a quantity, so only the
+// (rekta.js:1656 `.rk-toast-count`, rekta.css:1329), which beside the verb ("undo 4") reads as a quantity, so only the
 // line is seen and the seconds are only spoken (`announcement`). The window runs against a deadline in wall-clock
 // time, and reduced motion leaves it alone (motion.md, "Reduced motion").
 //
@@ -27,7 +27,7 @@ FocusScope {
     // Semibold above the text. Title and text each keep to Geometry.toastMaxLines and end in an ellipsis (rekta.css
     // :1308); the reader still gets all of it (states.md:128–130). The title's cut is ahead of the pinned stylesheet,
     // which lets it run on (rekta.css:1307); the text's cut without a title is ahead of the pinned docs, which tie it
-    // to the title (states.md:130, behaviour.md:727–728). Rekta has since decided that a foreign notification's toast
+    // to the title (states.md:130, behaviour.md:731–732). Rekta has since decided that a foreign notification's toast
     // always keeps to a known height. Any other toast's text stands whole.
     property string title
     // The name of the program a notification comes from: one line above the title, cut at its end with an ellipsis; the

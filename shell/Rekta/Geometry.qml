@@ -142,7 +142,7 @@ QtObject {
     readonly property real listCheckRaise: 5
     readonly property real listCheckStroke: 2
     readonly property real listCheckAngle: -45
-    // Beyond the rows in view, `over = 6` more either side exist (rekta.js:3932)
+    // Beyond the rows in view, `over = 6` more either side exist (rekta.js:3968)
     readonly property int listRowsAround: 6
     // `.rk-ghost { width: 8em; height: 0.75em }` (rekta.css:968), in em of the text size
     readonly property real ghostWidth: 8
@@ -196,10 +196,10 @@ QtObject {
     readonly property real sameHeftWithin: 0.05
 
     // Tiles building in, tiles with news at once and the parts of a place rising follow one another four steps at most, the
-    // rest with the fourth: `min(var(--rk-i, 0), 3)` (rekta.css:129–130), `Math.min(news.n, 3)` (rekta.js:4491),
+    // rest with the fourth: `min(var(--rk-i, 0), 3)` (rekta.css:129–130), `Math.min(news.n, 3)` (rekta.js:4527),
     // `Math.min(i, 3)` (rekta.js:592)
     readonly property int greetSteps: 3
-    // Coming and going in a list or a grid (rekta.js:4428–4429, :4437, :4441–4442, :4462): a tile arrives from
+    // Coming and going in a list or a grid (rekta.js:4464–4465, :4473, :4477–4478, :4498): a tile arrives from
     // `translateY(6px) scale(0.96)`, a row from `translateY(-6px)`; both leave over `duration-short * 0.6`, a tile to
     // `scale(0.9)`, a row to `translateX(12px)`; past `going.length + coming.length > 60` the change applies at once.
     readonly property real arriveShift: 6
@@ -208,17 +208,17 @@ QtObject {
     readonly property real leaveTileScale: 0.9
     readonly property real leaveRowDrift: 12
     readonly property int presenceAtOnceAbove: 60
-    // A resized box's content stays hidden to `{ opacity: 0, offset: 0.55 }` of its glide, then fades in (rekta.js:4417)
+    // A resized box's content stays hidden to `{ opacity: 0, offset: 0.55 }` of its glide, then fades in (rekta.js:4453)
     readonly property real resizeContentFrom: 0.55
     // A context menu opened by the keys stands at `r.left + Math.min(24, r.width / 2)`, `r.top + Math.min(r.height, 32)`
     // of its item; a long press gives up past `> 8`px; a scroll that moves the item `> 2`px closes the menu
-    // (rekta.js:3419, :3443, :3461)
+    // (rekta.js:3455, :3479, :3497)
     readonly property real contextMenuAtX: 24
     readonly property real contextMenuAtY: 32
     readonly property real longPressSlop: 8
     readonly property real contextMenuScrollSlop: 2
-    // A peek over d, duration-moderate: the old content leaves over `d * 0.6` (rekta.js:4556), the new one comes over
-    // `d * 0.8` after `delay: d * 0.2` (rekta.js:4557)
+    // A peek over d, duration-moderate: the old content leaves over `d * 0.6` (rekta.js:4592), the new one comes over
+    // `d * 0.8` after `delay: d * 0.2` (rekta.js:4593)
     readonly property real peekOutShare: 0.6
     readonly property real peekInDelay: 0.2
     readonly property real peekInShare: 0.8
@@ -262,8 +262,8 @@ QtObject {
     // rising and turning is its token's times this; the distance a part rises is not halved.
     readonly property real startTempo: 0.5
 
-    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4429); leave(): a row drifts to `translateX(12px)` over
-    // `duration-short × 0.6` (rekta.js:4437, :4442)
+    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4465); leave(): a row drifts to `translateX(12px)` over
+    // `duration-short × 0.6` (rekta.js:4473, :4478)
     readonly property real rowEnterShift: 6
     readonly property real rowLeaveDrift: 12
     readonly property real rowLeaveShare: 0.6
@@ -273,22 +273,22 @@ QtObject {
     // `.rk-sheet { width: min(32rem, 100%) }` (rekta.css:1154), a rem being 16 logical px
     readonly property real sheetMaxWidth: 512
     // `@keyframes rk-from-top { from { opacity: 0; transform: translateY(-16px) } }` (rekta.css:1221); a sheet leaves
-    // back up the same way (rekta.js:1934)
+    // back up the same way (rekta.js:1970)
     readonly property real sheetShift: 16
 
     // `.rk-grip { width: 24px }`, its six squares `center / 20px` (rekta.css:655–656)
     readonly property real gripWidth: 24
     readonly property real gripGlyph: 20
-    // A grip's drag starts once the pointer has moved 4px up or down: `if (Math.abs(dy) < 4) return` (rekta.js:3697)
+    // A grip's drag starts once the pointer has moved 4px up or down: `if (Math.abs(dy) < 4) return` (rekta.js:3733)
     readonly property real gripDragStart: 4
     // The lifted item: `outline: 1px solid var(--rk-text-contrast-medium); outline-offset: -1px` (rekta.css:659)
     readonly property real liftedEdge: 1
 
-    // A wheel line counts 16 px (`deltaMode === 1 ? 16`, rekta.js:1079, :1207)
+    // A wheel line counts 16 px (`deltaMode === 1 ? 16`, rekta.js:1111, :1230)
     readonly property real wheelLinePixels: 16
 
     // A panorama fits with 1px to spare, `before(n) + (n - 1) * g <= edge + 1`; the window's edge is inside a section
-    // within half a pixel, `… + xl <= edge + 0.5 && edge - 0.5 <= … - xl` (rekta.js spread(), :1107–1108)
+    // within half a pixel, `… + xl <= edge + 0.5 && edge - 0.5 <= … - xl` (rekta.js spread(), :1139–1140)
     readonly property real panoramaFitSlack: 1
     readonly property real panoramaEdgeSlack: 0.5
 

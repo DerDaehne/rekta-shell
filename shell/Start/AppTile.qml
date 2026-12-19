@@ -40,7 +40,7 @@ Tile {
         shownLine = line;
     }
 
-    // A tile peeks one part, as a page marks one (rekta.js:4545): the one with the news.
+    // A tile peeks one part, as a page marks one (rekta.js:4581): the one with the news.
     function tell(part: Body, replaces: bool, change: var) {
         peekPart = part;
         news(replaces ? "peek" : "", change);

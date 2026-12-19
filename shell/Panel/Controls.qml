@@ -107,7 +107,7 @@ Item {
     property var shownWide: []
     // The area the open size menu is for.
     property string menuArea
-    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3458).
+    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3494).
     property point menuTileAt
     readonly property bool bluetoothOn: bluetooth?.enabled ?? false
     readonly property bool wifiOn: networking?.wifiEnabled ?? false
@@ -591,7 +591,7 @@ Item {
             choice: controls.choice
         }
 
-        // The sliders used most and the states switched most, a section without a heading (layout.md:83–130): space-xl
+        // The sliders used most and the states switched most, a section without a heading (layout.md:84–131): space-xl
         // above and below, space-m between its parts.
         Column {
             objectName: "quick"

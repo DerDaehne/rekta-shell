@@ -8,7 +8,7 @@ import Rekta
 // column, the actions as buttons from the second, sharing its baseline.
 // It comes in once with a fade and 8px over duration-short, as a banner state does (motion.md, "Status banner"), the
 // shaded and blurred screen fading in with it as one; it leaves the same way in 0.8 × that with ease-out, as a sheet
-// leaves (motion.md, "Sheets"; rekta.css:1161–1163, rekta.js:1936). An action that clears the shading takes shading
+// leaves (motion.md, "Sheets"; rekta.css:1161–1163, rekta.js:1972). An action that clears the shading takes shading
 // and blur away at once as it is chosen, and the banner leaves alone. Escape, Back, a press on the shading and the close
 // button at its top corner send it away; ← → go from action to action, Tab also to the close button, Enter or Space
 // acts. Once it has gone the focus goes back.
@@ -156,7 +156,7 @@ FocusScope {
 
     function gone() {
         open = false;
-        // The focus goes back only to something that still shows (rekta.js:3153).
+        // The focus goes back only to something that still shows (rekta.js:3189).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();

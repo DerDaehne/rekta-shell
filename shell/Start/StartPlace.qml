@@ -127,8 +127,8 @@ FocusScope {
     // The strips stand as far in as the sections: space-xl sideways, space-m compact (rekta.css:1626, :1251).
     readonly property real stripInset: panorama.inset
     // The search keeps between the sections' edges. Sideways it is as many whole tile units as fit there, at most six,
-    // in fixed cells (layout.md:201–202); compact it takes the whole width between them, its grid stretched as the
-    // sections' grids are (layout.md:198–200).
+    // in fixed cells (layout.md:202–203); compact it takes the whole width between them, its grid stretched as the
+    // sections' grids are (layout.md:199–201).
     readonly property int searchUnits: Math.min(6, Math.floor((width - 2 * stripInset + Tokens.spaceS) / unitStep))
     readonly property real searchWidth: panorama.sideways ? searchUnits * unitStep - Tokens.spaceS : width - 2 * stripInset
     readonly property real placeTop: pivot.height
@@ -141,7 +141,7 @@ FocusScope {
     // The rows of tiles a section of "alle apps" holds under its heading; stacked, no letter splits.
     readonly property real letterRows: rowsHeld(appsPanorama)
     // "angeheftet" is as many units wide as its tiles need in the rows it holds, at least four and only while it fits
-    // with "heute" and "zuletzt" before the trailing inset; on a panorama past the window it keeps four (layout.md:238–240 against :31–32).
+    // with "heute" and "zuletzt" before the trailing inset; on a panorama past the window it keeps four (layout.md:239–241 against :31–32).
     readonly property int pinnedUnits: fittedPinnedUnits()
     // What was typed: the text of the search's line.
     property alias query: line.text
@@ -1135,7 +1135,7 @@ FocusScope {
         return Array.from(menu.rows).filter(row => row.objectName === "size");
     }
 
-    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3458).
+    // A scroll that moves the menu's tile closes the menu; one that leaves the tile where it was does not (rekta.js:3494).
     function followMenuTile(tile: Tile) {
         menuTileAt = tile.mapToItem(start, 0, 0);
         const scrollers = [];
@@ -1932,7 +1932,7 @@ FocusScope {
 
         // A finger drawing down over the open Start takes its closing back along; a mouse scrolls or selects. Only a
         // gesture that sets out mostly down is the Start's (collections.md:250–257), and none over a scroller off its
-        // top: a gesture belongs to one scroller (layout.md:134–152), so a scroll that reaches the top on the way does
+        // top: a gesture belongs to one scroller (layout.md:135–153), so a scroll that reaches the top on the way does
         // not close. Taking the finger over cancels a tile's press (platforms.md:206–207).
         DragHandler {
             property bool closes: false
@@ -2045,7 +2045,7 @@ FocusScope {
                         pivot.select(1);
                 }
 
-                // The sections take Rekta's spaces (layout.md:83–130) and headings in Rekta's group size
+                // The sections take Rekta's spaces (layout.md:84–131) and headings in Rekta's group size
                 // (rekta.css:62).
                 Section {
                     id: runningSection

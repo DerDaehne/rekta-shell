@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The app bar (navigation.md, "App bar"; rekta.css:868–941, :1532; rekta.js appbar(), :2882–3081): along the bottom,
+// The app bar (navigation.md, "App bar"; rekta.css:868–941, :1532; rekta.js appbar(), :2918–3117): along the bottom,
 // frosted glass, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half
@@ -20,7 +20,7 @@ import QtQuick
 // where they are. The running things (`running`) stand against the centre item's leading edge, `gap` apart; with it they
 // are one unit that stands in the middle of the bar. The first running thing moves the centre item half the group's
 // width, with its gap, towards the trailing side, the last one leaving moves it back, and the unit glides like anything
-// that re-flows (navigation.md:340–361, :503–525; behaviour.md:1053–1095; rekta.js twoSides() :2936, settle() :3014–3026).
+// that re-flows (navigation.md:340–361, :503–525; behaviour.md:1057–1099; rekta.js twoSides() :2972, settle() :3050–3062).
 //
 // The status words (`AppBarStatus`) never move into "more", as the live state never does in Rekta (navigation.md,
 // "When the bar is full"); on their side the middle and the other controls give way to them first, then the words give
@@ -43,7 +43,7 @@ Rectangle {
     // While it slides away or back; a host keeps its window until it is out of sight.
     readonly property bool sliding: slide.running
     // Glass is the ground under more contrast, less transparency and on the black ground: the bar then shows its edge toward
-    // the page, drawn inside its top (rekta.css:1685–1703); on glass its blur parts it (layout.md:106–109).
+    // the page, drawn inside its top (rekta.css:1685–1703); on glass its blur parts it (layout.md:107–110).
     readonly property bool edged: Tokens.moreContrast || Tokens.reducedTransparency || (Tokens.theme === "dark" && Tokens.ground === "black")
     readonly property real padding: Prefs.sizeClass(width, viewportHeight) === "sideways" ? Tokens.spaceXl : Tokens.spaceM
     readonly property real gap: Tokens.spaceXs
@@ -199,7 +199,7 @@ Rectangle {
     }
 
     // The unit leaves the trailing side less room than "more", which that side can always shrink to, needs: the running
-    // things give way for it (rekta.js twoSides() floor(), :2962–2968).
+    // things give way for it (rekta.js twoSides() floor(), :2998–3004).
     function crowdsTrailing(sides: var, moved: var): bool {
         const trailing = sides[sides.length - 1];
         if (!centre || !trailing.packEnd || !trailing.items.some(item => (item as AppBarButton)?.present === true))

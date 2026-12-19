@@ -29,7 +29,7 @@ Item {
     property bool open: false
     property bool asking: false
     // Runs from 0 to 1 as it comes in, and back to 0 as it leaves; the shading comes and goes with it (rekta.css:1162–1163,
-    // rekta.js:1931–1936).
+    // rekta.js:1967–1972).
     property real entry: 1
     // Set by a host that has KWin blur what lies behind and shows its whole surface by surfaceOpacity. The sheet then
     // shows by that once more, so shading and sheet show by entry, and so does KWin's blur, which goes with the square
@@ -59,7 +59,7 @@ Item {
     function request(answer: string) {
         if (!open)
             return;
-        // While it leaves, a request only ends the leaving at once (rekta.js:1971).
+        // While it leaves, a request only ends the leaving at once (rekta.js:2007).
         if (going.running)
             leave(memo.answer);
         else if (asking)
@@ -89,7 +89,7 @@ Item {
     }
 
     // It leaves the way it came, and its answer counts once it has gone. The answer stands as it starts to leave: a
-    // close while it leaves only ends the leaving at once (rekta.js:1921–1922, :1927).
+    // close while it leaves only ends the leaving at once (rekta.js:1957–1958, :1963).
     function leave(answer: string) {
         asking = false;
         if (going.running) {
@@ -106,7 +106,7 @@ Item {
         open = false;
         asking = false;
         KeyLayers.closed(sheet);
-        // The focus goes back only to something that still shows (rekta.js:3153).
+        // The focus goes back only to something that still shows (rekta.js:3189).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed(memo.answer);
@@ -203,7 +203,7 @@ Item {
         opacity: sheet.surfaceFades ? 1 : sheet.entry
 
         // Nothing behind reacts while it is open; a tap on the shading, not on the sheet, is a close request
-        // (rekta.js:1975–1979).
+        // (rekta.js:2011–2015).
         MouseArea {
             id: shadingArea
 

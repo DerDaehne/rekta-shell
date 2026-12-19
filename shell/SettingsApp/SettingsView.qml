@@ -743,7 +743,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1232); sideways they stand space-xl apart (layout.md:97–100).
+                    // Each group carries its own space-xl above and below (rekta.css:1232); sideways they stand space-xl apart (layout.md:98–101).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -759,7 +759,7 @@ FocusScope {
                             objectName: `group-${modelData}`
                             width: page.columnWidth
                             // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
-                            // one before it with no line between (layout.md:83–130; rekta.css:1232–1235).
+                            // one before it with no line between (layout.md:84–131; rekta.css:1232–1235).
                             topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL

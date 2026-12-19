@@ -1,6 +1,6 @@
 import QtQuick
 
-// A panorama section (layout.md:83–130; rekta.css `.rk-sec`, :1228–1236, :1619): a heading and what belongs to it,
+// A panorama section (layout.md:84–131; rekta.css `.rk-sec`, :1228–1236, :1619): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
 // its content's height and stands space-xl below the section above, with no line between (rekta.css:1231–1233).
@@ -19,7 +19,7 @@ Item {
     property bool stacked: false
     property bool separated: false
     readonly property bool headingFocused: headline.activeFocus
-    // The scrollbar's gutter (layout.md:48–59): while the section overflows it is this much wider than the panorama gives
+    // The scrollbar's gutter (layout.md:48–60): while the section overflows it is this much wider than the panorama gives
     // its body, which stays as wide as without it; stacked or fitting there is none. Written when the heights change and not
     // bound: the panorama lays out in the middle of the scroller's content height changing, and a binding would read it there.
     property real gutter: 0

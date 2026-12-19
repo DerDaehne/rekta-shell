@@ -161,7 +161,7 @@ FocusScope {
     }
 
     // A finger pulls it towards the trailing edge; let go past half its width it goes on out, else it comes back.
-    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1273–1277,
+    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1277–1281,
     // motion.md:42), the way back the panel's own way in, and no flick speed counts. Take Rekta's rule once it has one.
     function pull(by: real) {
         comingIn.stop();
@@ -224,7 +224,7 @@ FocusScope {
     function gone() {
         open = false;
         closeLevels();
-        // The focus goes back only to something that still shows (rekta.js:3153).
+        // The focus goes back only to something that still shows (rekta.js:3189).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();
@@ -238,7 +238,7 @@ FocusScope {
     }
 
     // A press in the room of the levels, at `at` in it: outside the open level it shrinks it back, but not while a list
-    // chosen in place stands, as rekta.js guard() (:2123) does nothing then.
+    // chosen in place stands, as rekta.js guard() (:2159) does nothing then.
     function pressOutsideLevel(at: point) {
         const level = openLevel;
         if (!level || level.chosen || level.contains(level.mapFromItem(levelHolder, at)))
@@ -446,7 +446,7 @@ FocusScope {
                 clip: true
 
                 // What the level does not cover: a press there shrinks it back into its tile and does nothing else
-                // (states.md:366–369; rekta.js guard(), :2120–2128). The facet under it is disabled, but Qt still hands a
+                // (states.md:366–369; rekta.js guard(), :2156–2164). The facet under it is disabled, but Qt still hands a
                 // disabled item's hover handlers the pointer.
                 Item {
                     anchors.fill: parent

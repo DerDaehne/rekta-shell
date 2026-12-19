@@ -221,7 +221,7 @@ TestCase {
         verify(sections().every(section => section.width <= unit(6)));
     }
 
-    // Never flush at the edge (layout.md:72–81): sections as wide as their letters need, the gap spread over all of them.
+    // Never flush at the edge (layout.md:73–82): sections as wide as their letters need, the gap spread over all of them.
     function test_the_windows_edge_lies_space_xl_inside_a_letter_with_even_gaps_spread_from_space_xl_data() {
         return [
             {
@@ -371,7 +371,7 @@ TestCase {
         panorama.userScroll();
         panorama.scroller.contentX = panorama.mostScroll();
         compare(strip.currentIndex, sections().length - 1, "at the end, the last");
-        // Rekta's rule (rekta.js:1025–1026): the last section whose left edge lies within a third of the width.
+        // Rekta's rule (rekta.js:1057–1058): the last section whose left edge lies within a third of the width.
         const at = flushLeft(titled("l–p"));
         panorama.scroller.contentX = at;
         compare(strip.currentIndex, sections().filter(section => section.x - at <= panorama.width / 3).length - 1);
@@ -476,7 +476,7 @@ TestCase {
         tryVerify(() => named("results").visible);
     }
 
-    // The wheel and the swipe (layout.md:132–165)
+    // The wheel and the swipe (layout.md:133–166)
 
     function test_a_vertical_wheel_moves_the_panorama_sideways_and_a_gesture_back_past_its_start_goes_to_start_once() {
         openOnAllApps(desktopApps, 1920, 1080);
@@ -715,7 +715,7 @@ TestCase {
         compare(named("appsStrip").currentIndex, 0);
     }
 
-    // Away and back (rekta.js:1142)
+    // Away and back (rekta.js:1162)
 
     function standOnFifthSection(): real {
         Prefs.motion = "off";
