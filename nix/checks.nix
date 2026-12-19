@@ -705,7 +705,8 @@ in
       echo "ControlPanel.qml: the surface must stay mapped while the panel is away, except under a full-screen window" >&2
       exit 1
     }
-    grep -A1 -xF '    mask: Region {' ${../shell/ControlPanel.qml} | grep -qxF '        item: panel.open ? panel : null' || {
+    mask="$(awk '/^    mask: Region \{$/ { in_block = 1 } in_block { print } in_block && /^    \}$/ { exit }' ${../shell/ControlPanel.qml})"
+    [ "$mask" = "$(printf '    mask: Region {\n        item: panel.open ? panel : null\n    }')" ] || {
       echo "ControlPanel.qml: a surface kept mapped must let every input through while the panel is away" >&2
       exit 1
     }
@@ -715,6 +716,10 @@ in
     }
     grep -A4 -xF '        id: sidePanel' ${../shell/shell.qml} | grep -qxF '        windows: running' || {
       echo "shell.qml: the side panel needs the running windows to give way to a full-screen one" >&2
+      exit 1
+    }
+    grep -xF '    readonly property bool panelOpenHere: controlPanel.shownFacet >= 0 && controlPanel.screen === modelData' ${../shell/Bar.qml} >/dev/null || {
+      echo "Bar.qml: popups of the bar step back for a panel that shows, not for its surface that stays mapped" >&2
       exit 1
     }
     touch $out

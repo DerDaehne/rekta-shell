@@ -58,7 +58,7 @@ PanelWindow {
         frontNamed: panel.recent.includes(panel.front)
     }
     readonly property bool floatOpen: bar.menu.open || background.menu.open || clock.calendar.open || tip.open
-    readonly property bool panelOpenHere: controlPanel.visible && controlPanel.screen === modelData
+    readonly property bool panelOpenHere: controlPanel.shownFacet >= 0 && controlPanel.screen === modelData
     // The status words that stand, not those counted in "+N".
     readonly property var saidWords: statusWords.shown.filter(word => word.key !== "more").map(word => word.word)
     // Its floating surfaces as ShellState reads them: [{name, open, keyboard}].
