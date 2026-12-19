@@ -1230,6 +1230,38 @@ TestCase {
         tryVerify(() => start.Window.active, 2000);
     }
 
+    // The side panel opened as the Start turns out: KWin gives it the keyboard before the parts are out.
+    function test_a_surface_that_took_the_keyboard_from_the_leaving_start_keeps_it_when_the_parts_are_out() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        tryVerify(() => start.Window.active, 2000);
+        keyClick(Qt.Key_Escape);
+        turner.paused = true;
+        const surface = createTemporaryObject(otherSurface, testCase);
+        tryVerify(() => !start.Window.active, 2000);
+        turner.paused = false;
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, [], "the surface has the keyboard, so no window is asked for it");
+        verify(surface.visible);
+        start.Window.window.requestActivate();
+        tryVerify(() => start.Window.active, 2000);
+    }
+
+    // The side panel opened over the open Start, and the Start is closed by a shortcut: the panel has the keyboard.
+    function test_a_start_closed_while_another_surface_has_the_keyboard_hands_it_to_no_window() {
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        tryVerify(() => start.Window.active, 2000);
+        createTemporaryObject(otherSurface, testCase);
+        tryVerify(() => !start.Window.active, 2000);
+        start.close(null);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls, []);
+        start.Window.window.requestActivate();
+        tryVerify(() => start.Window.active, 2000);
+    }
+
     function test_a_start_that_opens_again_before_kwin_took_the_keyboard_holds_no_popups() {
         start.windows = windowsWithTheDocsActive();
         openNow();
