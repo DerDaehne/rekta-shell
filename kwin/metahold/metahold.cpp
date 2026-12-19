@@ -111,15 +111,14 @@ private:
         Keep,
     };
 
-    // The seat tells before it changes: the Start gets the keys once it has the keyboard. From a window the keyboard
-    // goes elsewhere, and the keys go to that window now. A surface of the shell that gives way, as the side panel does
-    // for the Start, or no surface, only steps on the way to the Start: the limit ends the wait if it does not come.
+    // The seat tells before it changes: the Start gets the keys once it has the keyboard. Where the keyboard goes from one
+    // surface to another, the keys go now to the one that still has it, where they would have gone. With no surface on
+    // either side they wait for the limit.
     void handOver(SurfaceInterface *next)
     {
-        SurfaceInterface *old = waylandServer()->seat()->focusedKeyboardSurface();
         if (isStart(next)) {
             QTimer::singleShot(SettleTime, this, &KeyHold::handOn);
-        } else if (next && old && old->role() != LayerSurfaceV1Interface::role()) {
+        } else if (next && waylandServer()->seat()->focusedKeyboardSurface()) {
             flush(Focus::Keep);
         }
     }
