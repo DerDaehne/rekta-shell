@@ -195,7 +195,9 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   Plymouth itself (its X11 renderer on a virtual screen, as root of a user namespace) and measures the pictures; `nix run
   .#plymouth-shot -- <theme dir> WxH <out.png> [--logo FILE.bmp] [--scale N] [--heads] [--shots N]` writes such a picture (a 24-bit BMP
   stands in for the firmware's logo). The logo is read through `Image()` with a path of `../` to `/sys/firmware/acpi/bgrt/image`, set in
-  the descriptor's `[script-env-vars]`; Plymouth has no function for it.
+  the descriptor's `[script-env-vars]`; Plymouth has no function for it. Delivery: flake output `rekta-plymouth` (the themes under
+  `share/plymouth/themes`), NixOS options `programs.rekta-shell.plymouth.{enable,theme}`, RPM subpackage `rekta-shell-plymouth` (data
+  only, no theme chosen); the checks `rekta-plymouth` and `nixos-module-plymouth` guard them.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into
@@ -230,13 +232,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   out; `tst_lockscreen` runs a second time without `RektaShell.DBus`. Try it only in
   the VM: lock with `loginctl lock-session <id>` of the graphical session, inside the guest.
 - `nixosModules.default` (`nix/nixos-module.nix`) registers that package as session
-  and systemd package once `programs.rekta-shell.enable` is set;
+  and systemd package once `programs.rekta-shell.enable` is set (`plymouth.enable` works on its own, default off);
   `homeManagerModules.default` (`nix/home-module.nix`) is the per-user counterpart.
   Both build the package with the importing configuration's pkgs. The `nixos-module`
   and `home-module` checks evaluate them: with defaults a system's `toplevel` stays
   the same, enabled the session is registered and the typeface Figtree
   installed (`installFont`, default on, `false` to opt out). New options take effect only
-  with `enable`: an option may default on once enabled, but importing a module without
+  with `enable` (`plymouth.enable` aside): an option may default on once enabled, but importing a module without
   `enable` still changes nothing.
 - The nested session is isolated: it starts from an empty environment (allow-list)
   with its own HOME, runtime and config directories and a session bus and a system

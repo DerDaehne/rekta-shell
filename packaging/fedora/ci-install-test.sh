@@ -98,8 +98,6 @@ diff -r plymouth/rekta /usr/share/plymouth/themes/rekta
 diff -r plymouth/rekta-light /usr/share/plymouth/themes/rekta-light
 plymouth-set-default-theme rekta
 test "$(plymouth-set-default-theme)" = rekta
-plymouth-set-default-theme "$theme_before"
-test "$(plymouth-set-default-theme)" = "$theme_before"
 # The update script is the package's and the release's one file, and runs on this system.
 # rpmbuild rewrites only the shebang (/bin/sh to /usr/bin/sh), so everything after line 1 must match.
 test -x /usr/bin/rekta-update

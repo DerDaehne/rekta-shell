@@ -298,19 +298,22 @@ test('the line\'s picture is scaled again only when its width changes: once, whi
 });
 
 test('on every width the line stays inside the track in every frame, 2048 px included', () => {
-	const overshoots = [];
-	for (const width of [...range(1000, 1100), ...range(2000, 2100), 1366, 1920, 2560, 3440, 3840, 5120, 7680]) {
-		const state = run('rekta', { displays: [{ width, height: 1080 }] });
-		const track = expectedLayout(tokens, { width, height: 1080, logo: null, word: word() });
-		const trackEnd = roundHalfUp(track.trackX) + roundHalfUp(track.trackWidth);
-		for (let frame = 0; frame < 72; frame++) {
-			state.frames(1);
-			const line = state.sprites.find((s) => s.z === 3);
-			if (line.opacity === 1 && line.x + line.image.width > trackEnd) overshoots.push(`${width} px: ${line.x + line.image.width} past ${trackEnd}`);
-		}
-	}
-	assert.deepEqual(overshoots, []);
+	const widths = [...range(1000, 1100), ...range(2000, 2100), 1366, 1920, 2560, 3440, 3840, 5120, 7680];
+	assert.deepEqual(widths.flatMap(overshootsOf), []);
 });
+
+function overshootsOf(width) {
+	const state = run('rekta', { displays: [{ width, height: 1080 }] });
+	const track = expectedLayout(tokens, { width, height: 1080, logo: null, word: word() });
+	const trackEnd = roundHalfUp(track.trackX) + roundHalfUp(track.trackWidth);
+	const overshoots = [];
+	for (let frame = 0; frame < 72; frame++) {
+		state.frames(1);
+		const line = state.sprites.find((s) => s.z === 3);
+		if (line.opacity === 1 && line.x + line.image.width > trackEnd) overshoots.push(`${width} px: ${line.x + line.image.width} past ${trackEnd}`);
+	}
+	return overshoots;
+}
 
 function range(from, to) {
 	return Array.from({ length: to - from + 1 }, (_, i) => from + i);
