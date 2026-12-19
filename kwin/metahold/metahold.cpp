@@ -3,11 +3,14 @@
 #include "input_event.h"
 #include "input_event_spy.h"
 #include "keyboard_input.h"
+#include "wayland/layershell_v1.h"
 #include "wayland/seat.h"
+#include "wayland/surface.h"
 #include "wayland_server.h"
-#include "window.h"
+#include "xkb.h"
 
 #include <QDBusConnection>
+#include <QPointer>
 #include <QTimer>
 
 #include <algorithm>
@@ -18,17 +21,34 @@
 namespace KWin
 {
 
+// The Start's layer namespace, by which rekta-fadeback knows it too.
+static constexpr QLatin1StringView StartScope("dOck");
+// Meta's release to the Start's keyboard takes about ten milliseconds; the limit only bounds a shell that has stalled.
+static constexpr std::chrono::milliseconds HoldLimit(150);
+// A Qt window takes keys sent as it receives the keyboard only a few milliseconds later: with the side panel having
+// had the keyboard, the Start lost the first key at 3 ms and kept it at 6.
+static constexpr std::chrono::milliseconds SettleTime(15);
+
 static bool isMeta(Qt::Key key)
 {
     return key == Qt::Key_Meta || key == Qt::Key_Super_L || key == Qt::Key_Super_R;
 }
 
+// A key event as KWin made it, and the modifiers its processing left, which KWin sends to the seat after the key.
+struct HeldKey
+{
+    KeyboardKeyEvent event;
+    quint32 depressed;
+    quint32 latched;
+    quint32 locked;
+    quint32 layout;
+};
+
 // Keys typed as Meta alone comes up would reach the window behind: the shell's Start asks for the keyboard only once the
-// shortcut has travelled to it, some milliseconds later. From that Meta on, this holds every key event back until KWin
-// gives the keyboard to a surface, and then hands them on in order, as KWin's own forwarding filter does. The shell
-// frees them sooner when it opens no Start for that Meta; after the limit they go where they would have gone.
-// ponytail: modifiers reach the Start as they stand when it takes the keyboard, so a Shift pressed and released within
-// the hold types its letter small; KWin sends modifier state only with the keyboard's enter and its changes.
+// shortcut has travelled to it. From that Meta on, until the Start has the keyboard, this holds every key event back and
+// then hands them on in order, as KWin's own forwarding filter does. Where the keyboard goes to anything else, the keys
+// go where they would have gone, at once: a window drops keys that arrive in the batch of its activation. The shell frees
+// them sooner when it opens no Start for that Meta.
 class KeyHold : public QObject, public InputEventFilter
 {
 public:
@@ -36,20 +56,27 @@ public:
         : InputEventFilter(InputFilterOrder::Effects)
     {
         input()->installInputEventFilter(this);
+        connect(waylandServer()->findChild<LayerShellV1Interface *>(), &LayerShellV1Interface::surfaceCreated, this, [this](LayerSurfaceV1Interface *layer) {
+            if (layer->scope() == StartScope) {
+                m_start = layer->surface();
+            }
+        });
         connect(waylandServer()->seat(), &SeatInterface::focusedKeyboardSurfaceAboutToChange, this, [this](SurfaceInterface *next) {
-            if (m_holding && next) {
-                QMetaObject::invokeMethod(this, &KeyHold::handOn, Qt::QueuedConnection);
+            if (m_holding) {
+                handOver(next);
             }
         });
         m_limit.setSingleShot(true);
-        m_limit.setInterval(std::chrono::milliseconds(150));
-        connect(&m_limit, &QTimer::timeout, this, &KeyHold::flush);
+        m_limit.setInterval(HoldLimit);
+        connect(&m_limit, &QTimer::timeout, this, [this] {
+            flush(Focus::Pick);
+        });
     }
 
-    // A surface of the shell that has the keyboard already needs no hold: Meta toggles the Start that has it.
+    // A Start that has the keyboard already needs no hold: Meta closes it.
     void begin()
     {
-        if (m_holding || shellHasKeyboard()) {
+        if (m_holding || isStart(waylandServer()->seat()->focusedKeyboardSurface())) {
             return;
         }
         m_holding = true;
@@ -59,7 +86,7 @@ public:
     void release()
     {
         if (m_holding) {
-            flush();
+            flush(Focus::Pick);
         }
     }
 
@@ -73,38 +100,30 @@ public:
         } else if (!wasKept(event->nativeScanCode)) {
             return false;
         }
-        m_kept.push_back(*event);
+        const auto &modifiers = input()->keyboard()->xkb()->modifierState();
+        m_kept.push_back({*event, modifiers.depressed, modifiers.latched, modifiers.locked, input()->keyboard()->xkb()->currentLayout()});
         return true;
     }
 
 private:
-    void flush()
+    enum class Focus {
+        Pick,
+        Keep,
+    };
+
+    // The seat tells before it changes: the Start gets the keys once it has the keyboard. From a window the keyboard
+    // goes elsewhere, and the keys go to that window now. A surface of the shell that gives way, as the side panel does
+    // for the Start, or no surface, only steps on the way to the Start: the limit ends the wait if it does not come.
+    void handOver(SurfaceInterface *next)
     {
-        m_holding = false;
-        m_limit.stop();
-        SeatInterface *seat = waylandServer()->seat();
-        input()->keyboard()->update();
-        for (const KeyboardKeyEvent &event : std::exchange(m_kept, {})) {
-            seat->setTimestamp(event.timestamp);
-            seat->notifyKeyboardKey(event.nativeScanCode, event.state, event.serial);
+        SurfaceInterface *old = waylandServer()->seat()->focusedKeyboardSurface();
+        if (isStart(next)) {
+            QTimer::singleShot(SettleTime, this, &KeyHold::handOn);
+        } else if (next && old && old->role() != LayerSurfaceV1Interface::role()) {
+            flush(Focus::Keep);
         }
     }
 
-    bool shellHasKeyboard() const
-    {
-        SurfaceInterface *focus = waylandServer()->seat()->focusedKeyboardSurface();
-        Window *window = focus ? waylandServer()->findWindow(focus) : nullptr;
-        return window && window->inherits("KWin::LayerShellV1Window");
-    }
-
-    bool wasKept(quint32 key) const
-    {
-        return std::ranges::any_of(m_kept, [key](const KeyboardKeyEvent &kept) {
-            return kept.nativeScanCode == key;
-        });
-    }
-
-    // Queued: the seat says it is about to change its focus while it still changes it.
     void handOn()
     {
         if (waylandServer()->seat()->focusedKeyboardSurface()) {
@@ -112,9 +131,39 @@ private:
         }
     }
 
+    // Keep: to the surface that has the keyboard, whatever is changing it; picking would enter the change again.
+    void flush(Focus focus)
+    {
+        m_holding = false;
+        m_limit.stop();
+        SeatInterface *seat = waylandServer()->seat();
+        if (focus == Focus::Pick) {
+            input()->keyboard()->update();
+        }
+        for (const HeldKey &held : std::exchange(m_kept, {})) {
+            seat->setTimestamp(held.event.timestamp);
+            seat->notifyKeyboardKey(held.event.nativeScanCode, held.event.state, held.event.serial);
+            seat->notifyKeyboardModifiers(held.depressed, held.latched, held.locked, held.layout);
+        }
+        input()->keyboard()->xkb()->forwardModifiers();
+    }
+
+    bool isStart(SurfaceInterface *surface) const
+    {
+        return surface && surface == m_start;
+    }
+
+    bool wasKept(quint32 key) const
+    {
+        return std::ranges::any_of(m_kept, [key](const HeldKey &held) {
+            return held.event.nativeScanCode == key;
+        });
+    }
+
+    QPointer<SurfaceInterface> m_start;
     bool m_holding = false;
     QTimer m_limit;
-    std::vector<KeyboardKeyEvent> m_kept;
+    std::vector<HeldKey> m_kept;
 };
 
 // Tells the shell over D-Bus when Meta goes down with no other modifier, and when that ends: Meta comes up, or another

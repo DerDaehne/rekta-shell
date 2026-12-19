@@ -76,12 +76,6 @@ PanelWindow {
             askingAgain = true;
     }
 
-    // KWin's rekta-metahold holds the keys typed after a Meta until the Start has the keyboard; with no Start to come,
-    // they go on at once.
-    function freeHeldKeys() {
-        fadeBack.call("org.kde.KWin", "/RektaMetaHold", "org.kde.rekta.MetaHold", "releaseKeys", [], "");
-    }
-
     // An app started from elsewhere, such as the session banner, comes to the front: the Start turns out forward, as
     // after a choice in it.
     function stepAside() {
@@ -218,10 +212,14 @@ PanelWindow {
         keys: [Qt.Key_Meta]
         onPressed: {
             if (surface.metaHold?.takesStartKey() ?? false)
-                surface.freeHeldKeys();
+                metaHoldEffect.releaseKeys();
             else
                 place.toggle();
         }
+    }
+
+    MetaHoldEffect {
+        id: metaHoldEffect
     }
 
     Connections {
