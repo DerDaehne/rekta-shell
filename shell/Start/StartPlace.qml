@@ -33,8 +33,8 @@ FocusScope {
     // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on as it went: the
     // Start does so when it closes back (keyboardOwner).
     property bool panelHasKeyboard: false
-    // The side panel shows. It takes the keyboard as it maps, a moment later: the Start hands none back meanwhile, as that
-    // request could reach KWin after the panel has taken it.
+    // The side panel shows (not merely mapped). It takes the keyboard a moment after it shows: the Start hands none back
+    // meanwhile, as that request could reach KWin after the panel has taken it.
     property bool panelOpen: false
     // The screen the side panel shows on, and the id of the current virtual desktop.
     property var panelScreen: null
