@@ -62,6 +62,11 @@ test ! -e /usr/share/kwin/tabbox/rekta-recent
 # The splash is among the session's parts too, and Plasma's list of look-and-feel packages does not show it.
 test -f /usr/share/rekta-kwin/splash/rekta-splash/contents/splash/Splash.qml
 test ! -e /usr/share/plasma/look-and-feel/rekta-splash
+# The clipboard module is installed and finds its libraries.
+clipboard=$(rpm -ql rekta-shell | grep /RektaShell/Clipboard/librektashellclipboard.so)
+test -n "$clipboard"
+ldd "$clipboard" | grep -F libwayland-client.so
+if ldd "$clipboard" | grep -F "not found"; then exit 1; fi
 # The shell reports the package's version, in the form of the tag.
 test "$(rekta-shell --version)" = "rekta-shell $(sh packaging/version.sh tag)"
 # The wallpapers are in KDE's format, with the license in the metadata.

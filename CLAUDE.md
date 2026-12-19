@@ -185,6 +185,14 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
   picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in
   `tests/pictures/`, which the `rekta-sky-samples` check keeps equal to the pinned Rekta.
+- `plugins/clipboard/` is the module `RektaShell.Clipboard` (C++, QtCore, QtQml and libwayland-client), built and put on the
+  import path like the others: `ClipboardWatcher`, the source of the clipboard history, is a client of `ext_data_control_v1`
+  (the protocol KWin 6.8 offers; code from wayland-protocols' XML through `wayland-scanner` at build time) on a connection and
+  a thread of its own that blocks in `poll`. It reads text, HTML, a file list and the first picture under byte and time limits
+  (a limit broken drops the whole offer), never an offer that carries `x-kde-passwordManagerHint` and never the primary
+  selection, and logs no content. Only `enabled` starts it. `tst_clipboard` runs it against `tests/counterpart/`'s
+  `ClipboardCompositor` (libwayland-server, only the seat and this protocol); in a nested session `wl-copy [--sensitive]`
+  from nixpkgs' wl-clipboard is the other end.
 - `plymouth/` holds the Plymouth themes `rekta` (dark) and `rekta-light` for the start of a device: `rekta.script.in` is the template
   (Rekta's rule for the large busy line at the start of a device: the firmware's logo where Plymouth puts it, the word centred at the
   bottom, the line between them, on every screen); `scripts/generate-plymouth.mjs` writes `rekta/` and `rekta-light/` (descriptor,

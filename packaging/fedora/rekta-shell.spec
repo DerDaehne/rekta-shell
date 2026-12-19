@@ -14,6 +14,7 @@ Source0:        https://github.com/DerDaehne/rekta-shell/archive/v%{tag_version}
 ExclusiveArch:  x86_64
 
 BuildRequires:  cmake
+BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  extra-cmake-modules
 BuildRequires:  systemd-rpm-macros
@@ -24,6 +25,12 @@ BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(KWin)
 BuildRequires:  pkgconfig(epoxy)
 BuildRequires:  pkgconfig(libdrm)
+# The clipboard module: libwayland-client, wayland-scanner (in wayland-devel) and the protocol ext-data-control-v1, which
+# wayland-protocols has from 1.41; the tests play the compositor with libwayland-server
+BuildRequires:  wayland-devel
+BuildRequires:  pkgconfig(wayland-client)
+BuildRequires:  pkgconfig(wayland-server)
+BuildRequires:  pkgconfig(wayland-protocols) >= 1.41
 BuildRequires:  qt6-qtbase-private-devel
 # Plasma's own units, which %%check compares the session's drop-ins with
 BuildRequires:  kwin

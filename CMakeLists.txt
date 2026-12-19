@@ -39,6 +39,7 @@ if(REKTA_DEFAULTS_FILE)
 endif()
 
 add_subdirectory(plugins/apps)
+add_subdirectory(plugins/clipboard)
 add_subdirectory(plugins/dbus)
 add_subdirectory(plugins/picture)
 add_subdirectory(kwin/fadeback)

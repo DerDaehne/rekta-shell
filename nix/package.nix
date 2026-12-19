@@ -5,6 +5,10 @@
   makeWrapper,
   quickshell,
   kdePackages,
+  pkg-config,
+  wayland,
+  wayland-protocols,
+  wayland-scanner,
   libcanberra-gtk3,
   gnugrep,
   # Settings from the Nix configuration, which the shell takes as its defaults; the user's settings.json wins over them.
@@ -46,6 +50,7 @@ stdenv.mkDerivation {
       ../lockscreen
       ../splash
       ../plugins/apps
+      ../plugins/clipboard
       ../plugins/dbus
       ../plugins/picture
     ];
@@ -55,8 +60,14 @@ stdenv.mkDerivation {
     cmake
     kdePackages.extra-cmake-modules
     makeWrapper
+    pkg-config
+    wayland-scanner
   ];
-  buildInputs = qtLibraries ++ [ kdePackages.kwin ];
+  buildInputs = qtLibraries ++ [
+    kdePackages.kwin
+    wayland
+    wayland-protocols
+  ];
   dontWrapQtApps = true;
 
   cmakeFlags = [
