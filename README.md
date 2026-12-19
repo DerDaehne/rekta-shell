@@ -569,10 +569,9 @@ plymouth-set-default-theme               # your theme now: note it
 sudo plymouth-set-default-theme -R rekta # or rekta-light; -R rebuilds the initramfs
 ```
 
-The package requires Plymouth's label plugin, which draws text. A package from the release
-`v0.1.5+20261219.2043.16b2a60` does not: on a minimal system without it, `plymouthd` crashes while it loads the theme and
-the screen stays blank. Install `plymouth-system-theme` (or `plymouth-plugin-label`) before you run `-R rekta` there, or
-update the package first.
+The package requires Plymouth's label plugin, which draws text. If the installed `rekta-shell-plymouth` does not yet pull it
+in, `plymouthd` crashes while it loads the theme on a minimal system and the screen stays blank: install
+`plymouth-plugin-label` (or `plymouth-system-theme`) before you run `-R rekta`, or update the package first.
 
 **The way back.** On NixOS, drop the option (or set it to `false`) and rebuild. On Fedora, set the theme you noted
 and rebuild the initramfs before you remove the package: `sudo plymouth-set-default-theme -R <your old theme>`
