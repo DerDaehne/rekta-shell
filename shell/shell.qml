@@ -214,6 +214,7 @@ ShellRoot {
 
         settings: settingsFiles
         toaster: toasts.toaster
+        windows: running
         launcher: appLauncher
         primaryScreen: primary.screen
         sink: keys.sink

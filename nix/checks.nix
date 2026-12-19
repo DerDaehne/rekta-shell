@@ -697,6 +697,29 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate (a PanelWindow needs a compositor): the side panel's surface stays mapped while
+  # the panel is away, as the Start's does, so opening it builds no window (and no renderer) in the frames of the way in.
+  # Away it takes no input and no keys, and under a full-screen window it is unmapped.
+  panel-surface-stays-mapped = pkgs.runCommand "rekta-shell-panel-surface-stays-mapped" { } ''
+    grep -xF '    visible: shownOn !== null && (panel.open || !windows.fullScreenOn(shownOn))' ${../shell/ControlPanel.qml} >/dev/null || {
+      echo "ControlPanel.qml: the surface must stay mapped while the panel is away, except under a full-screen window" >&2
+      exit 1
+    }
+    grep -A1 -xF '    mask: Region {' ${../shell/ControlPanel.qml} | grep -qxF '        item: panel.open ? panel : null' || {
+      echo "ControlPanel.qml: a surface kept mapped must let every input through while the panel is away" >&2
+      exit 1
+    }
+    grep -xF '    WlrLayershell.keyboardFocus: panel.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None' ${../shell/ControlPanel.qml} >/dev/null || {
+      echo "ControlPanel.qml: a surface kept mapped must ask for the keyboard only while the panel is open" >&2
+      exit 1
+    }
+    grep -A4 -xF '        id: sidePanel' ${../shell/shell.qml} | grep -qxF '        windows: running' || {
+      echo "shell.qml: the side panel needs the running windows to give way to a full-screen one" >&2
+      exit 1
+    }
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: the side panel keeps the sizes of its tiles in the user's settings, which the
   # shell may write (tst_settings.qml and tst_panel.qml hold what Layers and Controls make of them).
   panel-tile-sizes-wiring = pkgs.runCommand "rekta-shell-panel-tile-sizes-wiring" { } ''

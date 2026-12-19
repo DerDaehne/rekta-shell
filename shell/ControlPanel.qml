@@ -20,14 +20,16 @@ import "services"
 
 // The side panel's surface at the trailing edge of the screen it opens on: as wide as the panel, from the top down to
 // the app bar, over the windows, which keep their size; on the app bar's layer, so a full-screen window lies above it and
-// a toast covers its foot. It is mapped only while the panel shows and takes the keyboard as it opens, which raises it
-// above the open Start on that layer; a click into a window takes the keyboard without closing the panel.
-// ponytail: a new layer surface takes some 60ms to its first frame, so the first frames of the way in may not show;
-// keep the surface mapped, as the Start does, should that show.
+// a toast covers its foot. It is mapped from the start, as the Start is: a new surface builds its renderer in its first
+// frame, which holds up every window of the shell for some 30ms. Away it takes no input and no keys, and under a
+// full-screen window it is not mapped, which leaves that window the screen. It takes the keyboard as the panel opens,
+// which raises it above the open Start on that layer; a click into a window takes the keyboard without closing the panel.
 PanelWindow {
     id: surface
 
     required property Launcher launcher
+    // The running windows: a full-screen one has the screen to itself while the panel is away.
+    required property Windows windows
     // Writes the density and the sizes of the tiles; every other setting is the app's alone.
     required property Layers settings
     // Shows the toast that offers undo after a change of a tile's size.
@@ -54,7 +56,7 @@ PanelWindow {
     readonly property alias quiet: controls.quiet
     readonly property alias dark: controls.dark
     // The facet it shows until it has gone (0 "steuerung", 1 "meldungen"), -1 while it is away.
-    readonly property int shownFacet: visible ? panel.currentIndex : -1
+    readonly property int shownFacet: shownOn !== null && panel.open ? panel.currentIndex : -1
     readonly property bool hasKeyboard: panel.Window.active
     // Untyped, as qmllint sees Pipewire's own opaque copy of the model type, which lacks `values`.
     readonly property var nodes: Pipewire.nodes
@@ -134,11 +136,14 @@ PanelWindow {
     // No zone of its own (Quickshell's Auto would keep its width clear), yet clear of the app bar's.
     exclusionMode: ExclusionMode.Normal
     color: "transparent"
-    visible: shownOn !== null && panel.open
+    visible: shownOn !== null && (panel.open || !windows.fullScreenOn(shownOn))
+    mask: Region {
+        item: panel.open ? panel : null
+    }
     // A dock to KWin: a namespace it does not know makes a normal window, which tiling scripts move like an app's.
     WlrLayershell.namespace: "dock"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: panel.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     SidePanel {
         id: panel
