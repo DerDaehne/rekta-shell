@@ -822,6 +822,8 @@ in
   start-knows-the-panel-keyboard = pkgs.runCommand "rekta-shell-start-knows-the-panel-keyboard" { } ''
     if ! grep -qxF "        panelHasKeyboard: sidePanel.hasKeyboard" ${../shell/shell.qml} ||
       ! grep -qxF "        panelHasKeyboard: surface.panelHasKeyboard" ${../shell/StartSurface.qml} ||
+      ! grep -qxF "        panelOpen: sidePanel.visible" ${../shell/shell.qml} ||
+      ! grep -qxF "        panelOpen: surface.panelOpen" ${../shell/StartSurface.qml} ||
       ! grep -qxF "        panelScreen: sidePanel.shownOn" ${../shell/shell.qml} ||
       ! grep -qxF "        panelScreen: surface.panelScreen" ${../shell/StartSurface.qml} ||
       ! grep -qxF "        desktop: surface.windows.desktop" ${../shell/StartSurface.qml} ||

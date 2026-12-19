@@ -206,6 +206,7 @@ ShellRoot {
         toaster: toasts.toaster
         fadeBack: fadeBackEffect
         panelHasKeyboard: sidePanel.hasKeyboard
+        panelOpen: sidePanel.visible
         panelScreen: sidePanel.shownOn
     }
 

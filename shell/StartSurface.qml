@@ -25,8 +25,9 @@ PanelWindow {
     required property ShellScreen primaryScreen
     // KWin's fade-back, which the Start tells where its windows stand and asks for KWin's window menu.
     required property FadeBackEffect fadeBack
-    // The side panel has the keyboard, and the screen it shows on (StartPlace.panelHasKeyboard).
+    // The side panel has the keyboard, shows at all, and the screen it shows on (StartPlace.panelHasKeyboard).
     property bool panelHasKeyboard: false
+    property bool panelOpen: false
     property ShellScreen panelScreen: null
     // The room a banner keeps clear at the top: the Start begins below it, as the windows do.
     property real topInset: 0
@@ -124,6 +125,7 @@ PanelWindow {
         windows: Array.from(surface.windows.all)
         windowHasKeyboard: surface.windows.active !== null
         panelHasKeyboard: surface.panelHasKeyboard
+        panelOpen: surface.panelOpen
         panelScreen: surface.panelScreen
         desktop: surface.windows.desktop
         pinned: Rules.pinnedApps(installed.list, surface.listedPins)

@@ -33,6 +33,9 @@ FocusScope {
     // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on as it went: the
     // Start does so when it closes back (keyboardOwner).
     property bool panelHasKeyboard: false
+    // The side panel shows. It takes the keyboard as it maps, a moment later: the Start hands none back meanwhile, as that
+    // request could reach KWin after the panel has taken it.
+    property bool panelOpen: false
     // The screen the side panel shows on, and the id of the current virtual desktop.
     property var panelScreen: null
     property var desktop: ""
@@ -589,13 +592,13 @@ FocusScope {
     // The parts are out: the glass goes, and the keyboard goes back, as KWin hands it on only when a surface goes and the
     // Start's stays mapped. Not earlier: the activated window moves to the front of "läuft", whose tiles are then made
     // anew and would stand still amid the turn. Not at all once another surface has taken the keyboard from the leaving
-    // Start, as the side panel does when it opens: the hand-back would take it from that surface again.
+    // Start, or the side panel is on its way to take it: the hand-back would take it from that surface again.
     function partsOut() {
         if (glassOut.interval > 0)
             glassOut.restart();
         else
             hide();
-        if (returnTo !== "" && Window.active)
+        if (returnTo !== "" && Window.active && !panelOpen)
             giveKeyboardBack();
         returnTo = "";
     }

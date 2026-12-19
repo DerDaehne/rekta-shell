@@ -1248,6 +1248,20 @@ TestCase {
         tryVerify(() => start.Window.active, 2000);
     }
 
+    // KWin gives a layer surface the keyboard some frames after it shows, and a hand-back asked of KWin before that
+    // would reach it after the panel has taken the keyboard.
+    function test_a_start_that_leaves_while_the_side_panel_shows_hands_the_keyboard_to_no_window_even_before_the_panel_has_it() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        tryVerify(() => start.Window.active, 2000);
+        keyClick(Qt.Key_Escape);
+        start.panelOpen = true;
+        tryVerify(() => closedSpy.count === 1, 3000);
+        verify(start.Window.active, "the panel has not taken the keyboard yet");
+        compare(calls, [], "the panel is about to take it, so no window is asked for it");
+    }
+
     // The side panel opened over the open Start, and the Start is closed by a shortcut: the panel has the keyboard.
     function test_a_start_closed_while_another_surface_has_the_keyboard_hands_it_to_no_window() {
         start.windows = windowsWithTheDocsActive();
