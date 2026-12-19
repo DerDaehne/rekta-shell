@@ -317,8 +317,10 @@ Item {
     // shows, whatever jump held it (behaviour.md:534–537). Only a panorama that shows knows which sections are in sight.
     // ponytail: a glide under way goes on to its old offset, the mark following; re-aim it at its section if that shows.
     function markInSight(sections: var) {
+        if (facetRow || !row.visible || !sections.length)
+            return;
         const same = sections.length === reading.inSight.length && sections.every((section, k) => section === reading.inSight[k]);
-        if (same || facetRow || !row.visible || !sections.length)
+        if (same)
             return;
         reading.inSight = sections;
         userScroll();
@@ -452,6 +454,7 @@ Item {
     QtObject {
         id: reading
 
+        objectName: "reading"
         property int current: 0
         // Jumped to a section by the strip: the scroll that follows is no reason to mark another (rekta.js `clicked`).
         property bool jumped: false

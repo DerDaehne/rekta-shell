@@ -1629,6 +1629,25 @@ TestCase {
         compare(findChild(place.facets, "facet1").parent.x, 400 + Tokens.spaceXl);
     }
 
+    // A panorama that waits to be deleted can have lost what its bookkeeping stored: a stored list then reads undefined,
+    // and its sections may be gone already, while a signal still asks for a layout.
+    function test_a_layout_that_has_no_sections_in_sight_to_mark_never_reads_the_stored_ones_data() {
+        return [
+            { tag: "no sections", sections: 0, facetRow: false, shown: true },
+            { tag: "a facet row", sections: 2, facetRow: true, shown: true },
+            { tag: "a hidden panorama", sections: 2, facetRow: false, shown: false }
+        ];
+    }
+
+    function test_a_layout_that_has_no_sections_in_sight_to_mark_never_reads_the_stored_ones(data) {
+        const panorama = makePanorama(data.sections);
+        panorama.facetRow = data.facetRow;
+        panorama.visible = data.shown;
+        findChild(panorama, "reading").inSight = undefined;
+        panorama.relayout();
+        verify(findChild(panorama, "reading").inSight === undefined, "the lost list stays as it was");
+    }
+
     // Contact sheets
 
     function test_contact_sheets_of_a_panorama_that_fits_and_one_that_overflows_in_both_themes() {
