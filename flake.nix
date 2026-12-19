@@ -81,6 +81,9 @@
         pkgs:
         let
           rekta-shell = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-shell;
+          fedora-vm = pkgs.callPackage ./nix/fedora-vm.nix {
+            sourceIso = pkgs.callPackage ./nix/fedora-source-iso.nix { };
+          };
           app = drv: {
             type = "app";
             program = pkgs.lib.getExe drv;
@@ -108,10 +111,17 @@
               vm = self.nixosConfigurations.test-vm.config.system.build.vm;
             }
           );
-          fedora-vm = app (
-            pkgs.callPackage ./nix/fedora-vm.nix {
-              sourceIso = pkgs.callPackage ./nix/fedora-source-iso.nix { };
+          # Screendumps of the boot splash in small VMs; never built by the flake check, like the VMs above.
+          boot-vm = app (
+            pkgs.callPackage ./nix/run-boot-vm.nix {
+              vms = nixpkgs.lib.genAttrs [ "spinner" "rekta" "rekta-light" "missing" ] (
+                name: self.nixosConfigurations."boot-vm-${name}".config.system.build.vm
+              );
             }
+          );
+          fedora-vm = app fedora-vm;
+          fedora-boot-proof = app (
+            pkgs.callPackage ./nix/run-fedora-boot-proof.nix { fedoraVm = fedora-vm; }
           );
         }
       );
@@ -134,7 +144,27 @@
 
       checks = eachSystem (pkgs: import ./nix/checks.nix { inherit pkgs self; });
 
-      nixosConfigurations.test-vm = nixpkgs.lib.nixosSystem { modules = [ ./nix/test-vm.nix ]; };
+      nixosConfigurations = {
+        test-vm = nixpkgs.lib.nixosSystem { modules = [ ./nix/test-vm.nix ]; };
+      }
+      //
+        nixpkgs.lib.genAttrs
+          [
+            "boot-vm-spinner"
+            "boot-vm-rekta"
+            "boot-vm-rekta-light"
+            "boot-vm-missing"
+          ]
+          (
+            name:
+            nixpkgs.lib.nixosSystem {
+              modules = [
+                self.nixosModules.default
+                ./nix/boot-vm.nix
+                { bootVm.splash = nixpkgs.lib.removePrefix "boot-vm-" name; }
+              ];
+            }
+          );
 
       formatter = eachSystem (pkgs: pkgs.nixfmt-tree);
     };

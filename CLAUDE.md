@@ -197,7 +197,19 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   stands in for the firmware's logo). The logo is read through `Image()` with a path of `../` to `/sys/firmware/acpi/bgrt/image`, set in
   the descriptor's `[script-env-vars]`; Plymouth has no function for it. Delivery: flake output `rekta-plymouth` (the themes under
   `share/plymouth/themes`), NixOS options `programs.rekta-shell.plymouth.{enable,theme}`, RPM subpackage `rekta-shell-plymouth` (data
-  only, no theme chosen); the checks `rekta-plymouth` and `nixos-module-plymouth` guard them.
+  only, no theme chosen); the checks `rekta-plymouth` and `nixos-module-plymouth` guard them. The splash in a real boot: `nix run
+  .#boot-vm -- [--splash spinner|rekta|rekta-light|missing] [--size WxH] [--efi] [--escape] [--out DIR]` boots a small headless NixOS VM
+  (`nix/boot-vm.nix`, one `boot-vm-<splash>` configuration each, built through the delivered `programs.rekta-shell.plymouth` option) whose
+  initrd holds at the passphrase of a LUKS image the runner formats (public test word `rekta`), and writes screendumps of the boot, a
+  wrong and the right passphrase into `DIR` (`serial.log` beside them). `--efi` boots through OVMF, which publishes a BGRT (its logo is
+  a placeholder); without it SeaBIOS gives no logo. The VM boots without a serial console on the kernel line, because Plymouth forces
+  its text mode with one. `nix run .#fedora-boot-proof -- build|proof --disk FILE` is the same for the Fedora VM: `build` compiles the
+  RPMs in the guest as CI does and leaves them on the disk, `proof` installs `rekta-shell-plymouth`, reboots without choosing a theme,
+  then runs `plymouth-set-default-theme -R rekta` and reboots again, with a picture every half second of both boots. Neither is part of
+  `nix flake check`. What they showed: the themes draw in both, with and without a logo, at 1280x800 and 1920x1080, but draw no
+  passphrase field yet (Escape switches Plymouth to its details, which show the prompt); on a Fedora with only `plymouth` and
+  `plymouth-scripts` a script theme crashes plymouthd (SIGSEGV in `ply_console_viewer_hide`, the script plugin without a working text
+  renderer), so the proof installs `plymouth-system-theme`, which brings the label plugin and a font.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into
