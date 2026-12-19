@@ -104,7 +104,7 @@ private:
         });
     }
 
-    // Queued so the surface has the keyboard when the keys arrive; the change itself is only about to happen.
+    // Queued: the seat says it is about to change its focus while it still changes it.
     void handOn()
     {
         if (waylandServer()->seat()->focusedKeyboardSurface()) {
