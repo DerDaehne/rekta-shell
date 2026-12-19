@@ -7,23 +7,25 @@
 
 # Drives the Fedora VM through the boot splash's delivery over its serial console and QEMU monitor (FIFOs):
 #   build  builds the RPMs inside the guest as CI does and keeps them on the disk;
-#   proof  installs rekta-shell-plymouth, reboots without choosing a theme, then chooses rekta and reboots again,
+#   proof  installs plymouth, the given packages and rekta-shell-plymouth, reboots without choosing a theme, then chooses rekta and reboots again,
 #          with screendumps of both boots.
 # The disk (--disk) keeps what the guest installed between the two; everything else lives only as long as the run.
 writeShellApplication {
   name = "rekta-shell-fedora-boot-proof";
   runtimeInputs = [ coreutils ];
   text = ''
-    usage="usage: fedora-boot-proof build|proof --disk FILE [--out DIR] [--size WxH] [-- QEMU args]"
+    usage="usage: fedora-boot-proof build|proof --disk FILE [--packages 'PKG ...'] [--out DIR] [--size WxH] [-- QEMU args]"
     step=''${1:?$usage}
     shift
     disk=""
     out=$PWD/boot-proof/fedora
     size=1280x800
+    packages=plymouth-system-theme
     while [ $# -gt 0 ]; do
       case "$1" in
         --disk) disk=$(realpath -m "''${2:?$usage}"); shift 2 ;;
         --out) out=$(realpath -m "''${2:?$usage}"); shift 2 ;;
+        --packages) packages="''${2?$usage}"; shift 2 ;;
         --size) size="''${2:?$usage}"; shift 2 ;;
         --) shift; break ;;
         *) echo "$usage" >&2; exit 1 ;;
@@ -126,7 +128,8 @@ writeShellApplication {
         guest 'ls /var/tmp/rpms' 30
         ;;
       proof)
-        guest 'sudo dnf -y install plymouth plymouth-scripts plymouth-system-theme' 900
+        guest 'date +%s > /var/tmp/proof-start' 30
+        guest "sudo dnf -y install plymouth plymouth-scripts $packages" 900
         guest 'plymouth-set-default-theme; plymouth-set-default-theme --list' 30
         guest 'sudo dnf -y install /var/tmp/rpms/rekta-shell-plymouth-*.rpm' 900
         guest 'plymouth-set-default-theme; plymouth-set-default-theme --list; rpm -q --scripts rekta-shell-plymouth' 30
@@ -137,7 +140,9 @@ writeShellApplication {
         guest 'sudo plymouth-set-default-theme -R rekta; plymouth-set-default-theme; ls /sys/firmware/acpi/bgrt' 600
         watch_boot 20-theme-rekta
         login
-        guest 'systemctl is-failed plymouth-start; plymouth-set-default-theme; rpm -q plymouth-plugin-label' 30
+        # The guest expands it.
+        # shellcheck disable=SC2016
+        guest 'systemctl is-failed plymouth-start; plymouth-set-default-theme; rpm -q plymouth-plugin-label; sudo coredumpctl list --no-pager --since "@$(cat /var/tmp/proof-start)" plymouthd' 30
         ;;
     esac
     serial 'sudo systemctl poweroff'

@@ -91,6 +91,9 @@ test "$(rpm -q --qf '%{version}' rekta-shell-plymouth)" = "$(sh packaging/versio
 test "$(rpm -q --qf '%{arch}' rekta-shell-plymouth)" = noarch
 rpm -q --qf '%{license}\n' rekta-shell-plymouth | grep -Fx MIT
 test -z "$(rpm -q --scripts --triggers rekta-shell-plymouth)"
+# The script plugin needs the label plugin in the initrd, or plymouthd crashes while it loads a theme.
+rpm -q --requires rekta-shell-plymouth | grep -Fx plymouth-plugin-label
+rpm -q plymouth-plugin-label
 test "$(plymouth-set-default-theme)" = "$theme_before"
 plymouth-set-default-theme --list | grep -Fx rekta
 plymouth-set-default-theme --list | grep -Fx rekta-light

@@ -1261,6 +1261,11 @@ in
           };
         }
       ];
+      withLuks = [
+        module
+        { boot.initrd.luks.devices.root.device = "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000000"; }
+      ];
+      warningsOf = modules: (system modules).warnings;
       # plymouth itself from the cache: only the themes' own derivation is built here.
       initrd =
         theme:
@@ -1292,6 +1297,18 @@ in
     assert lib.assertMsg (!(system [ module ]).boot.plymouth.enable) "the boot splash is on by default";
     assert lib.assertMsg enabled.boot.plymouth.enable
       "the boot splash option does not turn Plymouth on";
+    assert lib.assertMsg (
+      lib.length (warningsOf (withLuks ++ [ enable ])) == 1
+      && lib.hasInfix "no passphrase field" (lib.head (warningsOf (withLuks ++ [ enable ])))
+    ) "the boot splash on an encrypted system does not warn, once, that it has no passphrase field";
+    assert lib.assertMsg (
+      warningsOf (withLuks ++ [ enable ]) != warningsOf withLuks
+      && !lib.any (lib.hasInfix "no passphrase field") (warningsOf withLuks)
+      && !lib.any (lib.hasInfix "no passphrase field") (warningsOf [
+        module
+        enable
+      ])
+    ) "the passphrase warning shows without the boot splash or without an encrypted device";
     assert lib.assertMsg (lib.all (
       a: a.assertion
     ) enabled.assertions) "the boot splash alone, without the session, fails an assertion";

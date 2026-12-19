@@ -74,6 +74,10 @@ in
     })
 
     (lib.mkIf plymouth.enable {
+      warnings =
+        lib.optional (config.boot.initrd.luks.devices != { })
+          "programs.rekta-shell.plymouth is on and boot.initrd.luks.devices is not empty: the rekta boot splash shows no passphrase field yet, so the prompt looks like a hang; Escape shows it, and turning programs.rekta-shell.plymouth.enable off goes back.";
+
       boot.plymouth = {
         enable = lib.mkDefault true;
         theme = lib.mkDefault (if plymouth.theme == "light" then "rekta-light" else "rekta");

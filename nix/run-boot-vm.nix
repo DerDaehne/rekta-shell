@@ -26,7 +26,7 @@ writeShellApplication {
     splash=spinner
     size=1280x800
     efi=""
-    settle=10
+    settle=5
     out=""
     append=""
     escape=""
@@ -113,6 +113,14 @@ writeShellApplication {
       done
     }
 
+    # The firmware's text screen has its own size and the cleared screen is black: the splash is a frame of the asked size with
+    # ink on it. A raw PPM starts with its size and holds only zeroes after the header while the screen is black.
+    has_splash() {
+      dump "$state/probe.ppm" ppm || return 1
+      [ "$(head -c 32 "$state/probe.ppm" | sed -n 2p)" = "''${size%x*} ''${size#*x}" ] || return 1
+      [ -n "$(tail -c +24 "$state/probe.ppm" | LC_ALL=C tr -d '\0' | head -c 1)" ]
+    }
+
     shot() {
       dump "$out/$1.png" png
       echo "shot: $out/$1.png"
@@ -126,10 +134,16 @@ writeShellApplication {
       done
     }
 
-    # Neither the screen nor the serial console says when the prompt stands: the shots wait for the time it takes.
-    sleep "$((settle / 2))"
+    waited=0
+    until has_splash; do
+      [ "$waited" -lt 120 ] || { echo "rekta-shell-boot-vm: no picture of $size after 120 s" >&2; exit 1; }
+      sleep 1
+      waited=$((waited + 1))
+    done
     shot 01-boot
-    sleep "$((settle - settle / 2))"
+
+    # Neither the screen nor the serial console says when the passphrase is asked for: it comes a few seconds later.
+    sleep "$settle"
     shot 02-passphrase-prompt
 
     if [ -n "$escape" ]; then

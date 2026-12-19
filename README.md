@@ -549,6 +549,12 @@ firmware's logo shown, the ground is black in both themes; without one, it is th
 the system, not to a session: it looks the same whether you pick rekta or Plasma afterwards, and the splash after
 login stays what each session has. Nothing changes until you choose it; no install picks a theme for you.
 
+**Encrypted disks: read this first.** The splash draws no passphrase field yet. On a machine that asks for a disk
+passphrase at start, the screen then shows only the splash and looks like a hang, although the machine waits for your
+passphrase: type it and press Enter, or press Escape to see Plymouth's own text with the prompt. Until a later version
+draws the field itself, leave the splash off on such a machine. On NixOS the evaluation warns when the option is on and
+`boot.initrd.luks.devices` is not empty; on Fedora nothing warns you, so check before you choose the theme.
+
 **On NixOS** set `programs.rekta-shell.plymouth.enable = true;` and, for the light theme,
 `programs.rekta-shell.plymouth.theme = "light";` (default `"dark"`). It needs neither the rekta session nor
 `programs.rekta-shell.enable`, and it exists only in the NixOS module. It sets `boot.plymouth.enable`, `theme`,
@@ -562,6 +568,11 @@ sudo dnf install rekta-shell-plymouth    # rekta-update installs it with the res
 plymouth-set-default-theme               # your theme now: note it
 sudo plymouth-set-default-theme -R rekta # or rekta-light; -R rebuilds the initramfs
 ```
+
+The package requires Plymouth's label plugin, which draws text. A package from the release
+`v0.1.5+20261219.2043.16b2a60` does not: on a minimal system without it, `plymouthd` crashes while it loads the theme and
+the screen stays blank. Install `plymouth-system-theme` (or `plymouth-plugin-label`) before you run `-R rekta` there, or
+update the package first.
 
 **The way back.** On NixOS, drop the option (or set it to `false`) and rebuild. On Fedora, set the theme you noted
 and rebuild the initramfs before you remove the package: `sudo plymouth-set-default-theme -R <your old theme>`

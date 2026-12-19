@@ -101,6 +101,8 @@ License:        MIT
 BuildArch:      noarch
 # The themes run in Plymouth's script plugin, a package of its own
 Requires:       plymouth-plugin-script
+# Without a text renderer in the initrd, Plymouth's script plugin crashes plymouthd while it loads a theme
+Requires:       plymouth-plugin-label
 
 %description plymouth
 The boot splash of rekta-shell for Plymouth, in two themes: rekta (dark) and
