@@ -40,7 +40,6 @@ writeShellApplication {
       -I ${counterpart}/lib/qt-6/qml \
       -I ${kdePackages.plasma-workspace}/lib/qt-6/qml \
       -I ${kdePackages.kpipewire}/lib/qt-6/qml \
-      -I ${kdePackages.libksysguard}/lib/qt-6/qml \
       -I ${kdePackages.kscreenlocker}/lib/qt-6/qml \
       -I ${kdePackages.kirigami.unwrapped}/lib/qt-6/qml \
       "''${args[@]}" >/dev/null || status=$?

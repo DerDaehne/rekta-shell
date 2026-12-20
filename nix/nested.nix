@@ -341,7 +341,7 @@ writeShellApplication {
     # kwin_wayland starts its program without passing on any arguments, so the shell path goes into a launcher.
     launcher="$home/rekta-shell"
     # Qt reads the WebP of the ground "sky" only through the plugin of qtimageformats, as the package's wrapper adds it.
-    printf '#!/bin/sh\nexport QML_IMPORT_PATH=%q REKTA_DEFAULTS=%q QT_PLUGIN_PATH=%q\nexec %q --path %q --no-detailed-logs\n' "$shell_dir:${rekta-shell}/lib/qt-6/qml:${kdePackages.plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml:${kdePackages.libksysguard}/lib/qt-6/qml" "$home/defaults.json" "${kdePackages.qtimageformats}/lib/qt-6/plugins" "${rekta-shell.quickshell}/bin/quickshell" "$shell_dir" >"$launcher"
+    printf '#!/bin/sh\nexport QML_IMPORT_PATH=%q REKTA_DEFAULTS=%q QT_PLUGIN_PATH=%q\nexec %q --path %q --no-detailed-logs\n' "$shell_dir:${rekta-shell}/lib/qt-6/qml:${kdePackages.plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" "$home/defaults.json" "${kdePackages.qtimageformats}/lib/qt-6/plugins" "${rekta-shell.quickshell}/bin/quickshell" "$shell_dir" >"$launcher"
     chmod +x "$launcher"
 
     socket="rekta-nested"

@@ -21,7 +21,8 @@ cat > "$logs/services/org.example.Prober.service" <<SERVICE
 Name=org.example.Prober
 Exec=$(command -v sh) -c "exec $(command -v dbus-send) --session --print-reply --dest=org.rekta.Counterpart /echo org.rekta.Echo.Activated >/dev/null"
 SERVICE
-sed "s|<standard_session_servicedirs */>|&<servicedir>$logs/services</servicedir>|" "${DBUS_SESSION_CONFIG:-/usr/share/dbus-1/session.conf}" > "$logs/session.conf"
+# Only the test's own service directory: the system's would start a real daemon the tests stand in for (ksystemstats on Fedora).
+sed -e '/<servicedir>/d' -e '/<include/d' -e "s|<standard_session_servicedirs */>|<servicedir>$logs/services</servicedir>|" "${DBUS_SESSION_CONFIG:-/usr/share/dbus-1/session.conf}" > "$logs/session.conf"
 export conf="$logs/session.conf"
 cores=${NIX_BUILD_CORES:-0}
 [ "$cores" -gt 0 ] || cores=$(nproc)
@@ -31,13 +32,6 @@ cores=${NIX_BUILD_CORES:-0}
 without_rekta_dbus() {
 	printf '%s\n' "${QML_IMPORT_PATH:-}" | tr : '\n' | while read -r dir; do
 		[ -e "$dir/RektaShell/DBus" ] || printf '%s\n' "$dir"
-	done | paste -sd : -
-}
-
-# The import path without the directory that holds libksysguard's sensor module.
-without_sensors() {
-	printf '%s\n' "${QML_IMPORT_PATH:-}" | tr : '\n' | while read -r dir; do
-		[ -e "$dir/org/kde/ksysguard/sensors" ] || printf '%s\n' "$dir"
 	done | paste -sd : -
 }
 
@@ -56,8 +50,6 @@ list_jobs() {
 		tst_pictureicon.qml) echo "tst_pictureicon.qml scaled QT_SCALE_FACTOR=2" ;;
 		# Without the shell's D-Bus module the lock screen shows no count of notifications and still unlocks.
 		tst_lockscreen.qml) echo "tst_lockscreen.qml without-dbus QML_IMPORT_PATH=$(without_rekta_dbus)" ;;
-		# Without libksysguard's sensor module the system values are unavailable and the shell still runs.
-		tst_systemstats.qml) echo "tst_systemstats.qml without-sensors QML_IMPORT_PATH=$(without_sensors)" ;;
 		# Desktop entries read in German, for their translations.
 		tst_appentries.qml) echo "tst_appentries.qml german LC_MESSAGES=de_DE.UTF-8@euro" ;;
 		*) echo "${file##*/}" ;;

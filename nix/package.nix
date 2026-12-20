@@ -92,7 +92,7 @@ stdenv.mkDerivation {
     # Only this wrapper lets the shell start apps for real; run from a checkout it only logs them. Qt reads the picture of
     # the ground "sky", a WebP, only through the plugin of qtimageformats, which Quickshell does not bring.
     wrapProgram $out/bin/rekta-shell \
-      --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml:${kdePackages.libksysguard}/lib/qt-6/qml" \
+      --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" \
       --prefix QT_PLUGIN_PATH : ${imageFormats} \
       --prefix PATH : ${kdePackages.libkscreen}/bin:${libcanberra-gtk3}/bin:${gnugrep}/bin
     wrapProgram $out/bin/rekta-settings \

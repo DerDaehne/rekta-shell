@@ -15,22 +15,11 @@ TestCase {
             temperature: "cpu/all/averageTemperature"
         })
     readonly property var quantityNames: Object.keys(ids)
-    // The run without libksysguard's module on the import path has none of the sensors to talk to.
-    readonly property bool hasSensorModule: {
-        try {
-            Qt.createQmlObject("import QtQml; import org.kde.ksysguard.sensors; QtObject {}", testCase);
-            return true;
-        } catch (error) {
-            return false;
-        }
-    }
+    readonly property string absentReason: "ksystemstats is not running or did not answer."
 
-    // ksystemstats as a stand-in on the private bus, started by the test that needs it: the sensor module asks a daemon
-    // again only when its sensors are made again, and re-subscribes to a restarted one for good, so one daemon serves every test.
+    // ksystemstats as a stand-in on the private bus; a test that needs it absent stops it.
     FakeSystemStats {
         id: daemon
-
-        running: false
     }
 
     Component {
@@ -48,28 +37,22 @@ TestCase {
         return created;
     }
 
-    function samplesOf(quantity) {
-        return quantity.series.length;
-    }
-
-    // Watches until the daemon has answered every sensor's first read, so the next value it sends is a sample.
+    // Watches until every quantity is available, which is after the daemon took the subscription.
     function watch() {
-        daemon.running = true;
-        daemon.forget();
         const created = stats(true);
-        for (const name of quantityNames) {
-            tryCompare(created[name], "available", true);
-            tryVerify(() => daemon.dataCalls(ids[name]) === 1);
-        }
+        for (const name of quantityNames)
+            tryCompare(created[name], "available", true, 5000, name);
         return created;
     }
 
     function unwatch(created) {
         created.watching = false;
-        tryVerify(() => daemon.subscribed.length === 0);
+        tryCompare(daemon, "clients", 0);
     }
 
     function init() {
+        daemon.running = true;
+        daemon.refusing = false;
         daemon.addSensor("cpu/all/usage", "Total Usage", 1002, 0, 100);
         daemon.addSensor("memory/physical/usedPercent", "Used Physical Memory Percentage", 1002, 0, 100);
         daemon.addSensor("gpu/gpu0/usage", "Graphics Usage", 1002, 0, 100);
@@ -77,77 +60,65 @@ TestCase {
         daemon.forget();
     }
 
-    function test_an_absent_daemon_leaves_every_quantity_unavailable_with_a_sentence_and_a_later_one_makes_them_available_at_the_next_look() {
-        skipWithoutModule();
-        daemon.running = false;
-        const created = stats(true);
-        // Nothing marks that a call went unanswered; the bus answers a missing name within milliseconds.
-        wait(300);
-        for (const name of quantityNames) {
-            compare(created[name].available, false, name);
-            verify(created[name].reason.endsWith("."), `${name}: ${created[name].reason}`);
-        }
-        compare(created.processor.series.length, 0);
+    function test_nothing_reaches_the_daemon_until_the_service_watches() {
+        const idle = stats(false);
+        const watching = watch();
+        // The idle one made its first call before the watching one was answered: its calls would stand beside these two.
+        compare(daemon.calls, 2, "sensors and subscribe of the one that watches");
+        compare(daemon.clients, 1);
+        compare(idle.processor.available, false);
+        compare(idle.processor.reason, "Not read: nothing is watching.");
+    }
+
+    function test_when_a_look_ends_its_connection_leaves_the_bus_and_the_next_look_has_a_new_one() {
+        const created = watch();
+        compare(daemon.clients, 1);
+        compare(daemon.departures, 0);
         created.watching = false;
-        daemon.running = true;
+        tryCompare(daemon, "departures", 1);
+        compare(daemon.clients, 0);
+        compare(daemon.subscribed.length, 0);
         created.watching = true;
-        for (const name of quantityNames) {
-            tryCompare(created[name], "available", true, 5000, name);
-            compare(created[name].reason, "", name);
-        }
+        tryCompare(daemon, "clients", 1);
         unwatch(created);
+        compare(daemon.departures, 2);
+        compare(daemon.subscribeCalls(ids.processor), 2);
+        compare(daemon.unsubscribeCalls(ids.processor), 0, "the closing connection is all the daemon needs");
     }
 
-    function test_the_service_holds_no_subscription_until_it_watches() {
-        skipWithoutModule();
-        daemon.running = true;
-        const created = stats(false);
-        watchAndStop(created);
-        for (const name of quantityNames) {
-            compare(daemon.subscribeCalls(ids[name]), 1, `${name} subscribed once, only when watched`);
-            compare(daemon.unsubscribeCalls(ids[name]), 1, `${name} unsubscribed once, when no longer watched`);
-        }
+    function test_a_service_that_ends_with_its_look_open_takes_the_connection_with_it() {
+        const created = watch();
+        created.destroy();
+        tryCompare(daemon, "clients", 0);
     }
 
-    function watchAndStop(created) {
-        created.watching = true;
-        tryVerify(() => daemon.subscribed.length === quantityNames.length);
+    function test_the_look_asks_for_the_four_sensors_and_subscribes_to_exactly_those() {
+        const created = watch();
         compare(daemon.subscribed.slice().sort(), Object.values(ids).sort());
         unwatch(created);
     }
 
-    function test_a_second_look_subscribes_again_and_a_pause_leaves_nothing_subscribed() {
-        skipWithoutModule();
-        const created = watch();
-        unwatch(created);
-        created.watching = true;
-        tryVerify(() => daemon.subscribed.length === quantityNames.length);
-        unwatch(created);
-        compare(daemon.subscribeCalls(ids.processor), 2);
-        compare(daemon.unsubscribeCalls(ids.processor), 2);
-    }
-
     function test_a_new_look_starts_unknown_even_when_the_last_one_found_the_daemon() {
-        skipWithoutModule();
         const created = watch();
         unwatch(created);
         compare(created.processor.available, true, "after the look the last state stands");
         created.watching = true;
         compare(created.processor.available, false);
+        compare(created.processor.reason, "Waiting for ksystemstats.");
         tryCompare(created.processor, "available", true);
         unwatch(created);
     }
 
-    function test_the_answer_to_the_first_read_is_no_sample() {
-        skipWithoutModule();
+    function test_a_value_before_the_first_frame_is_none_and_the_first_frame_is_a_sample() {
         const created = watch();
         compare(created.processor.series.length, 0);
         compare(created.processor.value, 0);
+        daemon.send(ids.processor, 10);
+        tryVerify(() => created.processor.series.length === 1);
         unwatch(created);
     }
 
     function test_the_quantities_are_shares_from_0_to_1_and_the_temperature_is_degrees() {
-        skipWithoutModule();
         const created = watch();
         daemon.send(ids.processor, 42);
         daemon.send(ids.memory, 63);
@@ -161,7 +132,6 @@ TestCase {
     }
 
     function test_the_series_keeps_the_last_24_samples_and_drops_the_oldest() {
-        skipWithoutModule();
         const created = watch();
         for (let percent = 1; percent <= 30; ++percent)
             daemon.send(ids.processor, percent);
@@ -174,7 +144,6 @@ TestCase {
     }
 
     function test_samples_come_once_per_interval_however_often_the_daemon_sends() {
-        skipWithoutModule();
         const created = watch();
         created.interval = 60000;
         daemon.send(ids.processor, 10);
@@ -188,35 +157,133 @@ TestCase {
     }
 
     function test_a_quantity_the_machine_lacks_is_unavailable_alone() {
-        skipWithoutModule();
         daemon.removeSensor(ids.graphics);
-        daemon.running = true;
         const created = stats(true);
         for (const name of ["processor", "memory", "temperature"])
             tryCompare(created[name], "available", true, 5000, name);
         compare(created.graphics.available, false);
-        verify(created.graphics.reason.length > 0);
+        compare(created.graphics.reason, "This machine has no such sensor.");
+        compare(daemon.subscribed.indexOf(ids.graphics), -1);
+        // A value for a quantity that has no sensor is no sample either.
+        daemon.sendRaw([ids.graphics], [50]);
         daemon.send(ids.processor, 25);
         tryCompare(created.processor, "value", 0.25);
+        compare(created.graphics.series.length, 0);
         unwatch(created);
     }
 
-    function test_without_the_sensor_module_every_quantity_is_unavailable_with_its_reason_and_nothing_breaks() {
-        if (hasSensorModule)
-            skip("only the run without libksysguard's module misses it");
+    function test_an_absent_daemon_leaves_every_quantity_unavailable_with_a_sentence() {
+        daemon.running = false;
         const created = stats(true);
-        tryCompare(created, "moduleMissing", true);
-        for (const name of quantityNames) {
+        for (const name of quantityNames)
+            tryCompare(created[name], "reason", absentReason, 5000, name);
+        for (const name of quantityNames)
             compare(created[name].available, false, name);
-            verify(created[name].reason.includes("not installed"), `${name}: ${created[name].reason}`);
-        }
-        created.watching = false;
-        created.watching = true;
-        compare(created.moduleMissing, true);
+        compare(created.processor.series.length, 0);
     }
 
-    function skipWithoutModule() {
-        if (!hasSensorModule)
-            skip("this run goes without libksysguard's module");
+    function test_a_daemon_that_comes_later_makes_the_quantities_available_without_a_new_look() {
+        daemon.running = false;
+        const created = stats(true);
+        tryCompare(created.processor, "reason", absentReason);
+        daemon.running = true;
+        for (const name of quantityNames) {
+            tryCompare(created[name], "available", true, 5000, name);
+            compare(created[name].reason, "", name);
+        }
+        daemon.send(ids.processor, 50);
+        tryCompare(created.processor, "value", 0.5);
+        unwatch(created);
+    }
+
+    function test_a_daemon_that_leaves_and_returns_during_a_look_is_asked_again() {
+        const created = watch();
+        daemon.running = false;
+        for (const name of quantityNames)
+            tryCompare(created[name], "available", false, 5000, name);
+        compare(created.processor.reason, absentReason);
+        daemon.running = true;
+        for (const name of quantityNames)
+            tryCompare(created[name], "available", true, 5000, name);
+        tryCompare(daemon, "clients", 1);
+        daemon.send(ids.memory, 30);
+        tryCompare(created.memory, "value", 0.3);
+        unwatch(created);
+    }
+
+    function test_a_daemon_that_refuses_the_subscription_leaves_the_quantities_unavailable_with_a_sentence() {
+        daemon.refusing = true;
+        const created = stats(true);
+        for (const name of quantityNames)
+            tryCompare(created[name], "reason", "ksystemstats did not take the subscription.", 5000, name);
+        compare(created.processor.available, false);
+    }
+
+    function test_values_that_are_no_finite_number_are_no_sample_data() {
+        return [
+            {
+                tag: "text",
+                value: "12"
+            },
+            {
+                tag: "flag",
+                value: true
+            },
+            {
+                tag: "list",
+                value: [1, 2]
+            },
+            {
+                tag: "map",
+                value: {
+                    a: 1
+                }
+            },
+            {
+                tag: "not a number",
+                value: NaN
+            },
+            {
+                tag: "infinity",
+                value: Infinity
+            }
+        ];
+    }
+
+    function test_values_that_are_no_finite_number_are_no_sample(data) {
+        const created = watch();
+        daemon.sendRaw([ids.processor], [data.value]);
+        // Frames arrive in order: once this one is in, the one before it was handled.
+        daemon.send(ids.processor, 50);
+        tryCompare(created.processor, "value", 0.5);
+        compare(created.processor.series.length, 1, "only the number is a sample");
+        unwatch(created);
+    }
+
+    function test_a_value_for_a_sensor_nobody_asked_for_is_no_sample() {
+        const created = watch();
+        daemon.sendRaw(["disk/all/usage", ids.processor], [70, 20]);
+        tryCompare(created.processor, "value", 0.2);
+        compare(created.processor.series.length, 1);
+        unwatch(created);
+    }
+
+    function test_a_frame_is_read_up_to_16_entries() {
+        const created = watch();
+        const filler = Array(15).fill("disk/all/usage");
+        daemon.sendRaw(filler.concat([ids.processor]), Array(15).fill(1).concat([40]));
+        tryCompare(created.processor, "value", 0.4);
+        daemon.sendRaw(filler.concat(["disk/all/usage", ids.memory]), Array(16).fill(1).concat([90]));
+        daemon.send(ids.graphics, 20);
+        tryCompare(created.graphics, "value", 0.2);
+        compare(created.memory.series.length, 0, "the 17th entry is not read");
+        unwatch(created);
+    }
+
+    function test_a_look_that_ends_before_the_daemon_answered_leaves_no_client() {
+        const created = stats(true);
+        created.watching = false;
+        tryCompare(daemon, "clients", 0);
+        compare(daemon.subscribed.length, 0);
     }
 }

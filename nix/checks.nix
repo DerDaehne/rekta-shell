@@ -530,20 +530,6 @@ in
     touch $out
   '';
 
-  # libksysguard's sensor module may be missing: only the file a Loader loads imports it, so a shell without it starts.
-  system-sensors-behind-a-loader = pkgs.runCommand "rekta-shell-system-sensors-behind-a-loader" { } ''
-    importers=$(grep -rlE --include='*.qml' --include='*.js' 'org\.kde\.ksysguard' ${../shell} ${../settings} ${../lockscreen} ${../splash} | sed 's|.*/||' || true)
-    [ "$importers" = SystemSensors.qml ] || {
-      echo "only shell/services/SystemSensors.qml may import org.kde.ksysguard.sensors, but: $importers" >&2
-      exit 1
-    }
-    grep -qF 'setSource("SystemSensors.qml"' ${../shell/services/SystemStats.qml} || {
-      echo "SystemStats.qml must load SystemSensors.qml through its Loader" >&2
-      exit 1
-    }
-    touch $out
-  '';
-
   # A hairline parts rows of data and a menu's groups, and is the app bar's edge where glass is the ground; space and type
   # part everything else (Rekta's layout.md, "Lines only where they structure data"). Every use of `Hairline` is listed
   # here with its count, so a line at a title, a banner or a pivot goes red and a new place is a decision.
