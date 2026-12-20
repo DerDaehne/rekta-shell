@@ -1905,6 +1905,125 @@ in
         touch $out
       '';
 
+  # The COPR step builds the release's newest SRPM of Quickshell and then of rekta-shell, and stops after a failed
+  # build. Without credentials it succeeds without calling dnf or copr-cli; with an ended token it stops before
+  # installing anything. dnf and copr-cli are stand-ins that log each call; copr-cli also logs the mode of the
+  # configuration file it finds. The secrets are made-up words that must never reach the output.
+  ci-copr-builds-quickshell-before-rekta-shell =
+    pkgs.runCommand "rekta-shell-ci-copr-builds-quickshell-before-rekta-shell" { }
+      ''
+        script=${../packaging/fedora/ci-copr.sh}
+        workflow=${../.github/workflows/rpm.yml}
+        mkdir bin srpms srpms-without-quickshell
+        for f in quickshell-0.3.2-1.rekta.qt611.fc44.src.rpm quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm rekta-shell-1.0-1.fc44.src.rpm \
+          rekta-shell-1.0-1.fc45.src.rpm quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm; do touch srpms/$f; done
+        touch srpms-without-quickshell/rekta-shell-1.0-1.fc45.src.rpm
+        cat > bin/dnf <<'STUB'
+        #!/bin/sh
+        echo "dnf $*" >> "$CALLS"
+        STUB
+        cat > bin/copr-cli <<'STUB'
+        #!/bin/sh
+        echo "copr-cli $*" >> "$CALLS"
+        echo "config mode $(stat -c %a "$HOME/.config/copr")" >> "$CALLS"
+        if [ -n "$FAKE_FAIL" ]; then
+          case "$*" in *"$FAKE_FAIL"*) echo "build failed" >&2; exit 4 ;; esac
+        fi
+        STUB
+        chmod +x bin/*
+        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log
+        umask 022
+        today=$(date -u +%F)
+        days() { date -u -d "$1 days" +%F; }
+
+        # Overrides come as NAME=value arguments of env, after the defaults.
+        dir=srpms
+        run() {
+          rm -rf home calls.log
+          mkdir home
+          : > calls.log
+          env HOME=$PWD/home FAKE_FAIL= COPR_LOGIN=login-secret-L1 COPR_TOKEN=token-secret-T1 COPR_USERNAME=example-owner \
+            COPR_TOKEN_EXPIRES=$(days 100) "$@" sh $script build $dir fedora-44-x86_64 fedora-45-x86_64 > out.log 2>&1
+        }
+        builds() { grep -c '^copr-cli build' calls.log || true; }
+        refused() { if run "$@"; then echo "ci-copr.sh succeeded with: $*" >&2; exit 1; fi; }
+        calls_nothing() { test ! -s calls.log; test ! -e home/.config; }
+
+        # without credentials, the empty ones a fork gets, it says so and does nothing
+        run COPR_LOGIN= COPR_TOKEN=
+        grep -Fx '::notice::COPR build skipped: no credentials (COPR_LOGIN, COPR_TOKEN) in this repository' out.log
+        calls_nothing
+        run COPR_TOKEN=
+        grep -F '::notice::COPR build skipped' out.log
+        calls_nothing
+
+        # with credentials: Quickshell, then rekta-shell, each the SRPM of the newest Fedora, for every chroot
+        run
+        test "$(wc -l < calls.log)" = 5
+        test "$(sed -n 1p calls.log)" = "dnf -y install copr-cli"
+        test "$(sed -n 2p calls.log)" = "copr-cli build --chroot fedora-44-x86_64 --chroot fedora-45-x86_64 example-owner/rekta-shell srpms/quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm"
+        test "$(sed -n 4p calls.log)" = "copr-cli build --chroot fedora-44-x86_64 --chroot fedora-45-x86_64 example-owner/rekta-shell srpms/rekta-shell-1.0-1.fc45.src.rpm"
+        # the configuration file is the owner's alone, whatever the umask, and holds what copr-cli reads
+        test "$(sed -n 3p calls.log)" = "config mode 600"
+        test "$(sed -n 5p calls.log)" = "config mode 600"
+        test "$(sed -n 1p home/.config/copr)" = "[copr-cli]"
+        grep -Fx 'username = example-owner' home/.config/copr
+        grep -Fx 'login = login-secret-L1' home/.config/copr
+        grep -Fx 'token = token-secret-T1' home/.config/copr
+        grep -Fx 'copr_url = https://copr.fedorainfracloud.org' home/.config/copr
+        # no word of the credentials is printed
+        if grep -F -e login-secret-L1 -e token-secret-T1 out.log calls.log; then exit 1; fi
+        # one chroot gives one option
+        rm -rf home calls.log
+        mkdir home
+        env HOME=$PWD/home FAKE_FAIL= COPR_LOGIN=a COPR_TOKEN=b COPR_USERNAME=example-owner COPR_TOKEN_EXPIRES=$(days 100) \
+          sh $script build srpms fedora-45-x86_64 > /dev/null
+        grep -Fx "copr-cli build --chroot fedora-45-x86_64 example-owner/rekta-shell srpms/rekta-shell-1.0-1.fc45.src.rpm" calls.log
+
+        # a failed Quickshell build, which copr-cli reports by its exit status, stops before rekta-shell is built
+        refused FAKE_FAIL=srpms/quickshell
+        test "$(builds)" = 1
+        if grep -F rekta-shell-1.0 calls.log; then exit 1; fi
+        refused FAKE_FAIL=srpms/rekta-shell
+        test "$(builds)" = 2
+
+        # a token that has run out stops before anything is installed; thirty days or fewer before its end it warns
+        refused COPR_TOKEN_EXPIRES="$(days -1)"
+        grep -F "::error::the COPR token ran out on" out.log
+        calls_nothing
+        run COPR_TOKEN_EXPIRES="$today"
+        grep -F "::warning::the COPR token runs out in 0 days" out.log
+        run COPR_TOKEN_EXPIRES="$(days 30)"
+        grep -F "::warning::the COPR token runs out in 30 days" out.log
+        run COPR_TOKEN_EXPIRES="$(days 31)"
+        if grep -F "::warning" out.log; then exit 1; fi
+        # it needs a date, an owner and a Quickshell SRPM, and says what is missing before it installs anything
+        refused COPR_TOKEN_EXPIRES=
+        grep -F "::error::COPR_TOKEN_EXPIRES must be" out.log
+        calls_nothing
+        refused COPR_TOKEN_EXPIRES=2026-02-31
+        grep -F "::error::COPR_TOKEN_EXPIRES is not a date" out.log
+        calls_nothing
+        refused COPR_USERNAME=
+        grep -F "::error::COPR_USERNAME is not set" out.log
+        calls_nothing
+        dir=srpms-without-quickshell
+        refused
+        grep -F "::error::no quickshell SRPM in srpms-without-quickshell" out.log
+        calls_nothing
+        if sh $script build srpms > /dev/null 2>&1; then echo "ci-copr.sh ran without a chroot" >&2; exit 1; fi
+
+        # the job runs for release tags after the release, one at a time, for the Fedoras of the matrix, and only its step gets the secrets
+        copr=$(sed -n '/^  copr:/,$p' $workflow)
+        for line in "if: startsWith(github.ref, 'refs/tags/v')" "needs: [releases, release]" "timeout-minutes: 120" "group: copr" \
+          "cancel-in-progress: false" "join(fromJSON(needs.releases.outputs.fedora), ' ')" 'sh packaging/fedora/ci-copr.sh build rpms "$@"'; do
+          printf '%s\n' "$copr" | grep -F -- "$line"
+        done
+        test "$(printf '%s\n' "$copr" | grep -c 'secrets\.')" = 2
+        if printf '%s\n' "$copr" | sed -n '/- name: Build in COPR/q;p' | grep -F 'secrets.'; then exit 1; fi
+        touch $out
+      '';
+
   # The Quickshell spec builds the pinned tarball and nothing else: a download that differs from the pinned sum ends the
   # build before it starts, and the build leaves out the crash handler (cpptrace is not in Fedora). The release names the
   # Qt minor of the build, so a rebuild against a newer Qt is a different package for dnf.

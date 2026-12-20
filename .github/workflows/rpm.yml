@@ -108,3 +108,34 @@ jobs:
           [[ $GITHUB_REF_NAME == v0.* ]] && flags+=(--prerelease)
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "$GITHUB_REF_NAME" --notes-from-tag "${flags[@]}" "${assets[@]}"
+
+  # Builds the release's SRPMs in the project's COPR once the release stands; without credentials it only says so.
+  # A failure here leaves the release as it is.
+  copr:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [releases, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    concurrency:
+      group: copr
+      cancel-in-progress: false
+    container: registry.fedoraproject.org/fedora:${{ fromJSON(needs.releases.outputs.fedora)[0] }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rekta-shell-*
+          path: rpms
+          merge-multiple: true
+      - name: Build in COPR
+        env:
+          COPR_LOGIN: ${{ secrets.COPR_LOGIN }}
+          COPR_TOKEN: ${{ secrets.COPR_TOKEN }}
+          COPR_USERNAME: ${{ vars.COPR_USERNAME }}
+          COPR_TOKEN_EXPIRES: ${{ vars.COPR_TOKEN_EXPIRES }}
+          FEDORA: ${{ join(fromJSON(needs.releases.outputs.fedora), ' ') }}
+        run: |
+          for n in $FEDORA; do set -- "$@" "fedora-$n-x86_64"; done
+          sh packaging/fedora/ci-copr.sh build rpms "$@"
