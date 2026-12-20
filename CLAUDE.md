@@ -428,6 +428,17 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   release without `<base>`, a new base `x.y.z` with it, which must be above the current one), commits, scans and
   tags with the notes as message (format in the script's header); it never pushes, it prints the two pushes.
   Stable releases (`1.0.0` and later) are set by the maintainer only.
+- The `copr` job of `rpm.yml` is a second channel next to the GitHub release: after `release` on a `v*` tag,
+  `packaging/fedora/ci-copr.sh build rpms <chroot>...` (CI only, not delivered) uploads the newest SRPM of Quickshell and then of
+  rekta-shell with `copr-cli build`, which waits for each build and fails with it, so rekta-shell is never built after a
+  failed Quickshell. COPR builds the binary RPMs again from the SRPM in its own chroots, signs them, and the spec works out
+  the KWin and Qt versions there. The chroots are `fedora-<N>-x86_64` of the `releases` job's matrix, the one place to add a
+  Fedora. The job needs the secrets `COPR_LOGIN` and `COPR_TOKEN` and the variables `COPR_USERNAME` and `COPR_TOKEN_EXPIRES`
+  (the token's last day, `YYYY-MM-DD`; it lives 180 days, and the script warns 30 days before its end and fails after it);
+  without the two secrets it prints a notice and succeeds, so forks and a repository without a COPR stay green. The
+  secrets stand only in the one step's `env`; the script writes `~/.config/copr` itself (mode 600) and never prints a value.
+  `ci-copr-builds-quickshell-before-rekta-shell` proves it with stand-ins for `dnf` and `copr-cli`. A failure in the job
+  leaves the release as it is.
 - The shell knows its version from the spec's `Version` alone: CMake takes the base for `project(VERSION)` and the
   tag-form string for `REKTA_VERSION`, which the starters use for `rekta-shell --version` and put into the
   environment; the shell logs `rekta-shell <version>` at start and offers it as the property `ShellVersion` of
