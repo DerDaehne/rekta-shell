@@ -75,6 +75,12 @@ TestCase {
         FakeNetworkManager {}
     }
 
+    Component {
+        id: otherComponent
+
+        FakeScreenBrightness {}
+    }
+
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
@@ -244,6 +250,116 @@ TestCase {
         openLevel();
         tryCompare(rows(), "count", 32);
         compare(wordOf(row(31)), "vpn · Tunnel 32");
+    }
+
+    function test_the_rows_go_when_networkmanager_leaves_the_bus_and_its_new_list_shows_when_it_returns() {
+        const stand = manager();
+        const path = stand.addConnection("Office", "vpn", true, activated);
+        stand.watchMatches();
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        const asked = stand.callsToManager();
+        stand.running = false;
+        tryCompare(rows(), "count", 0, 1000, "no row stands for a manager that is gone");
+        compare(stand.callsToManager(), asked, "a manager that has left is not asked, as the call would start it again");
+        stand.removeConnection(path);
+        stand.addConnection("Home", "wireguard", false, activated);
+        stand.running = true;
+        tryCompare(rows(), "count", 1, 1000, "the manager that returns is read at once");
+        compare(wordOf(row(0)), "vpn · Home");
+    }
+
+    function test_a_change_of_something_else_on_the_manager_reads_nothing() {
+        const stand = manager();
+        stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        stand.forgetCalls();
+        stand.changeOther("/org/freedesktop/NetworkManager");
+        stand.addConnection("Second", "vpn", true, activated);
+        tryCompare(rows(), "count", 2);
+        compare(stand.readsAt(""), 3, "the new list and its two connections were read once, the other change read nothing");
+    }
+
+    // A connection with a wrong type in one property, beside a good one that shows it was read.
+    function showsOnlyTheGoodOneBeside(properties: var) {
+        const stand = manager();
+        stand.addRawConnection(properties);
+        stand.addConnection("Good", "wireguard", false, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        compare(wordOf(row(0)), "vpn · Good");
+    }
+
+    function test_a_connection_whose_name_is_not_text_is_no_row() {
+        showsOnlyTheGoodOneBeside({ Id: 42, Type: "wireguard", Vpn: false, State: activated });
+    }
+
+    function test_a_connection_that_says_vpn_with_a_string_is_no_row() {
+        showsOnlyTheGoodOneBeside({ Id: "Liar", Type: "802-3-ethernet", Vpn: "true", State: activated });
+    }
+
+    function test_a_connection_whose_state_is_text_is_no_row() {
+        showsOnlyTheGoodOneBeside({ Id: "Texty", Type: "wireguard", Vpn: false, State: "2" });
+    }
+
+    function test_a_change_that_is_not_a_dictionary_is_ignored_and_the_rows_stay() {
+        const stand = manager();
+        const path = stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        const active = "org.freedesktop.NetworkManager.Connection.Active";
+        stand.announceRaw("/org/freedesktop/NetworkManager", [active, "oops", []]);
+        stand.announceRaw(path, [active, "oops", []]);
+        stand.setState(path, activating);
+        tryVerify(() => stateOf(row(0)) === "wartet", 1000, "the signals after the wrong ones were handled");
+        compare(rows().count, 1);
+    }
+
+    function test_a_name_is_cut_to_256_characters_and_one_of_exactly_that_many_stays_whole() {
+        const stand = manager();
+        stand.addConnection("a".repeat(256), "wireguard", false, activated);
+        stand.addConnection("b".repeat(257), "wireguard", false, activated);
+        openLevel();
+        tryCompare(rows(), "count", 2);
+        compare(wordOf(row(0)), `vpn · ${"a".repeat(256)}`);
+        compare(wordOf(row(1)), `vpn · ${"b".repeat(256)}`);
+    }
+
+    function test_a_row_is_spoken_once_as_a_whole_while_the_cable_row_speaks_its_parts() {
+        const stand = manager();
+        stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        verify(findChild(row(0), "words").Accessible.ignored, "its words are in its name");
+        verify(findChild(row(0), "vpnState").Accessible.ignored, "its state is in its name");
+        const cable = rowOf(findChild(controls, "wiredState"));
+        verify(!findChild(cable, "words").Accessible.ignored, "a row without a name of its own speaks its words");
+        verify(!findChild(cable, "wiredState").Accessible.ignored);
+    }
+
+    function test_a_read_that_fails_takes_the_rows_away() {
+        const stand = manager();
+        const path = stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        stand.failReads(true);
+        stand.setState(path, activating);
+        tryCompare(rows(), "count", 0, 1000, "a list that cannot be read shows no row");
+    }
+
+    function test_another_name_coming_and_going_on_the_bus_reads_nothing() {
+        const stand = manager();
+        const path = stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        const other = createTemporaryObject(otherComponent, testCase);
+        stand.forgetCalls();
+        other.running = false;
+        other.running = true;
+        stand.setState(path, activating);
+        tryVerify(() => stateOf(row(0)) === "wartet");
+        compare(stand.readsAt(""), 2, "only the change of State was read");
     }
 
     function test_the_row_is_read_as_vpn_its_name_then_its_state_and_the_word_under_the_tile_netz_does_not_change() {

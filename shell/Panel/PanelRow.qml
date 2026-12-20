@@ -46,6 +46,8 @@ Item {
         text: row.label
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
+        // A row that speaks as one says its words itself.
+        Accessible.ignored: row.Accessible.name !== ""
 
         OverflowTip {}
     }

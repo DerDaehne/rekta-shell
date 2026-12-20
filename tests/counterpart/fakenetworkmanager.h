@@ -29,13 +29,23 @@ public:
     Q_INVOKABLE void removeConnection(const QString &path);
     // Tells that its State changed.
     Q_INVOKABLE void setState(const QString &path, uint state);
-    // Tells that a property other than its State changed.
+    // Tells that a property other than its State changed; on the manager's path, other than ActiveConnections.
     Q_INVOKABLE void changeOther(const QString &path);
+    // As addConnection, but the properties are sent exactly as given, of whatever type.
+    Q_INVOKABLE QString addRawConnection(const QVariantMap &properties);
+    // The manager answers the read of ActiveConnections with this value as it is, of whatever type, until it is null.
+    Q_INVOKABLE void answerActiveConnectionsWith(const QVariant &value);
+    // Sends PropertiesChanged from path with these arguments as they are.
+    Q_INVOKABLE void announceRaw(const QString &path, const QVariantList &arguments);
     // The reads (Get and GetAll) that reached an object whose path starts with prefix, since forgetCalls().
     Q_INVOKABLE int readsAt(const QString &prefix) const;
     Q_INVOKABLE void forgetCalls();
     // Starts dbus-monitor on the bus and returns once it hears.
     Q_INVOKABLE void watchMatches();
+    // How many calls to NetworkManager's name the bus carried since watchMatches(), also those nobody answered.
+    Q_INVOKABLE int callsToManager();
+    // Answers every read of ActiveConnections with an error while true.
+    Q_INVOKABLE void failReads(bool fail);
     // The match rules on a connection's object that were added and not removed since watchMatches().
     Q_INVOKABLE int connectionMatches();
 
@@ -48,6 +58,11 @@ public:
     QStringList paths() const;
     // The properties of a connection's Active interface, empty without such a connection.
     QVariantMap properties(const QString &path) const;
+    QVariant activeConnectionsAnswer() const;
+    bool failsReads() const
+    {
+        return m_failReads;
+    }
     void recordRead(const QString &path);
 
 Q_SIGNALS:
@@ -56,10 +71,7 @@ Q_SIGNALS:
 private:
     struct Connection {
         QString path;
-        QString id;
-        QString type;
-        bool vpn;
-        uint state;
+        QVariantMap properties;
     };
     void announce(const QString &path, const QString &interfaceName, const QVariantMap &changed);
     void readMonitor();
@@ -71,7 +83,10 @@ private:
     QByteArray m_monitorOutput;
     int m_pendingMatchChange = 0;
     int m_connectionMatches = 0;
+    int m_callsToManager = 0;
+    bool m_failReads = false;
     bool m_monitorJoined = false;
+    QVariant m_activeConnectionsAnswer;
     int m_lastNumber = 0;
     bool m_running = false;
 };

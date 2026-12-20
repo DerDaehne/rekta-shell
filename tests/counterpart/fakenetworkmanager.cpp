@@ -54,7 +54,10 @@ private:
     {
         const QVariantList arguments = message.arguments();
         if (message.member() == u"Get"_s && message.path() == managerPath && arguments.value(1) == u"ActiveConnections"_s) {
-            return message.createReply(QVariant::fromValue(QDBusVariant(QVariant::fromValue(asObjectPaths(m_fake->paths())))));
+            if (m_fake->failsReads())
+                return message.createErrorReply(QDBusError::Failed, u"the stand-in fails its reads"_s);
+            const QVariant answer = m_fake->activeConnectionsAnswer();
+            return message.createReply(QVariant::fromValue(QDBusVariant(answer.isValid() ? answer : QVariant::fromValue(asObjectPaths(m_fake->paths())))));
         }
         if (message.member() == u"GetAll"_s && !m_fake->properties(message.path()).isEmpty())
             return message.createReply(QVariant::fromValue(m_fake->properties(message.path())));
@@ -109,9 +112,14 @@ QVariantMap FakeNetworkManager::properties(const QString &path) const
 {
     for (const Connection &connection : m_connections) {
         if (connection.path == path)
-            return {{u"Id"_s, connection.id}, {u"Type"_s, connection.type}, {u"Vpn"_s, connection.vpn}, {u"State"_s, connection.state}};
+            return connection.properties;
     }
     return {};
+}
+
+QVariant FakeNetworkManager::activeConnectionsAnswer() const
+{
+    return m_activeConnectionsAnswer;
 }
 
 void FakeNetworkManager::recordRead(const QString &path)
@@ -128,8 +136,13 @@ void FakeNetworkManager::announce(const QString &path, const QString &interfaceN
 
 QString FakeNetworkManager::addConnection(const QString &id, const QString &type, bool vpn, uint state)
 {
+    return addRawConnection({{u"Id"_s, id}, {u"Type"_s, type}, {u"Vpn"_s, vpn}, {u"State"_s, state}});
+}
+
+QString FakeNetworkManager::addRawConnection(const QVariantMap &properties)
+{
     const QString path = connectionPrefix + QString::number(++m_lastNumber);
-    m_connections.append({path, id, type, vpn, state});
+    m_connections.append({path, properties});
     announce(managerPath, managerInterface, {{u"ActiveConnections"_s, QVariant::fromValue(asObjectPaths(paths()))}});
     return path;
 }
@@ -146,14 +159,26 @@ void FakeNetworkManager::setState(const QString &path, uint state)
 {
     for (Connection &connection : m_connections) {
         if (connection.path == path)
-            connection.state = state;
+            connection.properties.insert(u"State"_s, state);
     }
     announce(path, activeInterface, {{u"State"_s, state}});
 }
 
 void FakeNetworkManager::changeOther(const QString &path)
 {
-    announce(path, activeInterface, {{u"Default"_s, true}});
+    announce(path, path == managerPath ? managerInterface : activeInterface, {{u"Default"_s, true}});
+}
+
+void FakeNetworkManager::answerActiveConnectionsWith(const QVariant &value)
+{
+    m_activeConnectionsAnswer = value;
+}
+
+void FakeNetworkManager::announceRaw(const QString &path, const QVariantList &arguments)
+{
+    QDBusMessage message = QDBusMessage::createSignal(path, u"org.freedesktop.DBus.Properties"_s, u"PropertiesChanged"_s);
+    message.setArguments(arguments);
+    m_connection.send(message);
 }
 
 int FakeNetworkManager::readsAt(const QString &prefix) const
@@ -175,7 +200,8 @@ void FakeNetworkManager::watchMatches()
     m_monitor = new QProcess(this);
     m_monitor->start(u"dbus-monitor"_s,
                      {u"--session"_s, u"type='method_call',interface='org.freedesktop.DBus',member='AddMatch'"_s,
-                      u"type='method_call',interface='org.freedesktop.DBus',member='RemoveMatch'"_s});
+                      u"type='method_call',interface='org.freedesktop.DBus',member='RemoveMatch'"_s,
+                      u"type='method_call',destination='org.freedesktop.NetworkManager'"_s});
     m_monitor->waitForStarted();
     // A rule of its own is seen once the monitor has joined; each try is a round trip to the bus.
     const QString rule = u"type='signal',path='%1'"_s.arg(probePath);
@@ -185,6 +211,17 @@ void FakeNetworkManager::watchMatches()
         m_monitor->waitForReadyRead(50);
         readMonitor();
     }
+}
+
+int FakeNetworkManager::callsToManager()
+{
+    readMonitor();
+    return m_callsToManager;
+}
+
+void FakeNetworkManager::failReads(bool fail)
+{
+    m_failReads = fail;
 }
 
 int FakeNetworkManager::connectionMatches()
@@ -198,12 +235,15 @@ void FakeNetworkManager::readMonitor()
 {
     if (!m_monitor)
         return;
+    m_monitor->waitForReadyRead(20);
     m_monitorOutput += m_monitor->readAllStandardOutput();
     qsizetype end;
     while ((end = m_monitorOutput.indexOf('\n')) >= 0) {
         const QString line = QString::fromUtf8(m_monitorOutput.left(end));
         m_monitorOutput.remove(0, end + 1);
         if (line.startsWith(u"method call"_s)) {
+            if (line.contains(u" destination=org.freedesktop.NetworkManager "_s))
+                ++m_callsToManager;
             m_pendingMatchChange = line.contains(u"member=AddMatch"_s) ? 1 : line.contains(u"member=RemoveMatch"_s) ? -1 : 0;
             continue;
         }

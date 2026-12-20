@@ -41,37 +41,53 @@ QtObject {
             // NetworkManager's NMActiveConnectionState.
             readonly property int activating: 1
             readonly property int activated: 2
-            // What a manager that lists more is not asked about.
+            // What a manager that lists more is not asked about, and the longest name that is looked at.
             readonly property int limit: 32
+            readonly property int nameLength: 256
 
             property var rows: []
-            // The paths that signal their changes to this instance.
-            property var listened: []
 
             readonly property DBusConnection connection: DBusConnection {
                 bus: vpn.bus
 
-                onReceived: (sender, path, interfaceName, member, args) => reader.heard(path, args)
+                onReceived: (sender, path, interfaceName, member, args) => reader.heard(path, member, args)
             }
 
-            // The state of a connection or the list of them changed: the list is read afresh.
-            function heard(path: string, args: var) {
+            // The state of a connection, the list of them or the manager itself changed: the list is read afresh. A manager that
+            // has left is not asked, as a call to its name would start it again; its rows go.
+            function heard(path: string, member: string, args: var) {
+                if (member === "NameOwnerChanged") {
+                    ownerChanged(args[0], args[2]);
+                    return;
+                }
                 const changed = typeof args[1] === "object" && args[1] !== null ? args[1] : {};
                 if (path === managerPath ? "ActiveConnections" in changed : "State" in changed)
                     refresh();
             }
 
-            // The manager answers in the order it was asked, so the newest read publishes last.
+            function ownerChanged(name: string, owner: string) {
+                if (name !== service)
+                    return;
+                if (owner === "")
+                    rows = [];
+                else
+                    refresh();
+            }
+
+            // ponytail: the answers of an older read that are still on their way can land after an empty list of a newer one and
+            // show a row that has ended; NetworkManager lists a connection until it has ended, so it does not show. A counter of
+            // the reads, published only by the newest, closes it.
             function refresh() {
                 connection.call(service, managerPath, propertiesInterface, "Get", [managerInterface, "ActiveConnections"], "ss", (error, values) => {
                     load(error ? [] : pathsOf(values[0]));
                 });
             }
 
-            // D-Bus delivers a list as a sequence, which Array.isArray does not take for an array.
+            // D-Bus delivers a list as a sequence, which Array.isArray does not take for an array. What is no object path fails its
+            // read and is dropped.
             function pathsOf(value: var): var {
                 const count = Math.min(Number(value?.length) || 0, limit);
-                return Array.from({ length: count }, (_, index) => value[index]).filter(path => typeof path === "string");
+                return Array.from({ length: count }, (_, index) => value[index]);
             }
 
             function load(paths: var) {
@@ -93,13 +109,13 @@ QtObject {
                     return null;
                 return {
                     path,
-                    name: properties.Id,
-                    state: Number(properties.State)
+                    name: properties.Id.slice(0, nameLength),
+                    state: properties.State
                 };
             }
 
             function publish(vpns: var) {
-                vpns.forEach(entry => listenTo(entry.path));
+                vpns.forEach(entry => connection.listen(propertiesInterface, "PropertiesChanged", service, entry.path));
                 rows = vpns.filter(entry => entry.state === activating || entry.state === activated).map(entry => ({
                             path: entry.path,
                             name: entry.name,
@@ -107,15 +123,9 @@ QtObject {
                         }));
             }
 
-            function listenTo(path: string) {
-                if (listened.includes(path))
-                    return;
-                listened = listened.concat(path);
-                connection.listen(propertiesInterface, "PropertiesChanged", service, path);
-            }
-
             Component.onCompleted: {
                 connection.listen(propertiesInterface, "PropertiesChanged", service, managerPath);
+                connection.listen("org.freedesktop.DBus", "NameOwnerChanged", "org.freedesktop.DBus", "/org/freedesktop/DBus");
                 refresh();
             }
         }

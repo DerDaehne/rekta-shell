@@ -917,6 +917,7 @@ Item {
                     id: vpnState
 
                     objectName: "vpnState"
+                    Accessible.ignored: true
                     status: vpnRow.modelData.waiting ? "warning" : "info"
                     word: vpnRow.modelData.waiting ? "wartet" : "verbunden"
                 }
