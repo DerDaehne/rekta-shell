@@ -29,7 +29,7 @@ add_custom_command(OUTPUT ${protocol_code}
 qt_add_qml_module(rektashellclipboard
     URI RektaShell.Clipboard
     PLUGIN_TARGET rektashellclipboard
-    SOURCES clipboardwatcher.cpp clipboardwatcher.h datacontrol.cpp datacontrol.h ${protocol_header} ${protocol_code}
+    SOURCES clipboardhistory.cpp clipboardhistory.h clipboardwatcher.cpp clipboardwatcher.h datacontrol.cpp datacontrol.h ${protocol_header} ${protocol_code}
 )
 target_include_directories(rektashellclipboard PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(rektashellclipboard PRIVATE PkgConfig::WAYLAND_CLIENT)

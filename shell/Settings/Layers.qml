@@ -19,6 +19,13 @@ QtObject {
     readonly property var builtIn: ({
             background: "solid",
             backgroundPicture: "",
+            clipboardBudget: 33554432,
+            clipboardEntries: 50,
+            clipboardHistory: false,
+            clipboardImage: 8388608,
+            clipboardKeep: true,
+            clipboardPinned: 20,
+            clipboardText: 262144,
             contrast: "system",
             density: "auto",
             ground: "normal",

@@ -71,6 +71,14 @@ ShellRoot {
         id: running
     }
 
+    Clipboard {
+        id: clipboard
+
+        settings: settingsFiles
+        toaster: toasts.toaster
+        activeApplication: running.active?.appId ?? ""
+    }
+
     Media {
         id: music
     }
