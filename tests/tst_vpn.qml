@@ -326,18 +326,6 @@ TestCase {
         compare(wordOf(row(1)), `vpn · ${"b".repeat(256)}`);
     }
 
-    function test_a_row_is_spoken_once_as_a_whole_while_the_cable_row_speaks_its_parts() {
-        const stand = manager();
-        stand.addConnection("Office", "vpn", true, activated);
-        openLevel();
-        tryCompare(rows(), "count", 1);
-        verify(findChild(row(0), "words").Accessible.ignored, "its words are in its name");
-        verify(findChild(row(0), "vpnState").Accessible.ignored, "its state is in its name");
-        const cable = rowOf(findChild(controls, "wiredState"));
-        verify(!findChild(cable, "words").Accessible.ignored, "a row without a name of its own speaks its words");
-        verify(!findChild(cable, "wiredState").Accessible.ignored);
-    }
-
     function test_a_read_that_fails_takes_the_rows_away() {
         const stand = manager();
         const path = stand.addConnection("Office", "vpn", true, activated);
@@ -360,6 +348,28 @@ TestCase {
         stand.setState(path, activating);
         tryVerify(() => stateOf(row(0)) === "wartet");
         compare(stand.readsAt(""), 2, "only the change of State was read");
+    }
+
+    function test_the_rows_of_the_panel_keep_their_accessibility_and_the_vpn_state_is_not_spoken_twice() {
+        const stand = manager();
+        stand.addConnection("Office", "vpn", true, activated);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        const cable = rowOf(findChild(controls, "wiredState"));
+        verify(!stand.hasAccessibleAttached(cable), "the cable row is no node of its own");
+        verify(!stand.hasAccessibleAttached(findChild(cable, "words")), "nor are its words");
+        verify(!stand.hasAccessibleAttached(findChild(row(0), "words")), "the words of the vpn row are in its name only");
+        verify(findChild(row(0), "vpnState").Accessible.ignored, "its state is in its name");
+    }
+
+    function test_a_list_holding_what_is_no_object_path_reads_only_the_paths_and_logs_nothing() {
+        failOnWarning(/./);
+        const stand = manager();
+        const path = stand.addConnection("Good", "wireguard", false, activated);
+        stand.answerActiveConnectionsWith([5, "not a path", path, { a: 1 }]);
+        openLevel();
+        tryCompare(rows(), "count", 1);
+        compare(wordOf(row(0)), "vpn · Good");
     }
 
     function test_the_row_is_read_as_vpn_its_name_then_its_state_and_the_word_under_the_tile_netz_does_not_change() {

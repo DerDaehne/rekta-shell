@@ -256,3 +256,11 @@ void FakeNetworkManager::readMonitor()
         m_pendingMatchChange = 0;
     }
 }
+
+bool FakeNetworkManager::hasAccessibleAttached(QObject *item) const
+{
+    const QObjectList children = item ? item->children() : QObjectList();
+    return std::any_of(children.cbegin(), children.cend(), [](const QObject *child) {
+        return child->metaObject()->className() == QByteArrayView("QQuickAccessibleAttached");
+    });
+}

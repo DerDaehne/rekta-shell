@@ -44,6 +44,8 @@ public:
     Q_INVOKABLE void watchMatches();
     // How many calls to NetworkManager's name the bus carried since watchMatches(), also those nobody answered.
     Q_INVOKABLE int callsToManager();
+    // Whether the item has an attached Accessible object, which makes it a node of the accessibility tree of its own.
+    Q_INVOKABLE bool hasAccessibleAttached(QObject *item) const;
     // Answers every read of ActiveConnections with an error while true.
     Q_INVOKABLE void failReads(bool fail);
     // The match rules on a connection's object that were added and not removed since watchMatches().

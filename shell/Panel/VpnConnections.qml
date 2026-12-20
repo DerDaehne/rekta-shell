@@ -44,6 +44,7 @@ QtObject {
             // What a manager that lists more is not asked about, and the longest name that is looked at.
             readonly property int limit: 32
             readonly property int nameLength: 256
+            readonly property var objectPath: /^\/(?:[A-Za-z0-9_]+(?:\/[A-Za-z0-9_]+)*)?$/
 
             property var rows: []
 
@@ -83,11 +84,11 @@ QtObject {
                 });
             }
 
-            // D-Bus delivers a list as a sequence, which Array.isArray does not take for an array. What is no object path fails its
-            // read and is dropped.
+            // D-Bus delivers a list as a sequence, which Array.isArray does not take for an array. Only an object path is read: a
+            // call to anything else makes Qt write the manager's own text, as long as it is, into the log.
             function pathsOf(value: var): var {
                 const count = Math.min(Number(value?.length) || 0, limit);
-                return Array.from({ length: count }, (_, index) => value[index]);
+                return Array.from({ length: count }, (_, index) => value[index]).filter(path => typeof path === "string" && objectPath.test(path));
             }
 
             function load(paths: var) {
