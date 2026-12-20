@@ -210,24 +210,24 @@ TestCase {
     }
 
     function test_a_source_that_never_answers_ends_at_the_time_limit_and_the_gui_thread_runs_on() {
-        watcher.readTimeout = 600;
+        watcher.readTimeout = 2000;
         compositor.silent = true;
+        longestGap = 0;
         compositor.copy(textTypes, {
                 [text]: "never"
             });
         tryVerify(() => compositor.receives === 1, 5000);
-        longestGap = 0;
         tryVerify(() => drops.length === 1, 5000);
         compare(drops[0], "timeout");
         // The timer ticks once more, so a gap that the delivery itself caused is counted.
         const delivered = Date.now();
         tryVerify(() => lastTick > delivered);
-        // Reading on the GUI thread would have held the 1 ms timer up for the whole 600 ms.
-        verify(longestGap < 300, "longest gap " + longestGap + " ms");
+        // Reading on the GUI thread would have held the 1 ms timer up for the whole 2000 ms; a loaded machine alone stalls it for some 500 ms.
+        verify(longestGap < 1000, "longest gap " + longestGap + " ms");
     }
 
     function test_a_second_copy_ends_the_reading_of_the_first() {
-        watcher.readTimeout = 400;
+        watcher.readTimeout = 2000;
         compositor.silent = true;
         compositor.copy(textTypes, {
                 [text]: "first"
@@ -237,7 +237,7 @@ TestCase {
         copyAndWait("second");
         compare(decode(copies[0].contents[text]), "second");
         // Past the first one's own time limit, which only a reading that went on could still reach.
-        wait(600);
+        wait(2200);
         compare(copies.length, 1);
         compare(drops.length, 0);
     }
