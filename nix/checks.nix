@@ -1926,7 +1926,7 @@ in
         #!/bin/sh
         echo "copr-cli $*" >> "$CALLS"
         echo "config mode $(stat -c %a "$HOME/.config/copr")" >> "$CALLS"
-        if [ -n "$FAKE_INTERRUPT" ]; then case "$*" in *"$FAKE_INTERRUPT"*) kill -INT $PPID ;; esac; fi
+        if [ -n "$FAKE_INTERRUPT" ]; then case "$*" in *"$FAKE_INTERRUPT"*) kill -''${FAKE_SIGNAL:-INT} $PPID ;; esac; fi
         if [ -n "$FAKE_FAIL" ]; then
           case "$*" in *"$FAKE_FAIL"*) echo "build failed" >&2; exit 4 ;; esac
         fi
@@ -1996,6 +1996,10 @@ in
         refused FAKE_INTERRUPT=srpms/quickshell
         test "$(builds)" = 1
         if grep -F rekta-shell-1.0 calls.log; then exit 1; fi
+        grep -F "::error::interrupted" out.log
+        # the same with TERM
+        refused FAKE_INTERRUPT=srpms/quickshell FAKE_SIGNAL=TERM
+        test "$(builds)" = 1
         grep -F "::error::interrupted" out.log
 
         # a token that has run out stops before anything is installed; thirty days or fewer before its end it warns
