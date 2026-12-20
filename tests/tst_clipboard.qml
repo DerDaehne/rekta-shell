@@ -305,6 +305,7 @@ TestCase {
         compositor.stop();
         compositor.offersManager = false;
         verify(compositor.start());
+        ignoreWarning(new RegExp("clipboard history unavailable: .*ext_data_control_manager_v1"));
         watcher.enabled = true;
         tryVerify(() => watcher.unavailableReason !== "", 5000);
         compare(watcher.available, false);
@@ -340,5 +341,31 @@ TestCase {
         wait(100);
         compare(offers.length, 0);
         compare(copies.length, 0);
+    }
+
+    function test_a_copy_seen_while_the_watcher_stops_never_arrives() {
+        for (let round = 0; round < 30; ++round) {
+            compositor.copy(textTypes, {
+                    [text]: "late"
+                });
+            watcher.enabled = false;
+            wait(30);
+            tryCompare(compositor, "devices", 0);
+            watcher.enabled = true;
+            tryCompare(compositor, "devices", 1);
+        }
+        wait(100);
+        compare(offers.length, 0);
+    }
+
+    function test_a_program_that_stops_reading_our_selection_is_cut_off_at_the_time_limit() {
+        watcher.readTimeout = 300;
+        const size = 1048576;
+        watcher.setSelection({
+                "image/png": bytes(size, 9)
+            });
+        tryCompare(testCase, "owns", 1);
+        const pasted = new Uint8Array(compositor.pasteAfter("image/png", 800)).length;
+        verify(pasted < size, "the stalled reader still got " + pasted + " of " + size + " bytes");
     }
 }

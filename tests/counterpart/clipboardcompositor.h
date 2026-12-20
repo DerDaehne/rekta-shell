@@ -62,6 +62,8 @@ public:
     Q_INVOKABLE void clear();
     // Asks the client's own selection for one type, and returns what it wrote; empty when it wrote nothing in two seconds.
     Q_INVOKABLE QByteArray paste(const QString &type);
+    // Like paste, but a program that waits this long after asking before it reads.
+    Q_INVOKABLE QByteArray pasteAfter(const QString &type, int milliseconds);
 
 signals:
     void receivesChanged();

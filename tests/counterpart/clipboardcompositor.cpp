@@ -266,12 +266,18 @@ void ClipboardCompositor::removeSource(wl_resource *source)
 
 QByteArray ClipboardCompositor::paste(const QString &type)
 {
+    return pasteAfter(type, 0);
+}
+
+QByteArray ClipboardCompositor::pasteAfter(const QString &type, int milliseconds)
+{
     int pipes[2];
     if (!m_clientSource || pipe(pipes) != 0)
         return {};
     ext_data_control_source_v1_send_send(m_clientSource, type.toUtf8().constData(), pipes[1]);
     wl_display_flush_clients(m_display);
     close(pipes[1]);
+    usleep(milliseconds * 1000);
     QByteArray bytes;
     char chunk[4096];
     pollfd waiting{pipes[0], POLLIN, 0};

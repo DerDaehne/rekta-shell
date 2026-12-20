@@ -33,11 +33,11 @@ ClipboardWatcher::~ClipboardWatcher()
     stop();
 }
 
-// Runs a slot of this object on the GUI thread, unless the watcher has been stopped or restarted since.
+// Runs a slot of this object on the GUI thread, unless the watcher has been stopped or restarted since. The generation is
+// the one start() saw: the Wayland thread never reads the member, which stop() raises on the GUI thread.
 template<typename Slot>
-void ClipboardWatcher::deliver(Slot slot)
+void ClipboardWatcher::deliver(int generation, Slot slot)
 {
-    const int generation = m_generation;
     QMetaObject::invokeMethod(this, [this, generation, slot = std::move(slot)]() mutable {
         if (generation == m_generation)
             slot();
@@ -46,21 +46,22 @@ void ClipboardWatcher::deliver(Slot slot)
 
 void ClipboardWatcher::start()
 {
+    const int generation = m_generation;
     DataControl::Handlers handlers;
-    handlers.availability = [this](bool available, QString reason) {
-        deliver([this, available, reason = std::move(reason)] { setAvailability(available, reason); });
+    handlers.availability = [this, generation](bool available, QString reason) {
+        deliver(generation, [this, available, reason = std::move(reason)] { setAvailability(available, reason); });
     };
-    handlers.offered = [this](QStringList types, bool sensitive) {
-        deliver([this, types = std::move(types), sensitive] { emit offered(types, sensitive); });
+    handlers.offered = [this, generation](QStringList types, bool sensitive) {
+        deliver(generation, [this, types = std::move(types), sensitive] { emit offered(types, sensitive); });
     };
-    handlers.copied = [this](QStringList types, Contents contents) {
-        deliver([this, types = std::move(types), contents = std::move(contents)] { emit copied(types, toVariants(contents)); });
+    handlers.copied = [this, generation](QStringList types, Contents contents) {
+        deliver(generation, [this, types = std::move(types), contents = std::move(contents)] { emit copied(types, toVariants(contents)); });
     };
-    handlers.discarded = [this](QString reason) {
-        deliver([this, reason = std::move(reason)] { emit discarded(reason); });
+    handlers.discarded = [this, generation](QString reason) {
+        deliver(generation, [this, reason = std::move(reason)] { emit discarded(reason); });
     };
-    handlers.own = [this] { deliver([this] { emit ownOffer(); }); };
-    handlers.cleared = [this] { deliver([this] { emit cleared(); }); };
+    handlers.own = [this, generation] { deliver(generation, [this] { emit ownOffer(); }); };
+    handlers.cleared = [this, generation] { deliver(generation, [this] { emit cleared(); }); };
     m_control = std::make_unique<DataControl>(std::move(handlers), m_limits);
 }
 
@@ -127,12 +128,12 @@ void ClipboardWatcher::setReadTimeout(int milliseconds)
 
 void ClipboardWatcher::setSelection(const QVariantMap &contents)
 {
-    if (m_control)
+    if (m_control && m_available)
         m_control->setSelection(fromVariants(contents));
 }
 
 void ClipboardWatcher::clearSelection()
 {
-    if (m_control)
+    if (m_control && m_available)
         m_control->clearSelection();
 }

@@ -60,7 +60,8 @@ public:
     }
     void setReadTimeout(int milliseconds);
 
-    // Makes these types the selection, mime type to bytes, and offers them also as one that `ownOffer` recognises.
+    // Makes these types the selection, mime type to bytes, and offers them also as one that `ownOffer` recognises. Ignored while
+    // not `available`.
     Q_INVOKABLE void setSelection(const QVariantMap &contents);
     // Ends our selection; `cleared` follows once the compositor has none.
     Q_INVOKABLE void clearSelection();
@@ -85,7 +86,7 @@ private:
     void stop();
     void setAvailability(bool available, const QString &reason);
     template<typename Slot>
-    void deliver(Slot slot);
+    void deliver(int generation, Slot slot);
 
     bool m_enabled = false;
     bool m_available = false;
