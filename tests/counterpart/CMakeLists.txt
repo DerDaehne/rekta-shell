@@ -8,7 +8,7 @@ set(CMAKE_CXX_STANDARD 20)
 qt_add_qml_module(dbuscounterpart
     URI DBusCounterpart
     PLUGIN_TARGET dbuscounterpart
-    SOURCES counterpart.cpp counterpart.h filefixture.cpp filefixture.h
+    SOURCES counterpart.cpp counterpart.h fakenetworkmanager.cpp fakenetworkmanager.h filefixture.cpp filefixture.h
 )
 target_link_libraries(dbuscounterpart PRIVATE Qt6::DBus Qt6::Gui)
 

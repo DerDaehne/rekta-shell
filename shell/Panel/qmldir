@@ -9,3 +9,4 @@ LookAndFeel 1.0 LookAndFeel.js
 Messages 1.0 Messages.qml
 MessageRow 1.0 MessageRow.qml
 PasswordSheet 1.0 PasswordSheet.qml
+VpnConnections 1.0 VpnConnections.qml

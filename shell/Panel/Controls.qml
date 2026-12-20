@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Rekta
+import RektaShell.DBus
 import State
 import Settings
 
@@ -17,8 +18,9 @@ import Settings
 // bluetooth and "nicht stören" start with their toggle switch (states.md:313–315); while it is on, the strongest wireless
 // networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them all; how
 // long "nicht stören" lasts follows its switch. A secured network the system does not know asks for its password in a
-// sheet. akku (only with a battery) shows the stand, its state and the time left or until full, then the energy profile,
-// which stands in sitzung without one, before "sperren" and "sitzung …".
+// sheet. netz ends with the cable and, while its level stands, a row for each active VPN connection. akku (only with a
+// battery) shows the stand, its state and the time left or until full, then the energy profile, which stands in sitzung
+// without one, before "sperren" and "sitzung …".
 Item {
     id: controls
 
@@ -125,6 +127,8 @@ Item {
     readonly property var networksInline: ranked.slice(0, inlineNetworkLimit)
     // The networks show while the level of netz stands with wireless on; the system scans only meanwhile.
     readonly property bool listing: networkLevel.open && wifiOn && wifiDevice !== null
+    // The bus NetworkManager is on; a test puts it on a bus of its own.
+    property int networkManagerBus: DBusConnection.System
     readonly property int inlineDeviceLimit: 5
     readonly property var devicesInline: connectedFirst(bluetoothDevices).slice(0, inlineDeviceLimit)
 
@@ -799,6 +803,15 @@ Item {
         }
     }
 
+    // The active VPN connections, read while the level of netz stands.
+    VpnConnections {
+        id: vpn
+
+        objectName: "vpn"
+        watching: networkLevel.open
+        bus: controls.networkManagerBus
+    }
+
     AreaLevel {
         id: networkLevel
 
@@ -884,6 +897,29 @@ Item {
                 objectName: "wiredState"
                 status: controls.wiredDevice?.connected ? "info" : ""
                 word: controls.wiredDevice?.connected ? "verbunden" : "getrennt"
+            }
+        }
+
+        Repeater {
+            objectName: "vpnRows"
+            model: vpn.rows
+
+            PanelRow {
+                id: vpnRow
+
+                required property var modelData
+
+                label: `vpn · ${modelData.name}`
+                Accessible.role: Accessible.StaticText
+                Accessible.name: `vpn, ${modelData.name}, ${vpnState.word}`
+
+                StatusTag {
+                    id: vpnState
+
+                    objectName: "vpnState"
+                    status: vpnRow.modelData.waiting ? "warning" : "info"
+                    word: vpnRow.modelData.waiting ? "wartet" : "verbunden"
+                }
             }
         }
     }
