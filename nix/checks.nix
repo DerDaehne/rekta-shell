@@ -1926,6 +1926,7 @@ in
         #!/bin/sh
         echo "copr-cli $*" >> "$CALLS"
         echo "config mode $(stat -c %a "$HOME/.config/copr")" >> "$CALLS"
+        if [ -n "$FAKE_INTERRUPT" ]; then case "$*" in *"$FAKE_INTERRUPT"*) kill -INT $PPID ;; esac; fi
         if [ -n "$FAKE_FAIL" ]; then
           case "$*" in *"$FAKE_FAIL"*) echo "build failed" >&2; exit 4 ;; esac
         fi
@@ -1942,8 +1943,12 @@ in
           rm -rf home calls.log
           mkdir home
           : > calls.log
-          env HOME=$PWD/home FAKE_FAIL= COPR_LOGIN=login-secret-L1 COPR_TOKEN=token-secret-T1 COPR_USERNAME=example-owner \
-            COPR_TOKEN_EXPIRES=$(days 100) "$@" sh $script build $dir fedora-44-x86_64 fedora-45-x86_64 > out.log 2>&1
+          status=0
+          env HOME=$PWD/home FAKE_FAIL= FAKE_INTERRUPT= COPR_LOGIN=login-secret-L1 COPR_TOKEN=token-secret-T1 COPR_USERNAME=example-owner \
+            COPR_TOKEN_EXPIRES=$(days 100) "$@" sh $script build $dir fedora-44-x86_64 fedora-45-x86_64 > out.log 2>&1 || status=$?
+          # no word of the credentials is printed, on any path
+          if grep -F -e login-secret-L1 -e token-secret-T1 out.log; then echo "a credential reached the output" >&2; exit 1; fi
+          return "$status"
         }
         builds() { grep -c '^copr-cli build' calls.log || true; }
         refused() { if run "$@"; then echo "ci-copr.sh succeeded with: $*" >&2; exit 1; fi; }
@@ -1987,6 +1992,12 @@ in
         refused FAKE_FAIL=srpms/rekta-shell
         test "$(builds)" = 2
 
+        # an interrupt that copr-cli survives with status 0 still ends the job before rekta-shell is built
+        refused FAKE_INTERRUPT=srpms/quickshell
+        test "$(builds)" = 1
+        if grep -F rekta-shell-1.0 calls.log; then exit 1; fi
+        grep -F "::error::interrupted" out.log
+
         # a token that has run out stops before anything is installed; thirty days or fewer before its end it warns
         refused COPR_TOKEN_EXPIRES="$(days -1)"
         grep -F "::error::the COPR token ran out on" out.log
@@ -2016,7 +2027,7 @@ in
         # the job runs for release tags after the release, one at a time, for the Fedoras of the matrix, and only its step gets the secrets
         copr=$(sed -n '/^  copr:/,$p' $workflow)
         for line in "if: startsWith(github.ref, 'refs/tags/v')" "needs: [releases, release]" "timeout-minutes: 120" "group: copr" \
-          "cancel-in-progress: false" "join(fromJSON(needs.releases.outputs.fedora), ' ')" 'sh packaging/fedora/ci-copr.sh build rpms "$@"'; do
+          "cancel-in-progress: false" "join(fromJSON(needs.releases.outputs.fedora), ' ')" 'for n in $FEDORA; do set -- "$@" "fedora-$n-x86_64"; done' 'sh packaging/fedora/ci-copr.sh build rpms "$@"'; do
           printf '%s\n' "$copr" | grep -F -- "$line"
         done
         test "$(printf '%s\n' "$copr" | grep -c 'secrets\.')" = 2

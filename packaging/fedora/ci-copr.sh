@@ -63,6 +63,8 @@ quickshell=$newest_srpm
 find_srpm "$dir" rekta-shell
 rekta_shell=$newest_srpm
 
+# copr-cli exits 0 when interrupted; without this a cancelled job would go on to build rekta-shell.
+trap 'echo "::error::interrupted"; exit 130' INT TERM
 dnf -y install copr-cli
 write_config
 build "$quickshell" "$@"
