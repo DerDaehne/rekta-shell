@@ -74,6 +74,11 @@ struct DataControl::Listeners {
         self(data)->onSynced();
     }
 
+    static void bound(void *data, wl_callback *, uint32_t)
+    {
+        self(data)->onBound();
+    }
+
     static void dataOffer(void *, ext_data_control_device_v1 *, ext_data_control_offer_v1 *proxy)
     {
         static const ext_data_control_offer_v1_listener offerListener{.offer = offerType};
@@ -200,6 +205,16 @@ void DataControl::onSynced()
     };
     m_device = ext_data_control_manager_v1_get_data_device(m_manager, m_seat);
     ext_data_control_device_v1_add_listener(m_device, &deviceListener, this);
+    static const wl_callback_listener boundListener{.done = Listeners::bound};
+    m_sync = wl_display_sync(m_display);
+    wl_callback_add_listener(m_sync, &boundListener, this);
+}
+
+void DataControl::onBound()
+{
+    wl_callback_destroy(m_sync);
+    m_sync = nullptr;
+    m_bound = true;
     m_handlers.availability(true, {});
 }
 
@@ -281,10 +296,15 @@ void DataControl::onSelection(ext_data_control_offer_v1 *proxy)
 {
     abortRead();
     if (!proxy) {
-        m_handlers.cleared();
+        if (m_bound)
+            m_handlers.cleared();
         return;
     }
     Offer *offer = static_cast<Offer *>(ext_data_control_offer_v1_get_user_data(proxy));
+    if (!m_bound) {
+        discardOffer(offer);
+        return;
+    }
     if (offer->types.contains(ownMarker)) {
         discardOffer(offer);
         m_handlers.own();

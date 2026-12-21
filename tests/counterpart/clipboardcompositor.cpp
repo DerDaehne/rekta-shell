@@ -116,6 +116,11 @@ struct ClipboardCompositor::Listeners {
         wl_resource_set_implementation(device, &deviceImpl, owner, nullptr);
         onDestroy(device, [owner, device] { owner->removeDevice(device); });
         owner->m_devices.push_back(device);
+        if (owner->m_standing)
+            owner->announceTo(device, *owner->m_standing, false);
+        else
+            ext_data_control_device_v1_send_selection(device, nullptr);
+        ext_data_control_device_v1_send_primary_selection(device, nullptr);
         emit owner->devicesChanged();
     }
 
@@ -176,6 +181,7 @@ void ClipboardCompositor::stop()
     }
     m_display = nullptr;
     m_devices.clear();
+    m_standing.reset();
     m_clientSource = nullptr;
     for (int fd : m_held)
         close(fd);
@@ -188,21 +194,25 @@ void ClipboardCompositor::dispatch()
     wl_display_flush_clients(m_display);
 }
 
+void ClipboardCompositor::announceTo(wl_resource *device, const Offered &offered, bool primary)
+{
+    wl_resource *offer = wl_resource_create(wl_resource_get_client(device), &ext_data_control_offer_v1_interface, 1, 0);
+    wl_resource_set_implementation(offer, Listeners::offerImpl(), new Offered(offered), [](wl_resource *resource) {
+        delete static_cast<Offered *>(wl_resource_get_user_data(resource));
+    });
+    ext_data_control_device_v1_send_data_offer(device, offer);
+    for (const QString &type : offered.types)
+        ext_data_control_offer_v1_send_offer(offer, type.toUtf8().constData());
+    if (primary)
+        ext_data_control_device_v1_send_primary_selection(device, offer);
+    else
+        ext_data_control_device_v1_send_selection(device, offer);
+}
+
 void ClipboardCompositor::announce(const Offered &offered, bool primary)
 {
-    for (wl_resource *device : m_devices) {
-        wl_resource *offer = wl_resource_create(wl_resource_get_client(device), &ext_data_control_offer_v1_interface, 1, 0);
-        wl_resource_set_implementation(offer, Listeners::offerImpl(), new Offered(offered), [](wl_resource *resource) {
-            delete static_cast<Offered *>(wl_resource_get_user_data(resource));
-        });
-        ext_data_control_device_v1_send_data_offer(device, offer);
-        for (const QString &type : offered.types)
-            ext_data_control_offer_v1_send_offer(offer, type.toUtf8().constData());
-        if (primary)
-            ext_data_control_device_v1_send_primary_selection(device, offer);
-        else
-            ext_data_control_device_v1_send_selection(device, offer);
-    }
+    for (wl_resource *device : m_devices)
+        announceTo(device, offered, primary);
     wl_display_flush_clients(m_display);
 }
 
@@ -211,11 +221,14 @@ void ClipboardCompositor::copy(const QStringList &types, const QVariantMap &data
     Offered offered{this, types, {}, nullptr};
     for (auto it = data.cbegin(); it != data.cend(); ++it)
         offered.data.insert(it.key(), it.value().toByteArray());
+    if (!primary)
+        m_standing = std::make_unique<Offered>(offered);
     announce(offered, primary);
 }
 
 void ClipboardCompositor::clear()
 {
+    m_standing.reset();
     for (wl_resource *device : m_devices)
         ext_data_control_device_v1_send_selection(device, nullptr);
     wl_display_flush_clients(m_display);
@@ -241,6 +254,7 @@ void ClipboardCompositor::clientSelection(wl_resource *source)
     if (m_clientSource && m_clientSource != source)
         ext_data_control_source_v1_send_cancelled(m_clientSource);
     m_clientSource = source;
+    m_standing.reset();
     m_clientTypes = source ? static_cast<SourceTypes *>(wl_resource_get_user_data(source))->types : QStringList();
     emit clientTypesChanged();
     if (!source)

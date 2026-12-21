@@ -75,6 +75,7 @@ private:
     struct Listeners;
 
     void announce(const Offered &offered, bool primary);
+    void announceTo(wl_resource *device, const Offered &offered, bool primary);
     void received(Offered *offered, const char *type, int fd);
     void bindSeat(wl_resource *seat);
     void clientSelection(wl_resource *source);
@@ -92,6 +93,8 @@ private:
     std::unique_ptr<QSocketNotifier> m_notifier;
     std::vector<wl_resource *> m_devices;
     wl_resource *m_clientSource = nullptr;
+    // The program's copy that a device bound later is told of first.
+    std::unique_ptr<Offered> m_standing;
     QStringList m_clientTypes;
     std::vector<int> m_held;
 };

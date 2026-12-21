@@ -84,6 +84,7 @@ private:
     bool lost(const QString &reason);
 
     void onSynced();
+    void onBound();
     void onSelection(ext_data_control_offer_v1 *proxy);
     void onSend(ext_data_control_source_v1 *source, const QString &type, int fd);
     void onCancelled(ext_data_control_source_v1 *source);
@@ -118,6 +119,8 @@ private:
     wl_display *m_display = nullptr;
     wl_registry *m_registry = nullptr;
     wl_callback *m_sync = nullptr;
+    // False until the compositor has told what the clipboard held before; that is never read.
+    bool m_bound = false;
     wl_seat *m_seat = nullptr;
     ext_data_control_manager_v1 *m_manager = nullptr;
     ext_data_control_device_v1 *m_device = nullptr;

@@ -8,9 +8,9 @@
 
 #include <memory>
 
-// What the clipboard holds, as the compositor offers it: the history's source. It sees every copy, whichever window has the
-// keyboard, reads the types the history keeps under limits and never reads what a password manager marks or the primary
-// selection. The content leaves it only through `copied`; nothing of it is logged.
+// What the clipboard holds, as the compositor offers it: the history's source. It sees every copy made while it runs,
+// whichever window has the keyboard, reads the types the history keeps under limits and never reads what a password manager
+// marks or the primary selection. The content leaves it only through `copied`; nothing of it is logged.
 class ClipboardWatcher : public QObject
 {
     Q_OBJECT

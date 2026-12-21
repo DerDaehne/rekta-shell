@@ -17,6 +17,8 @@ TestCase {
     property int arrivals: 0
     property int ownOffers: 0
     property int clears: 0
+    // Set by a test to have another program copy the moment the watcher says it is available.
+    property bool copyOnceAvailable: false
     // Set by a test to have the program change right after the history has been told of an offer.
     property string appAfterOffer: ""
 
@@ -42,6 +44,14 @@ TestCase {
         }
         function onCleared() {
             testCase.clears++;
+        }
+        function onAvailabilityChanged() {
+            if (!testCase.copyOnceAvailable || !history.watcher.available)
+                return;
+            testCase.copyOnceAvailable = false;
+            compositor.copy(testCase.textTypes, {
+                [testCase.text]: "at once"
+            });
         }
         function onOffered() {
             // After the history's own slot, whichever of the two runs first.
@@ -93,6 +103,7 @@ TestCase {
         ownOffers = 0;
         clears = 0;
         appAfterOffer = "";
+        copyOnceAvailable = false;
         compositor.offersManager = true;
         compositor.silent = false;
         history.maxEntries = 50;
@@ -690,5 +701,57 @@ TestCase {
         compare(previews(), ["c", "b"]);
         history.budget = 1;
         compare(previews(), ["c"]);
+    }
+    function test_a_copy_made_while_the_history_was_off_is_neither_read_nor_listed_when_it_is_switched_on() {
+        history.enabled = false;
+        tryCompare(compositor, "devices", 0);
+        const received = compositor.receives;
+        compositor.copy(textTypes, {
+                [text]: "while off"
+            });
+        history.enabled = true;
+        tryCompare(compositor, "devices", 1);
+        copyText("fresh");
+        compare(compositor.receives, received + 1);
+        compare(previews(), ["fresh"]);
+    }
+
+    function test_the_program_of_an_earlier_copy_ending_after_the_switch_on_has_nothing_offered_again() {
+        history.enabled = false;
+        tryCompare(compositor, "devices", 0);
+        compositor.copy(textTypes, {
+            [text]: "while off"
+        });
+        history.enabled = true;
+        tryCompare(history.watcher, "available", true);
+        compare(clears, 0);
+        endSourceAndSeeNothingOffered();
+        compare(history.count, 0);
+    }
+
+    function test_switching_off_and_on_again_in_quick_succession_reads_and_lists_nothing_that_was_there() {
+        compositor.copy(textTypes, {
+            [text]: "standing"
+        });
+        tryCompare(history, "count", 1);
+        const received = compositor.receives;
+        for (let round = 0; round < 5; ++round) {
+            history.enabled = false;
+            history.enabled = true;
+        }
+        tryCompare(compositor, "devices", 1);
+        tryCompare(history.watcher, "available", true);
+        copyText("fresh");
+        compare(compositor.receives, received + 1);
+        compare(previews(), ["fresh"]);
+    }
+
+    function test_a_copy_made_as_soon_as_the_watcher_says_it_is_available_is_listed() {
+        history.enabled = false;
+        tryCompare(compositor, "devices", 0);
+        copyOnceAvailable = true;
+        history.enabled = true;
+        tryCompare(history, "count", 1);
+        compare(previews(), ["at once"]);
     }
 }

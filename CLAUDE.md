@@ -188,11 +188,12 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 - `plugins/clipboard/` is the module `RektaShell.Clipboard` (C++, QtCore, QtQml and libwayland-client), built and put on the
   import path like the others: `ClipboardWatcher`, the source of the clipboard history, is a client of `ext_data_control_v1`
   (the protocol KWin 6.8 offers; code from wayland-protocols' XML through `wayland-scanner` at build time) on a connection and
-  a thread of its own that blocks in `poll`. It reads text, HTML, a file list and the first picture under byte and time limits
-  (a limit broken drops the whole offer), never an offer that carries `x-kde-passwordManagerHint` and never the primary
-  selection, and logs no content. Only `enabled` starts it. `tst_clipboard` runs it against `tests/counterpart/`'s
-  `ClipboardCompositor` (libwayland-server, only the seat and this protocol); in a nested session `wl-copy [--sensitive]`
-  from nixpkgs' wl-clipboard is the other end.
+  a thread of its own that blocks in `poll`. It sees only copies made while it runs: the selection the protocol sends on
+  binding is dropped unread, up to the answer of a sync sent after it, and only then is it `available`. It reads text, HTML,
+  a file list and the first picture under byte and time limits (a limit broken drops the whole offer), never an offer that
+  carries `x-kde-passwordManagerHint` and never the primary selection, and logs no content. Only `enabled` starts it.
+  `tst_clipboard` runs it against `tests/counterpart/`'s `ClipboardCompositor` (libwayland-server, only the seat and this
+  protocol); in a nested session `wl-copy [--sensitive]` from nixpkgs' wl-clipboard is the other end.
   `ClipboardHistory` (a list model) owns the watcher and keeps what it reads in memory only: newest first, pinned first, limits on
   entries, bytes and pins, a removal waiting `undoWindow` in a bin that `undo()` empties back into the list, and the entry of the
   program that owned the selection offered again when that program ends, if it still stands. It never writes, logs or sends
