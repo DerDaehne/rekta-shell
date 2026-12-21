@@ -14,6 +14,8 @@ Item {
 
     property list<string> options
     property int currentIndex: 0
+    // The field's word, read before the choice.
+    property string label
     property string disabledReason
     readonly property bool disabled: disabledReason !== ""
     // The options that cannot be chosen now, by index, and why.
@@ -66,10 +68,10 @@ Item {
     implicitHeight: reason !== "" && !whyBeside ? why.y + why.height : group.height
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
-    Accessible.name: options[currentIndex] ?? ""
+    Accessible.name: `${label} ${options[currentIndex] ?? ""}`.trim()
     Accessible.description: reason
     Accessible.checkable: true
-    Accessible.checked: true
+    Accessible.checked: options[currentIndex] !== undefined
 
     onOptionsChanged: {
         if (options.length > 5)

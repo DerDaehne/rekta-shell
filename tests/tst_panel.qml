@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Window
 import QtTest
+import DBusCounterpart
 import Notices
 import Panel
 import Rekta
@@ -1588,6 +1589,114 @@ TestCase {
         verify(control("density").activeFocus, "anzeige's level, its first control");
         keyClick(Qt.Key_Right);
         compare(chosenDensities, ["comfortable"], "dichte, where the arrows choose");
+    }
+
+    // What a screen reader finds at and under an item, in the tree's order: the role and name of each node.
+    function spoken(item: var): var {
+        return AccessibleNodes.under(item).map(node => [node.role, node.name]);
+    }
+
+    function spokenRow(control: var): var {
+        return spoken(rowOf(control));
+    }
+
+    // A row of segments: the control says the row's word and the choice, then each option; row and words say nothing.
+    function segmentNodes(name: string, options: var): var {
+        return [name, ...options].map(word => [Accessible.RadioButton, word]);
+    }
+
+    function test_the_cable_row_is_one_node_that_says_kabel_then_whether_it_is_connected() {
+        controls.wiredDevice = createTemporaryObject(wiredDeviceComponent, testCase);
+        showLevel("network");
+        const cable = rowOf(control("wiredState"));
+        compare(spoken(cable), [[Accessible.StaticText, "kabel, verbunden"]]);
+        controls.wiredDevice.connected = false;
+        compare(spoken(cable), [[Accessible.StaticText, "kabel, getrennt"]]);
+    }
+
+    function test_stand_zustand_and_restzeit_are_one_node_each_word_then_value_and_follow_new_values() {
+        giveBattery(controls, { percentage: 64, state: 2, timeToEmpty: 12000 });
+        showLevel("battery");
+        const stand = () => spokenRow(inLevel("battery", "batteryStand"));
+        const state = () => spokenRow(inLevel("battery", "batteryState"));
+        const estimate = () => spokenRow(inLevel("battery", "batteryEstimate"));
+        compare(stand(), [[Accessible.StaticText, "stand, 64 %"]]);
+        compare(state(), [[Accessible.StaticText, "zustand, entlädt"]]);
+        compare(estimate(), [[Accessible.StaticText, "restzeit, noch 3 h 20 min"]]);
+        giveBattery(controls, { percentage: 63, state: 1, timeToFull: 4200 });
+        compare(stand(), [[Accessible.StaticText, "stand, 63 %"]]);
+        compare(state(), [[Accessible.StaticText, "zustand, lädt"]]);
+        compare(estimate(), [[Accessible.StaticText, "restzeit, bis voll 1 h 10 min"]]);
+        giveBattery(controls, { state: 0 });
+        compare(state(), [], "no state, no row to read");
+        compare(estimate(), [], "no estimate, no row to read");
+    }
+
+    function test_dauer_says_its_word_alone_and_unchecked_until_a_length_is_chosen() {
+        showLevel("quiet");
+        const length = control("quietLength");
+        const lengths = ["bis aus", "1 stunde", "bis morgen"];
+        compare(spokenRow(length), segmentNodes("dauer", lengths));
+        verify(!AccessibleNodes.under(length)[0].checked, "nothing chosen");
+        length.choose(2);
+        compare(spokenRow(length), segmentNodes("dauer bis morgen", lengths));
+        verify(AccessibleNodes.under(length)[0].checked);
+        controls.quiet.choose("hour");
+        compare(spokenRow(length), segmentNodes("dauer 1 stunde", lengths), "a length chosen elsewhere");
+        controls.setDoNotDisturb(false);
+        compare(spokenRow(length), segmentNodes("dauer", lengths));
+        verify(!AccessibleNodes.under(length)[0].checked);
+    }
+
+    function test_dichte_says_its_word_and_the_density_the_shell_has() {
+        showLevel("display");
+        const density = control("density");
+        const densities = ["automatisch", "bequem", "kompakt"];
+        compare(spokenRow(density), segmentNodes("dichte automatisch", densities));
+        density.choose(1);
+        compare(spokenRow(density), segmentNodes("dichte automatisch", densities), "asked for, not yet the shell's");
+        controls.density = "comfortable";
+        compare(spokenRow(density), segmentNodes("dichte bequem", densities));
+        controls.density = "compact";
+        compare(spokenRow(density), segmentNodes("dichte kompakt", densities));
+    }
+
+    function test_energieprofil_says_its_word_and_profile_in_sitzung() {
+        showLevel("session");
+        const profile = control("powerProfile");
+        const profiles = ["sparen", "ausgewogen"];
+        compare(spokenRow(profile), segmentNodes("energieprofil ausgewogen", profiles));
+        profile.choose(0);
+        controls.powerProfile = 0;
+        compare(spokenRow(profile), segmentNodes("energieprofil sparen", profiles));
+    }
+
+    function test_energieprofil_says_its_word_and_profile_in_akku() {
+        giveBattery(controls);
+        showLevel("battery");
+        const profile = inLevel("battery", "batteryProfile");
+        const profiles = ["sparen", "ausgewogen"];
+        compare(spokenRow(profile), segmentNodes("energieprofil ausgewogen", profiles));
+        controls.powerProfile = 0;
+        compare(spokenRow(profile), segmentNodes("energieprofil sparen", profiles), "a profile set elsewhere");
+    }
+
+    function test_the_rows_with_other_controls_are_read_through_their_controls_alone() {
+        giveSound(controls);
+        giveStreams(controls);
+        giveDisplays(controls);
+        showLevel("sound");
+        const read = name => spokenRow(inSound(name));
+        compare(read("outputDevice"), [[Accessible.ComboBox, "ausgang Speakers"]]);
+        compare(read("inputDevice"), [[Accessible.ComboBox, "eingang Microphone"]]);
+        compare(spoken(streamRow("Elisa · Gymnopédie No. 1")), [[Accessible.Button, "Elisa · Gymnopédie No. 1 stumm schalten"], [Accessible.Slider, "lautstärke Elisa · Gymnopédie No. 1"]]);
+        compare(read("inputVolume"), [[Accessible.Button, "eingang stumm schalten"], [Accessible.Slider, "lautstärke eingang"]]);
+        showSettled(0);
+        compare(spokenRow(control("outputVolume")), [[Accessible.Button, "ausgang stumm schalten"], [Accessible.Slider, "lautstärke ausgang"]]);
+        compare(spokenRow(control("display0Brightness")), [[Accessible.Slider, "helligkeit Built-in Screen"]]);
+        showLevel("session");
+        compare(spokenRow(control("lock")), [[Accessible.Button, "sperren"]]);
+        compare(spokenRow(control("sessionActions")), [[Accessible.Button, "sitzung …"]]);
     }
 
     function test_dunkel_applies_the_dark_theme_of_plasmas_pair_and_the_light_one_back() {

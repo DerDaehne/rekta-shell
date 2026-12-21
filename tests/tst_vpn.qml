@@ -356,10 +356,10 @@ TestCase {
         openLevel();
         tryCompare(rows(), "count", 1);
         const cable = rowOf(findChild(controls, "wiredState"));
-        verify(!stand.hasAccessibleAttached(cable), "the cable row is no node of its own");
+        compare(AccessibleNodes.under(cable).map(node => [node.role, node.name]), [[Accessible.StaticText, "kabel, verbunden"]]);
         verify(!stand.hasAccessibleAttached(findChild(cable, "words")), "nor are its words");
         verify(!stand.hasAccessibleAttached(findChild(row(0), "words")), "the words of the vpn row are in its name only");
-        verify(findChild(row(0), "vpnState").Accessible.ignored, "its state is in its name");
+        compare(AccessibleNodes.under(row(0)).map(node => [node.role, node.name]), [[Accessible.StaticText, "vpn, Office, verbunden"]], "its state is in its name alone");
     }
 
     function test_a_list_holding_what_is_no_object_path_reads_only_the_paths_and_logs_nothing() {

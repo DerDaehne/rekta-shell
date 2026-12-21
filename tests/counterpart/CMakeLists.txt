@@ -1,16 +1,17 @@
 cmake_minimum_required(VERSION 3.25)
 project(rekta-shell-test-counterparts LANGUAGES C CXX)
 
-find_package(Qt6 REQUIRED COMPONENTS DBus Gui Qml)
+find_package(Qt6 REQUIRED COMPONENTS DBus Gui Qml Quick)
 qt_standard_project_setup(REQUIRES 6.8)
 set(CMAKE_CXX_STANDARD 20)
 
 qt_add_qml_module(dbuscounterpart
     URI DBusCounterpart
     PLUGIN_TARGET dbuscounterpart
-    SOURCES counterpart.cpp counterpart.h fakenetworkmanager.cpp fakenetworkmanager.h filefixture.cpp filefixture.h
+    SOURCES accessiblenodes.cpp accessiblenodes.h counterpart.cpp counterpart.h fakenetworkmanager.cpp fakenetworkmanager.h
+        filefixture.cpp filefixture.h
 )
-target_link_libraries(dbuscounterpart PRIVATE Qt6::DBus Qt6::Gui)
+target_link_libraries(dbuscounterpart PRIVATE Qt6::DBus Qt6::Gui Qt6::Quick)
 
 set(module_dir ${CMAKE_INSTALL_LIBDIR}/qt-6/qml/DBusCounterpart)
 qt_query_qml_module(dbuscounterpart QMLDIR qmldir TYPEINFO typeinfo)

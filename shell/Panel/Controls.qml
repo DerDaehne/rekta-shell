@@ -889,12 +889,16 @@ Item {
             }
         }
 
-        PanelRow {
+        StatementRow {
             label: "kabel"
+            value: cableState.word
             present: controls.wiredDevice !== null
 
             StatusTag {
+                id: cableState
+
                 objectName: "wiredState"
+                Accessible.ignored: true
                 status: controls.wiredDevice?.connected ? "info" : ""
                 word: controls.wiredDevice?.connected ? "verbunden" : "getrennt"
             }
@@ -1028,10 +1032,13 @@ Item {
         }
 
         PanelRow {
+            id: quietLengthRow
+
             label: "dauer"
 
             Segments {
                 objectName: "quietLength"
+                label: quietLengthRow.label
                 options: ["bis aus", "1 stunde", "bis morgen"]
                 currentIndex: controls.quiet.chosen
                 onActivated: index => {
@@ -1051,30 +1058,39 @@ Item {
         name: "akku"
         tile: batteryTile
 
-        PanelRow {
+        StatementRow {
             label: "stand"
+            value: standValue.text
 
             Body {
+                id: standValue
+
                 objectName: "batteryStand"
                 text: `${controls.battery.percent} %`
             }
         }
 
-        PanelRow {
+        StatementRow {
             label: "zustand"
+            value: stateValue.text
             present: controls.battery.stateWord !== ""
 
             Body {
+                id: stateValue
+
                 objectName: "batteryState"
                 text: controls.battery.stateWord
             }
         }
 
-        PanelRow {
+        StatementRow {
             label: "restzeit"
+            value: estimateValue.text
             present: controls.battery.estimate !== ""
 
             Body {
+                id: estimateValue
+
                 objectName: "batteryEstimate"
                 text: controls.battery.estimate
             }
@@ -1102,10 +1118,13 @@ Item {
         }
 
         PanelRow {
+            id: densityRow
+
             label: "dichte"
 
             Segments {
                 objectName: "density"
+                label: densityRow.label
                 options: controls.densityWords
                 currentIndex: controls.densities.indexOf(controls.density)
                 // The choice ends the binding; it comes back, so a refused write shows what the shell has.
@@ -1226,6 +1245,14 @@ Item {
     }
 
 
+    // A row that only states something, read as one: its words, then the value or state it shows.
+    component StatementRow: PanelRow {
+        required property string value
+
+        Accessible.role: Accessible.StaticText
+        Accessible.name: `${label}, ${value}`
+    }
+
     // The energy profile as a choice between the profiles the system offers; it stands in the battery's level, or in the
     // session's group where there is no battery.
     component ProfileRow: PanelRow {
@@ -1237,6 +1264,7 @@ Item {
 
         Segments {
             objectName: profileRow.segmentsName
+            label: profileRow.label
             options: controls.hasPerformanceProfile ? ["sparen", "ausgewogen", "leistung"] : ["sparen", "ausgewogen"]
             currentIndex: controls.powerProfile
             // The choice ends the binding; it comes back, so the profile the system has shows.

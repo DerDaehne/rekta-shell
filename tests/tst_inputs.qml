@@ -347,6 +347,14 @@ TestCase {
         const option = optionsOf(segments)[0];
         const word = Array.from(option.children).find(child => child.text === "light");
         compare(option.width, word.implicitWidth + 2 * (Tokens.controlPadding + 2));
+    }
+
+    function test_segments_without_a_label_are_read_as_their_choice_alone_and_checked() {
+        const segments = createTemporaryObject(segmentsComponent, testCase);
+        compare(segments.Accessible.name, "light");
+        compare(segments.Accessible.checked, true);
+        segments.choose(2);
+        compare(segments.Accessible.name, "system");
         compare(segments.Accessible.checked, true);
     }
 
