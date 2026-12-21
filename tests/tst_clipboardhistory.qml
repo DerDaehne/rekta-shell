@@ -16,6 +16,7 @@ TestCase {
     // How many offers the watcher has finished with, read or dropped, since the test began.
     property int arrivals: 0
     property int ownOffers: 0
+    property int clears: 0
     // Set by a test to have the program change right after the history has been told of an offer.
     property string appAfterOffer: ""
 
@@ -38,6 +39,9 @@ TestCase {
         }
         function onOwnOffer() {
             testCase.ownOffers++;
+        }
+        function onCleared() {
+            testCase.clears++;
         }
         function onOffered() {
             // After the history's own slot, whichever of the two runs first.
@@ -87,6 +91,7 @@ TestCase {
     function init() {
         arrivals = 0;
         ownOffers = 0;
+        clears = 0;
         appAfterOffer = "";
         compositor.offersManager = true;
         compositor.silent = false;
@@ -169,6 +174,13 @@ TestCase {
         compare(field(0, ClipboardHistory.LinesRole), 5);
         compare(field(0, ClipboardHistory.SizeRole), 27);
         compare(history.bytes, 27);
+    }
+
+    function test_a_text_ending_in_a_line_break_counts_no_empty_line_after_it() {
+        copyText("first\nsecond\n");
+        compare(field(0, ClipboardHistory.LinesRole), 2);
+        copyText("first\nsecond");
+        compare(field(0, ClipboardHistory.LinesRole), 2);
     }
 
     function test_the_kind_is_html_with_markup_files_with_a_list_and_image_for_a_picture() {
@@ -289,6 +301,15 @@ TestCase {
         compare(field(0, ClipboardHistory.PinnedRole), true);
         compare(field(2, ClipboardHistory.PinnedRole), true);
         compare(field(2, ClipboardHistory.PreviewRole), "p".repeat(100));
+    }
+
+    function test_an_entry_exactly_as_large_as_the_budget_is_kept_alone() {
+        history.budget = 1000;
+        copyText("small");
+        copyText("b".repeat(1000));
+        compare(history.count, 1);
+        compare(field(0, ClipboardHistory.SizeRole), 1000);
+        compare(history.bytes, 1000);
     }
 
     function test_an_entry_larger_than_the_budget_is_not_kept_and_nothing_else_goes() {
@@ -492,6 +513,50 @@ TestCase {
         tryCompare(testCase, "ownOffers", 1);
         compare(decode(compositor.paste(text)), "kept");
         compare(previews(), ["kept", "older"]);
+    }
+
+    // The source ends; once the history has been told, an offer of its own would reach the compositor at once.
+    function endSourceAndSeeNothingOffered() {
+        compositor.clear();
+        tryCompare(testCase, "clears", 1);
+        wait(150);
+        compare(ownOffers, 0);
+        compare(compositor.clientTypes.length, 0);
+    }
+
+    function test_a_removed_entry_is_not_offered_again_and_no_other_entry_takes_its_place() {
+        copyText("older");
+        copyText("current");
+        history.remove(idOf(0));
+        endSourceAndSeeNothingOffered();
+    }
+
+    function test_after_clearing_no_pinned_entry_is_put_on_the_clipboard_when_the_source_ends() {
+        copyText("pinned");
+        verify(history.pin(idOf(0)));
+        copyText("current");
+        history.clear();
+        endSourceAndSeeNothingOffered();
+    }
+
+    function test_a_removed_entry_that_came_back_is_offered_again_when_its_source_ends() {
+        copyText("older");
+        copyText("current");
+        history.remove(idOf(0));
+        verify(history.undo());
+        compositor.clear();
+        tryCompare(testCase, "ownOffers", 1);
+        compare(decode(compositor.paste(text)), "current");
+    }
+
+    function test_a_copy_of_an_older_entry_is_the_one_offered_again_when_its_source_ends() {
+        copyText("older");
+        verify(history.pin(idOf(0)));
+        copyText("newer");
+        copyText("older");
+        compositor.clear();
+        tryCompare(testCase, "ownOffers", 1);
+        compare(decode(compositor.paste(text)), "older");
     }
 
     function test_nothing_is_offered_again_when_the_copy_was_marked_secret() {

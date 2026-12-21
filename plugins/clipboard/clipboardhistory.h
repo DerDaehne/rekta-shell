@@ -20,7 +20,7 @@ class ClipboardHistory : public QAbstractListModel
     Q_PROPERTY(ClipboardWatcher *watcher READ watcher CONSTANT FINAL)
     // Off, nothing is read, the watcher holds no connection and the list is empty; on, it starts empty.
     Q_PROPERTY(bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged FINAL)
-    // When the program that owns the selection ends, the newest entry is offered again.
+    // When the program that owns the selection ends, the entry of its copy is offered again, if it still stands.
     Q_PROPERTY(bool keepContent MEMBER m_keepContent NOTIFY limitsChanged FINAL)
     Q_PROPERTY(int maxEntries READ maxEntries WRITE setMaxEntries NOTIFY limitsChanged FINAL)
     Q_PROPERTY(int maxPinned READ maxPinned WRITE setMaxPinned NOTIFY limitsChanged FINAL)
@@ -154,7 +154,7 @@ private:
     void onOffered(const QStringList &types, bool sensitive);
     void onCopied(const QStringList &types, const QVariantMap &contents);
     void onCleared();
-    void offerNewest();
+    void offerKept();
     QVariantMap offerOf(const Entry &entry) const;
 
     Entry newEntry(Contents contents, qint64 size);
@@ -175,6 +175,8 @@ private:
     QString m_activeApplication;
     QString m_applicationAtOffer;
     Source m_source = Source::None;
+    // The entry the selection's source holds while it is `Kept`.
+    qint64 m_keptId = 0;
 
     std::vector<Entry> m_entries;
     qint64 m_bytes = 0;

@@ -263,13 +263,16 @@ void ClipboardHistory::onCopied(const QStringList &, const QVariantMap &offered)
     forgetInBin(kept, size);
     const auto same = std::find_if(m_entries.begin(), m_entries.end(), [&](const Entry &entry) { return entry.size == size && entry.contents == kept; });
     if (same != m_entries.end()) {
+        m_keptId = same->id;
         bump(int(same - m_entries.begin()), m_applicationAtOffer);
         m_source = Source::Kept;
         return;
     }
     if (!trim(1, size))
         return;
-    insert(newEntry(std::move(kept), size));
+    Entry entry = newEntry(std::move(kept), size);
+    m_keptId = entry.id;
+    insert(std::move(entry));
     m_source = Source::Kept;
 }
 
@@ -278,14 +281,14 @@ void ClipboardHistory::onCleared()
     const bool ended = m_source == Source::Kept;
     m_source = Source::None;
     if (ended && m_keepContent && m_enabled)
-        offerNewest();
+        offerKept();
 }
 
-void ClipboardHistory::offerNewest()
+void ClipboardHistory::offerKept()
 {
-    const auto newest = std::max_element(m_entries.begin(), m_entries.end(), [](const Entry &first, const Entry &second) { return first.serial < second.serial; });
-    if (newest != m_entries.end())
-        m_watcher->setSelection(offerOf(*newest));
+    const int row = rowOf(m_keptId);
+    if (row >= 0)
+        m_watcher->setSelection(offerOf(m_entries[row]));
 }
 
 // The types the entry holds; a text is offered under both names, as programs ask for either.
