@@ -5,6 +5,7 @@
 #include <QDBusObjectPath>
 #include <QDBusVariant>
 #include <QDBusVirtualObject>
+#include <QJSValue>
 #include <QUuid>
 
 #include <algorithm>
@@ -171,7 +172,8 @@ void FakeNetworkManager::changeOther(const QString &path)
 
 void FakeNetworkManager::answerActiveConnectionsWith(const QVariant &value)
 {
-    m_activeConnectionsAnswer = value;
+    // Some Qt builds hand a JavaScript array through a QVariant parameter as a QJSValue, which QtDBus cannot marshal.
+    m_activeConnectionsAnswer = value.metaType() == QMetaType::fromType<QJSValue>() ? value.value<QJSValue>().toVariant() : value;
 }
 
 void FakeNetworkManager::announceRaw(const QString &path, const QVariantList &arguments)
