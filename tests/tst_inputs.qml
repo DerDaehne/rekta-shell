@@ -93,14 +93,14 @@ TestCase {
     // both colours of their own.
     property color inkLight
     property color inkDark
-    property color onInkLight
-    property color onInkDark
+    property color textOnInkLight
+    property color textOnInkDark
 
     function initTestCase() {
         inkLight = Tokens.light.accent;
         inkDark = Tokens.dark.accent;
-        onInkLight = Tokens.light.textOnAccent;
-        onInkDark = Tokens.dark.textOnAccent;
+        textOnInkLight = Tokens.light.textOnAccent;
+        textOnInkDark = Tokens.dark.textOnAccent;
     }
 
     function useColourfulAccent() {
@@ -120,8 +120,8 @@ TestCase {
         Prefs.density = "auto";
         Tokens.light.accent = inkLight;
         Tokens.dark.accent = inkDark;
-        Tokens.light.textOnAccent = onInkLight;
-        Tokens.dark.textOnAccent = onInkDark;
+        Tokens.light.textOnAccent = textOnInkLight;
+        Tokens.dark.textOnAccent = textOnInkDark;
     }
 
     function test_a_toggle_switches_on_click_and_space_and_says_its_state() {

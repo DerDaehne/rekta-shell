@@ -95,12 +95,12 @@ TestCase {
 
     // The default accent is ink and on-accent the ground; here both have a colour of their own, so an accent would show.
     property color accentLight
-    property color onAccentLight
+    property color textOnAccentLight
     property var host
 
     function initTestCase() {
         accentLight = Tokens.light.accent;
-        onAccentLight = Tokens.light.textOnAccent;
+        textOnAccentLight = Tokens.light.textOnAccent;
     }
 
     function init() {
@@ -116,7 +116,7 @@ TestCase {
     function cleanup() {
         Tips.hide();
         Tokens.light.accent = accentLight;
-        Tokens.light.textOnAccent = onAccentLight;
+        Tokens.light.textOnAccent = textOnAccentLight;
         Prefs.theme = "system";
         Prefs.motion = "system";
     }

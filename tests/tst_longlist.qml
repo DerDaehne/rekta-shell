@@ -49,11 +49,11 @@ TestCase {
     property var view
     // The default accent is ink and the words on it the ground; a test about the accent gives both colours of their own.
     property color inkLight
-    property color onInkLight
+    property color textOnInkLight
 
     function initTestCase() {
         inkLight = Tokens.light.accent;
-        onInkLight = Tokens.light.textOnAccent;
+        textOnInkLight = Tokens.light.textOnAccent;
     }
 
     function init() {
@@ -67,7 +67,7 @@ TestCase {
 
     function cleanup() {
         Tokens.light.accent = inkLight;
-        Tokens.light.textOnAccent = onInkLight;
+        Tokens.light.textOnAccent = textOnInkLight;
         Prefs.motion = "system";
         Prefs.theme = "system";
         Prefs.density = "auto";

@@ -111,16 +111,16 @@ TestCase {
 
     // The default accent is ink, the text colour, and on-accent is the ground; colour tests give both their own colour.
     property color inkLight
-    property color onInkLight
+    property color textOnInkLight
 
     function initTestCase() {
         inkLight = Tokens.light.accent;
-        onInkLight = Tokens.light.textOnAccent;
+        textOnInkLight = Tokens.light.textOnAccent;
     }
 
     function cleanup() {
         Tokens.light.accent = inkLight;
-        Tokens.light.textOnAccent = onInkLight;
+        Tokens.light.textOnAccent = textOnInkLight;
         Prefs.motion = "system";
         Prefs.theme = "system";
         Prefs.density = "auto";

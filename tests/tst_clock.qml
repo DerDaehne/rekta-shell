@@ -58,11 +58,11 @@ TestCase {
     property var scene
     property var clock
     property color inkLight
-    property color onInkLight
+    property color textOnInkLight
 
     function initTestCase() {
         inkLight = Tokens.light.accent;
-        onInkLight = Tokens.light.textOnAccent;
+        textOnInkLight = Tokens.light.textOnAccent;
     }
 
     function init() {
@@ -73,7 +73,7 @@ TestCase {
 
     function cleanup() {
         Tokens.light.accent = inkLight;
-        Tokens.light.textOnAccent = onInkLight;
+        Tokens.light.textOnAccent = textOnInkLight;
         Prefs.density = "auto";
         Prefs.theme = "system";
     }
