@@ -368,4 +368,20 @@ TestCase {
         compare(keyboardSpy.count, 0);
         compare(windowsSpy.count, 0);
     }
+
+    function test_let_go_past_half_the_start_knows_its_windows_are_back_and_run_back_from_there_they_are_in_front() {
+        start.followFinger(wholeWay * 0.75);
+        start.letFingerGo();
+        tryCompare(start, "phase", "open", 2000);
+        compare(start.windowsStand(), 1, "all the way back");
+        start.toggle();
+        tryCompare(start, "phase", "closed", 3000);
+        compare(start.windowsStand(), 0);
+        start.followFinger(wholeWay * 0.3);
+        start.toggle();
+        compare(start.phase, "opening");
+        start.toggle();
+        tryCompare(start, "phase", "closed", 3000);
+        compare(start.windowsStand(), 0, "in front again, so the next opening waits its whole way");
+    }
 }

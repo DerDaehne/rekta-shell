@@ -405,7 +405,6 @@ FocusScope {
         turner.paused = false;
         body.visible = false;
         returnTo = "";
-        windowsSetOff(0, 0, 0);
         hide();
     }
 
