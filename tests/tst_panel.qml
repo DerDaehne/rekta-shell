@@ -1781,6 +1781,7 @@ TestCase {
         }
         for (const name of ["outputVolume", "dark", "soundTile"])
             verify(names.includes(name), `Tab reached ${name}`);
+        compare(names.slice(names.indexOf("outputVolume"), names.indexOf("soundTile") + 1), ["outputVolume", "dark", "soundTile"], "from the top down, the grid last");
         verify(followed > 0, "the view followed the focus");
     }
 
