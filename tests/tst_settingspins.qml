@@ -22,6 +22,7 @@ TestCase {
 
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
+    readonly property easingCurve easeLanding: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
 
     readonly property string pinkIcon: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAIAAAAC64paAAAAGklEQVR4nGN4aTWLbMQwqnlU86jmUc0DqxkAreu3b+7dCC4AAAAASUVORK5CYII="
 
@@ -393,7 +394,7 @@ TestCase {
         compare(combo().options[1].disabledReason, "angeheftet", "now greyed");
     }
 
-    function test_a_pinned_row_arrives_six_pixels_from_above_fading_in_over_duration_short() {
+    function test_a_row_pinned_with_the_button_arrives_from_six_pixels_above_and_comes_to_rest() {
         Prefs.motion = "on";
         choose("org.kde.kate");
         pinButton().click();
@@ -401,7 +402,7 @@ TestCase {
         compare(kate.arriving, 1);
         compare(kate.transform[0].y, -Geometry.rowEnterShift);
         compare(kate.opacity, 0);
-        tryCompare(kate, "arriving", 0, Tokens.durationShort + 500);
+        tryCompare(kate, "arriving", 0, 3000);
         compare(kate.opacity, 1);
     }
 
@@ -1078,5 +1079,18 @@ TestCase {
                 grabImage(view).save(`settingspins-sheet-${theme}-${name}.png`);
             }
         }
+    }
+
+    function test_a_pinned_row_fades_in_from_above_over_duration_moderate_on_ease_landing() {
+        const ticks = Glide.ticks(testCase);
+        Prefs.motion = "on";
+        const dolphin = row("Dolphin");
+        const comes = Glide.record(dolphin.transform[0], "y");
+        const fades = Glide.record(dolphin, "opacity");
+        const since = Date.now();
+        dolphin.arrive();
+        tryVerify(() => dolphin.arriving === 0, 3000);
+        const stray = Glide.strayOf([{ steps: comes, from: -Geometry.rowEnterShift, to: 0 }, { steps: fades, from: 0, to: 1 }], Tokens.durationModerate, easeLanding, since, ticks);
+        verify(stray < 0.06, `off by ${stray}`);
     }
 }
