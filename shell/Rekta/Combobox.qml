@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// One of many from a long list, or one to search (forms.md:96; rekta.js combobox(), :4789–4794): a field with the
+// One of many from a long list, or one to search (forms.md:96; rekta.js combobox(), :4790–4795): a field with the
 // combobox's chevron at its end, and a list that floats below it like a menu (states.md, "Floating surfaces"). Typing
 // filters the list as the Start's search does, the focus staying in the field. ↓ or Alt+↓ opens, ↑ ↓ move around the
 // list, Enter chooses, Escape closes and then clears, and never goes further while there is something to close or
@@ -35,7 +35,7 @@ FocusScope {
     // language (states.md:12).
     property var noMatch: typed => `Nothing matches “${typed}”.`
     property string nothingYet: "Nothing to choose yet."
-    // The option last said to the screen reader while the list is open; as with aria-activedescendant (rekta.js:4851),
+    // The option last said to the screen reader while the list is open; as with aria-activedescendant (rekta.js:4852),
     // the same option set again is not said again.
     property var said: null
 
@@ -114,7 +114,7 @@ FocusScope {
         return list.rows[0]?.parent ?? null;
     }
 
-    // Without a choice of its own in the field, leaving it keeps only a choice from the list (rekta.js:4873–4879).
+    // Without a choice of its own in the field, leaving it keeps only a choice from the list (rekta.js:4874–4880).
     function settle() {
         if (query === "") {
             if (chosen)
@@ -268,7 +268,7 @@ FocusScope {
         }
 
         // `.rk-combo-btn`: out of the focus order and unheard, a press on it opens or closes the list and puts the focus
-        // in the field (rekta.js:4805, :4891, :4898).
+        // in the field (rekta.js:4806, :4892, :4899).
         Rectangle {
             objectName: "button"
             x: box.width - Geometry.inputBorder - width
@@ -330,7 +330,7 @@ FocusScope {
         onPressedOutside: combo.close()
     }
 
-    // Above everything in its window, as wide as the field at least (rekta.js:4855).
+    // Above everything in its window, as wide as the field at least (rekta.js:4856).
     FloatSurface {
         id: list
 

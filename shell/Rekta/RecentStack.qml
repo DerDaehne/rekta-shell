@@ -6,8 +6,8 @@ import "Reveal.js" as Reveal
 // Rekta's recent stack (navigation.md:589–617; rekta.css:171–178): the running items, the last used first, as preview
 // tiles side by side over the sheet's shading, a modal surface. Each tile is four units wide and two high (a column of
 // two units and space-s, spanned twice), the row centred while it fits and scrolled to keep the focus in view with
-// space-xl clear, as a panorama does. ← → move the focus and stay at the ends, as in any grid (rekta.js:3684 grid()); Home
-// and End go to the ends (rekta.js:3685; navigation.md:595–596). Enter, a press or the host's own choosing key brings an item to the front,
+// space-xl clear, as a panorama does. ← → move the focus and stay at the ends, as in any grid (rekta.js:3685 grid()); Home
+// and End go to the ends (rekta.js:3686; navigation.md:595–596). Enter, a press or the host's own choosing key brings an item to the front,
 // and a click on the shading closes it (site.js:1282–1285); one on the row between the tiles does nothing. It and its
 // shading fade in over duration-short; nothing in it builds in or turns. ponytail: Rekta's fade in over duration-moderate on
 // ease-landing (rekta.css:176–177); take it.

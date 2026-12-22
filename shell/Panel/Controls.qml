@@ -110,7 +110,7 @@ Item {
     property var shownWide: []
     // The area the open size menu is for.
     property string menuArea
-    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3607).
+    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3608).
     property point menuTileAt
     readonly property bool bluetoothOn: bluetooth?.enabled ?? false
     readonly property bool wifiOn: networking?.wifiEnabled ?? false

@@ -228,7 +228,7 @@ FocusScope {
     function gone() {
         open = false;
         closeLevels();
-        // The focus goes back only to something that still shows (rekta.js:3286).
+        // The focus goes back only to something that still shows (rekta.js:3287).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();

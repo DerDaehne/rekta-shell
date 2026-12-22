@@ -41,7 +41,7 @@ FocusScope {
         view.positionViewAtIndex(active, ListView.Contain);
     }
 
-    // Where a key moves the active row, a page being the rows in view less one (rekta.js:4141–4142); undefined for a
+    // Where a key moves the active row, a page being the rows in view less one (rekta.js:4142–4143); undefined for a
     // key that does not.
     function target(key: int): var {
         const page = Math.max(1, Math.floor(view.height / Tokens.controlHeight) - 1);
@@ -69,7 +69,7 @@ FocusScope {
     activeFocusOnTab: true
     Accessible.role: Accessible.List
 
-    // On focus the keys start from the first row in view (rekta.js:4157).
+    // On focus the keys start from the first row in view (rekta.js:4158).
     onActiveFocusChanged: {
         if (activeFocus && active < 0 && rows.length > 0)
             active = Math.max(0, view.indexAt(0, view.contentY));

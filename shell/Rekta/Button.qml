@@ -69,7 +69,7 @@ Row {
     Accessible.onPressAction: click()
 
     // Focus the keyboard gives shows the tip at once; focus a pointer gave, behind hidden rings, does not
-    // (`:focus-visible`, rekta.js:3498).
+    // (`:focus-visible`, rekta.js:3499).
     onActiveFocusChanged: {
         if (tip === "")
             return;
@@ -217,7 +217,7 @@ Row {
             y: box.height - Geometry.buttonBorder + Geometry.pendingLineBelow - height
             width: box.width - 2 * Geometry.buttonBorder
             busy: button.pending
-            // pending() takes the line away with the label (rekta.js:2303–2323): no busy-min under a button, and a
+            // pending() takes the line away with the label (rekta.js:2304–2324): no busy-min under a button, and a
             // new run waits busy-delay again. ponytail: at once; Rekta's fades out over duration-short (rekta.css:982–985).
             onBusyChanged: {
                 if (!busy)

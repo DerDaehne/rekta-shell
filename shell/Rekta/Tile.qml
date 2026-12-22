@@ -23,7 +23,7 @@ Item {
     property int buildIndex: 0
     // True while its live region holds still: news waits (live.md, "Holding still").
     property bool held: false
-    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4710; behaviour.md:242): a count.
+    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4711; behaviour.md:242): a count.
     // Without one, the first visible stat peeks.
     property TextRole peekPart: null
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:83–85).
@@ -410,7 +410,7 @@ Item {
         objectName: "area"
         property point start
         // Where it began in the window: the way a pointer has gone is counted on the screen, as rekta.js counts it in
-        // client coordinates (:348, :3592), never on the tile that shrinks and tilts under it as it sinks.
+        // client coordinates (:348, :3593), never on the tile that shrinks and tilts under it as it sinks.
         property point startInWindow
         property bool touch: false
         property bool moved: false

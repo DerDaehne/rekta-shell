@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The app bar (navigation.md, "App bar"; rekta.css:891–964, :1566; rekta.js appbar(), :3015–3214): along the bottom,
+// The app bar (navigation.md, "App bar"; rekta.css:891–964, :1566; rekta.js appbar(), :3016–3215): along the bottom,
 // frosted glass, its controls 48px in every density. The middle takes the room the controls leave
 // and gives it up first: it cuts its words, then is gone while "more" shows. Controls that still do not fit move into
 // "more", the least important first, and its menu repeats their words. Pinned, the middle keeps its words up to half
@@ -20,7 +20,7 @@ import QtQuick
 // where they are. The running things (`running`) stand against the centre item's leading edge, `gap` apart; with it they
 // are one unit that stands in the middle of the bar. The first running thing moves the centre item half the group's
 // width, with its gap, towards the trailing side, the last one leaving moves it back, and the unit glides like anything
-// that re-flows (navigation.md:346–367, :509–531; behaviour.md:1072–1114; rekta.js twoSides() :3069, settle() :3147–3159).
+// that re-flows (navigation.md:346–367, :509–531; behaviour.md:1072–1114; rekta.js twoSides() :3070, settle() :3148–3160).
 //
 // The status words (`AppBarStatus`) never move into "more", as the live state never does in Rekta (navigation.md,
 // "When the bar is full"); on their side the middle and the other controls give way to them first, then the words give
@@ -199,7 +199,7 @@ Rectangle {
     }
 
     // The unit leaves the trailing side less room than "more", which that side can always shrink to, needs: the running
-    // things give way for it (rekta.js twoSides() floor(), :3095–3101).
+    // things give way for it (rekta.js twoSides() floor(), :3096–3102).
     function crowdsTrailing(sides: var, moved: var): bool {
         const trailing = sides[sides.length - 1];
         if (!centre || !trailing.packEnd || !trailing.items.some(item => (item as AppBarButton)?.present === true))

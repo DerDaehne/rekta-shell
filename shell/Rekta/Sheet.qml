@@ -107,7 +107,7 @@ Item {
         open = false;
         asking = false;
         KeyLayers.closed(sheet);
-        // The focus goes back only to something that still shows (rekta.js:3286).
+        // The focus goes back only to something that still shows (rekta.js:3287).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed(memo.answer);
