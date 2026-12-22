@@ -6,15 +6,16 @@ import RektaShell.DBus
 
 // The machine's processor, memory, graphics and temperature as ksystemstats measures them, one sample per `interval`
 // while `watching` and none otherwise. ksystemstats keeps a client until its bus connection closes and then quits once
-// it was the last, so a look has a bus connection of its own (SystemLook) that exists only while somebody watches: with
-// nobody watching ksystemstats is not started by us and does not keep running for us. Each quantity says whether it is
-// `available` and, when it is not, why. A quantity keeps its `series` between looks, so after a pause the series
-// holds a gap it does not show.
+// it was the last, so a look has a bus connection of its own (SystemLook) that exists while somebody watches: with
+// nobody watching ksystemstats is not started by us and does not keep running for us. Each quantity is `available` once
+// it holds a measured figure and says why while it does not. A quantity keeps its `series` between looks, so after a
+// pause the series holds a gap it does not show.
 Scope {
     id: stats
 
     property bool watching: false
-    // Milliseconds between two samples; ksystemstats itself measures every half second.
+    // Milliseconds between two samples. ksystemstats measures every half second, and the first figures a new client gets
+    // are not measured yet (temperature 0, processor its average since boot): keep this above that half second.
     property int interval: 1000
     readonly property int sampleCount: 24
 
@@ -37,6 +38,16 @@ Scope {
 
     // The look that is on now, or null.
     property SystemLook look: null
+    // Whether figures are coming in. The first sample is taken an interval after the first frame, whose figures the
+    // daemon's next ones have replaced by then.
+    property bool sampling: false
+
+    readonly property Timer sampler: Timer {
+        interval: stats.interval
+        repeat: true
+        running: stats.sampling
+        onTriggered: stats.quantities.forEach(quantity => quantity.sample())
+    }
 
     component Quantity: QtObject {
         id: quantity
@@ -48,45 +59,34 @@ Scope {
         property bool available: false
         property string reason: "Not read: nothing is watching."
         property var series: []
-        property double lastTaken: 0
-        // The last figure that came; ksystemstats sends a sensor only when its figure changed, so `again` takes it
-        // once more each interval that brings none.
-        property real latest: 0
-        readonly property Timer again: Timer {
-            interval: stats.interval
-            onTriggered: quantity.take()
+        // Whether frames are expected, and the last figure that came; ksystemstats sends a sensor only when its figure
+        // changed, so a sample takes the same one again when none came.
+        property bool subscribed: false
+        property var latest: undefined
+
+        function forget(): void {
+            subscribed = false;
+            latest = undefined;
+            available = false;
         }
 
         function ask(): void {
-            again.stop();
-            available = false;
+            forget();
             reason = "Waiting for ksystemstats.";
         }
 
         function unavailable(why: string): void {
-            again.stop();
-            available = false;
+            forget();
             reason = why;
         }
 
-        function ready(): void {
+        function sample(): void {
+            if (latest === undefined)
+                return;
             available = true;
             reason = "";
-        }
-
-        // One sample when almost an interval has passed since the last; ksystemstats sends every half second.
-        function offer(figure: real): void {
-            latest = figure * scale;
-            if (Date.now() - lastTaken >= 0.9 * stats.interval)
-                take();
-        }
-
-        function take(): void {
-            lastTaken = Date.now();
             value = latest;
             series = series.concat([value]).slice(-stats.sampleCount);
-            if (stats.interval > 0)
-                again.restart();
         }
     }
 
@@ -99,6 +99,10 @@ Scope {
         readonly property string path: "/org/kde/ksystemstats1"
         readonly property string iface: "org.kde.ksystemstats1"
         property bool asking: false
+        // Calls the daemon has not answered. `sensors` starts it, but only `subscribe` makes this connection a client,
+        // and a client that leaves is what makes it quit: an ended look stays until then.
+        property int unanswered: 0
+        property bool ended: false
 
         readonly property DBusConnection bus: DBusConnection {
             onReceived: (sender, path, iface, member, args) => look.heard(member, args)
@@ -110,37 +114,65 @@ Scope {
             ask();
         }
 
-        // Asks which of the sensors the machine has, subscribes to those and leaves the others unavailable.
+        // Asks which of the sensors the machine has, subscribes to those and leaves the others unavailable. An ended
+        // look goes through the same calls without touching a quantity.
         function ask(): void {
             const ids = stats.quantities.map(quantity => quantity.sensorId);
-            stats.quantities.forEach(quantity => quantity.ask());
+            if (stats.look === look)
+                stats.quantities.forEach(quantity => quantity.ask());
             asking = true;
+            ++unanswered;
             bus.call(service, path, iface, "sensors", [ids], "as", (error, values) => {
                 asking = false;
                 if (error)
-                    stats.quantities.forEach(quantity => quantity.unavailable("ksystemstats is not running or did not answer."));
+                    failed(stats.quantities, "ksystemstats is not running or did not answer.");
                 else
                     subscribe(Object.keys(values[0] ?? {}));
             });
         }
 
+        // Subscribes even to nothing: a daemon that was never given a client does not quit.
         function subscribe(present: var): void {
             const found = stats.quantities.filter(quantity => present.includes(quantity.sensorId));
-            for (const quantity of stats.quantities.filter(quantity => !found.includes(quantity)))
-                quantity.unavailable("This machine has no such sensor.");
-            if (found.length === 0)
-                return;
-            bus.call(service, path, iface, "subscribe", [found.map(quantity => quantity.sensorId)], "as", error => {
-                for (const quantity of found) {
-                    if (error)
-                        quantity.unavailable("ksystemstats did not take the subscription.");
+            if (stats.look === look) {
+                for (const quantity of stats.quantities) {
+                    if (found.includes(quantity))
+                        quantity.subscribed = true;
                     else
-                        quantity.ready();
+                        quantity.unavailable("This machine has no such sensor.");
                 }
+            }
+            bus.call(service, path, iface, "subscribe", [found.map(quantity => quantity.sensorId)], "as", error => {
+                if (error)
+                    failed(found, "ksystemstats did not take the subscription.");
+                else
+                    answered();
             });
         }
 
+        function failed(quantities: var, why: string): void {
+            if (stats.look === look)
+                quantities.forEach(quantity => quantity.unavailable(why));
+            answered();
+        }
+
+        function answered(): void {
+            --unanswered;
+            if (ended && unanswered === 0)
+                destroy();
+        }
+
+        // Closing the connection, with this object, is what lets ksystemstats forget the client.
+        function leave(): void {
+            ended = true;
+            if (unanswered === 0)
+                destroy();
+        }
+
         function heard(member: string, args: var): void {
+            // An ended look still hears what was on its way.
+            if (stats.look !== look)
+                return;
             if (member === "NameOwnerChanged")
                 ownerChanged(args[0], args[2]);
             else if (member === "newSensorData")
@@ -151,6 +183,7 @@ Scope {
         function ownerChanged(name: string, owner: string): void {
             if (name !== service)
                 return;
+            stats.sampling = false;
             if (owner === "")
                 stats.quantities.forEach(quantity => quantity.unavailable("ksystemstats is not running or did not answer."));
             else if (!asking)
@@ -169,8 +202,10 @@ Scope {
             if (!Number.isFinite(figure))
                 return;
             const quantity = stats.quantities.find(candidate => candidate.sensorId === entry[0]);
-            if (quantity?.available)
-                quantity.offer(figure);
+            if (!quantity?.subscribed)
+                return;
+            quantity.latest = figure * quantity.scale;
+            stats.sampling = true;
         }
     }
 
@@ -179,12 +214,10 @@ Scope {
         look.begin();
     }
 
-    // The look's connection closes with it, which is what lets ksystemstats forget this client.
     function end(): void {
-        look?.destroy();
+        sampling = false;
+        look?.leave();
         look = null;
-        for (const quantity of quantities)
-            quantity.again.stop();
     }
 
     onWatchingChanged: {
@@ -195,7 +228,7 @@ Scope {
     }
 
     Component.onCompleted: {
-        if (watching)
+        if (watching && !look)
             begin();
     }
 

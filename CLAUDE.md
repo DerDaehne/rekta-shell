@@ -199,11 +199,15 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   program that owned the selection offered again when that program ends, if it still stands. It never writes, logs or sends
   content; `services/Clipboard.qml` sets it from the `clipboard*` settings (off unless `clipboardHistory` is set).
 - `shell/services/SystemStats.qml` is the service for processor, memory, graphics and temperature: four quantities with `value`, `available`,
-  `reason` and a `series` of the last 24 samples, one per `interval` (1 s). It talks to KDE's ksystemstats (`org.kde.ksystemstats1`: `sensors`,
-  `subscribe`, signal `newSensorData`) over a `RektaShell.DBus` connection of its own that exists only while `watching` is true (made with
-  `createObject`, ended with `destroy()`): ksystemstats drops a client only when its bus connection closes and then quits once it was the last, so
-  a connection that lives as long as the shell would keep it measuring every 500 ms for good. With nobody watching, no call goes out and ksystemstats
-  is neither started nor kept. It follows the daemon's `NameOwnerChanged`, reads a frame by length and index (at most 16 entries) and takes only finite
+  `reason` and a `series` of the last 24 samples. It talks to KDE's ksystemstats (`org.kde.ksystemstats1`: `sensors`,
+  `subscribe`, signal `newSensorData`) over a `RektaShell.DBus` connection of its own per look, made with `createObject` while `watching`
+  is true: ksystemstats drops a client only when its bus connection closes and then quits once it was the last, so
+  a connection that lives as long as the shell would keep it measuring every 500 ms for good. Only `subscribe` makes a connection a client,
+  so a look that ends before the daemon answered keeps its connection, silent, until the answer is in (it subscribes even when the machine
+  has none of the sensors). `destroy()` is deferred, so a look ignores whatever still arrives once it is not the current one. One repeating
+  timer (`interval`, 1 s) samples all quantities from the last figure each got (ksystemstats sends changes only); it starts with a look's
+  first frame, so that frame's figures, which are not measured yet, are never sampled, and a quantity is `available` only once it holds a
+  sample. It follows the daemon's `NameOwnerChanged`, reads a frame by length and index (at most 16 entries) and takes only finite
   numbers. `tests/tst_systemstats.qml` runs against `FakeSystemStats` (in `tests/counterpart/`), a ksystemstats stand-in on the test bus that
   remembers its clients by connection, notices one leaving, sends frames addressed to the subscribers and can send raw wrong-typed values.
   `tests/run-qml-tests.sh` gives each private test bus only its own service directory, never the system's: on Fedora the real ksystemstats
