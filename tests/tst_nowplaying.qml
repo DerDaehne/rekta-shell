@@ -650,6 +650,8 @@ TestCase {
     }
 
     function test_a_tip_stays_with_its_button_when_a_second_player_brings_the_select_above_it() {
+        // Too short for the block, which then scrolls and grows downward.
+        scene.height = 320;
         const elisa = givePlayer();
         showSettled();
         keyClick(Qt.Key_Tab);
