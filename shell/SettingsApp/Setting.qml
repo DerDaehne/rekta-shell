@@ -29,7 +29,7 @@ Column {
         height: children.length > 0 ? children[0].height : 0
     }
 
-    Hint {
+    SpokenHint {
         objectName: "hint"
         width: setting.width
         text: setting.problem !== "" ? setting.problem : setting.presetWord === "" ? setting.hint : `${setting.hint} vorgabe: ${setting.presetWord}.`

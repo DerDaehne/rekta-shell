@@ -393,6 +393,7 @@ FocusScope {
                     id: themeSegments
 
                     objectName: "theme"
+                    label: "thema"
                     // Segments only where their options fit on one line, else a Select (forms.md); the focus goes along.
                     readonly property bool fits: optionsWidth <= parent.width
 
@@ -479,6 +480,7 @@ FocusScope {
                         id: groundChoice
 
                         objectName: "background"
+                        label: "grund"
                         // Segments only where their options fit on one line, else a Select (forms.md:193–194); the focus
                         // goes along.
                         readonly property bool fits: optionsWidth <= parent.width
@@ -522,7 +524,7 @@ FocusScope {
                         }
                     }
 
-                    Hint {
+                    SpokenHint {
                         objectName: "groundAdvice"
                         width: parent.width
                         visible: text !== ""
@@ -550,6 +552,7 @@ FocusScope {
                     id: skyAccentChoice
 
                     objectName: "skyAccent"
+                    label: "akzent"
                     width: parent.width
                     disabledReason: view.disabledReason
                     options: view.skyAccentChoices.map(choice => choice.text)
@@ -643,7 +646,7 @@ FocusScope {
     Component {
         id: comingSoon
 
-        Hint {
+        SpokenHint {
             text: "kommt"
         }
     }
@@ -768,6 +771,8 @@ FocusScope {
                                 width: group.width
                                 placeWidth: view.width
                                 text: group.modelData
+                                Accessible.role: Accessible.Heading
+                                Accessible.name: text
                             }
                             Loader {
                                 width: group.width

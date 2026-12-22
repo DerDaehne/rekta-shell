@@ -1291,6 +1291,53 @@ TestCase {
         verify(hintOf("background").endsWith("vorgabe: ruhig."));
     }
 
+    // The names of the shown nodes of one role at and under an item, as a screen reader finds them.
+    function spoken(item: var, role: int): var {
+        return AccessibleNodes.under(item).filter(node => node.role === role).map(node => node.name);
+    }
+
+    function turnTo(place: int) {
+        pivot().select(place);
+        tryVerify(() => page(place).visible && !turner().running);
+    }
+
+    function test_a_screen_reader_finds_each_group_heading_once() {
+        const headings = [["farben", "fläche"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["problem melden"]];
+        for (let place = 0; place < headings.length; place++) {
+            turnTo(place);
+            compare(spoken(page(place), Accessible.Heading), headings[place]);
+        }
+    }
+
+    function test_a_screen_reader_finds_each_hint_once_and_no_hint_without_words() {
+        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird"], ["was escape tut", "die zuletzt"], ["wie breit"], ["kommt"]];
+        for (let place = 0; place < openings.length; place++) {
+            turnTo(place);
+            const hints = spoken(page(place), Accessible.StaticText);
+            compare(hints.length, openings[place].length, hints.join(" | "));
+            openings[place].forEach((opening, index) => verify(hints[index].startsWith(opening), hints[index]));
+        }
+    }
+
+    function test_the_advice_on_a_picture_is_found_while_it_stands() {
+        const advice = findChild(view, "groundAdvice");
+        view.sayGround("dieses bild ist unruhig.");
+        compare(spoken(advice, Accessible.StaticText), ["dieses bild ist unruhig."]);
+        view.sayGround("");
+        compare(spoken(advice, Accessible.StaticText), []);
+    }
+
+    function test_the_segments_are_read_as_their_field_and_the_choice() {
+        const said = name => spoken(control(name), Accessible.RadioButton)[0];
+        compare(said("theme"), "thema hell");
+        compare(said("background"), "grund ruhig");
+        control("background").choose(2);
+        compare(said("background"), "grund sky");
+        compare(said("skyAccent"), "akzent rosé");
+        control("skyAccent").choose(1);
+        compare(said("skyAccent"), "akzent himmel");
+    }
+
     function test_a_broken_file_keeps_the_defaults_and_locks_the_fields_with_the_cause_and_the_remedy() {
         ignoreWarning(/settings.json holds no JSON object/);
         host.app.userText = "{ not json";
