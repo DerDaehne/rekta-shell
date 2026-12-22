@@ -128,8 +128,7 @@ QtObject {
     readonly property real floatMaxHeightShare: 0.6
     readonly property real floatBorder: 1
     // `@keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)) } }`, 4px from below
-    // when above its control (rekta.css:1125; the tip :639–640). ponytail: the floating surface shifts too, until it
-    // opens from its edge as Rekta's does (rekta.css:1120–1124).
+    // when above its control (rekta.css:1125; the tip :639–640).
     readonly property real floatShift: 4
     // `.rk-menu-item:focus-visible { outline-offset: -2px }` (rekta.css:1132), the active row of a long list's
     // (rekta.css:695) and the grip's (rekta.css:680)
@@ -201,11 +200,10 @@ QtObject {
     // `Math.min(i, 3)` (rekta.js:592)
     readonly property int greetSteps: 3
     // Coming and going in a list or a grid (rekta.js:4594–4595, :4603, :4607–4608, :4628): a tile arrives from
-    // `translateY(6px) scale(0.96)`, a row from `translateY(-6px)`; both leave in 0.6 × duration-short, as long as Rekta's duration-quick, a tile to
+    // `translateY(6px) scale(0.96)`, a row from `translateY(-6px)`; a tile leaves to
     // `scale(0.9)`, a row to `translateX(12px)`; past `going.length + coming.length > 60` the change applies at once.
     readonly property real arriveShift: 6
     readonly property real arriveTileScale: 0.96
-    readonly property real leaveShare: 0.6
     readonly property real leaveTileScale: 0.9
     readonly property real leaveRowDrift: 12
     readonly property int presenceAtOnceAbove: 60
@@ -241,8 +239,6 @@ QtObject {
     // rk-toast-in { from { opacity: 0; transform: translateY(var(--_rk-from)) } }` (rekta.css:1380). A level display is a
     // toast (`.rk-toast--level`, rekta.css:1374) and arrives as one (motion.md:130), so a display alone rises the same.
     readonly property real toastRise: 12
-    // A notification's toast leaves over 0.6 × duration-short, as long as Rekta's duration-quick (rekta.css:1346)
-    readonly property real toastEdgeOutShare: 0.6
     // A notification's title and text, each: `.rk-toast-text { line-clamp: 2 }` (rekta.css:1341)
     readonly property int toastMaxLines: 2
     // The action's divider: `border-left: 1px solid color-mix(in srgb, currentColor 20%, transparent)` (rekta.css:1358)
@@ -264,11 +260,10 @@ QtObject {
     // ponytail: Rekta keeps the stagger whole (rekta.js:588); take duration-greet as it is.
     readonly property real startTempo: 0.5
 
-    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4595); leave(): a row drifts to `translateX(12px)` over
-    // 0.6 × duration-short, as long as Rekta's duration-quick (rekta.js:4603, :4608)
+    // enter(): a row arrives from `translateY(-6px)` (rekta.js:4595); leave(): a row drifts to `translateX(12px)`
+    // (rekta.js:4608)
     readonly property real rowEnterShift: 6
     readonly property real rowLeaveDrift: 12
-    readonly property real rowLeaveShare: 0.6
     // A row dragged towards its trailing edge past half its width goes when let go (motion.md:126).
     readonly property real rowPullAway: 0.5
 

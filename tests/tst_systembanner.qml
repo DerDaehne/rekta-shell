@@ -333,7 +333,7 @@ TestCase {
     function test_the_banner_leaves_with_its_own_motion_when_hidden() {
         Prefs.motion = "system";
         turn({ offline: true });
-        tryVerify(() => !findChild(banner, "coming").running);
+        tryVerify(() => !findChild(banner, "passage").arriving);
         pressHide();
         verify(banner.leaving, "the leave runs");
         verify(banner.visible);

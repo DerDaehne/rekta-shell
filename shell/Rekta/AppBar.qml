@@ -12,8 +12,8 @@ import QtQuick
 // goes, into "more" or for good, fades out first, and one that comes fades in once they have made room (motion.md,
 // "Arriving, leaving").
 //
-// Away (under a full-screen window) it slides down out of sight, and comes back the same way: it leaves with ease-out
-// and arrives with ease-in. ponytail: Rekta's arrives on ease-landing (rekta.css:953); take it.
+// Away (under a full-screen window) it slides down out of sight, and comes back the same way: it leaves over
+// duration-short and arrives over duration-moderate (rekta.css:953).
 //
 // A `centre` item stands in the middle of the bar; what comes before it holds the leading side, what comes after it the
 // trailing side, and nothing runs under it. Without one the bar is a single row, as on the web. Other items are left
@@ -41,7 +41,7 @@ Rectangle {
     // Out of sight below the window's bottom edge.
     property bool away: false
     // While it slides away or back; a host keeps its window until it is out of sight.
-    readonly property bool sliding: slide.running
+    readonly property bool sliding: slide.entry !== (away ? 0 : 1)
     // Glass is the ground under more contrast, less transparency and on the black ground: the bar then shows its edge toward
     // the page, drawn inside its top (rekta.css:1719–1737); on glass its blur parts it (layout.md:111–114).
     readonly property bool edged: Tokens.moreContrast || Tokens.reducedTransparency || (Tokens.theme === "dark" && Tokens.ground === "black")
@@ -383,26 +383,26 @@ Rectangle {
     z: Tokens.layerAppbar
     color: Tokens.color.glass
     transform: Translate {
-        y: bar.away ? bar.height : 0
-
-        Behavior on y {
-            id: slideTo
-
-            NumberAnimation {
-                id: slide
-
-                objectName: "slide"
-                duration: Tokens.durationShort
-                easing.type: Easing.Bezier
-                // The Behavior sets its target before the slide takes its curve; a binding on `away` may update later.
-                easing.bezierCurve: slideTo.targetValue > 0 ? Tokens.easeOut : Tokens.easeIn
-            }
-        }
+        y: (1 - slide.entry) * bar.height
     }
     Accessible.role: Accessible.ToolBar
     Accessible.name: "app bar"
 
     onPlanChanged: apply()
+    onAwayChanged: {
+        if (away)
+            slide.leave();
+        else
+            slide.arrive();
+    }
+
+    Passage {
+        id: slide
+
+        objectName: "slide"
+        arriveTime: Tokens.durationModerate
+        leaveTime: Tokens.durationShort
+    }
 
     // The status words change without the plan, as a fading word goes; the bar lays them out with the rest.
     Connections {
@@ -418,6 +418,9 @@ Rectangle {
             Qt.callLater(apply);
     }
     Component.onCompleted: {
+        // A bar made away starts there.
+        slide.halt();
+        slide.entry = away ? 0 : 1;
         apply();
         ready = true;
         laidOutIn = roomKey();

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Rekta
+import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -10,6 +11,9 @@ TestCase {
     name: "Banner"
     visible: true
     when: windowShown
+    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
+    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     width: 1000
     height: 600
 
@@ -109,21 +113,65 @@ TestCase {
     function test_a_state_comes_in_once_with_a_fade_and_8px_and_a_new_sentence_is_written_in_place() {
         Prefs.motion = "on";
         banner.set("paused", true, {});
-        const coming = findChild(banner, "coming");
-        compare(coming.duration, Tokens.durationShort);
-        verify(coming.running);
+        const passage = findChild(banner, "passage");
+        verify(passage.arriving);
         compare(banner.entry, 0);
         compare(banner.opacity, 0);
         compare(banner.transform[0].y, -Geometry.bannerShift);
-        tryCompare(coming, "running", false, 1000);
+        tryCompare(passage, "arriving", false, 2000);
         compare(banner.entry, 1);
         compare(banner.transform[0].y, 0);
         banner.update("paused", "Runs wait until you resume them: 3 so far.");
         compare(findChild(banner, "sentence").text, "Runs wait until you resume them: 3 so far.");
-        verify(!coming.running, "it does not move again");
+        verify(!passage.arriving, "it does not move again");
         banner.set("paused", true, { text: "Runs wait until you resume them: 4 so far." });
         compare(findChild(banner, "sentence").text, "Runs wait until you resume them: 4 so far.");
-        verify(!coming.running);
+        verify(!passage.arriving);
+    }
+
+    // The room it takes glides on its own curve, longer than the banner fades out.
+    function test_it_arrives_over_duration_moderate_on_ease_landing_and_leaves_over_duration_quick_on_ease_out() {
+        Prefs.motion = "on";
+        const arriving = Glide.strayOnWay(testCase, banner, "entry", () => banner.set("offline", true, {}), 1, Tokens.durationModerate, landing);
+        verify(arriving < 0.03, `arriving strays ${arriving}`);
+        tryVerify(() => banner.height === banner.contentHeight, 2000);
+        const leaving = Glide.strayOnWay(testCase, banner, "entry", () => banner.set("offline", false, {}), 0, Tokens.durationQuick, easeOut);
+        verify(leaving < 0.03, `leaving strays ${leaving}`);
+    }
+
+    // Its room glides on a curve of its own, longer than the banner fades out.
+    function test_its_room_opens_and_closes_as_a_glide_over_duration_moderate_on_ease_base() {
+        Prefs.motion = "on";
+        banner.set("offline", true, {});
+        const whole = banner.contentHeight;
+        tryVerify(() => banner.height === whole, 2000);
+        const closing = Glide.strayOnWay(testCase, banner, "height", () => banner.set("offline", false, {}), 0, Tokens.durationModerate, easeBase);
+        verify(closing < 0.03, `closing strays ${closing}`);
+        tryVerify(() => !banner.leaving && !banner.visible, 2000);
+        const opening = Glide.strayOnWay(testCase, banner, "height", () => banner.set("offline", true, {}), whole, Tokens.durationModerate, easeBase);
+        verify(opening < 0.03, `opening strays ${opening}`);
+    }
+
+    function test_a_state_that_comes_back_as_the_banner_leaves_turns_it_round_and_its_room_opens_from_the_height_it_has() {
+        Prefs.motion = "on";
+        banner.set("offline", true, {});
+        tryVerify(() => banner.entry === 1 && banner.height === banner.contentHeight, 2000);
+        banner.set("offline", false, {});
+        const passage = findChild(banner, "passage");
+        const room = findChild(banner, "roomGlide");
+        passage.pause();
+        room.pause();
+        banner.entry = 0.4;
+        banner.room = 0.5;
+        const had = banner.height;
+        verify(had > 0 && had < banner.contentHeight, "premise: half closed");
+        const stray = Glide.strayOnWay(testCase, banner, "entry", () => {
+            banner.set("offline", true, {});
+            compare(banner.height, had, "the room opens from the height it has");
+        }, 1, 0.6 * Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+        tryVerify(() => banner.height === banner.contentHeight, 2000);
+        verify(!banner.leaving && banner.visible);
     }
 
     // What the item shows of itself: its own opacity times every ancestor's.
@@ -136,10 +184,13 @@ TestCase {
 
     // Stops the way in half through its time, whatever the machine's pace.
     function holdHalfWayIn() {
-        const coming = findChild(banner, "coming");
-        verify(coming.running, "it comes in");
-        coming.pause();
-        banner.phase = 0.5;
+        const passage = findChild(banner, "passage");
+        const room = findChild(banner, "roomGlide");
+        verify(passage.arriving && room.running, "it comes in");
+        passage.halt();
+        room.pause();
+        banner.entry = 0.5;
+        banner.room = 0.5;
     }
 
     function test_the_whole_banner_fades_in_and_moves_8px_its_fill_too() {
@@ -154,13 +205,13 @@ TestCase {
         fuzzyCompare(shownOpacity(findChild(banner, "word")), entry, 1e-9);
     }
 
-    function test_its_height_grows_with_its_entry_so_the_place_below_moves_with_it() {
+    function test_its_height_grows_as_it_comes_so_the_place_below_moves_with_it() {
         Prefs.motion = "on";
         banner.set("offline", true, {});
         const place = findChild(scene, "place");
         holdHalfWayIn();
         verify(banner.height > 0 && banner.height < banner.contentHeight, `on its way: ${banner.height}`);
-        findChild(banner, "coming").resume();
+        findChild(banner, "roomGlide").resume();
         tryCompare(banner, "height", banner.contentHeight, 1000);
         tryCompare(place, "y", banner.contentHeight, 1000);
     }
@@ -168,11 +219,11 @@ TestCase {
     function test_a_change_of_kind_glides_from_the_old_height_to_the_new() {
         Prefs.motion = "on";
         banner.set("offline", true, { since: false });
-        tryCompare(banner, "entry", 1, 1000);
+        tryVerify(() => banner.height === banner.contentHeight, 2000);
         const before = banner.height;
         banner.set("halted", true, {});
         compare(banner.height, before, "it starts where the last state stood");
-        tryCompare(findChild(banner, "coming"), "running", false, 1000);
+        tryCompare(findChild(banner, "roomGlide"), "running", false, 2000);
         compare(banner.height, banner.contentHeight);
         verify(banner.height !== before, "a time line makes it higher");
     }

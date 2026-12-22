@@ -13,6 +13,7 @@ TestCase {
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
     visible: true
     when: windowShown
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     width: 1200
     height: 600
 
@@ -170,16 +171,6 @@ TestCase {
     // Where an item shows halfway through the glide: half the time along ease-base.
     function halfway(from: real, to: real): real {
         return from + (to - from) * easeBase.valueForProgress(0.5);
-    }
-
-    // Holds the fade of `control` that has begun `ms` into it, and returns its opacity then.
-    function opacityAt(control: Item, ms: real): real {
-        const run = findChild(control, "fadeRun");
-        verify(run.running, `${control.objectName} fades`);
-        compare(run.easing.type, Easing.Linear, "its phase runs evenly in time");
-        run.pause();
-        findChild(control, "fade").phase = Math.min(1, ms / run.duration);
-        return control.opacity;
     }
 
     // Makes `change` and checks that no two shown items overlap while what goes fades out, and at every tenth of the glide
@@ -768,23 +759,39 @@ TestCase {
         const slide = findChild(bar, "slide");
         bar.away = true;
         verify(bar.sliding);
-        compare(slide.duration, Tokens.durationShort);
-        compare(slide.easing.type, Easing.Bezier);
-        compare(slide.easing.bezierCurve, Tokens.easeOut);
         tryCompare(bar, "sliding", false, Tokens.durationShort * 4);
         compare(bar.transform[0].y, bar.height);
+        slide.entry = 0.25;
+        compare(bar.transform[0].y, 0.75 * bar.height);
+        slide.entry = 1;
+        const stray = Glide.strayOnWay(testCase, slide, "entry", slide.leave, 0, Tokens.durationShort, easeOut);
+        verify(stray < 0.03, `over duration-short, strays ${stray}`);
     }
 
-    function test_back_from_away_the_bar_arrives_with_ease_in() {
+    function test_back_from_away_the_bar_arrives_on_ease_landing_over_duration_moderate() {
         Prefs.motion = "on";
         makeScene({});
         bar.away = true;
         tryCompare(bar, "sliding", false, Tokens.durationShort * 4);
-        bar.away = false;
-        verify(bar.sliding);
-        compare(findChild(bar, "slide").easing.bezierCurve, Tokens.easeIn);
-        tryCompare(bar, "sliding", false, Tokens.durationShort * 4);
+        const stray = Glide.strayOnWay(testCase, findChild(bar, "slide"), "entry", () => (bar.away = false), 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+        verify(!bar.sliding);
         compare(bar.transform[0].y, 0);
+    }
+
+    // The host keeps the bar's window by `sliding`: were it to end for a moment, the window would go and come anew.
+    function test_a_bar_called_back_as_it_slides_away_turns_round_where_it_stands_and_slides_all_along() {
+        Prefs.motion = "on";
+        makeScene({});
+        const slide = findChild(bar, "slide");
+        const gaps = [];
+        bar.slidingChanged.connect(() => gaps.push(bar.sliding));
+        bar.away = true;
+        slide.halt();
+        slide.entry = 0.6;
+        const stray = Glide.strayOnWay(testCase, slide, "entry", () => (bar.away = false), 1, 0.4 * Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+        compare(gaps, [true, false]);
     }
 
     function test_under_reduced_motion_the_bar_goes_and_comes_back_at_once() {
@@ -1467,7 +1474,7 @@ TestCase {
         verify(bar.settling);
         verify(!bar.gliding, "the others wait");
         holdGlide();
-        verify(Date.now() - started >= Geometry.leaveShare * Tokens.durationShort - 2, "after 0.6 × duration-short");
+        verify(Date.now() - started >= Tokens.durationQuick - 2, "after duration-quick");
         verify(!background.visible, "it has gone before the others move");
         compare(background.x, at, "it faded where it stood");
         bar.reflow.progress = 0;
@@ -1477,32 +1484,39 @@ TestCase {
         compare(endOf(pause), named("messages").x - bar.gap);
     }
 
-    function test_a_control_that_goes_fades_out_over_six_tenths_of_duration_short_with_ease_out() {
+    function test_a_control_that_goes_fades_out_over_duration_quick_with_ease_out() {
         Prefs.motion = "on";
         makeScene({ viewportHeight: 400 });
         const background = named("in the background");
-        const leaving = Geometry.leaveShare * Tokens.durationShort;
-        scene.backgroundShown = false;
-        for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-            fuzzyCompare(opacityAt(background, share * leaving), 1 - easeOut.valueForProgress(share), 1e-6, `at ${share * leaving} ms`);
-            verify(background.visible, `it stays at ${share * leaving} ms`);
-        }
-        findChild(background, "fadeRun").complete();
+        const stray = Glide.strayOnWay(testCase, background, "opacity", () => (scene.backgroundShown = false), 0, Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
         verify(!background.visible, "it has gone once it has faded");
         verify(!bar.settling);
     }
 
-    function test_a_control_that_comes_fades_in_over_duration_short_with_ease_in() {
+    function test_a_control_that_comes_fades_in_over_duration_short_on_ease_landing() {
         Prefs.motion = "on";
         makeScene({ viewportHeight: 400, backgroundShown: false });
         const background = named("in the background");
         scene.backgroundShown = true;
         holdGlide();
+        findChild(background, "fade").entry = 0;
+        const stray = Glide.strayOnWay(testCase, background, "opacity", () => bar.reflow.run.complete(), 1, Tokens.durationShort, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+    }
+
+    function test_a_control_that_goes_as_it_still_fades_in_turns_round_at_the_opacity_it_has() {
+        Prefs.motion = "on";
+        makeScene({ viewportHeight: 400, backgroundShown: false });
+        const background = named("in the background");
+        const fade = findChild(background, "fade");
+        scene.backgroundShown = true;
+        holdGlide();
         bar.reflow.run.complete();
-        for (const share of [0, 0.25, 0.5, 0.75, 1])
-            fuzzyCompare(opacityAt(background, share * Tokens.durationShort), easeIn.valueForProgress(share), 1e-6, `at ${share * Tokens.durationShort} ms`);
-        findChild(background, "fadeRun").complete();
-        compare(background.opacity, 1);
+        fade.halt();
+        fade.entry = 0.8;
+        const stray = Glide.strayOnWay(testCase, background, "opacity", () => (scene.backgroundShown = false), 0, 0.8 * Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
     }
 
     function test_a_change_of_the_room_the_bar_has_ends_its_fades_and_lays_it_out_at_once() {
@@ -1584,7 +1598,7 @@ TestCase {
         bar.reflow.run.complete();
         verify(background.visible, "it comes once the glide has ended");
         compare(background.opacity, 0, "from nothing");
-        verify(findChild(background, "fadeRun").running, "fading in");
+        verify(findChild(background, "fade").arriving, "fading in");
         compare(background.x, at, "where it waited");
         verify(pause.x < from, "the others made room");
         compare(endOf(pause), background.x - bar.gap);
@@ -1684,7 +1698,7 @@ TestCase {
             const back = findChild(findChild(sheet, "wide"), "back");
             Tips.show(findChild(back, "box"), back.disabledReason);
             waitForRendering(sheet);
-            wait(Tokens.durationFloat + 50);
+            wait(Tokens.durationShort + 50);
             grabImage(sheet).save(`appbar-sheet-${theme}.png`);
         }
     }

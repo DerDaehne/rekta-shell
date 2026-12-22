@@ -4,9 +4,8 @@ import QtQuick
 // value as in the bar (ReadoutFace), the bar's padding around it; the word is only said. It comes only while `away`
 // holds, the bar being out of sight. It rises from below the glass edge with a fade, as a compact toast does
 // (rekta.css:1311–1316, :1380–1381, :1561; motion.md:129) and the bar's mode change (rekta.css:1091–1092; motion.md:127),
-// and after the last key and its hold runs the same curve backwards. ponytail: Rekta's toast leaves over duration-quick
-// on ease-out (rekta.css:1316); take it. `press()` is a key: the first brings the display, every later one only keeps it, and one during the
-// way back waits until it has gone. `say()` announces news politely while it shows or a key waits for it, as a live
+// and goes back down after the last key and its hold. `press()` is a key: the first brings the display, every later one
+// only keeps it, and one during the way back turns it round. `say()` announces news politely while it shows, as a live
 // region does (navigation.md, "A short indicator in place of a control").
 // ponytail: a new layer surface takes some 60ms to its first frame, so the way in starts with that frame; should no frame
 // ever come the display stays at its start until its hold runs out, then goes.
@@ -24,27 +23,20 @@ Item {
     // From the first key to the end of the way back: the host maps its surface only then.
     readonly property bool mapped: shown || leaving
     // At rest on screen: the glass does not move, so the compositor may blur behind it.
-    readonly property bool settled: shown && progress === 1
+    readonly property bool settled: shown && entry === 1
     readonly property alias glass: glass
     property bool shown: false
-    property bool leaving: false
-    // A key came while the display was leaving.
-    property bool again: false
-    // The way in runs `phase` from 0 to 1 and the way out from 1 to 0, linear in time; the curve sits in `progress`.
-    property real phase: 0
+    readonly property alias leaving: passage.leaving
+    property alias entry: passage.entry
     // A new surface has no frame yet; the way in waits for its first.
     property bool awaitsFrame: false
-    readonly property easingCurve ease: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-    readonly property real progress: ease.valueForProgress(phase)
 
     signal announced(string words, int politeness)
 
     function press() {
         if (!away)
             return;
-        if (leaving)
-            again = true;
-        else if (shown)
+        if (shown)
             hold.restart();
         else
             arrive();
@@ -54,36 +46,33 @@ Item {
     function arrive() {
         const fresh = !mapped;
         shown = true;
-        leaving = false;
-        moving.restart();
+        passage.arrive();
         hold.restart();
-        if (!fresh || !Window.window || !moving.running)
+        if (!fresh || !Window.window || !passage.arriving)
             return;
-        moving.pause();
+        passage.pause();
         awaitsFrame = true;
     }
 
     function say(words: string) {
-        if (!shown && !again)
+        if (!shown)
             return;
         alone.Accessible.announce(words, Accessible.Polite);
         alone.announced(words, Accessible.Polite);
     }
 
     function depart() {
-        leaving = true;
+        awaitsFrame = false;
+        passage.leave();
         shown = false;
-        moving.restart();
     }
 
     function vanish() {
         hold.stop();
-        moving.stop();
+        passage.halt();
         awaitsFrame = false;
-        again = false;
-        phase = 0;
+        entry = 0;
         shown = false;
-        leaving = false;
     }
 
     implicitWidth: face.implicitWidth + 2 * Tokens.spaceM
@@ -103,7 +92,7 @@ Item {
             if (!alone.awaitsFrame)
                 return;
             alone.awaitsFrame = false;
-            moving.resume();
+            passage.resume();
         }
     }
 
@@ -116,26 +105,12 @@ Item {
         onTriggered: alone.depart()
     }
 
-    NumberAnimation {
-        id: moving
+    Passage {
+        id: passage
 
-        objectName: "moving"
-        target: alone
-        property: "phase"
-        from: alone.shown ? 0 : 1
-        to: alone.shown ? 1 : 0
-        duration: Tokens.durationShort
-
-        onFinished: {
-            if (!alone.leaving)
-                return;
-            if (alone.again) {
-                alone.again = false;
-                alone.arrive();
-                return;
-            }
-            alone.leaving = false;
-        }
+        objectName: "passage"
+        entry: 0
+        arriveTime: Tokens.durationModerate
     }
 
     Rectangle {
@@ -145,8 +120,8 @@ Item {
         visible: alone.mapped
         width: parent.width
         height: Tokens.appbarHeight
-        y: (1 - alone.progress) * Geometry.toastRise
-        opacity: alone.progress
+        y: (1 - alone.entry) * Geometry.toastRise
+        opacity: alone.entry
         color: Tokens.color.glass
 
         ReadoutFace {

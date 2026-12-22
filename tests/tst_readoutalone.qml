@@ -33,14 +33,16 @@ TestCase {
     // Untyped: qmllint stops without a word on members an Item-typed value lacks.
     property var alone
     property var hold
-    property var moving
+    property var passage
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
+    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
     property real restingY
 
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         alone = createTemporaryObject(aloneComponent, testCase);
         hold = findChild(alone, "hold");
-        moving = findChild(alone, "moving");
+        passage = findChild(alone, "passage");
         restingY = 0;
     }
 
@@ -63,9 +65,9 @@ TestCase {
     }
 
     // Shows a moment of the way in or out: stops the animation and sets where it stands, 0 to 1.
-    function stopAt(phase: real) {
-        moving.pause();
-        alone.phase = phase;
+    function stopAt(entry: real) {
+        passage.pause();
+        alone.entry = entry;
     }
 
     function test_a_key_without_a_full_screen_window_shows_nothing() {
@@ -137,28 +139,26 @@ TestCase {
         verify(alone.mapped);
         verify(alone.leaving);
         tryCompare(alone, "mapped", false, 2000);
-        compare(alone.progress, 0);
+        compare(alone.entry, 0);
         verify(!alone.glass.visible);
     }
 
     function test_a_further_key_keeps_the_display_without_a_new_arrival() {
         showAlone();
         alone.press();
-        verify(!moving.running);
+        verify(!passage.running);
         verify(hold.running);
-        compare(alone.progress, 1);
+        compare(alone.entry, 1);
         verify(alone.settled);
     }
 
-    function test_a_key_on_the_way_out_waits_for_it_and_the_display_comes_again() {
+    function test_a_key_on_the_way_out_turns_it_round_where_it_stands_and_starts_the_hold() {
         showAlone();
         expire();
-        stopAt(0.5);
-        alone.press();
-        verify(alone.leaving);
-        verify(!hold.running);
-        moving.resume();
-        tryCompare(alone, "settled", true, 2000);
+        stopAt(0.4);
+        const stray = Glide.strayOnWay(testCase, alone, "entry", () => alone.press(), 1, 0.6 * Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+        verify(alone.settled && !alone.leaving);
         verify(hold.running);
     }
 
@@ -166,43 +166,31 @@ TestCase {
         showAlone();
         alone.away = false;
         verify(!alone.mapped);
-        compare(alone.progress, 0);
+        compare(alone.entry, 0);
         verify(!hold.running);
-        verify(!moving.running);
+        verify(!passage.running);
     }
 
-    function test_the_way_in_rises_twelve_pixels_with_a_fade_in_the_short_duration_and_ease_in() {
-        compare(moving.duration, Tokens.durationShort);
+    function test_the_way_in_rises_twelve_pixels_with_a_fade_over_duration_moderate_on_ease_landing() {
         alone.away = true;
         alone.press();
-        stopAt(0);
-        compare(alone.progress, 0);
-        compare(alone.glass.opacity, 0);
-        compare(alone.glass.y, restingY + Geometry.toastRise);
-        stopAt(0.4);
-        const eased = alone.ease.valueForProgress(0.4);
-        verify(eased > 0 && eased < 1);
-        fuzzyCompare(alone.glass.opacity, eased, 1e-9);
-        fuzzyCompare(alone.glass.y, restingY + (1 - eased) * Geometry.toastRise, 1e-9);
-        compare(alone.ease.bezierCurve.toString(), Tokens.easeIn.toString());
-        verify(!alone.settled);
-        stopAt(1);
-        compare(alone.glass.y, restingY);
-        compare(alone.glass.opacity, 1);
+        compare(alone.entry, 0);
+        for (const entry of [0, 0.4, 1]) {
+            stopAt(entry);
+            fuzzyCompare(alone.glass.opacity, entry, 1e-9);
+            fuzzyCompare(alone.glass.y, restingY + (1 - entry) * Geometry.toastRise, 1e-9);
+        }
+        passage.halt();
+        alone.entry = 0;
+        const stray = Glide.strayOnWay(testCase, alone, "entry", () => passage.arrive(), 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
     }
 
-    function test_the_way_out_runs_the_curve_backwards_not_its_complement() {
+    function test_the_way_out_sinks_with_a_fade_over_duration_quick_on_ease_out() {
         showAlone();
-        expire();
-        compare(moving.from, 1);
-        compare(moving.to, 0);
-        // A fifth of the way out in time: the eased value of the way in at four fifths, as a reversed animation shows it.
-        stopAt(0.8);
-        const eased = alone.ease.valueForProgress(0.8);
-        verify(eased > 0.9);
-        fuzzyCompare(alone.glass.opacity, eased, 1e-9);
-        fuzzyCompare(alone.glass.y, restingY + (1 - eased) * Geometry.toastRise, 1e-9);
-        verify(!alone.settled);
+        const stray = Glide.strayOnWay(testCase, alone, "entry", expire, 0, Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
+        verify(!alone.mapped);
     }
 
     function test_the_surface_stays_mapped_from_the_first_key_through_the_way_out_and_a_key_during_it() {
@@ -213,7 +201,6 @@ TestCase {
         expire();
         stopAt(0.5);
         alone.press();
-        moving.resume();
         tryCompare(alone, "settled", true, 2000);
         compare(mappedSpy.count, 1);
         expire();
@@ -225,10 +212,10 @@ TestCase {
         alone.away = true;
         alone.press();
         verify(alone.awaitsFrame);
-        verify(moving.paused);
-        compare(alone.phase, 0);
+        verify(passage.paused);
+        compare(alone.entry, 0);
         tryCompare(alone, "awaitsFrame", false, 2000);
-        verify(!moving.paused);
+        verify(!passage.paused);
         tryCompare(alone, "settled", true, 2000);
     }
 
@@ -298,7 +285,6 @@ TestCase {
     function test_under_reduced_motion_the_display_comes_and_goes_at_once_but_stays_its_time() {
         Prefs.motion = "off";
         failOnWarning(/setPaused|TypeError|ReferenceError|Binding loop/);
-        compare(moving.duration, 0);
         compare(hold.interval, Tokens.durationLevel);
         alone.away = true;
         alone.press();

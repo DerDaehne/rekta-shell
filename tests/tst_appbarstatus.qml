@@ -161,7 +161,7 @@ TestCase {
 
     // Until the bar has laid itself out after a change: a word that goes has faded and nothing glides any more.
     function settle() {
-        wait(Geometry.leaveShare * Tokens.durationShort + 50);
+        wait(Tokens.durationQuick + 50);
         tryVerify(() => !scene.bar.settling && !scene.bar.gliding);
     }
 
@@ -396,7 +396,7 @@ TestCase {
         scene.bar.reflow.run.complete();
         verify(microphoneWord.visible, "it comes once the glide has ended");
         compare(microphoneWord.opacity, 0, "from nothing");
-        verify(findChild(microphoneWord, "fadeRun").running, "fading in");
+        verify(findChild(microphoneWord, "fade").arriving, "fading in");
         compare(drawnX(microphoneWord), at, "where it waited");
         verify(middle().x > from, "the middle made room");
         verify(Math.abs(half - (from + (middle().x - from) * easeBase.valueForProgress(0.5))) <= 1, `halfway at ${half}`);
@@ -413,7 +413,7 @@ TestCase {
         verify(coming.every(item => !item.visible), "both unseen while the others glide");
         scene.bar.reflow.run.complete();
         verify(coming.every(item => item.visible && item.opacity === 0), "both come from nothing");
-        verify(coming.every(item => findChild(item, "fadeRun").running), "together");
+        verify(coming.every(item => findChild(item, "fade").arriving), "together");
     }
 
     function test_a_word_that_comes_goes_and_comes_again_waits_for_the_glide_each_time() {
@@ -472,7 +472,7 @@ TestCase {
         scene.shown = [muted];
         verify(microphoneWord.visible, "it stays while it fades");
         holdGlide();
-        verify(Date.now() - started >= Geometry.leaveShare * Tokens.durationShort - 2, "after 0.6 × duration-short");
+        verify(Date.now() - started >= Tokens.durationQuick - 2, "after duration-quick");
         verify(!microphoneWord.visible, "it has gone before the others move");
         scene.bar.reflow.progress = 0;
         compare(drawnX(microphoneWord), at, "it faded where it stood");
@@ -487,10 +487,10 @@ TestCase {
         makeScene({ shown: [microphone, muted] });
         settle();
         scene.shown = [muted, quiet];
-        const leaving = findChild(word("microphone"), "fadeRun");
-        verify(leaving.running, "the one that goes fades out");
+        const leaving = findChild(word("microphone"), "fade");
+        verify(leaving.leaving, "the one that goes fades out");
         leaving.pause();
-        wait(Geometry.leaveShare * Tokens.durationShort);
+        wait(Tokens.durationQuick);
         verify(!word("doNotDisturb").visible, "the one that comes waits out of sight");
         leaving.resume();
         holdGlide();

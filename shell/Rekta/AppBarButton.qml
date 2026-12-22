@@ -63,7 +63,7 @@ Item {
     property bool pressFoundOpen: false
     readonly property bool showing: wanted && !held
     // While it fades out it stays where it was, and the bar closes the gap after it (motion.md, "Arriving, leaving").
-    readonly property bool fading: fadeRun.running && !fade.arriving
+    readonly property bool fading: fade.leaving
     readonly property bool disabled: disabledReason !== ""
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
@@ -86,7 +86,7 @@ Item {
     implicitWidth: box.implicitWidth
     implicitHeight: box.height
     visible: showing || fading
-    opacity: fade.opacity
+    opacity: fade.entry
     enabled: !away
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -102,13 +102,16 @@ Item {
     }
 
     onShowingChanged: {
-        fade.arriving = showing;
-        if (animated && Tokens.durationShort > 0) {
-            fadeRun.restart();
-            return;
+        if (!animated || Tokens.durationShort === 0) {
+            fade.halt();
+            fade.entry = showing ? 1 : 0;
+        } else if (showing) {
+            if (!fade.leaving)
+                fade.entry = 0;
+            fade.arrive();
+        } else {
+            fade.leave();
         }
-        fadeRun.stop();
-        fade.phase = 1;
     }
     onAwayChanged: {
         giveWay.back = !away;
@@ -122,31 +125,14 @@ Item {
     // The bar lays out at once, so a fade still running ends.
     onAnimatedChanged: {
         if (!animated)
-            fadeRun.complete();
+            fade.complete();
     }
 
-    // The last fade, in or out (rekta.js enter(), :4588–4597, and leave(), :4598–4611): phase runs 0 to 1, linear, over
-    // the fade's time, and each way eases its own curve from its far end, as Rekta's keyframes do.
-    QtObject {
+    Passage {
         id: fade
 
         objectName: "fade"
-        property bool arriving: true
-        property real phase: 1
-        readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-        readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
-        readonly property real opacity: arriving ? easeIn.valueForProgress(phase) : 1 - easeOut.valueForProgress(phase)
-    }
-
-    NumberAnimation {
-        id: fadeRun
-
-        objectName: "fadeRun"
-        target: fade
-        property: "phase"
-        from: 0
-        to: 1
-        duration: fade.arriving ? Tokens.durationShort : Geometry.leaveShare * Tokens.durationShort
+        arriveTime: Tokens.durationShort
     }
 
     // The first count is no news.

@@ -52,7 +52,8 @@ Item {
     readonly property string liveWord: shown !== "" ? word : "live"
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:85).
     readonly property bool statusFill: status !== ""
-    readonly property bool leaving: going.running
+    // From the end of the last state until the room it took has closed.
+    property bool leaving: false
 
     property var turnedOn: ({})
     property var started: ({})
@@ -66,13 +67,13 @@ Item {
     property string leftHidden: ""
     property var hiddenStates: ({})
 
-    // Runs from 0 to 1 as a state comes in; leaving runs it back. The curve sits in `entry`, so a leave plays the same
-    // curve backwards. ponytail: Rekta's leaves over duration-quick on ease-out (rekta.css:1393, :1408); take it.
-    property real phase: 0
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-    readonly property real entry: easeIn.valueForProgress(phase)
-    // The height it glides from: none from clear, the old one for a change of kind.
+    // Runs from 0 to 1 as a state comes in, and back to 0 as the banner leaves.
+    property alias entry: passage.entry
+    // Its room opens and closes as a glide of its own (motion.md:132; rekta.css:1393): from the height it had, `room`
+    // of the way on.
+    property bool takesRoom: false
     property real heightFrom: 0
+    property real room: 1
 
     readonly property real padX: Tokens.spaceXl
     readonly property real padY: Tokens.spaceM
@@ -217,8 +218,10 @@ Item {
 
     function showState(name: string) {
         const s = bannerStates[name];
-        heightFrom = height;
-        going.stop();
+        if (!leaving)
+            entry = 0;
+        leaving = false;
+        glideRoom(true);
         hideOffered = s.alert !== true && s.hideable === true;
         status = s.status ?? "";
         alert = s.alert === true;
@@ -227,7 +230,7 @@ Item {
         sentence = textOf(name);
         actionLabel = s.action ?? "";
         actionReason = s.reason ?? "";
-        coming.restart();
+        passage.arrive();
         live.Accessible.announce(spoken, alert ? Accessible.Assertive : Accessible.Polite);
     }
 
@@ -236,13 +239,21 @@ Item {
         leftHidden = turnedOn[before] && hiddenStates[before] ? before : "";
         if (holdsFocus())
             setBy?.forceActiveFocus();
-        heightFrom = 0;
-        coming.stop();
-        going.start();
+        leaving = true;
+        passage.leave();
+        glideRoom(false);
     }
 
-    // The banner has gone: an ending state is reported now.
+    function glideRoom(opens: bool) {
+        heightFrom = height;
+        room = 0;
+        takesRoom = opens;
+        roomGlide.restart();
+    }
+
+    // The banner has gone, its room closed: an ending state is reported now.
     function cleared() {
+        leaving = false;
         status = "";
         if (leftHidden !== "") {
             const words = hiddenText(wordOf(leftHidden));
@@ -275,7 +286,7 @@ Item {
             setBy?.forceActiveFocus();
     }
 
-    implicitHeight: heightFrom + (contentHeight - heightFrom) * entry
+    implicitHeight: heightFrom + ((takesRoom ? contentHeight : 0) - heightFrom) * room
     visible: shown !== "" || leaving
     clip: true
     // The whole banner fades and moves, its fill too (rekta.css:1391, :1407); the place below follows only its height.
@@ -285,26 +296,29 @@ Item {
     }
     z: Tokens.layerBanner
 
-    NumberAnimation {
-        id: coming
+    Passage {
+        id: passage
 
-        objectName: "coming"
-        target: banner
-        property: "phase"
-        from: 0
-        to: 1
-        duration: Tokens.durationShort
+        objectName: "passage"
+        entry: 0
+        arriveTime: Tokens.durationModerate
     }
 
     NumberAnimation {
-        id: going
+        id: roomGlide
 
-        objectName: "going"
+        objectName: "roomGlide"
         target: banner
-        property: "phase"
-        to: 0
-        duration: Tokens.durationShort
-        onFinished: banner.cleared()
+        property: "room"
+        from: 0
+        to: 1
+        duration: Tokens.durationModerate
+        easing.type: Easing.Bezier
+        easing.bezierCurve: Tokens.easeBase
+        onFinished: {
+            if (banner.leaving)
+                banner.cleared();
+        }
     }
 
     Rectangle {
