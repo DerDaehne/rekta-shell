@@ -296,21 +296,31 @@ TestCase {
         id: neighboursComponent
 
         Column {
-            Button { objectName: "first"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push(objectName) }
-            Button { objectName: "second"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push(objectName) }
+            Button { objectName: "button"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push("button") }
+            Button { objectName: "below button"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push("below") }
+            AppBarButton { objectName: "bar word"; text: "meldungen und alles, was in der leiste steht"; onClicked: testCase.parts.acted.push("bar word") }
+            AppBarButton { objectName: "below bar word"; text: "meldungen und alles, was in der leiste steht"; onClicked: testCase.parts.acted.push("below") }
+            LiveMore { objectName: "updates waiting"; width: 500; count: 2; onClicked: testCase.parts.acted.push("updates waiting") }
+            LiveMore { objectName: "below updates waiting"; width: 500; count: 2; onClicked: testCase.parts.acted.push("below") }
         }
     }
 
-    function test_a_part_on_its_way_back_takes_no_press_meant_for_its_neighbour() {
-        const pair = createTemporaryObject(neighboursComponent, testCase);
-        waitForRendering(pair);
-        const box = findChild(findChild(pair, "first"), "box");
-        const next = findChild(pair, "second").mapToItem(testCase, 50, 1);
-        mousePress(box);
-        tryVerify(() => box.scale === Tokens.rowPressScale, 5000);
-        mouseRelease(box);
-        mousePress(testCase, next.x, next.y);
-        mouseRelease(testCase, next.x, next.y);
-        compare(parts.acted, ["first", "second"]);
+    function test_a_part_on_its_way_back_takes_no_press_meant_for_its_neighbour_data() {
+        return [{ tag: "button" }, { tag: "bar word" }, { tag: "updates waiting" }];
+    }
+
+    function test_a_part_on_its_way_back_takes_no_press_meant_for_its_neighbour(data) {
+        parts.visible = false;
+        const column = createTemporaryObject(neighboursComponent, testCase);
+        waitForRendering(column);
+        const first = findChild(column, data.tag);
+        const sinking = findChild(first, "box") ?? first;
+        const below = findChild(column, `below ${data.tag}`).mapToItem(testCase, 50, 1);
+        mousePress(sinking);
+        tryVerify(() => sinking.scale === Tokens.rowPressScale, 5000);
+        mouseRelease(sinking);
+        mousePress(testCase, below.x, below.y);
+        mouseRelease(testCase, below.x, below.y);
+        compare(parts.acted, [data.tag, "below"]);
     }
 }
