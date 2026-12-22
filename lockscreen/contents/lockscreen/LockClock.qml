@@ -16,6 +16,10 @@ NavTitle {
     lineHeightFactor: Tokens.lineHeightTitle
     color: active ? Tokens.color.textPrimary : Tokens.color.textContrastHigh
     wrapMode: Text.NoWrap
+    // A screen reader reads it once, on the monitor the user is at; a changed minute is not announced.
+    Accessible.role: Accessible.StaticText
+    Accessible.name: text
+    Accessible.ignored: !active
     transform: Scale {
         origin.y: clock.baselineOffset
         xScale: clock.shrink

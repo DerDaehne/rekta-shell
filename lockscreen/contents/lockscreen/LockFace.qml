@@ -91,6 +91,9 @@ Rectangle {
             x: Tokens.spaceXl
             y: clock.y + clock.height
             text: Calendar.longDateWords(face.now, face.locale)
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+            Accessible.ignored: !face.active
         }
 
         Column {
@@ -105,6 +108,9 @@ Rectangle {
             Title {
                 objectName: "name"
                 text: face.userName
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+                Accessible.ignored: !face.active
             }
 
             // The layouts stand beside the field, level with its input (forms.md: segments for two to five options).

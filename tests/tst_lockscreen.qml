@@ -484,6 +484,29 @@ TestCase {
         compare(Calendar.longDateWords(new Date(2026, 9, 29), Qt.locale("en_US")), "thursday, october 29");
     }
 
+    // What a screen reader reads as plain text at the clock, the date and the name, in that order.
+    function spokenHead(): var {
+        return ["clock", "date", "name"].reduce((all, name) => all.concat(AccessibleNodes.under(part(name))), []).map(node => [node.role, node.name]);
+    }
+
+    function texts(...names): var {
+        return names.map(name => [Accessible.StaticText, name]);
+    }
+
+    function test_a_screen_reader_finds_clock_date_and_name_once_and_follows_the_minute() {
+        compare(spokenHead(), texts("14:32", "donnerstag, 29. oktober", "rekta"));
+        face.now = new Date(2026, 9, 30, 0, 0);
+        compare(spokenHead(), texts("00:00", "freitag, 30. oktober", "rekta"));
+    }
+
+    function test_on_another_monitor_a_screen_reader_finds_neither_clock_nor_date_nor_name() {
+        face.active = false;
+        waitForRendering(face);
+        compare(spokenHead(), []);
+        face.active = true;
+        compare(spokenHead(), texts("14:32", "donnerstag, 29. oktober", "rekta"));
+    }
+
     function test_another_monitor_shows_the_clock_alone_as_the_inactive_title_which_grows_when_it_becomes_active() {
         Prefs.motion = "on";
         waitForRendering(face);
