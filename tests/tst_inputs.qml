@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import DBusCounterpart
 import Rekta
 import "ContactSheets.js" as ContactSheets
 
@@ -356,6 +357,30 @@ TestCase {
         segments.choose(2);
         compare(segments.Accessible.name, "system");
         compare(segments.Accessible.checked, true);
+    }
+
+    function test_a_screen_reader_s_press_and_toggle_on_an_option_choose_it_as_a_pointer_does() {
+        const segments = createTemporaryObject(segmentsComponent, testCase);
+        const chosen = [];
+        segments.activated.connect(index => chosen.push(index));
+        verify(AccessibleNodes.act(optionsOf(segments)[2], "Press"));
+        compare(segments.currentIndex, 2);
+        verify(AccessibleNodes.act(optionsOf(segments)[1], "Toggle"));
+        compare(segments.currentIndex, 1);
+        compare(chosen, [2, 1]);
+    }
+
+    function test_a_screen_reader_chooses_neither_a_disabled_option_nor_one_of_a_disabled_control() {
+        const segments = createTemporaryObject(segmentsComponent, testCase, { disabledOptions: [2] });
+        const chosen = [];
+        segments.activated.connect(index => chosen.push(index));
+        for (const action of ["Press", "Toggle"])
+            AccessibleNodes.act(optionsOf(segments)[2], action);
+        segments.disabledReason = "one output only";
+        for (const action of ["Press", "Toggle"])
+            AccessibleNodes.act(optionsOf(segments)[1], action);
+        compare(segments.currentIndex, 0);
+        compare(chosen, []);
     }
 
     function test_a_choice_from_outside_stands_still_also_after_one_made_here() {

@@ -24,6 +24,16 @@ void collect(QAccessibleInterface *node, const QQuickItem *item, QVariantList &f
 }
 }
 
+bool AccessibleNodes::act(QQuickItem *item, const QString &action) const
+{
+    auto *node = QAccessible::queryAccessibleInterface(item);
+    auto *actions = node ? node->actionInterface() : nullptr;
+    if (!actions || !actions->actionNames().contains(action))
+        return false;
+    actions->doAction(action);
+    return true;
+}
+
 QVariantList AccessibleNodes::under(QQuickItem *item) const
 {
     QVariantList found;

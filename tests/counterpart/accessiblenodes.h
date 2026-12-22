@@ -16,4 +16,6 @@ class AccessibleNodes : public QObject
 public:
     // The role, name and checked state of each shown node at and under the item, in the tree's order.
     Q_INVOKABLE QVariantList under(QQuickItem *item) const;
+    // Does the action on the item's node as the bridge does for a screen reader; false when the node does not offer it.
+    Q_INVOKABLE bool act(QQuickItem *item, const QString &action) const;
 };

@@ -179,6 +179,9 @@ Item {
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData
                     Accessible.checked: chosen
+                    // Both actions a radio button offers; without handlers a screen reader's press reports done and chooses nothing.
+                    Accessible.onPressAction: segments.choose(index)
+                    Accessible.onToggleAction: segments.choose(index)
                     // Disabled to assistive technology; the whole control stays one focus stop and says why.
                     enabled: !segments.disabledOptions.includes(index)
 
