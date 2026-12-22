@@ -21,6 +21,9 @@ QtObject {
     // An item reference, so it clears itself when the control is destroyed.
     property Item tappedControl: null
 
+    // The control a host put the focus on itself, as a panel does on opening: its tip waits until the person goes there.
+    property Item held: null
+
     readonly property Timer delay: Timer {
         interval: Tokens.durationTipDelay
         onTriggered: tips.show(tips.waiting, tips.waitingText)
@@ -28,6 +31,7 @@ QtObject {
 
     // The pointer (a mouse or pen) came onto a control.
     function rest(control: Item, words: string) {
+        release(control);
         if (control === target)
             return;
         if (target || Date.now() - hiddenAt < Tokens.durationTipDelay) {
@@ -41,6 +45,8 @@ QtObject {
 
     // At once: focus arrived by keyboard, or the pointer moved on from another tip.
     function show(control: Item, words: string) {
+        if (isHeld(control))
+            return;
         delay.stop();
         tappedControl = null;
         waiting = null;
@@ -56,10 +62,34 @@ QtObject {
 
     // The pointer or the focus left a control.
     function leave(control: Item) {
+        release(control);
         if (tappedControl)
             return;
         if (control === target || control === waiting)
             hide();
+    }
+
+    // Holds back the tip of the focusable `control` until the focus or the pointer leaves or comes to it.
+    function holdBack(control: Item) {
+        held = control;
+        if (isHeld(target))
+            hide();
+    }
+
+    function release(control: Item) {
+        if (isHeld(control))
+            held = null;
+    }
+
+    function isHeld(control: Item): bool {
+        for (let item = control; item && held; item = item.parent) {
+            if (item === held)
+                return true;
+            // Another control inside the held one, such as a row's button, has its own tip.
+            if (item.activeFocusOnTab)
+                return false;
+        }
+        return false;
     }
 
     function hide() {

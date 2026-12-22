@@ -65,7 +65,8 @@ FocusScope {
         going.stop();
         comingIn.restart();
         ringsHidden = byPointer;
-        focusFirst();
+        // Opening put the focus there, so no tip comes up over the panel's title.
+        Tips.holdBack(focusFirst());
     }
 
     // Opens the level of an area, which grows out of its tile in the open panel (states.md:346–351) and stands as the
@@ -198,9 +199,11 @@ FocusScope {
     }
 
     // The first control of the facet in sight, else the pivot.
-    function focusFirst() {
+    function focusFirst(): Item {
         const first = pivot.nextItemInFocusChain(true);
-        (first && holds(first) && first !== closeButton ? first : pivot).forceActiveFocus(Qt.TabFocusReason);
+        const target = first && holds(first) && first !== closeButton ? first : pivot;
+        target.forceActiveFocus(Qt.TabFocusReason);
+        return target;
     }
 
     // The control that holds the focus tells the panel of every key before its own handlers see it, also one it takes.

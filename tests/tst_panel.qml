@@ -2570,12 +2570,67 @@ TestCase {
         verify(control("inputVolume").disabled);
     }
 
+    function test_a_level_shorter_than_the_grid_leaves_no_tile_showing_cut_off_data() {
+        return [{ tag: "a tile of the first row", level: "sound" }, { tag: "a tile of the last row", level: "session" }, { tag: "a tile between", level: "quiet" }];
+    }
+
+    function test_a_level_shorter_than_the_grid_leaves_no_tile_showing_cut_off(data) {
+        giveAreas(true);
+        const level = showLevel(data.level);
+        const tiles = shownAreas().map(([tile]) => control(tile));
+        const partly = tiles.filter(tile => level.cuts(tile));
+        verify(partly.length > 0, `premise: the level ends within a row of the grid: ${level.y} to ${level.y + level.height}`);
+        for (const tile of tiles) {
+            const top = tileTop(tile);
+            const inPart = [level.y, level.y + level.height].some(edge => edge > top + 1 && edge < top + tile.height - 1);
+            compare(tile.opacity, inPart ? 0 : 1, `${tile.objectName}: from ${top}`);
+        }
+        side.reveal(null);
+        verify(tiles.every(tile => tile.opacity === 1), "back at the grid every tile shows");
+    }
+
+    function test_a_change_of_the_tiles_sizes_beside_an_open_level_leaves_no_tile_showing_cut_off_data() {
+        return ["sound", "network", "quiet", "session"].map(level => ({ tag: level, level }));
+    }
+
+    function test_a_change_of_the_tiles_sizes_beside_an_open_level_leaves_no_tile_showing_cut_off(data) {
+        giveAreas(true);
+        testCase.height = 1100;
+        const level = showLevel(data.level);
+        for (const wide of [["session"], ["sound", "session"], ["sound"], ["sound", "network"], ["sound", "network", "bluetooth", "doNotDisturb"], []]) {
+            controls.wide = wide;
+            waitForFrame(side);
+            for (const [name] of shownAreas())
+                compare(control(name).opacity === 0, level.cuts(control(name)), `${name}, wide: ${JSON.stringify(wide)}`);
+        }
+    }
+
+    function test_opened_by_the_keyboard_no_tip_covers_the_title_and_the_first_control_tips_when_focus_comes_back() {
+        giveSound(controls);
+        showSettled(0);
+        const mute = control("outputMute");
+        verify(mute.activeFocus, "premise: the mute button has focus");
+        verify(!named("tip").visible, "no tip over the title");
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+        verify(mute.activeFocus);
+        verify(named("tip").visible, "focus the person moved there brings it");
+    }
+
+    function test_opened_on_the_first_control_a_pointer_resting_on_it_still_brings_its_tip() {
+        giveSound(controls);
+        showSettled(0);
+        mouseMove(control("outputMute"));
+        tryVerify(() => named("tip").visible, Tokens.durationTipDelay * 4);
+    }
+
     function test_the_mute_button_is_named_and_tipped_by_what_a_press_does() {
         const sound = giveSound(controls);
         side.show(0);
         const button = control("outputMute");
         compare(button.Accessible.name, "ausgang stumm schalten");
         compare(control("inputMute").Accessible.name, "eingang stumm schalten");
+        keyClick(Qt.Key_Tab);
         button.forceActiveFocus();
         compare(Tips.target, findChild(button, "box"), "keyboard focus shows its tip");
         compare(Tips.text, "stumm schalten");
@@ -2614,6 +2669,7 @@ TestCase {
         giveSound(controls);
         showSettled(0);
         const tip = named("tip");
+        keyClick(Qt.Key_Tab);
         control("outputMute").forceActiveFocus();
         verify(tip.visible);
         keyClick(Qt.Key_Escape);
@@ -2629,6 +2685,7 @@ TestCase {
         showSettled(0);
         const tip = named("tip");
         const slider = control("outputVolume");
+        keyClick(Qt.Key_Tab);
         control("outputMute").forceActiveFocus();
         verify(tip.visible);
         mousePress(slider, slider.width / 4, slider.height / 2);

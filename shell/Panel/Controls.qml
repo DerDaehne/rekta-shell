@@ -477,6 +477,7 @@ Item {
             passwordSheet.ask(network, row);
     }
 
+    readonly property AreaLevel openLevel: Array.from(levels?.children ?? []).find(child => (child as AreaLevel)?.open) ?? null
     readonly property list<string> densities: ["auto", "comfortable", "compact"]
     // Where a status word of the app bar leads, by name: "offline" to the level of netz while there is a network device;
     // the battery's level while there is a battery, else the level of the session.
@@ -753,6 +754,9 @@ Item {
         required property string area
 
         columns: controls.columnsOf(area)
+        // A tile the open level would leave cut off does not show beside it. Its place from the panel's top
+        // (the grid's `y` and its own) is read so a tile that moves is asked again.
+        opacity: controls.openLevel && areaGrid.y + y >= 0 && controls.openLevel.cuts(areaTile) ? 0 : 1
         hasMenu: true
         onMenuAsked: at => controls.openSizeMenu(areaTile, at, area)
     }

@@ -635,16 +635,16 @@ TestCase {
         compare(part("title").text, "A talk");
     }
 
-    function test_the_tip_of_the_first_button_shows_when_the_keyboard_opened_the_panel_and_waits_for_it_after_a_pointer() {
+    function test_opening_the_panel_brings_no_tip_on_the_first_button_and_the_keyboard_brings_the_next_ones() {
         givePlayer();
         side.show(0, false);
-        compare(Tips.target, findChild(part("previous"), "box"), "opened by the keyboard, the focus brings its tip");
+        compare(Tips.target, null, "opened by the keyboard, the focus it sets brings no tip");
         side.close();
         tryCompare(side, "open", false);
         Tips.hide();
         side.show(0, true);
         verify(part("previous").activeFocus);
-        compare(Tips.target, null, "opened by a pointer, no ring and no tip");
+        compare(Tips.target, null, "nor opened by a pointer");
         keyClick(Qt.Key_Tab);
         compare(Tips.target, findChild(part("playPause"), "box"), "the keyboard brings the next one's tip");
     }
@@ -652,7 +652,9 @@ TestCase {
     function test_a_tip_stays_with_its_button_when_a_second_player_brings_the_select_above_it() {
         const elisa = givePlayer();
         showSettled();
-        part("previous").forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        keyClick(Qt.Key_Backtab);
+        verify(part("previous").activeFocus);
         const tip = findChild(side, "tip");
         const box = findChild(part("previous"), "box");
         const above = () => box.mapToItem(tip.parent, 0, 0).y - Tokens.tipGap - tip.height;

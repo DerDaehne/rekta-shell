@@ -128,6 +128,13 @@ Flickable {
         y = Math.max(room.top, Math.min(tileTop, room.bottom - tall));
     }
 
+    // Whether one of its edges runs across `item`, which then shows only in part.
+    function cuts(item: Item): bool {
+        const top = item.mapToItem(parent, 0, 0).y;
+        const bottom = top + item.height;
+        return [y, y + height].some(edge => edge > top + 0.5 && edge < bottom - 0.5);
+    }
+
     // Its first control after the back row, else the back row (rekta.js:2091).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
