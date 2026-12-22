@@ -936,20 +936,30 @@ TestCase {
         verify(named("panorama").activeFocus);
     }
 
-    // At some of these sizes the sections show whole only with the strip's room: the answer must not turn back and forth.
-    function test_at_any_size_the_strip_settles_at_once() {
-        openAt(1920, 1080, { pinned: appsPinned(40) });
+    // At some of these sizes a section needs no scrollbar only with the strip's room, and the sections show whole only
+    // without that scrollbar: the answer must not turn back and forth, nor depend on the size the window had before.
+    function test_at_any_size_the_strip_settles_at_once_and_the_same_from_a_wider_and_a_narrower_window() {
+        openAt(1530, 780, { pinned: appsPinned(12) });
         const strip = named("sectionStrip");
-        for (let height = 1080; height >= 500; height -= 20) {
-            for (const width of [1920, 1200]) {
-                start.height = height;
+        const answers = {};
+        for (const height of [780, 750]) {
+            start.height = height;
+            for (const width of widthsAround(1550).concat(widthsAround(1550).reverse())) {
                 start.width = width;
+                const key = `${width} × ${height}`;
                 const at = strip.visible;
                 waitForRendering(start);
-                compare(strip.visible, at, `${width} × ${height}`);
-                compare(at, !named("panorama").fit, `${width} × ${height}`);
+                compare(strip.visible, at, key);
+                compare(at, !named("panorama").fit, key);
+                compare(at, answers[key] ?? at, `${key} from the other side`);
+                answers[key] = at;
             }
         }
+        verify(Object.values(answers).includes(true) && Object.values(answers).includes(false));
+    }
+
+    function widthsAround(width: real): var {
+        return [-20, -15, -10, -5, 0, 5, 10, 15, 20].map(by => width + by);
     }
 
     function test_down_with_nothing_in_focus_goes_to_the_first_tile() {

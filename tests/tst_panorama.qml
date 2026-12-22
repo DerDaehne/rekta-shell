@@ -1659,8 +1659,6 @@ TestCase {
         compare(section.x, x);
     }
 
-    // Contact sheets
-
     // The strip steps aside (navigation.md:62–69).
 
     function makeWithStrip(count: int): var {
@@ -1796,6 +1794,8 @@ TestCase {
         place.facets.width = 1000;
         verify(!place.facets.wide && place.strip.visible, "narrow the strip is the only way to a facet");
     }
+
+    // Contact sheets
 
     function test_contact_sheets_of_a_panorama_that_fits_and_one_that_overflows_in_both_themes() {
         if (!ContactSheets.wanted)
