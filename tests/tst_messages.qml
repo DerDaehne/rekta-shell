@@ -6,6 +6,7 @@ import DBusCounterpart
 import Notices
 import Panel
 import Rekta
+import "../shell/Rekta/Reveal.js" as Reveal
 import "ContactSheets.js" as ContactSheets
 import "Glide.js" as Glide
 
@@ -260,6 +261,22 @@ TestCase {
     // A copy of 10 files to Downloads, 40 % done; `properties` change that.
     function job(properties) {
         return jobOf(Object.assign({ title: "Kopieren", totalFiles: 10, processedFiles: 3, destUrl: "file:///data/Downloads", percent: 40 }, properties ?? {}));
+    }
+
+    function test_a_scroll_moves_each_row_as_a_whole() {
+        for (let i = 0; i < 20; i++)
+            job({ title: `Kopieren ${i}` });
+        openOnMessages();
+        const view = Reveal.scrollerOf(rows()[0]);
+        Prefs.motion = "on";
+        for (let i = 0; i < 50; i++) {
+            view.elastic.answer(8, 8);
+            view.elastic.step(4);
+        }
+        const [first, second] = rows();
+        const shift = row => Array.from(row.transform).filter(part => part instanceof Translate).reduce((sum, part) => sum + part.y, 0);
+        verify(shift(second) - shift(first) > 1, `${shift(first)} ${shift(second)}`);
+        view.elastic.rest();
     }
 
     function test_a_running_job_has_its_tag_and_its_bar_under_its_words_across_words_and_time() {

@@ -730,21 +730,14 @@ TestCase {
         verify(rows().every(item => item.transform.length === 0));
     }
 
-    function test_a_wheel_that_turns_back_moves_the_view_in_the_frames_that_follow() {
-        view.contentY = view.contentHeight - view.height - 60;
-        for (let i = 0; i < 6; i++) {
-            mouseWheel(view, 100, 200, 0, -120);
-            wait(16);
-        }
-        const end = view.contentHeight - view.height;
-        tryCompare(view, "contentY", end);
-        const places = [];
-        const watch = () => places.push(view.contentY);
+    // Past its end Qt would stand still for a frame as a fast wheel turns back.
+    function test_a_wheel_may_not_pull_the_view_past_its_end_and_a_finger_may() {
+        compare(view.boundsBehavior, Flickable.DragOverBounds);
+        view.contentY = 100;
         mouseWheel(view, 100, 200, 0, 120);
-        testCase.Window.window.afterAnimating.connect(watch);
-        tryVerify(() => places.length > 5);
-        testCase.Window.window.afterAnimating.disconnect(watch);
-        verify(places.filter(place => place === end).length <= 2, `${places}`);
+        compare(view.boundsBehavior, Flickable.StopAtBounds);
+        tryVerify(() => !view.moving);
+        compare(view.boundsBehavior, Flickable.DragOverBounds);
     }
 
     Component {

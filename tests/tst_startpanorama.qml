@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Rekta
+import "../shell/Rekta/Reveal.js" as Reveal
 import Start
 import "ContactSheets.js" as ContactSheets
 import "Frames.js" as Frames
@@ -979,6 +980,22 @@ TestCase {
         const left = far.mapToItem(panorama, 0, 0).x;
         verify(panorama.scroller.contentX > 0);
         verify(left >= 0 && left + far.width <= panorama.width - Tokens.spaceXl + 1, `in view at ${left}`);
+    }
+
+    function test_a_focus_scrolled_to_during_a_scroll_lands_where_the_tile_lies() {
+        openAt(1600, 500, { pinned: appsPinned(40) });
+        const tile = tilesIn("pinned")[30];
+        const view = Reveal.scrollerOf(tile);
+        Prefs.motion = "on";
+        for (let i = 0; i < 50; i++) {
+            view.elastic.answer(8, 8);
+            view.elastic.step(4);
+        }
+        verify(view.elastic.running);
+        tile.forceActiveFocus();
+        verify(!view.elastic.running, "at rest");
+        const top = tile.mapToItem(view, 0, 0).y;
+        fuzzyCompare(top + tile.height + (view.ringRoom ?? 0), view.height, 0.01);
     }
 
     function test_the_arrow_past_the_last_tile_goes_to_alle_apps() {
