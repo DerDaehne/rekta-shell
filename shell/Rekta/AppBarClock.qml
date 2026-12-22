@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 // The clock of the app bar: the time over the date in one control ("14:32" over "di 21. okt"), tabular figures, in
-// the locale's words. It wakes once a minute, when the minute changes. A click opens the month on a floating surface;
+// the locale's words. It wakes once a minute, when the minute changes and the figures that differ roll (Roll). A click opens the month on a floating surface;
 // the host places it, as it places "more" (AppBar.floatPlace).
 // ponytail: a change of the system clock or time zone shows at the next minute at the latest; listen to timedated
 // once the shell has its DBus module.
@@ -16,6 +16,8 @@ AppBarButton {
     property size area: Qt.size(Window.width, Window.height)
     readonly property string time: Calendar.timeWords(now, locale)
     readonly property string day: Calendar.dateWords(now, locale)
+    // A display standing in its place fades it out (AppBarDisplay): its figures then change unseen.
+    readonly property bool seen: opacity > 0
     readonly property alias calendar: surface
     readonly property alias month: monthView
 
@@ -53,7 +55,14 @@ AppBarButton {
             font.pixelSize: Tokens.fontSizeXs
             font.weight: Tokens.fontWeightSemibold
             font.features: Typeface.tabular
-            color: clock.ink
+            color: timeRoll.running ? "transparent" : timeRoll.ink
+
+            Roll {
+                id: timeRoll
+
+                ink: clock.ink
+                seen: clock.seen
+            }
         }
 
         Meta {
@@ -64,6 +73,14 @@ AppBarButton {
             lineHeightFactor: Tokens.lineHeightCompact
             wrapMode: Text.NoWrap
             text: clock.day
+            color: dayRoll.running ? "transparent" : dayRoll.ink
+
+            Roll {
+                id: dayRoll
+
+                ink: Tokens.color.textContrastHigh
+                seen: clock.seen
+            }
         }
     }
 

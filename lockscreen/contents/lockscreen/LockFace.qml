@@ -94,9 +94,18 @@ Rectangle {
             x: Tokens.spaceXl
             y: clock.y + clock.height
             text: Calendar.longDateWords(face.now, face.locale)
+            font.features: Typeface.tabular
+            color: dateRoll.running ? "transparent" : dateRoll.ink
             Accessible.role: Accessible.StaticText
             Accessible.name: text
             Accessible.ignored: !face.active
+
+            Roll {
+                id: dateRoll
+
+                ink: Tokens.color.textContrastHigh
+                seen: face.active
+            }
         }
 
         Column {

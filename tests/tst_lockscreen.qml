@@ -568,6 +568,23 @@ TestCase {
         compare(spokenHead(), texts("00:00", "freitag, 30. oktober", "rekta"));
     }
 
+    function test_a_new_minute_rolls_its_digit_and_the_date_only_where_it_shows() {
+        const rolling = name => part(name).color.a === 0;
+        Prefs.motion = "on";
+        face.now = new Date(2026, 9, 29, 14, 33);
+        verify(rolling("clock") && !rolling("date"), "the minute alone");
+        ask();
+        type("rekta");
+        keyClick(Qt.Key_Return);
+        compare(pam.calls.filter(call => call[0] === "respond").length, 1, "the password goes off while it rolls");
+        face.now = new Date(2026, 9, 30, 0, 0);
+        verify(rolling("clock") && rolling("date"), "at midnight both");
+        tryVerify(() => !rolling("clock") && !rolling("date"));
+        face.active = false;
+        face.now = new Date(2026, 9, 31, 0, 1);
+        verify(rolling("clock") && !rolling("date"), "another monitor shows no date");
+    }
+
     function test_on_another_monitor_a_screen_reader_finds_neither_clock_nor_date_nor_name() {
         face.active = false;
         waitForRendering(face);
