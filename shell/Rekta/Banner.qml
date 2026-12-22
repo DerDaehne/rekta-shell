@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "Status.js" as Status
 
-// The status banner (behaviour.md `banner()`; rekta.css:1383–1412): one lasting system state at a time, the most severe
+// The status banner (behaviour.md `banner()`; rekta.css:1402–1431): one lasting system state at a time, the most severe
 // that is on, across the top on its status fill; the neutral state stands on surface, which parts it from the page. The state's
 // word stands large and light in a column one tile-unit wide, the time it started under it, so the sentence starts on
 // tile column 2; a remedy may follow. Word, sentence and remedy share a first baseline. A new state fades in 8px once,
@@ -10,7 +10,7 @@ import "Status.js" as Status
 // the toaster says so once the banner has gone. A state marked `hideable` (never a halt) takes a quiet × after the
 // remedy: pressed, the banner leaves as when the state ends, the state stays on and the host's status word keeps saying
 // it until it ends; a new start of it shows the banner again. The host puts it in flow at the top of its place, full bleed.
-// ponytail: the sideways layout only (desktop screens); the compact one from rekta.css:1552–1557 comes with a phone-
+// ponytail: the sideways layout only (desktop screens); the compact one from rekta.css:1572–1577 comes with a phone-
 // sized host.
 Item {
     id: banner
@@ -50,7 +50,7 @@ Item {
     readonly property string appbarState: status === "error" ? "halted" : status === "warning" ? "paused" : ""
     // The live word of the app bar: the state's word while one holds the banner.
     readonly property string liveWord: shown !== "" ? word : "live"
-    // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:85).
+    // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:95).
     readonly property bool statusFill: status !== ""
     // From the end of the last state until the room it took has closed.
     property bool leaving: false
@@ -69,7 +69,7 @@ Item {
 
     // Runs from 0 to 1 as a state comes in, and back to 0 as the banner leaves.
     property alias entry: passage.entry
-    // Its room opens and closes as a glide of its own (motion.md:132; rekta.css:1393): from the height it had, `room`
+    // Its room opens and closes as a glide of its own (motion.md:132; rekta.css:1412): from the height it had, `room`
     // of the way on.
     property bool takesRoom: false
     property real heightFrom: 0
@@ -291,7 +291,7 @@ Item {
     implicitHeight: heightFrom + ((takesRoom ? contentHeight : 0) - heightFrom) * room
     visible: shown !== "" || leaving
     clip: true
-    // The whole banner fades and moves, its fill too (rekta.css:1391, :1407); the place below follows only its height.
+    // The whole banner fades and moves, its fill too (rekta.css:1410, :1426); the place below follows only its height.
     opacity: entry
     transform: Translate {
         y: -(1 - banner.entry) * Geometry.bannerShift

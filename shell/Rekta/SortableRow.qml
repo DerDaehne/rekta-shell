@@ -1,7 +1,7 @@
 import QtQuick
 
 // One row of a SortableRows, its delegate: a Grip at the leading edge, then the row's own content. Dragged or picked up,
-// it lifts as a floating surface, bg and a 1px edge inside, no shadow, above the others (rekta.css:682).
+// it lifts as a floating surface, bg and a 1px edge inside, no shadow, above the others (rekta.css:701).
 Item {
     id: row
 
@@ -46,7 +46,7 @@ Item {
     onHeightChanged: rows?.layout()
     onIndexChanged: rows?.layout()
 
-    // The others make room in duration-short · ease-base while one is dragged (rekta.css:681).
+    // The others make room in duration-short · ease-base while one is dragged (rekta.css:700).
     Behavior on offset {
         enabled: row.rows?.draggedRow !== null && row.rows.draggedRow !== row
 

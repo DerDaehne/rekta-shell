@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 
-// A sparkline (tiles.md, "Tile content patterns"; data.md, "Sparklines"; rekta.css:257–269): a trend at a glance, one
+// A sparkline (tiles.md, "Tile content patterns"; data.md, "Sparklines"; rekta.css:266–278): a trend at a glance, one
 // series, no axis. It is drawn in a box 200 : 28 as wide as it is given, but its line stays 2px on the screen at any
 // width, in the tile's text colour; a finished (success) tile drops it, since stillness means done. It draws in when
 // its place arrives, uncovered from the leading edge; new values on as many points move the line to them (motion.md,
@@ -34,8 +34,8 @@ Item {
         return readings.map((v, i) => ({ x: i / (readings.length - 1), y: 1 - rise(v) }));
     }
 
-    // The shares laid on the screen: 1px clear of the box on every side, whatever the width (data.md, "Clear of the
-    // hairline").
+    // The shares laid on the screen: 1px clear of the box on every side, whatever the width (data.md, "Clear of its
+    // edges").
     function onScreen(points: var): var {
         const inset = Geometry.sparkStroke / 2;
         return points.map(p => ({ x: inset + p.x * (width - 2 * inset), y: inset + p.y * (height - 2 * inset) }));
@@ -144,7 +144,7 @@ Item {
         easing.bezierCurve: Tokens.easeIn
     }
 
-    // `clip-path: inset(-2px)` grows from the leading edge, 2px over all around (rekta.css:265, :269).
+    // `clip-path: inset(-2px)` grows from the leading edge, 2px over all around (rekta.css:274, :278).
     Item {
         objectName: "wipe"
         x: -Geometry.sparkWipeOverhang

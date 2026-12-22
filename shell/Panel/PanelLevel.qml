@@ -76,7 +76,7 @@ Column {
         event.accepted = true;
     }
 
-    // `.rk-in-back { padding: 0 }` (rekta.css:1231–1235): at the edge.
+    // `.rk-in-back { padding: 0 }` (rekta.css:1250–1254): at the edge.
     MenuItem {
         id: back
 

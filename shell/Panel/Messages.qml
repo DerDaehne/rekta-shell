@@ -179,7 +179,7 @@ Column {
         }
     }
 
-    // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:998).
+    // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:1017).
     Item {
         objectName: "empty"
         width: messages.width

@@ -649,7 +649,7 @@ TestCase {
         compare(panorama.scroller.contentX, 1340);
     }
 
-    // The wheel latch, rules 1 to 6 (layout.md:137–165; rekta.js:1088–1112).
+    // The wheel latch, rules 1 to 6 (layout.md:151–179; rekta.js:1088–1112).
 
     function test_events_closer_than_the_latch_are_one_gesture_however_long_it_lasts() {
         const down = {
@@ -1323,7 +1323,7 @@ TestCase {
         verify(!panorama.gliding);
     }
 
-    // The strip's own wheel (layout.md:167–170; rekta.js stripWheel()).
+    // The strip's own wheel (layout.md:181–184; rekta.js stripWheel()).
 
     function test_a_plain_vertical_wheel_over_a_strip_that_does_not_fit_moves_it_sideways() {
         const strip = createTemporaryObject(stripAndPanoramaComponent, testCase).strip;

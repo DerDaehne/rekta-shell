@@ -1,10 +1,10 @@
 import QtQuick
 
-// A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1114–1125): bg, a
+// A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1133–1144): bg, a
 // 1px text-contrast-medium edge, square, no shadow. As wide as its widest row, from 12rem up to 24rem (less in a
 // narrow window); at most 24rem, 60% of the window or the window less space-m above and below high
 // (rekta.js:2338), scrolling the rest. It opens from the edge at its control: that edge stands still while the last
-// eighth, on the side away from it, comes free with a fade (rekta.css:1120–1124); it leaves at once. The host
+// eighth, on the side away from it, comes free with a fade (rekta.css:1139–1143); it leaves at once. The host
 // floats it above the window (an overlay, or a popup of its own where it must reach past the window) and places it with
 // Placement.float, which also gives its side.
 Item {

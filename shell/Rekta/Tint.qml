@@ -1,7 +1,7 @@
 import QtQuick
 
 // The tint `hover` laid over a part under the pointer or a press: it fades both ways over duration-short on ease-base
-// whatever it lies on, and turns round from where it stands (motion.md, "State", "Turning round"; rekta.css:120–122).
+// whatever it lies on, and turns round from where it stands (motion.md, "State", "Turning round"; rekta.css:129–131).
 Rectangle {
     id: tint
 

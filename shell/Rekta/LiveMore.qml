@@ -1,9 +1,9 @@
 import QtQuick
 
 // The quiet button of a held live region that says how many updates wait; pressing it shows them (live.md, "Holding
-// still"; rekta.js:4244–4270, `.rk-live-more` rekta.css:726). It is there only while updates wait, and arrives as
-// `rk-arrive` does over duration-short (rekta.css:1256). As a quiet button its frame is transparent and more contrast
-// colours it (rekta.css:1718), and a press sinks it (rekta.css:377).
+// still"; rekta.js:4244–4270, `.rk-live-more` rekta.css:745). It is there only while updates wait, and arrives as
+// `rk-arrive` does over duration-short (rekta.css:1275). As a quiet button its frame is transparent and more contrast
+// colours it (rekta.css:1739), and a press sinks it (rekta.css:386).
 Item {
     id: more
 

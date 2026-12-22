@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A control of the app bar (navigation.md, "App bar"; rekta.css:896–909, :1488): a glyph and a word, never a glyph
+// A control of the app bar (navigation.md, "App bar"; rekta.css:915–928, :1507): a glyph and a word, never a glyph
 // alone, at least 48px square in every density, no frame; hover and press lay `hover` under it, and so does a surface
-// of its own while it is open (navigation.md:489–501; rekta.css:904). A click gives no focus, so the ring shows only
+// of its own while it is open (navigation.md:489–501; rekta.css:923). A click gives no focus, so the ring shows only
 // for the keyboard. A control that cannot act stays focusable and is read with its reason; the reason shows as its
-// tooltip (on touch when it is tapped) and moves into "more" with it, as Rekta has it in the bar (forms.md:411–421). A
+// tooltip (on touch when it is tapped) and moves into "more" with it, as Rekta has it in the bar (forms.md:443–453). A
 // count follows the word ("meldungen 3"); a new count peeks in as a live tile's news does (motion.md, "Live tile news";
 // rekta.js tileUpdate()): the old one leaves upwards over 0.6 × duration-moderate while the new one rises from below
 // over 0.8 ×, after 0.2 ×; with news on other tiles at once, one after another (Greet).
@@ -27,7 +27,7 @@ Item {
     readonly property string tipText: disabled ? disabledReason : tip
     // An image URL shown as a picture icon instead of the glyph, such as a program's icon.
     property string picture
-    // A running thing (navigation.md, "Running things in the bar"; rekta.css:914–916): no wider than two tile units, its
+    // A running thing (navigation.md, "Running things in the bar"; rekta.css:933–935): no wider than two tile units, its
     // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`inFront`).
     property bool running: false
     property bool inFront: false
@@ -271,7 +271,7 @@ Item {
                 x: Geometry.appBarControlPadding + box.glyph
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
-                // Cut where the control reaches its widest (rekta.css:915).
+                // Cut where the control reaches its widest (rekta.css:934).
                 width: Math.min(implicitWidth, control.maxWidth - x - Geometry.appBarControlPadding)
                 elide: Text.ElideRight
                 font.family: Tokens.fontSans

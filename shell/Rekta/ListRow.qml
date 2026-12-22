@@ -1,9 +1,9 @@
 import QtQuick
 
-// One row of a long list (rekta.css:689–699): an icon and its text at the density's row height, on a hairline. Chosen,
+// One row of a long list (rekta.css:708–718): an icon and its text at the density's row height, here still on a hairline. Chosen,
 // it takes the accent fill with on-accent text, loses its hairline and shows a checkmark in its leading padding, at
 // once, as a row drawn again while scrolling does (motion.md, "Checkmark"). It nudges where it is pressed, by up to
-// row-tilt, and shrinks to row-press-scale; under reduced motion it only shrinks (rekta.css:1050–1058, :1691).
+// row-tilt, and shrinks to row-press-scale; under reduced motion it only shrinks (rekta.css:1069–1077, :1711).
 Item {
     id: row
 
@@ -41,7 +41,7 @@ Item {
     }
 
     // perspective(turnstile-perspective) rotateX(-py · tilt) rotateY(px · tilt) scale(press-scale) around the centre
-    // (rekta.css:1056), flattened to the item's plane as Qt's own Rotation does.
+    // (rekta.css:1075), flattened to the item's plane as Qt's own Rotation does.
     transform: Matrix4x4 {
         matrix: {
             const rad = Math.PI / 180;
@@ -80,7 +80,7 @@ Item {
         }
     }
 
-    // Hover tints the row over its fill (rekta.css:1499).
+    // Hover tints the row over its fill (rekta.css:1519).
     Tint {
         objectName: "tint"
         lit: hover.hovered
@@ -138,7 +138,7 @@ Item {
         }
     }
 
-    // On a chosen row text-contrast-low turns clear, and with it the hairline (rekta.css:1060).
+    // On a chosen row text-contrast-low turns clear, and with it the hairline (rekta.css:1079).
     Hairline {
         objectName: "hairline"
         y: row.height - height
@@ -146,7 +146,7 @@ Item {
         visible: !row.chosen
     }
 
-    // On the chosen row's fill the ring, the accent, would sink into it: it takes the fill's text colour (rekta.css:1061).
+    // On the chosen row's fill the ring, the accent, would sink into it: it takes the fill's text colour (rekta.css:1080).
     FocusRing {
         objectName: "ring"
         offset: -Geometry.focusRingInsetInRow

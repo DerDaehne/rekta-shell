@@ -40,7 +40,7 @@ KWin.TabBoxSwitcher {
         flags: Qt.Popup | Qt.FramelessWindowHint
         color: "transparent"
         // KWin's blur reads this name on an internal window as it maps; any value blurs all of it (blur.cpp:303–306,
-        // :461–464). Under less transparency nothing blurs behind the shading (rekta.css:1737, :1742).
+        // :461–464). Under less transparency nothing blurs behind the shading (rekta.css:1761, :1766).
         property var kwin_blur: Tokens.reducedTransparency ? undefined : true
         opacity: stack.surfaceOpacity
 

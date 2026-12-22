@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A long list (collections.md, "Long lists"; rekta.css:686–699; rekta.js virtual()): rows of any number on hairlines
+// A long list (collections.md, "Long lists"; rekta.css:705–718; rekta.js virtual()): rows of any number on hairlines
 // in a bounded scroller, where only the rows in view and a few either side exist. It is one tab stop; ↑ ↓ PageUp
 // PageDown Home End move the active row, which shows the focus ring inside. A click, Enter or Space chooses a row the
 // Metro way and shows it (`shown`); the choice stays until clear(). Its data states (states.md, "Data states"): while
@@ -93,7 +93,7 @@ FocusScope {
         }
     }
 
-    // The scroller's top border (rekta.css:687): the region starts at its first hairline.
+    // The region starts at its first hairline.
     Hairline {
         width: list.width
     }
@@ -138,7 +138,7 @@ FocusScope {
         }
     }
 
-    // Still placeholders hold the rows' place until the first rows come (rekta.css:996–997); nothing shimmers.
+    // Still placeholders hold the rows' place until the first rows come (rekta.css:1015–1016); nothing shimmers.
     Column {
         objectName: "ghosts"
         y: Geometry.hairline
@@ -168,7 +168,7 @@ FocusScope {
         }
     }
 
-    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:998).
+    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:1017).
     Body {
         objectName: "empty"
         y: Geometry.hairline + Tokens.spaceM
@@ -178,7 +178,7 @@ FocusScope {
         color: Tokens.color.textContrastHigh
     }
 
-    // The list's own ring, outside (rekta.css:694).
+    // The list's own ring, outside (rekta.css:713).
     FocusRing {
         shown: list.activeFocus
     }

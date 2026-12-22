@@ -120,14 +120,14 @@ Sheet {
     // Held, the keys go to the window underneath: no control may wear the ring that says they come to it.
     initialFocus: held ? rowList : null
 
-    // Below the open toast's undo, as Rekta's showcase puts it (site.js:446–449).
+    // Below the open toast's undo, as Rekta's showcase puts it (site.js:447–450).
     property var removeLayer
 
     Component.onCompleted: removeLayer = KeyLayers.on(5, event => keyMap.asksForList(event))
 
     Component.onDestruction: removeLayer()
 
-    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:88–90).
+    // The rows of a list (`.rk-rows`, rekta.css:98–99), here still each with a hairline above, the last one below too.
     Column {
         id: rowList
 
@@ -156,7 +156,7 @@ Sheet {
         }
     }
 
-    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:89), the key centred beside
+    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:99), the key centred beside
     // the words (site.css:63).
     component ShortcutRow: Item {
         id: row

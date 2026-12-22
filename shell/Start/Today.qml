@@ -217,7 +217,7 @@ Column {
             text: "läuft gerade"
         }
 
-        // The figures stand space-s under the kicker, as in a status region (rekta.css:149–150); the news peeks within.
+        // The figures stand space-s under the kicker, as in a status region (rekta.css:158–159); the news peeks within.
         Item {
             id: line
 

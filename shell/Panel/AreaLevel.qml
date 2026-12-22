@@ -3,15 +3,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:314–390; rekta.css:1237–1252). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:315–394; rekta.css:1256–1271). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own: as tall as the tallest
 // level of the tiles that show (at most the room that shows), its top edge at its tile's, and it scrolls in itself when
 // it is longer than that. Its controls stand a focus ring's reach inside its edges. It starts with the back row
 // "zurück · name", then the area's rows space-m apart, without the group's heading, as in Rekta's own panel
-// (site/index.html:1053–1056). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
+// (site/index.html:1054–1057). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
 // "Growing into a level"); the focus goes in as it opens, to its first control, and back to its tile as it leaves, at
-// once (states.md:384–386): by the back row here, by Escape and ← through the panel.
-// Choosing in place works inside it (states.md:293–304, :359–360): a list it opens (a PanelLevel among its `levels`)
+// once (states.md:388–390): by the back row here, by Escape and ← through the panel.
+// Choosing in place works inside it (states.md:294–305, :363–364): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
 Scroller {
     id: level
@@ -48,7 +48,7 @@ Scroller {
     }
 
     // Opens as a press on its tile does: the second press of a double click on the tile then acts on nothing in it
-    // (states.md:381–383).
+    // (states.md:385–387).
     function showFromTile() {
         show();
         if (!tile?.visible)
@@ -188,7 +188,7 @@ Scroller {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1244), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1263), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -233,7 +233,7 @@ Scroller {
         target: level.parent
     }
 
-    // A focus ring's reach inside the level's edges, which clip (rekta.css:1245–1248).
+    // A focus ring's reach inside the level's edges, which clip (rekta.css:1264–1267).
     Column {
         id: column
 
@@ -244,7 +244,7 @@ Scroller {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1231–1235): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1250–1254): at the rows' edge.
         MenuItem {
             id: back
 

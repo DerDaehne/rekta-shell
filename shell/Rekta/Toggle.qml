@@ -58,7 +58,7 @@ Item {
             objectName: "label"
             anchors.verticalCenter: parent.verticalCenter
             visible: toggle.label !== ""
-            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:531, :549)
+            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:540, :558)
             rightPadding: Tokens.spaceS
             text: toggle.label
             font.family: Tokens.fontSans

@@ -1,7 +1,7 @@
 import QtQuick
 import "Status.js" as Status
 
-// A tile (tiles.md; rekta.css:123–142, :236–246): its whole area is one fill, and the fill is its status. It opens
+// A tile (tiles.md; rekta.css:132–151, :245–255): its whole area is one fill, and the fill is its status. It opens
 // something or it only informs; it never changes data. A tile that opens nudges back where it is pressed, by up to
 // tile-tilt, and shrinks to tile-press-scale (motion.md, "Press"; rekta.js press()). Its content sits at the bottom.
 // It builds in when its place arrives (motion.md, "Tiles building in"), and news() shows what is new (TileNews).
@@ -23,10 +23,10 @@ Item {
     property int buildIndex: 0
     // True while its live region holds still: news waits (live.md, "Holding still").
     property bool held: false
-    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4711; behaviour.md:242): a count.
+    // The part that peeks with news, as a page marks one `data-rk-peek` (rekta.js:4711; behaviour.md:243): a count.
     // Without one, the first visible stat peeks.
     property TextRole peekPart: null
-    // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:83–85).
+    // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:93–95).
     readonly property bool statusFill: status !== ""
     // A place turn keeps the tile that opened the next place pressed until it turns away (rekta.js turn.leave()).
     property bool kept: false
@@ -48,7 +48,7 @@ Item {
     readonly property real pressY: press.y
     // How far it has sunk, 0 to 1; a place turn lets it go along the turn.
     property alias sink: press.sink
-    // The tilt the sink has reached, in degrees; none under reduced motion, where a press only shrinks (rekta.css:1690).
+    // The tilt the sink has reached, in degrees; none under reduced motion, where a press only shrinks (rekta.css:1710).
     readonly property real tiltX: Tokens.reducedMotion ? 0 : -pressY * sink * Tokens.tileTilt
     readonly property real tiltY: Tokens.reducedMotion ? 0 : pressX * sink * Tokens.tileTilt
     readonly property real pressScale: 1 - sink * (1 - Tokens.tilePressScale)
@@ -115,7 +115,7 @@ Item {
     }
 
     // Only an arriving place builds in: never after a turn, never for new live data. Each tile rises duration-greet after
-    // the one before it, from the fourth on all together (rekta.css:131–139).
+    // the one before it, from the fourth on all together (rekta.css:140–148).
     function followArrival() {
         if (arrival !== "arriving") {
             buildInRun.complete();
@@ -144,7 +144,7 @@ Item {
     }
 
     // translateY(build-in rise) perspective(turnstile-perspective) rotateX(-py · tilt + flip) rotateY(px · tilt)
-    // scale(press-scale) around the centre (rekta.css:230, :236–237), flattened to the item's plane as Qt's own
+    // scale(press-scale) around the centre (rekta.css:239, :245–246), flattened to the item's plane as Qt's own
     // Rotation does.
     transform: Matrix4x4 {
         matrix: {
@@ -183,7 +183,7 @@ Item {
         radius: Tokens.radiusTile
         color: Qt.tint(tile.fillColor, tile.fillFrom)
 
-        // Hover tints a tile that opens (rekta.css:129, :1478).
+        // Hover tints a tile that opens (rekta.css:138, :1497).
         Tint {
             objectName: "tint"
             radius: parent.radius
@@ -240,7 +240,7 @@ Item {
         color: Tokens.color.textPrimary
     }
 
-    // On a fill the ring sits inside in the text colour (rekta.css:141).
+    // On a fill the ring sits inside in the text colour (rekta.css:150).
     FocusRing {
         onFill: true
         ink: Tokens.color.textPrimary
@@ -309,7 +309,7 @@ Item {
         press.release(false);
     }
 
-    // Building in (rekta.css:136–138, :230–231): the tile rises arrive-distance over duration-long and fades up over
+    // Building in (rekta.css:145–147, :239–240): the tile rises arrive-distance over duration-long and fades up over
     // duration-short, both on ease-landing, quick at first and settling long. Before its turn comes it waits unseen, as
     // the CSS animations fill backwards.
     QtObject {
@@ -370,7 +370,7 @@ Item {
     }
 
     // While pressed, the hit area reaches space-m past the tile, so a release on an edge that sank away still lands
-    // (rekta.css:240–244). A press there before the tile is pressed belongs to whatever lies beneath. A scroller around
+    // (rekta.css:249–253). A press there before the tile is pressed belongs to whatever lies beneath. A scroller around
     // the tile may take a drag over, as a page scrolls under a finger; the press then gives up.
     MouseArea {
         id: area

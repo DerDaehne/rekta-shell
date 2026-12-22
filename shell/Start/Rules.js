@@ -415,7 +415,7 @@ function twoLetters(name) {
 // The sections of "alle apps" over `names`, in the app model's order: one per initial (initialOf), as many tile units
 // wide as its apps need in `rows` rows, at most six. Neighbouring initials whose apps together fill no more than the
 // rows share one section, named by its first and last initial ("a–c"), so that a short letter leaves no rows empty
-// (layout.md:243–245). An initial with more apps than six units hold splits into near equal parts, the larger first,
+// (layout.md:258–260). An initial with more apps than six units hold splits into near equal parts, the larger first,
 // each named by the first two letters of its first and its last app ("ka–km"). Each is {title, first, count, units},
 // `first` and `count` counted in `names`. With `rows` Infinity (stacked) none joins or splits and each is one unit
 // wide, as one column holds all its apps.

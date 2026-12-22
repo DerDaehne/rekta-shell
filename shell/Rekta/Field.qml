@@ -71,7 +71,7 @@ Column {
 
     spacing: Tokens.spaceXs
 
-    // The label in xs semibold (rekta.css:445); "(optional)" after it in regular (:467).
+    // The label in xs semibold (rekta.css:454); "(optional)" after it in regular (:476).
     Row {
         FieldLabel {
             objectName: "label"
@@ -194,7 +194,7 @@ Column {
             easing.bezierCurve: Tokens.easeLanding
         }
 
-        // An error starts with the error square, the tag's 8px mark 6px before the words (rekta.css:465).
+        // An error starts with the error square, the tag's 8px mark 6px before the words (rekta.css:474).
         Rectangle {
             objectName: "errorMark"
             // An inline-block sits on the baseline of the first line.

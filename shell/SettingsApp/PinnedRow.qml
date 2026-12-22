@@ -3,9 +3,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One pinned app in "angeheftet", a row on a hairline at the density's row height (rekta.css:88–90, :689–699): the
+// One pinned app in "angeheftet", a row of a list at the density's row height (rekta.css:98–99, :708–718), here still on a hairline: the
 // grip, the app's 20px icon, its name, cut with its whole as a tip, its size as a select, and a quiet "lösen" at the
-// end (collections.md:236–238). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
+// end (collections.md:237–239). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
 // anywhere in the row, or pulling the row towards the trailing edge, unpin it too; a pull starts never on a control,
 // and with a finger never within space-l of the window's edge (rekta.js:3972ff.). Let go past half its width the row
 // leaves, else it glides back. A row leaves drifting 12px, a pulled one on to its full width, fading over
@@ -35,7 +35,7 @@ SortableRow {
     // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:4036–4039).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
-    // A hairline row holds its controls space-s from its hairlines (rekta.css:89), at least the density's row height.
+    // A row holds its controls space-s from its edges (rekta.css:99), at least the density's row height.
     readonly property real lineHeight: Tokens.controlHeight + 2 * Tokens.spaceS
 
     function arrive() {

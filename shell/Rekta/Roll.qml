@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A digit that changes rolls (motion.md, "News"; rekta.js roll(), :4729–4748; rekta.css:627–631): of the text it is a
+// A digit that changes rolls (motion.md, "News"; rekta.js roll(), :4729–4748; rekta.css:646–650): of the text it is a
 // child of, only the characters that changed, counted from the end, move, the old one out upwards and the new one in from
 // below, each cut at its own box, over duration-moderate and as a tile's news peeks (TileNews); the others stand. Under reduced motion that time is 0. The text
 // is the new one at once, for the layout and for whoever reads it aloud. Only while `running` do the characters stand

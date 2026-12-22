@@ -25,7 +25,7 @@ Column {
         return options.findIndex(option => option.value === columns);
     }
 
-    // A hairline row holds its controls space-s from its hairlines (rekta.css:89), at least the density's row height.
+    // A row holds its controls space-s from its edges (rekta.css:99), at least the density's row height.
     readonly property real lineHeight: Tokens.controlHeight + 2 * Tokens.spaceS
 
     Repeater {

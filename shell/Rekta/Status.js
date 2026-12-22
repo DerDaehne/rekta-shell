@@ -8,13 +8,13 @@ function word(status) {
 }
 
 // The fill a toast or banner takes for its status (`[data-status] { --_rk-fill: var(--rk-status-*-tile) }`,
-// rekta.css:78–81); `otherwise` without one.
+// rekta.css:88–91); `otherwise` without one.
 function tileFill(status, colors, otherwise) {
     const fills = { info: colors.statusInfoTile, success: colors.statusSuccessTile, warning: colors.statusWarningTile, error: colors.statusErrorTile };
     return fills[status] ?? otherwise;
 }
 
-// The full colour that marks a status (`--_rk-mark: var(--rk-status-*-full)`, rekta.css:78–81); `otherwise` without one.
+// The full colour that marks a status (`--_rk-mark: var(--rk-status-*-full)`, rekta.css:88–91); `otherwise` without one.
 function mark(status, colors, otherwise) {
     const marks = { info: colors.statusInfoFull, success: colors.statusSuccessFull, warning: colors.statusWarningFull, error: colors.statusErrorFull };
     return marks[status] ?? otherwise;
@@ -31,7 +31,7 @@ function onStatusFill(item) {
 }
 
 // The secondary text colour where an item stands. On a status fill only the primary text colour clears AA, so text
-// that is text-contrast-high on the ground takes text-primary there (rekta.css:83–85).
+// that is text-contrast-high on the ground takes text-primary there (rekta.css:93–95).
 function secondaryInk(item, colors) {
     return onStatusFill(item) ? colors.textPrimary : colors.textContrastHigh;
 }
