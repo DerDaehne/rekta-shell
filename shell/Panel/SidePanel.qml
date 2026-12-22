@@ -3,12 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1155), the full height
+// The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1188), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
-// the trailing edge over duration-moderate with ease-in and leaves the way it came in 0.8 × that with ease-out, as a sheet
-// does (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1183–1194) nothing beside it is
+// the trailing edge over duration-moderate with ease-in and leaves the way it came in 0.8 × that with ease-out.
+// ponytail: Rekta gives it duration-long on ease-landing and duration-short to leave (motion.md:294); take them.
+// Unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1216–1227) nothing beside it is
 // shaded or blocked. Its pivot picks a facet. Escape, its close button at the top trailing corner
-// (states.md:432–438), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
+// (states.md:443–449), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
 // first. A swipe from its host (drawIn(), drawOut()) moves it as a finger on it does. Focus starts at the first control
 // of the facet in sight, Tab and ↑ ↓ move through the controls, and once the panel has gone the focus goes back. A sheet
 // a facet opens lies over the panel's ground (`sheets`); while one is open the panel keeps still. A press anywhere in
@@ -16,7 +17,7 @@ import Rekta
 // An area's level, which its opener tile in a facet opens, grows out of the tile over the panel below its head
 // (`levels`), on a ground of its own: the facet under it keeps its place and its scroll and takes no focus, press, hover
 // or wheel. The back row, Escape and ← from inside it shrink it back into the tile; a change of facet and the panel
-// having gone close it at once (states.md:346–379).
+// having gone close it at once (states.md:357–390).
 FocusScope {
     id: sidePanel
 
@@ -26,7 +27,7 @@ FocusScope {
     property bool open: false
     // Opened by a pointer: no focus ring shows until a key is pressed (`:focus-visible`).
     property bool ringsHidden: false
-    // A text cut short in it shows whole in its tip (states.md:268–269), which its own tooltip draws.
+    // A text cut short in it shows whole in its tip (states.md:275–276), which its own tooltip draws.
     readonly property bool overflowTips: true
     // Where the lists of its selects float (FloatAnchor).
     readonly property Item floatLayer: floats
@@ -69,8 +70,8 @@ FocusScope {
         Tips.holdBack(focusFirst());
     }
 
-    // Opens the level of an area, which grows out of its tile in the open panel (states.md:346–351) and stands as the
-    // panel comes in with it, as a first display does (motion.md:55); without one the facet goes to the top. A level that
+    // Opens the level of an area, which grows out of its tile in the open panel (states.md:357–362) and stands as the
+    // panel comes in with it, as a first display does (motion.md:139); without one the facet goes to the top. A level that
     // stood gives way first, as the facet under it takes no focus; the focus it held goes to the facet's first control,
     // since Qt leaves the focus on a hidden item.
     function reveal(item: Item) {
@@ -162,8 +163,8 @@ FocusScope {
     }
 
     // A finger pulls it towards the trailing edge; let go past half its width it goes on out, else it comes back.
-    // ponytail: Rekta has no swipe for a side panel; the half is its row dragged away (behaviour.md:1277–1281,
-    // motion.md:42), the way back the panel's own way in, and no flick speed counts. Take Rekta's rule once it has one.
+    // ponytail: half the way alone decides, and the way back is the panel's own way in; Rekta lets a flick decide before
+    // half and goes back in the share of the time left (motion.md:83–110). Take its rule.
     function pull(by: real) {
         comingIn.stop();
         entry = 1 - Math.min(Math.max(0, by), panelWidth) / panelWidth;
@@ -211,7 +212,7 @@ FocusScope {
         item.Keys.forwardTo = [keyHook];
     }
 
-    // Focus that lands in the facet's scroll or a level brings its control whole into view, ring included (rekta.css:52–53:
+    // Focus that lands in the facet's scroll or a level brings its control whole into view, ring included (rekta.css:57–58:
     // focus never lands under what is pinned).
     function revealFocus(item: Item) {
         if (within(scroller, item) || within(levelHolder, item))
@@ -227,7 +228,7 @@ FocusScope {
     function gone() {
         open = false;
         closeLevels();
-        // The focus goes back only to something that still shows (rekta.js:3189).
+        // The focus goes back only to something that still shows (rekta.js:3286).
         if (memo.focused?.visible)
             memo.focused.forceActiveFocus();
         closed();
@@ -241,7 +242,7 @@ FocusScope {
     }
 
     // A press in the room of the levels, at `at` in it: outside the open level it shrinks it back, but not while a list
-    // chosen in place stands, as rekta.js guard() (:2159) does nothing then.
+    // chosen in place stands, as rekta.js guard() (:2240) does nothing then.
     function pressOutsideLevel(at: point) {
         const level = openLevel;
         if (!level || level.chosen || level.contains(level.mapFromItem(levelHolder, at)))
@@ -381,8 +382,8 @@ FocusScope {
             objectName: "ground"
             width: parent.width
             height: parent.height
-            // Nothing in it paints outside the panel, as a sheet cuts its content off at its padding box (rekta.css:1154,
-            // :1189), not even a facet on its way in.
+            // Nothing in it paints outside the panel, as a sheet cuts its content off at its padding box (rekta.css:1187,
+            // :1222), not even a facet on its way in.
             clip: true
 
             // A place's strip, the nav level; at this width it takes the facet sizes (Pivot, compact).
@@ -392,7 +393,7 @@ FocusScope {
                 objectName: "pivot"
                 x: Tokens.spaceM
                 y: Tokens.spaceL
-                // Clear of the close button, as a sheet's kicker is (rekta.css:1180).
+                // Clear of the close button, as a sheet's kicker is (rekta.css:1213).
                 width: sidePanel.contentWidth - Tokens.touchTarget
                 level: "nav"
                 titles: sidePanel.titles
@@ -408,7 +409,7 @@ FocusScope {
                 objectName: "scroller"
                 y: pivot.y + pivot.height
                 width: parent.width
-                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1154, :1188).
+                // To the bottom edge: the sheet's padding there scrolls with its content (rekta.css:1187, :1221).
                 height: parent.height - y
                 contentWidth: width
                 contentHeight: facetHolder.height + Tokens.spaceL
@@ -433,7 +434,7 @@ FocusScope {
                 }
             }
 
-            // Over the facet's scroll (`.rk-levels`, rekta.css:1210): each level on its own ground, and none past the
+            // Over the facet's scroll (`.rk-levels`, rekta.css:1243): each level on its own ground, and none past the
             // head while it grows out of a tile that shows only in part. It shows while no level stands, so
             // that a level to open can be measured here.
             Item {
@@ -449,7 +450,7 @@ FocusScope {
                 clip: true
 
                 // What the level does not cover: a press there shrinks it back into its tile and does nothing else
-                // (states.md:366–369; rekta.js guard(), :2156–2164). The facet under it is disabled, but Qt still hands a
+                // (states.md:377–380; rekta.js guard(), :2237–2245). The facet under it is disabled, but Qt still hands a
                 // disabled item's hover handlers the pointer.
                 Item {
                     anchors.fill: parent
@@ -467,8 +468,8 @@ FocusScope {
                 }
             }
 
-            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1179); last in the
-            // focus chain, as in a sheet's form (forms.md:345), and under the facet's sheets.
+            // `.rk-sheet-close { position: absolute; top: space-xs; right: space-xs }` (rekta.css:1212); last in the
+            // focus chain, as in a sheet's form (forms.md:349), and under the facet's sheets.
             IconButton {
                 id: closeButton
 

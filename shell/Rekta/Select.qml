@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// One of many from a list you know, where Rekta draws the list (forms.md:159–176; rekta.css:467–479; rekta-core
+// One of many from a list you know, where Rekta draws the list (forms.md:162–179; rekta.css:483–495; rekta-core
 // controls.c, "Select"): a field's box with the chosen option, cut where it is too long, and the combobox's chevron at
 // its end. Enter, Space, Alt+↓ or a press open the combobox's list: a menu that floats under the field (above it when
 // there is no room below), at least as wide as it, the chosen option marked by a tick without a box; nothing below it
@@ -10,7 +10,7 @@ import QtQuick
 // and the focus stays on the field, Tab closes and moves on; a press outside closes it. Closed, ↑ ↓ Home End and a
 // letter change the choice without opening it, as a platform's select does. The chevron turns up while the list is
 // open. Disabled, the box greys, stays focusable and says why below it. One option alone can be disabled too: its
-// row greys and names why after its words, as a menu's does (states.md:250–251), and neither the keys nor a press
+// row greys and names why after its words, as a menu's does (states.md:257–258), and neither the keys nor a press
 // choose it.
 Item {
     id: select
@@ -128,7 +128,7 @@ Item {
             close();
     }
     // Focus the keyboard gives shows the whole of a cut choice at once; focus a pointer gave does not (`:focus-visible`,
-    // rekta.js:3385).
+    // rekta.js:3498).
     onActiveFocusChanged: {
         if (activeFocus && !ring.hiddenByHost)
             choiceTip.show();
@@ -145,7 +145,7 @@ Item {
         height: Tokens.controlHeight
         color: Tokens.color.bg
         border.width: Geometry.inputBorder
-        // Hover only with a pointer that hovers (rekta.css:1453); dark while its list is open, as rekta-core draws it.
+        // Hover only with a pointer that hovers (rekta.css:1487); dark while its list is open, as rekta-core draws it.
         border.color: {
             if (select.disabled)
                 return Tokens.color.disabled;
@@ -248,7 +248,7 @@ Item {
         }
     }
 
-    // Above everything in its window, as wide as the field at least (forms.md:164–165).
+    // Above everything in its window, as wide as the field at least (forms.md:167–168).
     Menu {
         id: list
 

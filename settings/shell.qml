@@ -116,7 +116,7 @@ ShellRoot {
             onCloseRequested: Qt.quit()
         }
 
-        // The platform's file dialog, for a picture as the ground, showing the pictures Qt can read (forms.md:85–88).
+        // The platform's file dialog, for a picture as the ground, showing the pictures Qt can read (forms.md:88–91).
         FileDialog {
             id: pictureDialog
 

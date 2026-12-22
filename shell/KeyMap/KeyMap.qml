@@ -4,10 +4,10 @@ import QtQuick
 import Rekta
 import Start
 
-// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:651–652): a sheet
-// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:965–988). The
+// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:659–660): a sheet
+// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:974–997). The
 // keys of the session's shortcuts are read from kglobalaccel as it opens, so what the user bound shows; a shortcut with
-// no key bound has no row. `?` outside a text field asks for it (navigation.md:646).
+// no key bound has no row. `?` outside a text field asks for it (navigation.md:654).
 Sheet {
     id: keyMap
 
@@ -120,14 +120,14 @@ Sheet {
     // Held, the keys go to the window underneath: no control may wear the ring that says they come to it.
     initialFocus: held ? rowList : null
 
-    // Below the open toast's undo, as Rekta's showcase puts it (site.js:420–423).
+    // Below the open toast's undo, as Rekta's showcase puts it (site.js:446–449).
     property var removeLayer
 
     Component.onCompleted: removeLayer = KeyLayers.on(5, event => keyMap.asksForList(event))
 
     Component.onDestruction: removeLayer()
 
-    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:83–85).
+    // `.rk-rows`: each row a hairline above, the last one below too (rekta.css:88–90).
     Column {
         id: rowList
 
@@ -156,7 +156,7 @@ Sheet {
         }
     }
 
-    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:84), the key centred beside
+    // `.rk-rows > li { justify-content: space-between; padding: space-s 0 }` (rekta.css:89), the key centred beside
     // the words (site.css:63).
     component ShortcutRow: Item {
         id: row

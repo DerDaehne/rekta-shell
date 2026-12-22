@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A control of the app bar (navigation.md, "App bar"; rekta.css:873–886, :1454): a glyph and a word, never a glyph
+// A control of the app bar (navigation.md, "App bar"; rekta.css:896–909, :1488): a glyph and a word, never a glyph
 // alone, at least 48px square in every density, no frame; hover and press lay `hover` under it, and so does a surface
-// of its own while it is open (navigation.md:483–495; rekta.css:881). A click gives no focus, so the ring shows only
+// of its own while it is open (navigation.md:489–501; rekta.css:904). A click gives no focus, so the ring shows only
 // for the keyboard. A control that cannot act stays focusable and is read with its reason; the reason shows as its
-// tooltip (on touch when it is tapped) and moves into "more" with it, as Rekta has it in the bar (forms.md:407–417). A
+// tooltip (on touch when it is tapped) and moves into "more" with it, as Rekta has it in the bar (forms.md:411–421). A
 // count follows the word ("meldungen 3"); a new count peeks in as a live tile's news does (motion.md, "Live tile news";
 // rekta.js tileUpdate()): the old one leaves upwards over 0.6 × duration-moderate while the new one rises from below
 // over 0.8 ×, after 0.2 ×; with news on other tiles at once, one after another (Greet).
@@ -27,7 +27,7 @@ Item {
     readonly property string tipText: disabled ? disabledReason : tip
     // An image URL shown as a picture icon instead of the glyph, such as a program's icon.
     property string picture
-    // A running thing (navigation.md, "Running things in the bar"; rekta.css:891–893): no wider than two tile units, its
+    // A running thing (navigation.md, "Running things in the bar"; rekta.css:914–916): no wider than two tile units, its
     // word cut with an ellipsis, in text-contrast-high unless it is the one in front (`inFront`).
     property bool running: false
     property bool inFront: false
@@ -47,8 +47,8 @@ Item {
     // Kept out of sight by the bar until it has a place there.
     property bool held: false
     // Gives way to what rises from it, such as a toast it counts: the face (glyph, word and count) leaves upwards as the
-    // old count of a peek does and comes back with the second half of a flip, as a live tile's news (motion.md:185;
-    // rekta.js:4592, :4578). The width stays and the control takes no press while away; a count that changes meanwhile
+    // old count of a peek does and comes back with the second half of a flip, as a live tile's news (motion.md:309;
+    // rekta.js:4721, :4707). The width stays and the control takes no press while away; a count that changes meanwhile
     // comes back with the face, without a peek of its own.
     property bool away: false
     // The floating surface the control opens, if any. A press that finds it open only closes it.
@@ -125,7 +125,7 @@ Item {
             fadeRun.complete();
     }
 
-    // The last fade, in or out (rekta.js enter(), :4457–4467, and leave(), :4468–4481): phase runs 0 to 1, linear, over
+    // The last fade, in or out (rekta.js enter(), :4587–4596, and leave(), :4597–4610): phase runs 0 to 1, linear, over
     // the fade's time, and each way eases its own curve from its far end, as Rekta's keyframes do.
     QtObject {
         id: fade
@@ -285,7 +285,7 @@ Item {
                 x: Geometry.appBarControlPadding + box.glyph
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
-                // Cut where the control reaches its widest (rekta.css:892).
+                // Cut where the control reaches its widest (rekta.css:915).
                 width: Math.min(implicitWidth, control.maxWidth - x - Geometry.appBarControlPadding)
                 elide: Text.ElideRight
                 font.family: Tokens.fontSans

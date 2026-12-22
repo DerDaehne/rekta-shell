@@ -6,7 +6,7 @@ import RektaShell.Picture
 import Settings
 import "../Panel/LookAndFeel.js" as LookAndFeel
 
-// The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:264–311),
+// The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:272–319),
 // each place a page of groups in two columns, one on a narrow window. A place change turns like Rekta's, and back goes
 // one place back through the places visited (navigation.md, "Places, history and back").
 FocusScope {
@@ -49,7 +49,7 @@ FocusScope {
     readonly property string windowTitle: `${places[place].title} · rekta einstellungen`
     // The same rule as the pivot's: sideways when wide and tall enough, else compact.
     readonly property int columns: Prefs.sizeClass(width, height) === "sideways" ? 2 : 1
-    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1228; Panorama.inset).
+    // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1261; Panorama.inset).
     readonly property real inset: columns === 2 ? Tokens.spaceXl : Tokens.spaceM
     // Two columns of two tile units, with the gap between and the pivot's inset on both sides.
     readonly property real minimumWidth: 4 * Tokens.tileUnit + Tokens.spaceXl + 2 * Tokens.spaceXl
@@ -124,7 +124,7 @@ FocusScope {
     // Rekta's advice on the picture just chosen, said once beneath the choice; the next choice takes it away
     // (shell.md:193–198).
     property string groundAdvice
-    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:1069–1110).
+    // The measuring whose answer is still wanted: every later choice overtakes it (site/site.js:1095–1136).
     property int groundMeasure: 0
     readonly property GroundCheck groundCheck: GroundCheck {
         onMeasured: (number, answer) => {
@@ -207,7 +207,7 @@ FocusScope {
     property int chosenStep: -1
 
     // The step of the system's scheme and the ground: black counts only while the scheme is dark, as the black ground
-    // lies under the dark theme alone (platforms.md:77).
+    // lies under the dark theme alone (platforms.md:78).
     function themeStep(): int {
         if (Prefs.resolvedTheme === "light")
             return 0;
@@ -250,7 +250,7 @@ FocusScope {
     }
 
     // Why each ground cannot be chosen now, "" where it can: sky without its picture, the own picture until one is chosen
-    // (site/index.html:771) or while it cannot be shown.
+    // (site/index.html:780) or while it cannot be shown.
     function groundReason(index: int): string {
         return index === skyChoice ? skyReason : index === pictureChoice ? ownReason : "";
     }
@@ -520,7 +520,7 @@ FocusScope {
 
                         objectName: "background"
                         label: "muster und bild"
-                        // Segments only where their options fit on one line, else a Select (forms.md:193–194); the focus
+                        // Segments only where their options fit on one line, else a Select (forms.md:196–197); the focus
                         // goes along.
                         readonly property bool fits: optionsWidth <= parent.width
 
@@ -603,7 +603,7 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:770–778).
+            // After the choice and its accent, as in Rekta's showcase (site/index.html:779–787).
             Button {
                 objectName: "choosePicture"
                 text: "bild wählen…"
@@ -785,7 +785,7 @@ FocusScope {
 
                     x: Geometry.focusRingReach
                     columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1232); sideways they stand space-xl apart (layout.md:98–101).
+                    // Each group carries its own space-xl above and below (rekta.css:1265); sideways they stand space-xl apart (layout.md:102–105).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
@@ -801,7 +801,7 @@ FocusScope {
                             objectName: `group-${modelData}`
                             width: page.columnWidth
                             // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
-                            // one before it with no line between (layout.md:84–131; rekta.css:1232–1235).
+                            // one before it with no line between (layout.md:88–135; rekta.css:1265–1268).
                             topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
@@ -824,7 +824,7 @@ FocusScope {
         }
     }
 
-    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1267–1281, :1537).
+    // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1300–1314, :1571).
     Toaster {
         id: toaster
 

@@ -4,8 +4,9 @@ import QtQuick
 // from the trailing edge going forward, from the leading edge going back, by slide-distance with a fade, over
 // 0.75 × duration-moderate; the one left goes at once.
 //
-// With a `facetStrip` and from pivot-wide up (navigation.md:57–69; rekta.css:313–328; rekta.js pivot(), :1303–1345)
-// every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays, follows the scroll
+// With a `facetStrip` and from pivot-wide up (navigation.md:58–75; rekta.css:325–340; rekta.js pivot(), :1313–1355)
+// every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays (ponytail: also while
+// every facet shows whole, when Rekta's steps aside, navigation.md:62–69), follows the scroll
 // (the facet scrolled into view is the one chosen) and jumps to a facet; Tab on the strip enters the facet chosen. A
 // facet taller than the row brings its own scroller. A pivot that picks the place never goes wide.
 Item {
@@ -111,7 +112,7 @@ Item {
         anchors.fill: parent
         visible: facets.wide
         facetRow: true
-        // The facet scrolled into view becomes the one chosen (navigation.md:67).
+        // The facet scrolled into view becomes the one chosen (navigation.md:73).
         onCurrentIndexChanged: {
             if (facets.wide && facets.facetStrip && facets.facetStrip.currentIndex !== currentIndex)
                 facets.facetStrip.select(currentIndex);
@@ -131,7 +132,7 @@ Item {
         Item {
             required property Item facet
 
-            // A facet is no tab stop of its own (rekta.js:1405 gives its panel tabindex -1); once the strip has led Tab
+            // A facet is no tab stop of its own (rekta.js:1415 gives its panel tabindex -1); once the strip has led Tab
             // into it, Tab goes on through what it holds.
             activeFocusOnTab: activeFocus
 

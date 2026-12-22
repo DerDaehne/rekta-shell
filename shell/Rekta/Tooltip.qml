@@ -1,8 +1,9 @@
 import QtQuick
 
-// The tooltip (navigation.md, "Tooltips"; rekta.css:611–618): a small ink strip, like a toast, xs semibold in the
+// The tooltip (navigation.md, "Tooltips"; rekta.css:634–641): a small ink strip, like a toast, xs semibold in the
 // ground colour, above its control or below it where there is no room. It draws the tip Tips holds and comes in like a
-// floating surface, again for each control; it leaves at once and never takes the pointer. The host floats one above
+// floating surface, again for each control; it leaves at once and never takes the pointer.
+// ponytail: Rekta's comes over duration-short on ease-landing (rekta.css:639); take them. The host floats one above
 // each window and places it with Placement.tip, which also gives its side; each draws only a tip whose control is in
 // its own window.
 Rectangle {
@@ -60,7 +61,7 @@ Rectangle {
         y: Geometry.tipPaddingY
         width: tooltip.width - 2 * Tokens.spaceS
         text: tooltip.text
-        // Its words as they are written, as rekta.js puts them in as text (:3349): a cut text's words never turn into
+        // Its words as they are written, as rekta.js puts them in as text (:3462): a cut text's words never turn into
         // markup in its tip.
         textFormat: Text.PlainText
         wrapMode: Text.Wrap

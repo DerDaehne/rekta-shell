@@ -2,22 +2,22 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "Status.js" as Status
 
-// One toast, made and taken away by its Toaster (rekta.css:1275–1348; rekta.js toaster()). An ink strip for something
+// One toast, made and taken away by its Toaster (rekta.css:1308–1381; rekta.js toaster()). An ink strip for something
 // that just happened; with a status, that fill, for a failure whose control has gone (states.md, "Pending actions").
 // It stays its window, duration-toast, which holds while it is hovered or has focus. With undo, the window closes as a
 // 2px line, stepped once a second. A deliberate deviation: Rekta also shows the seconds as a figure beside the action
-// (rekta.js:1656 `.rk-toast-count`, rekta.css:1329), which beside the verb ("undo 4") reads as a quantity, so only the
+// (rekta.js:1694 `.rk-toast-count`, rekta.css:1362), which beside the verb ("undo 4") reads as a quantity, so only the
 // line is seen and the seconds are only spoken (`announcement`). The window runs against a deadline in wall-clock
 // time, and reduced motion leaves it alone (motion.md, "Reduced motion").
 //
-// A notification from another program (states.md:117–142; rekta.css:1293–1308) brings a title over its text, the
+// A notification from another program (states.md:118–143; rekta.css:1326–1341) brings a title over its text, the
 // sender's icon or its own picture at the start, and a text that is a button. Deliberate deviation: Rekta has the sender's
-// name in the title or the text (states.md:136–137); here it stands in a line of its own above the title, in the small
+// name in the title or the text (states.md:137–138); here it stands in a line of its own above the title, in the small
 // size of a meta, where the program may have put it nowhere.
 //
 // A toast that stays has no window, so it ends in a quiet icon button that sends it away and runs nothing, after its
 // action, as high as the toast and tinted and ringed as the action is. Rekta 0.6.0 has no such button
-// (rekta.css:1275–1348); this follows the rule Rekta has settled for its next release.
+// (rekta.css:1308–1381); this follows the rule Rekta has settled for its next release.
 FocusScope {
     id: toast
 
@@ -25,9 +25,9 @@ FocusScope {
     property string key
     property string text
     // Semibold above the text. Title and text each keep to Geometry.toastMaxLines and end in an ellipsis (rekta.css
-    // :1308); the reader still gets all of it (states.md:128–130). The title's cut is ahead of the pinned stylesheet,
-    // which lets it run on (rekta.css:1307); the text's cut without a title is ahead of the pinned docs, which tie it
-    // to the title (states.md:130, behaviour.md:731–732). Rekta has since decided that a foreign notification's toast
+    // :1341); the reader still gets all of it (states.md:129–131). The title's cut is ahead of the pinned stylesheet,
+    // which lets it run on (rekta.css:1340); the text's cut without a title is ahead of the pinned docs, which tie it
+    // to the title (states.md:131, behaviour.md:743–744). Rekta has since decided that a foreign notification's toast
     // always keeps to a known height. Any other toast's text stands whole.
     property string title
     // The name of the program a notification comes from: one line above the title, cut at its end with an ellipsis; the
@@ -36,8 +36,8 @@ FocusScope {
     // The word of a neutral tag at the end of the text, before the action (`.rk-tag` without a status). It stands last
     // but is said first, so that a reader hears it before the text it qualifies.
     property string tag
-    // { run }: the text is a button, tinted on hover and press and ringed on focus as the action is (rekta.css:1297–1302,
-    // :1461; states.md:138–140); pressing it calls run and ends the toast as "acted". What the press does is the host's:
+    // { run }: the text is a button, tinted on hover and press and ringed on focus as the action is (rekta.css:1330–1335,
+    // :1495; states.md:139–141); pressing it calls run and ends the toast as "acted". What the press does is the host's:
     // a notification's default action or, a deliberate deviation, bringing its app forward. Without it the text is only
     // text, as in a toast of the product's own.
     property var open: null
@@ -46,8 +46,8 @@ FocusScope {
     // info | success | warning | error, or "" for the ink strip; a success says it without a status (states.md).
     property string status
     // The sender's icon or the notification's own picture, cropped square at the front of the strip in the icon's 20px
-    // field (rekta.css:1294–1295, :1304–1305). Deliberate deviations: an app's icon keeps its colours where Rekta takes a
-    // single-colour one first (states.md:131–134), and the picture keeps the tile's corners (see Picture).
+    // field (rekta.css:1327–1328, :1337–1338). Deliberate deviations: an app's icon keeps its colours where Rekta takes a
+    // single-colour one first (states.md:132–135), and the picture keeps the tile's corners (see Picture).
     property url icon
     // "undo", "redo" or the label of another action with a window.
     property string action: "undo"
@@ -82,13 +82,13 @@ FocusScope {
     // An undo toast says how long its window is.
     readonly property string announcement: undoAction ? `${spoken}, ${seconds} ${seconds === 1 ? "second" : "seconds"} to ${action}` : spoken
     // Runs from 0, its travel below its place and unseen, to 1 at rest, linear in time. A toast of the product's own goes
-    // down by running it back, so it plays the same curve backwards, as the stylesheet's reversed keyframes do
-    // (rekta.css:1280, :1283, :1347).
+    // down by running it back, so it plays the same curve backwards (rekta.css:1313, :1380).
+    // ponytail: Rekta's leaves over duration-quick on ease-out (rekta.css:1316, :1381); take it.
     property real phase: 0
     readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
     readonly property real entry: easeIn.valueForProgress(phase)
     // A notification came from outside: its toast travels whole from the bottom edge and back, without a fade
-    // (rekta.css:1309–1315, :1527). The host's surface ends at the bar, which hides it behind the bar.
+    // (rekta.css:1342–1348, :1561). The host's surface ends at the bar, which hides it behind the bar.
     readonly property real travel: notification ? height + Tokens.appbarHeight + Tokens.spaceS : Geometry.toastRise
     // A notification's way down, from 0 at rest to 1 out of sight.
     property real down: 0
@@ -211,7 +211,7 @@ FocusScope {
         destroy();
     }
 
-    // A toast on its way out takes no press (rekta.css:1283).
+    // A toast on its way out takes no press (rekta.css:1316).
     function press() {
         if (done)
             return;
@@ -257,8 +257,8 @@ FocusScope {
             run();
     }
 
-    // Flush with the trailing edge it is given, space-m inside the region's sides (rekta.css:1270), space-s above the bar;
-    // hung from the top, centred space-m below the region's top and coming down from above (rekta.css:1267–1269, :1537).
+    // Flush with the trailing edge it is given, space-m inside the region's sides (rekta.css:1303), space-s above the bar;
+    // hung from the top, centred space-m below the region's top and coming down from above (rekta.css:1300–1302, :1571).
     x: toaster.hangsFromTop ? (toaster.width - width) / 2 : Math.max(Tokens.spaceM, Math.min(toaster.trailingEdge, toaster.width - Tokens.spaceM) - width)
     y: toaster.hangsFromTop ? Tokens.spaceM - below * travel : toaster.height - Tokens.spaceS - height + below * travel
     opacity: notification ? 1 : entry
@@ -298,7 +298,8 @@ FocusScope {
         onFinished: toast.goAway()
     }
 
-    // A notification's toast leaves back out the way it came, over 0.6 × duration-short on ease-out (rekta.css:1313).
+    // A notification's toast leaves back out the way it came on ease-out, over 0.6 × duration-short, as long as Rekta's
+    // duration-quick (rekta.css:1346).
     NumberAnimation {
         id: gliding
 
@@ -316,7 +317,7 @@ FocusScope {
         id: hover
     }
 
-    // Hover and press lay `hover` over a part of the strip (rekta.css:1327, :1461).
+    // Hover and press lay `hover` over a part of the strip (rekta.css:1360, :1495).
     component Tint: Rectangle {
         property bool lit
 
@@ -446,16 +447,16 @@ FocusScope {
             wrapMode: Text.Wrap
             elide: Text.ElideRight
             maximumLineCount: heading.visible || toast.notification ? Geometry.toastMaxLines : 2147483647
-            // The icon field and the words are the text's row, space-s apart (rekta.css:1303).
+            // The icon field and the words are the text's row, space-s apart (rekta.css:1336).
             leftPadding: front.width > 0 ? Tokens.spaceS : Tokens.spaceM
-            // A tag after the words stands the gap of the text's row away (rekta.css:1303).
+            // A tag after the words stands the gap of the text's row away (rekta.css:1336).
             rightPadding: toast.tag !== "" ? Tokens.spaceS : Tokens.spaceM
             topPadding: heading.visible || byline.visible ? lineBoxTop : Tokens.spaceS + Tokens.spaceXs + lineBoxTop
             bottomPadding: Tokens.spaceS + Tokens.spaceXs + lineBoxBottom
         }
     }
 
-    // At the end of the text, before the action; the text's row keeps space-m at its end (rekta.css:1292, :1303).
+    // At the end of the text, before the action; the text's row keeps space-m at its end (rekta.css:1325, :1336).
     Item {
         id: tagBox
 
@@ -502,7 +503,7 @@ FocusScope {
             lit: openHover.hovered || openTap.pressed
         }
 
-        // Closer to the edge than the action's (rekta.css:1302, :1328).
+        // Closer to the edge than the action's (rekta.css:1335, :1361).
         FocusRing {
             onFill: true
             ink: toast.ink
@@ -524,7 +525,7 @@ FocusScope {
     }
 
     // A control at the toast's trailing end: hover and press lay `hover` over it, and its focus ring sits 10px
-    // inside (rekta.css:1327–1328, :1461).
+    // inside (rekta.css:1360–1361, :1495).
     component EndControl: Item {
         id: control
 
@@ -605,7 +606,7 @@ FocusScope {
         }
     }
 
-    // Square at control-height, never below the touch target on a touch system, its glyph 20px (forms.md:385–391).
+    // Square at control-height, never below the touch target on a touch system, its glyph 20px (forms.md:389–395).
     EndControl {
         id: closeBox
 

@@ -37,7 +37,7 @@ QtObject {
     }
 
     // Where a window's opacity is `elapsed` ms after it set off from `from` towards `to`: a state change
-    // (motion.md:239), exactly `to` once there.
+    // (motion.md:370), exactly `to` once there.
     function along(from: real, to: real, elapsed: real): real {
         return FadeBack.along(from, to, elapsed, Tokens.durationShort, easeBase);
     }

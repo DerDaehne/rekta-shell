@@ -1,14 +1,15 @@
 import QtQuick
 
-// A toggle button (forms.md:133–148; rekta.css:373–384): one frequent state that a press switches at once, for a
+// A toggle button (forms.md:136–151; rekta.css:388–400): one frequent state that a press switches at once, for a
 // compact row of them. Its icon beside its word, the state word below in xs. Pressed, it takes an ink fill with
 // ground-coloured words whatever the accent, as a chosen segment does (colour.md:275–282); not pressed, it is a quiet
-// button. The fill eases in and out like every button's background (rekta.css:360) and a press sinks it (rekta.css:363);
-// its frame is transparent, and more contrast colours it in its word's colour (rekta.css:1684). Focus and a disabled
+// button. The fill eases in and out like every button's background (rekta.css:372), and a press sinks it.
+// ponytail: Rekta's only changes and does not sink (rekta.css:375–377); take that. Its frame is
+// transparent, and more contrast colours it in its word's colour (rekta.css:1718). Focus and a disabled
 // reason are every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a
 // disabled fill) and says why below. Its place gives its width; words too long for it are cut. It has one action:
 // what belongs to the state (the networks behind wireless) is in the level its area opens, never a second part of the
-// button (forms.md:140–144).
+// button (forms.md:143–147).
 Item {
     id: toggleButton
 
@@ -32,7 +33,7 @@ Item {
             return Tokens.color.bg;
         return hovered ? Tokens.color.textPrimary : Tokens.color.textContrastHigh;
     }
-    // From the outer edge to the content: the frame and the padding (rekta.css:358).
+    // From the outer edge to the content: the frame and the padding (rekta.css:370).
     readonly property real inner: Geometry.buttonBorder + Tokens.controlPadding
 
     signal toggled
@@ -72,7 +73,7 @@ Item {
 
         objectName: "box"
         width: toggleButton.width
-        // No padding above or below: the two lines may make it taller than the control height (rekta.css:358, :382).
+        // No padding above or below: the two lines may make it taller than the control height (rekta.css:370, :398).
         height: Math.max(Tokens.controlHeight, 2 * Geometry.buttonBorder + word.height + stateLine.height)
         scale: toggleButton.pressed && !toggleButton.disabled ? Tokens.rowPressScale : 1
 
@@ -99,8 +100,8 @@ Item {
             }
         }
 
-        // Hover and press lay `hover` over it, never on a disabled one; pressed, it is an image over the ink and
-        // comes at once (rekta.css:378, :1450).
+        // Hover and press lay `hover` over it, never on a disabled one; pressed, it lies over the ink and comes at
+        // once. ponytail: Rekta's fades over duration-short (rekta.css:372, :393–394, :1484); take that.
         Rectangle {
             objectName: "press"
             anchors.fill: parent

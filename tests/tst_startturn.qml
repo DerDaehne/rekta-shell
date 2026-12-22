@@ -312,7 +312,7 @@ TestCase {
         }
     }
 
-    // Sampled per frame: the change between start and "alle apps" is a change between two places called up (motion.md:63).
+    // Sampled per frame: the change between start and "alle apps" is a change between two places called up (motion.md:147).
     function test_a_change_of_place_inside_the_start_turns_at_half_pace_in_real_frames() {
         openNow();
         keyClick(Qt.Key_Right);

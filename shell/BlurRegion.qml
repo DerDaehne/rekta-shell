@@ -3,8 +3,8 @@ import Quickshell
 import Rekta
 
 // What a surface blurs behind its glass or shading. Under less transparency nothing blurs (colour.md, "More contrast,
-// less transparency"; rekta.css:1700–1708). On the black ground glass is the ground, so nothing blurs behind it; a
-// shading lies over the page and keeps its blur (colour.md:197–202; rekta.css:1693–1698).
+// less transparency"; rekta.css:1734–1742). On the black ground glass is the ground, so nothing blurs behind it; a
+// shading lies over the page and keeps its blur (colour.md:197–202; rekta.css:1727–1732).
 Region {
     // The item to blur behind, or null for none.
     property Item behind

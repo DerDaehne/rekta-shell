@@ -1,12 +1,12 @@
 pragma Singleton
 import QtQuick
 
-// The timing of a place change (motion.md:62): when each part of a place starts to turn, how long it takes, the point
+// The timing of a place change (motion.md:146): when each part of a place starts to turn, how long it takes, the point
 // it turns about and the perspective it turns in. A part is a rectangle {x, y, width, height} on the screen; `clip`,
 // when given, is the box {x, y, width, height} that clips it, otherwise the screen's top left. It turns around the
 // leading edge of that box as Rekta's parts do. A place called up does not turn in: its parts rise (risePlan).
 QtObject {
-    // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:71–72), whatever size the
+    // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:155–156), whatever size the
     // product's tiles are: light parts turn first and quickest, heavy ones later and slower.
     function heft(width: real, height: real): real {
         const tiles = Math.max(1, width * height) / (Tokens.heftReference * Tokens.heftReference);
@@ -84,7 +84,7 @@ QtObject {
         });
     }
 
-    // A place called up rises (motion.md:63; rekta.js:583–593): each part rises over duration-long, in reading order
+    // A place called up rises (motion.md:147; rekta.js:583–593): each part rises over duration-long, in reading order
     // duration-greet apart, four steps at most (the rest go with the fourth), and fades in over duration-short. The title,
     // when it is one of the parts, goes ahead alone: the others begin when it is turn-overlap through. Every turn names
     // its `fade` time; the pace is the caller's.

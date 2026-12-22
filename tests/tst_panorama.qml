@@ -450,7 +450,7 @@ TestCase {
         compare(panorama.scroller.contentWidth, reach + panorama.gap + spacer + Tokens.spaceXl);
     }
 
-    // Never flush at the edge (layout.md:73–82; rekta.js spread(), :1129–1153). Five sections of 622 px, the inset 48.
+    // Never flush at the edge (layout.md:77–86; rekta.js spread(), :1129–1153). Five sections of 622 px, the inset 48.
 
     // The window's edge with the first section at the start lies at least space-xl inside one section.
     function edgeInsideASection(panorama: var): bool {
@@ -649,7 +649,7 @@ TestCase {
         compare(panorama.scroller.contentX, 1340);
     }
 
-    // The wheel latch, rules 1 to 6 (layout.md:133–161; rekta.js:1088–1112).
+    // The wheel latch, rules 1 to 6 (layout.md:137–165; rekta.js:1088–1112).
 
     function test_events_closer_than_the_latch_are_one_gesture_however_long_it_lasts() {
         const down = {
@@ -1025,7 +1025,7 @@ TestCase {
         }
     }
 
-    // Keys (navigation.md:627–629).
+    // Keys (navigation.md:635–637).
 
     function test_arrow_and_page_keys_jump_to_the_previous_and_next_section_flush_left() {
         Prefs.motion = "off";
@@ -1114,7 +1114,7 @@ TestCase {
         verify(sectionAt(place.panorama, 0).headingFocused);
     }
 
-    // The strip follows the scroll, and a press on it scrolls there (navigation.md:61–67; motion.md "Panorama scroll").
+    // The strip follows the scroll, and a press on it scrolls there (navigation.md:62–73; motion.md "Panorama scroll").
 
     function test_the_strip_follows_a_section_scrolled_into_view_by_wheel() {
         const place = createTemporaryObject(stripAndPanoramaComponent, testCase);
@@ -1323,7 +1323,7 @@ TestCase {
         verify(!panorama.gliding);
     }
 
-    // The strip's own wheel (layout.md:163–166; rekta.js stripWheel()).
+    // The strip's own wheel (layout.md:167–170; rekta.js stripWheel()).
 
     function test_a_plain_vertical_wheel_over_a_strip_that_does_not_fit_moves_it_sideways() {
         const strip = createTemporaryObject(stripAndPanoramaComponent, testCase).strip;
@@ -1362,7 +1362,7 @@ TestCase {
         verify(!strip.stripWheel(wheelEvent(30)));
     }
 
-    // A wide facet pivot (navigation.md:57–69).
+    // A wide facet pivot (navigation.md:58–75).
 
     function test_below_pivot_wide_one_facet_shows_at_a_time_and_a_pivot_that_picks_the_place_is_never_wide() {
         const place = createTemporaryObject(wideComponent, testCase);

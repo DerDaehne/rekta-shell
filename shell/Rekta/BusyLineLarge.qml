@@ -1,8 +1,8 @@
 import QtQuick
 
-// The large busy line (data.md, "The large busy line"; `.rk-busy-large`, rekta.css:800–815) for a long wait that
+// The large busy line (data.md, "The large busy line"; `.rk-busy-large`, rekta.css:823–838) for a long wait that
 // holds the whole screen: a segment runs along a thick line across the middle, with the word above it. The segment
-// always runs from the left to the right, in every language (rekta.css:802–803); under reduced motion the line stands
+// always runs from the left to the right, in every language (rekta.css:825–826); under reduced motion the line stands
 // whole in text-contrast-medium and the word keeps its ink.
 Item {
     id: line
