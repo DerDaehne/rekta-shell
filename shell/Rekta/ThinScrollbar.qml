@@ -22,6 +22,8 @@ Item {
 
     // A child of the Flickable itself, not of its content: a wheel over the bar still finds the Flickable above it.
     parent: view
+    // Above Elastic, which would take a press on the grip for one on a row.
+    z: 1
     x: view.width - width
     width: Geometry.scrollbarGutter
     height: view.height

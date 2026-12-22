@@ -188,8 +188,7 @@ Item {
     function pulled() {
         const out = overshoot - motion.pulled;
         motion.pulled = overshoot;
-        if (view.dragging && out * overshoot > 0)
-            answer(0, 2 * out);
+        answer(0, 2 * out);
     }
 
     function wheel(event: WheelEvent) {
@@ -239,6 +238,9 @@ Item {
         property real over: 0
         // The time since, in ms.
         property real quiet: 0
+        // While a button or a finger is down and nothing scrolls, the rows stay where they show: one that settled away
+        // from under it would lose the click.
+        readonly property bool held: press.active && quiet > 0 && !elastic.view.dragging
         property real gap: 0
         property real give: 0
     }
@@ -284,10 +286,20 @@ Item {
         onWheel: event => elastic.wheel(event)
     }
 
+    // Above the content, so it also sees a press that a list of rows holds; it only listens. Elastic has no size of its
+    // own, so the margin covers the view.
+    PointHandler {
+        id: press
+
+        margin: Math.max(elastic.view.width, elastic.view.height)
+        acceptedButtons: Qt.AllButtons
+    }
+
     FrameAnimation {
         id: frames
 
         running: false
+        paused: motion.held
         // The first frame of a scroll has no time behind it yet.
         onTriggered: if (frameTime > 0)
             elastic.step(frameTime * 1000)

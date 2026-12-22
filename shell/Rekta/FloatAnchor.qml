@@ -37,6 +37,12 @@ Item {
         surface.side = spot.side;
     }
 
+    // What still settles from a scroll would leave the surface beside where the field comes to lie.
+    function restScrollers() {
+        for (let view = Reveal.scrollerOf(field); view; view = Reveal.scrollerOf(view))
+            view.elastic?.rest();
+    }
+
     function holds(scenePosition: point): bool {
         return field.contains(field.mapFromItem(null, scenePosition)) || surface.contains(surface.mapFromItem(null, scenePosition));
     }
@@ -57,6 +63,8 @@ Item {
         target: anchor.surface
 
         function onOpenChanged() {
+            if (anchor.surface.open)
+                anchor.restScrollers();
             anchor.place();
         }
 

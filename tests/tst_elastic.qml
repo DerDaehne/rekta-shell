@@ -340,6 +340,229 @@ TestCase {
         compare(testCase.pressed, item.index);
     }
 
+    // Rows that take a tap only where it began, as the notifications and a menu's items do.
+    Component {
+        id: tapsComponent
+
+        Scroller {
+            width: 200
+            height: 400
+            contentHeight: taps.height
+
+            Column {
+                id: taps
+
+                objectName: "column"
+
+                Repeater {
+                    model: 60
+
+                    Row {
+                        id: tapped
+
+                        required property int index
+
+                        objectName: `row${index}`
+                        height: 50
+
+                        TapHandler {
+                            onTapped: testCase.pressed = tapped.index
+                        }
+                        DragHandler {
+                            target: null
+                            yAxis.enabled: false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The place just inside the leading edge of a row that is about to settle downwards, away from under it.
+    function makeSettlingTaps(): var {
+        view = createTemporaryObject(tapsComponent, testCase);
+        waitForRendering(view);
+        view.contentY = 1000;
+        scrollSteadily(1.8, 600, 4);
+        testCase.pressed = -1;
+        const item = rows().find(at => at.y - view.contentY + shiftOf(at) > 0 && shiftOf(at) < -5);
+        return { row: item, y: item.y - view.contentY + shiftOf(item) + 2 };
+    }
+
+    function test_a_click_held_while_the_rows_were_settling_counts_and_they_settle_after_it_data() {
+        return [
+            { tag: "short", time: 60 },
+            { tag: "long", time: 500 }
+        ];
+    }
+
+    function test_a_click_held_while_the_rows_were_settling_counts_and_they_settle_after_it(data) {
+        const at = makeSettlingTaps();
+        mousePress(view, 100, at.y);
+        const held = shiftOf(at.row);
+        wait(data.time);
+        compare(shiftOf(at.row), held);
+        mouseRelease(view, 100, at.y);
+        compare(testCase.pressed, at.row.index);
+        waitForRendering(view);
+        verify(shiftOf(at.row) < held / 2, "from where it stood, not at once");
+        tryVerify(() => !view.elastic.running);
+    }
+
+    Component {
+        id: menuComponent
+
+        Menu {
+            property string chosenText
+
+            area: Qt.size(400, 300)
+            onChosen: item => chosenText = item.text
+
+            Repeater {
+                model: 30
+
+                delegate: MenuItem {
+                    required property int index
+
+                    text: `run ${index}`
+                }
+            }
+        }
+    }
+
+    // A menu and a combobox hold the press themselves and look for the row as it is let go.
+    function test_a_click_on_a_settling_menu_chooses_the_item_it_was_pressed_on() {
+        const menu = createTemporaryObject(menuComponent, testCase);
+        menu.openAt(0);
+        tryCompare(menu, "entry", 1);
+        const list = findChild(menu, "scroller");
+        list.contentY = 200;
+        for (let i = 0; i < 100; i++) {
+            list.elastic.answer(8, 8);
+            list.elastic.step(4);
+        }
+        const item = menu.items().find(at => at.mapToItem(list, 0, 0).y > 0 && shiftOf(at) < -5);
+        const y = item.mapToItem(list, 0, 0).y + 2;
+        mousePress(list, 60, y);
+        wait(150);
+        mouseRelease(list, 60, y);
+        compare(menu.chosenText, item.text);
+    }
+
+    Component {
+        id: selectComponent
+
+        Scroller {
+            width: 300
+            height: 400
+            contentHeight: 3000
+
+            Scroller {
+                y: 1000
+                width: 300
+                height: 390
+                contentHeight: 2000
+
+                Repeater {
+                    model: 25
+
+                    Select {
+                        required property int index
+
+                        objectName: `select${index}`
+                        y: index * 60
+                        width: 200
+                        options: [{ text: "one", value: 1 }, { text: "two", value: 2 }]
+                        currentIndex: 0
+                    }
+                }
+            }
+        }
+    }
+
+    function test_a_list_opened_while_its_field_settles_stands_at_the_field_once_all_is_at_rest() {
+        view = createTemporaryObject(selectComponent, testCase);
+        waitForRendering(view);
+        const field = findChild(view, "select1");
+        const inner = Reveal.scrollerOf(field);
+        view.contentY = 1000;
+        for (const scroller of [view, inner]) {
+            scroller.elastic.answer(100, 100);
+            scroller.elastic.step(20);
+        }
+        verify(inner.elastic.running && view.elastic.running);
+        field.forceActiveFocus();
+        keyClick(Qt.Key_Space);
+        const list = findChild(field, "list");
+        verify(list.open);
+        const left = () => list.mapToItem(field, 0, 0).y;
+        const opened = left();
+        tryVerify(() => !inner.elastic.running && !view.elastic.running);
+        compare(left(), opened);
+    }
+
+    function test_a_finger_s_tap_while_the_rows_were_settling_counts() {
+        const at = makeSettlingTaps();
+        const finger = touchEvent(view);
+        finger.press(0, view, 100, at.y).commit();
+        wait(150);
+        finger.release(0, view, 100, at.y).commit();
+        compare(testCase.pressed, at.row.index);
+        tryVerify(() => !view.elastic.running);
+    }
+
+    function test_a_click_while_the_wheel_still_turns_keeps_the_rows_where_the_scroll_ends() {
+        const at = makeSettlingTaps();
+        mousePress(view, 100, at.y);
+        view.elastic.answer(5, 5);
+        const before = shiftOf(at.row);
+        tryVerify(() => shiftOf(at.row) !== before, 1000, "the scroll goes on");
+        wait(50);
+        const held = shiftOf(at.row);
+        wait(100);
+        compare(shiftOf(at.row), held);
+        verify(held < -1);
+        mouseRelease(view, 100, at.y);
+        tryVerify(() => !view.elastic.running);
+    }
+
+    function test_a_drag_that_begins_on_a_settling_row_leaves_nothing_shifted() {
+        const at = makeSettlingTaps();
+        mouseDrag(view, 60, at.y, 80, 0);
+        compare(testCase.pressed, -1);
+        tryVerify(() => !view.elastic.running);
+        verify(rows().every(item => item.transform.length === 0));
+    }
+
+    function test_a_finger_that_scrolls_on_and_then_rests_lets_the_rows_settle() {
+        const at = makeSettlingTaps();
+        const finger = touchEvent(view);
+        finger.press(0, view, 100, 300).commit();
+        for (let y = 280; y > 100; y -= 20) {
+            finger.move(0, view, 100, y).commit();
+            wait(5);
+        }
+        verify(view.dragging);
+        tryVerify(() => !view.elastic.running, 2000, "still down");
+        finger.release(0, view, 100, 100).commit();
+    }
+
+    function test_a_press_whose_release_never_comes_leaves_nothing_shifted_data() {
+        return [
+            { tag: "the rows go", lose: () => Array.from(findChild(view, "column").children).find(item => item instanceof Repeater).model = 0 },
+            { tag: "the view hides", lose: () => view.visible = false },
+            { tag: "the view is disabled", lose: () => view.enabled = false }
+        ];
+    }
+
+    function test_a_press_whose_release_never_comes_leaves_nothing_shifted(data) {
+        const at = makeSettlingTaps();
+        mousePress(view, 100, at.y);
+        data.lose();
+        mouseRelease(testCase, 500, 450);
+        tryVerify(() => !view.elastic.running, 2000);
+    }
+
     function test_the_scrollbar_dragged_moves_the_rows_apart_and_its_end_does_not_give() {
         const bar = findChild(view, "scrollbar"), grip = findChild(view, "grip");
         const x = grip.mapToItem(view, 1, 0).x;
@@ -436,7 +659,7 @@ TestCase {
             scrollSteadily(1.8, 4, 4);
             const layers = rows().filter(item => item.objectName === "");
             compare(layers.length, 1);
-            compare(layers[0].mapToItem(view, 0, 0).y, fading.mapToItem(view, 0, 0).y, `frame `);
+            compare(layers[0].mapToItem(view, 0, 0).y, fading.mapToItem(view, 0, 0).y, "where its row shows, not twice as far");
         }
         verify(Math.abs(shiftOf(fading)) > 1);
     }
@@ -485,6 +708,114 @@ TestCase {
     }
 
     // Other scrollers
+
+    function test_a_scroll_too_slow_to_show_in_one_frame_still_opens_the_gaps() {
+        view.contentY = 500;
+        scrollSteadily(0.05, 400, 4);
+        const [first] = inSight();
+        fuzzyCompare(first.shift / first.middle, 10 * 0.05 / 1.8 * (1 - Math.exp(-400 / 70)) / 154, 1e-4);
+    }
+
+    function test_the_wheel_with_ctrl_is_no_scroll_and_gives_nothing_at_the_end() {
+        view.contentY = view.contentHeight - view.height;
+        mouseWheel(view, 100, 200, 0, -120, Qt.NoButton, Qt.ControlModifier);
+        wait(20);
+        verify(!view.elastic.running);
+    }
+
+    function test_a_view_that_hides_during_a_scroll_is_at_rest_at_once() {
+        scrollSteadily(1.8, 100, 4);
+        view.visible = false;
+        verify(!view.elastic.running);
+        verify(rows().every(item => item.transform.length === 0));
+    }
+
+    function test_a_wheel_that_turns_back_moves_the_view_in_the_frames_that_follow() {
+        view.contentY = view.contentHeight - view.height - 60;
+        for (let i = 0; i < 6; i++) {
+            mouseWheel(view, 100, 200, 0, -120);
+            wait(16);
+        }
+        const end = view.contentHeight - view.height;
+        tryCompare(view, "contentY", end);
+        const places = [];
+        const watch = () => places.push(view.contentY);
+        mouseWheel(view, 100, 200, 0, 120);
+        testCase.Window.window.afterAnimating.connect(watch);
+        tryVerify(() => places.length > 5);
+        testCase.Window.window.afterAnimating.disconnect(watch);
+        verify(places.filter(place => place === end).length <= 2, `${places}`);
+    }
+
+    Component {
+        id: rowOfTilesComponent
+
+        Scroller {
+            width: 300
+            height: 100
+            flickableDirection: Flickable.HorizontalFlick
+            contentWidth: tiles.width
+            contentHeight: height
+
+            Item {
+                id: tiles
+
+                width: 2000
+                height: 100
+
+                Repeater {
+                    model: 20
+
+                    Rectangle {
+                        required property int index
+
+                        objectName: `tile${index}`
+                        x: index * 100
+                        width: 90
+                        height: 90
+                    }
+                }
+            }
+        }
+    }
+
+    function test_a_focus_brought_into_view_sideways_lands_where_it_lies() {
+        const strip = createTemporaryObject(rowOfTilesComponent, testCase);
+        strip.elastic.parts = strip.contentItem.children[0];
+        for (let i = 0; i < 50; i++) {
+            strip.elastic.answer(8, 8);
+            strip.elastic.step(4);
+        }
+        const target = findChild(strip, "tile3");
+        verify(Math.abs(shiftOf(target)) > 1);
+        Reveal.alongInto(strip, target, 6, 1700);
+        compare(strip.contentX, target.x + target.width + 6 - strip.width);
+        verify(!strip.elastic.running);
+    }
+
+    function test_a_menu_row_brought_into_view_lands_where_it_lies() {
+        const menu = createTemporaryObject(menuComponent, testCase);
+        menu.openAt(0);
+        const list = findChild(menu, "scroller");
+        for (let i = 0; i < 50; i++) {
+            list.elastic.answer(8, 8);
+            list.elastic.step(4);
+        }
+        const item = menu.items()[15];
+        menu.reveal(item);
+        verify(!list.elastic.running);
+        compare(list.contentY, item.y + item.height - list.height);
+    }
+
+    function test_a_plain_wheel_over_a_section_that_scrolls_leaves_the_end_of_the_panorama_alone() {
+        const panorama = makePanorama();
+        panorama.scroller.contentX = panorama.scroller.contentWidth - panorama.width;
+        const last = findChild(panorama, "section4");
+        last.contentY = last.contentHeight - last.height;
+        const at = last.mapToItem(panorama, 50, 200);
+        panorama.handleWheel({ x: at.x, y: at.y, angleDelta: Qt.point(0, 0), pixelDelta: Qt.point(0, -80), modifiers: 0 }, 0);
+        verify(!panorama.scroller.elastic.running);
+    }
 
     Component {
         id: panoramaComponent
