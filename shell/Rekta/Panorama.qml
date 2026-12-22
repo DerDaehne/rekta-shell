@@ -7,7 +7,9 @@ import QtQuick
 // sized in tile units, so a wider window shows more sections, never wider ones. Each child is a section (see
 // Section); a section scrolls vertically within itself, and the panorama is never taller than its box. When every
 // section fits nothing scrolls. Compact the sections stack and the panorama scrolls vertically, the wheel untouched.
-// An optional pivot of section titles follows the scroll and jumps to a section.
+// An optional pivot of section titles follows the scroll and jumps to a section; it shows as long as a section reaches
+// out of the window, and once every section shows whole it steps aside (navigation.md:62–69): the keys then go from
+// section to section from the panorama itself.
 //
 // facetRow is the same machinery for the facets of a wide pivot (rekta.css:330–340; rekta.js pivot(), :1313–1355):
 // no inset and no trailing spacer, the wheel not redirected, and the facet chosen is the one scrolled into view.
@@ -24,6 +26,12 @@ Item {
     property bool turnsWhole: false
     // The section strip: it follows the scroll, and choosing a title jumps to that section.
     property Pivot sectionStrip
+    // The strip that steps aside; one that picks the place is the place's title and never does (navigation.md:68).
+    property Pivot asideStrip: sectionStrip
+    // How high the panorama is with the strip aside. The answer is measured there, so the strip's coming and going does
+    // not turn it (rekta.js allInView(), :1163).
+    property real freeHeight: height
+    readonly property alias stripAside: reading.whole
     readonly property bool sideways: facetRow || Prefs.sizeClass(placeWidth, viewportHeight) === "sideways"
     readonly property real inset: facetRow ? 0 : sideways ? Tokens.spaceXl : Tokens.spaceM
     // The gap between the sections: space-xl, or as spread() makes it so that the window's edge never falls flush.
@@ -111,6 +119,38 @@ Item {
 
     function fits(): bool {
         return sideways && reading.reach <= width + Geometry.panoramaFitSlack;
+    }
+
+    // Whether sections of these widths side by side all show whole.
+    function showsWhole(sizes: var): bool {
+        const between = (sizes.length - 1) * spread(sizes, width - inset);
+        return sizes.reduce((sum, size) => sum + size, inset + between) <= width + Geometry.panoramaFitSlack;
+    }
+
+    function bodyOf(section: var): real {
+        return section instanceof Section && section.sectionWidth > 0 ? section.sectionWidth : sectionWidth;
+    }
+
+    function wholeWithoutStrip(sections: var): bool {
+        if (!sideways)
+            return reading.stackHeight <= freeHeight;
+        return showsWhole(sections.map(section => bodyOf(section) + (section instanceof Section ? section.gutterIn(freeHeight, false) : 0)));
+    }
+
+    // The strip steps aside or comes back. A panorama that is away keeps everything as it was; focus that stood on the
+    // strip goes to the panorama, and back once a row of facets has no tab stop of its own again (rekta.js stripAside(), :1436).
+    function settleStrip(sections: var) {
+        if (!row.visible || !sections.length)
+            return;
+        const whole = wholeWithoutStrip(sections);
+        const from = whole ? asideStrip : panorama;
+        const held = whole !== reading.whole && from !== null && from.activeFocus;
+        reading.whole = whole;
+        if (held && whole)
+            forceActiveFocus(Qt.OtherFocusReason);
+        else if (held && facetRow)
+            asideStrip.forceActiveFocus(Qt.OtherFocusReason);
+        reading.tabStop = whole;
     }
 
     // A panorama that reaches past its window never ends flush on a section's edge (layout.md "Never flush at the edge";
@@ -272,7 +312,7 @@ Item {
         row.children.forEach(wire);
         shape(sections);
         const stacked = !sideways;
-        const bodies = sections.map(section => section instanceof Section && section.sectionWidth > 0 ? section.sectionWidth : sectionWidth);
+        const bodies = sections.map(bodyOf);
         const sizes = sections.map((section, k) => bodies[k] + (section instanceof Section ? section.gutter : 0));
         reading.gap = spread(sizes, width - inset);
         let along = inset;
@@ -292,6 +332,7 @@ Item {
         markInSight(sections);
         keepReading();
         followLayout();
+        settleStrip(sections);
     }
 
     // A stacked section that grows or shrinks moves the ones below it under a still view, so the mark goes where the
@@ -378,13 +419,14 @@ Item {
         return sections.findIndex(p => p.x - flick.contentX + p.width > 1 + p.width / 2);
     }
 
-    activeFocusOnTab: !facetRow
+    activeFocusOnTab: !facetRow || reading.tabStop
     Accessible.role: Accessible.Pane
 
     onWidthChanged: relayout()
     onHeightChanged: relayout()
     onSectionWidthChanged: relayout()
     onInsetChanged: relayout()
+    onFreeHeightChanged: relayout()
     Window.onActiveFocusItemChanged: revealFocus()
     // A change of size class keeps the section being read, not an offset (layout.md, "Size classes").
     onSidewaysChanged: {
@@ -422,6 +464,23 @@ Item {
         return true;
     }
 
+    // Whether the section keys are the panorama's: the focus is on itself, or on the section they led to with the strip aside.
+    function takesSectionKeys(): bool {
+        if (!sideways || (facetRow && !stripAside))
+            return false;
+        const focused = Window.activeFocusItem;
+        return focused === panorama || (stripAside && sectionItems().some(section => section.headingFocused || section === focused));
+    }
+
+    // With the strip aside nothing scrolls and no title is marked, so the focus goes to the section, on its heading.
+    function focusSection(index: int) {
+        const section = sectionItems()[index];
+        if (typeof section.focusHeading === "function")
+            section.focusHeading();
+        else
+            section.forceActiveFocus(Qt.TabFocusReason);
+    }
+
     // Sideways: ← → PageUp PageDown jump a section, Home End to the ends; only on the panorama itself (rekta.js key(),
     // :1113). Stacked: pageKey().
     Keys.onPressed: event => {
@@ -430,7 +489,7 @@ Item {
             event.accepted = true;
             return;
         }
-        if (Window.activeFocusItem !== panorama || !sideways || facetRow || (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier)))
+        if (!takesSectionKeys() || (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier)))
             return;
         const last = sectionItems().length - 1;
         const at = reading.current;
@@ -444,7 +503,10 @@ Item {
         };
         if (!(event.key in moves))
             return;
-        goTo(Math.max(0, Math.min(last, moves[event.key])), false, false);
+        const to = Math.max(0, Math.min(last, moves[event.key]));
+        goTo(to, false, false);
+        if (stripAside)
+            focusSection(to);
         // A key is the user's: the scroll its jump causes is followed, only a click wins over that.
         // ponytail: following a key's own jump is Rekta 0.5.0's; 0.6.0 keeps its target marked for the whole glide, as
         // a click's (rekta.js:1071–1073).
@@ -457,6 +519,10 @@ Item {
 
         objectName: "reading"
         property int current: 0
+        // Every section shows whole, with the strip aside.
+        property bool whole: false
+        // `whole` once the focus has moved: Qt refuses to take the tab stop from the item in focus.
+        property bool tabStop: false
         // Jumped to a section by the strip: the scroll that follows is no reason to mark another (rekta.js `clicked`).
         property bool jumped: false
         property real reach: 0
@@ -493,6 +559,13 @@ Item {
         function panRoom(down: bool): bool {
             return panorama.panRoom(down);
         }
+    }
+
+    Binding {
+        target: panorama.asideStrip
+        property: "visible"
+        value: false
+        when: panorama.stripAside && panorama.asideStrip !== null && panorama.asideStrip.level !== "nav"
     }
 
     Connections {
@@ -564,6 +637,7 @@ Item {
     }
 
     FocusRing {
-        shown: panorama.activeFocus && !panorama.facetRow
+        objectName: "rowRing"
+        shown: panorama.activeFocus
     }
 }

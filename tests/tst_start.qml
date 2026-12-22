@@ -271,6 +271,7 @@ TestCase {
     }
 
     function test_the_start_place_is_a_panorama_as_wide_as_the_surface_under_the_pivots() {
+        start.width = 1200;
         openNow();
         const panorama = named("panorama");
         compare(panorama.mapToItem(start, 0, 0).x, 0);
@@ -1594,6 +1595,7 @@ TestCase {
     }
 
     function test_arrows_move_the_focus_through_the_tiles_and_the_ring_shows_only_then() {
+        start.width = 1200;
         openNow();
         const running = tilesIn("running");
         const pinned = tilesIn("pinned");
@@ -4187,6 +4189,7 @@ TestCase {
     }
 
     function test_tab_goes_from_the_pivot_to_the_field_and_on_to_the_strip_and_back_the_same_way() {
+        start.width = 1200;
         openNow();
         named("pivot").forceActiveFocus();
         keyClick(Qt.Key_Tab);
@@ -4200,6 +4203,7 @@ TestCase {
     }
 
     function test_in_the_field_left_and_right_stay_down_goes_to_the_strip_up_to_the_pivot_and_other_keys_go_on() {
+        start.width = 1200;
         openNow();
         mouseClick(searchField());
         for (const key of [Qt.Key_Left, Qt.Key_Right]) {

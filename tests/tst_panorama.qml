@@ -1661,6 +1661,142 @@ TestCase {
 
     // Contact sheets
 
+    // The strip steps aside (navigation.md:62–69).
+
+    function makeWithStrip(count: int): var {
+        const place = createTemporaryObject(stripAndPanoramaComponent, testCase);
+        place.strip.level = "facet";
+        for (let k = 0; k < count; k++)
+            sectionComponent.createObject(place.panorama.sectionParent, {
+                title: `section ${k}`,
+                tall: 100
+            });
+        return place;
+    }
+
+    function test_the_strip_stands_only_while_a_section_reaches_out_of_the_window() {
+        const place = makeWithStrip(2);
+        verify(!place.strip.visible, "two sections show whole");
+        sectionComponent.createObject(place.panorama.sectionParent, { title: "section 2", tall: 100 });
+        verify(place.strip.visible, "a third reaches out");
+        sectionAt(place.panorama, 2).visible = false;
+        verify(!place.strip.visible);
+        const full = Tokens.spaceXl + 2 * sectionWidth + Tokens.spaceXl;
+        place.panorama.width = full - 10;
+        verify(!place.strip.visible, "a smaller gap lets both show whole");
+        place.panorama.width = full - Tokens.spaceXl;
+        verify(place.strip.visible, "a narrower window cuts the second");
+    }
+
+    function test_a_strip_that_is_the_places_title_never_steps_aside() {
+        const place = makeWithStrip(2);
+        place.strip.level = "nav";
+        verify(place.panorama.stripAside);
+        verify(place.strip.visible);
+    }
+
+    function test_the_strip_s_own_room_does_not_turn_the_answer() {
+        const place = makeWithStrip(0);
+        const free = 600;
+        const changes = createTemporaryObject(spyComponent, testCase, { target: place.strip, signalName: "visibleChanged" });
+        place.panorama.height = Qt.binding(() => free - (place.strip.visible ? 60 : 0));
+        place.panorama.freeHeight = free;
+        // Each section fits 600 px and overflows 540.
+        for (let k = 0; k < 2; k++)
+            sectionComponent.createObject(place.panorama.sectionParent, { title: `section ${k}`, tall: 400 });
+        tryVerify(() => sectionAt(place.panorama, 1).contentHeight > 540);
+        verify(sectionAt(place.panorama, 1).contentHeight <= free);
+        // The narrowest width at which both show whole, so a scrollbar's gutter would not fit.
+        let width = 1400;
+        while (place.panorama.showsWhole([sectionWidth, sectionWidth]) && width > 1000)
+            place.panorama.width = --width;
+        place.panorama.width = ++width;
+        verify(!place.panorama.showsWhole([sectionWidth, sectionWidth + Geometry.scrollbarGutter]));
+        tryVerify(() => !place.strip.visible);
+        changes.clear();
+        for (const step of [width - 200, width, width - 200, width]) {
+            place.panorama.width = step;
+            waitForRendering(place.panorama);
+            compare(place.strip.visible, step !== width);
+        }
+        compare(changes.count, 4, "one change for each step");
+    }
+
+    function test_stacked_the_strip_stands_while_the_sections_reach_below_the_window() {
+        const place = makeWithStrip(2);
+        place.panorama.placeWidth = 700;
+        place.panorama.width = 700;
+        verify(!place.panorama.sideways);
+        tryVerify(() => sectionAt(place.panorama, 1).height > 100);
+        const tall = sectionAt(place.panorama, 1).y + sectionAt(place.panorama, 1).height;
+        place.panorama.freeHeight = tall + 100;
+        verify(!place.strip.visible);
+        place.panorama.freeHeight = tall - 1;
+        verify(place.strip.visible);
+    }
+
+    function test_a_panorama_that_is_away_keeps_its_strip_until_it_shows_again() {
+        const place = makeWithStrip(3);
+        verify(place.strip.visible);
+        place.panorama.visible = false;
+        sectionAt(place.panorama, 2).destroy();
+        wait(0);
+        verify(!place.panorama.stripAside);
+        place.panorama.visible = true;
+        tryVerify(() => place.panorama.stripAside);
+    }
+
+    function test_focus_on_the_strip_goes_to_the_panorama_as_the_strip_steps_aside() {
+        const place = makeWithStrip(3);
+        place.strip.forceActiveFocus();
+        verify(place.strip.activeFocus);
+        sectionAt(place.panorama, 2).visible = false;
+        verify(place.panorama.activeFocus);
+    }
+
+    function test_without_the_strip_the_keys_go_from_section_to_section_and_put_the_focus_on_its_heading() {
+        const place = makeWithStrip(2);
+        place.panorama.forceActiveFocus();
+        const steps = [[Qt.Key_Right, 1], [Qt.Key_Right, 1], [Qt.Key_Left, 0], [Qt.Key_End, 1], [Qt.Key_Home, 0]];
+        for (const [key, section] of steps) {
+            keyClick(key);
+            verify(sectionAt(place.panorama, section).headingFocused, `section ${section}`);
+            compare(place.panorama.currentIndex, section);
+        }
+    }
+
+    function makeWholeFacets(): var {
+        const place = createTemporaryObject(wideComponent, testCase);
+        const facet = k => findChild(place.facets, `facet${k}`).parent;
+        place.facets.width = facet(3).x + facet(3).width;
+        return place;
+    }
+
+    function test_facets_that_all_show_whole_need_no_strip_and_the_row_takes_its_tab_stop_and_keys() {
+        const place = makeWholeFacets();
+        const row = findChild(place.facets, "row");
+        verify(!place.strip.visible);
+        verify(row.activeFocusOnTab);
+        row.forceActiveFocus();
+        verify(findChild(row, "rowRing").shown, "the row shows where the focus is");
+        for (const [key, facet] of [[Qt.Key_Right, 1], [Qt.Key_End, 3], [Qt.Key_Left, 2], [Qt.Key_Home, 0]]) {
+            keyClick(key);
+            verify(findChild(place.facets, `facet${facet}`).parent.activeFocus, `facet ${facet}`);
+            compare(place.strip.currentIndex, facet, "the one chosen when the row goes narrow");
+        }
+    }
+
+    function test_focus_on_a_row_of_facets_goes_back_to_the_strip_when_the_strip_returns() {
+        const place = makeWholeFacets();
+        const row = findChild(place.facets, "row");
+        row.forceActiveFocus();
+        place.facets.width = 1400;
+        verify(place.strip.visible && place.strip.activeFocus);
+        verify(!row.activeFocusOnTab);
+        place.facets.width = 1000;
+        verify(!place.facets.wide && place.strip.visible, "narrow the strip is the only way to a facet");
+    }
+
     function test_contact_sheets_of_a_panorama_that_fits_and_one_that_overflows_in_both_themes() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");

@@ -5,8 +5,8 @@ import QtQuick
 // 0.75 × duration-moderate; the one left goes at once.
 //
 // With a `facetStrip` and from pivot-wide up (navigation.md:58–75; rekta.css:325–340; rekta.js pivot(), :1313–1355)
-// every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays (ponytail: also while
-// every facet shows whole, when Rekta's steps aside, navigation.md:62–69), follows the scroll
+// every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays while a facet reaches
+// out of the row, and steps aside once each shows whole (Panorama.asideStrip); it follows the scroll
 // (the facet scrolled into view is the one chosen) and jumps to a facet; Tab on the strip enters the facet chosen. A
 // facet taller than the row brings its own scroller. A pivot that picks the place never goes wide.
 Item {
@@ -112,6 +112,7 @@ Item {
         anchors.fill: parent
         visible: facets.wide
         facetRow: true
+        asideStrip: facets.wide ? facets.facetStrip : null
         // The facet scrolled into view becomes the one chosen (navigation.md:73).
         onCurrentIndexChanged: {
             if (facets.wide && facets.facetStrip && facets.facetStrip.currentIndex !== currentIndex)

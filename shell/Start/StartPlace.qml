@@ -139,10 +139,12 @@ FocusScope {
     // The panorama and the strip of the place the pivot has chosen.
     readonly property Panorama placePanorama: pivot.currentIndex === 0 ? panorama : appsPanorama
     readonly property Pivot placeStrip: pivot.currentIndex === 0 ? strip : appsStrip
+    // What stands above the tiles for the arrow keys: the strip, or the panorama itself while the strip is aside.
+    readonly property Item aboveTiles: placePanorama.stripAside ? placePanorama : placeStrip
     // The sections of "alle apps", [{title, first, count, units}] (Rules.letterSections).
     property var letterSections: []
     // The rows of tiles a section of "alle apps" holds under its heading; stacked, no letter splits.
-    readonly property real letterRows: rowsHeld(appsPanorama)
+    readonly property real letterRows: rowsOfLetters()
     // "angeheftet" is as many units wide as its tiles need in the rows it holds, at least four and only while it fits
     // with "heute" and "zuletzt" before the trailing inset; on a panorama past the window it keeps four (layout.md:243–245 against :33–34).
     readonly property int pinnedUnits: fittedPinnedUnits()
@@ -206,17 +208,27 @@ FocusScope {
     // KWin's own menu for a running window is asked for, its top left corner at `at` in the Start's window.
     signal windowMenuAsked(var window, point at)
 
-    // The rows of tiles a section of `place` holds under its heading; stacked, as many as it has.
-    function rowsHeld(place: Panorama): real {
+    // The rows of tiles a section of `place` holds under its heading, `placeHeight` high; stacked, as many as it has.
+    function rowsHeld(place: Panorama, placeHeight: real): real {
         if (!place.sideways)
             return Infinity;
-        return Math.max(1, Math.floor((place.height - 2 * Tokens.spaceXl - headingMeasure.height - Tokens.spaceL + Tokens.spaceS) / unitStep));
+        return Math.max(1, Math.floor((placeHeight - 2 * Tokens.spaceXl - headingMeasure.height - Tokens.spaceL + Tokens.spaceS) / unitStep));
+    }
+
+    // "alle apps" takes the rows it holds with its strip aside when its sections then all show whole, else those below the strip.
+    function rowsOfLetters(): real {
+        const free = rowsHeld(appsPanorama, appsPanorama.freeHeight);
+        const parts = Rules.letterSections((apps ?? []).map(app => app.name), free);
+        if (parts.length > 0 && appsPanorama.showsWhole(parts.map(part => part.units * unitStep)))
+            return free;
+        return rowsHeld(appsPanorama, appsPanorama.freeHeight - appsStrip.height);
     }
 
     // What a neighbour's scrollbar adds to its width, read from its content and the panorama's box, which the panorama's layout
-    // does not write: "angeheftet" then follows in the same pass as the neighbour overflows.
+    // does not write: "angeheftet" then follows in the same pass as the neighbour overflows. The box is the one with the
+    // strip aside: while a section reaches out of the window and the strip stands, "angeheftet" keeps its four units anyway.
     function gutterOf(neighbour: Section): real {
-        return neighbour.gutterIn(panorama.height, !panorama.sideways);
+        return neighbour.gutterIn(panorama.freeHeight, !panorama.sideways);
     }
 
     function fittedPinnedUnits(): int {
@@ -227,7 +239,7 @@ FocusScope {
         const after = todaySection.sectionWidth + gutterOf(todaySection) + Tokens.spaceXl + (showRecent ? recentSection.sectionWidth + gutterOf(recentSection) + Tokens.spaceXl : 0);
         const free = panorama.width - 2 * panorama.inset - before - after;
         const room = Math.floor(free / unitStep);
-        const rows = rowsHeld(panorama);
+        const rows = rowsHeld(panorama, panorama.freeHeight);
         let units = 4;
         while (units < room && pinnedGrid.rowsOf(shownPins, units) > rows)
             units++;
@@ -1501,7 +1513,7 @@ FocusScope {
         else if (direction === "left")
             pivot.select(0);
         else if (direction === "up")
-            placeStrip.forceActiveFocus();
+            aboveTiles.forceActiveFocus();
     }
 
     // Up and down between the pivot, the strip and the tiles, when no tile has the focus: down goes the way into the place
@@ -1511,12 +1523,12 @@ FocusScope {
         const onStrip = placeStrip.activeFocus;
         const inPanorama = placePanorama.activeFocus || headingFocused();
         if (direction === "down" && (pivot.activeFocus || searchField.inputFocus) && !searching)
-            placeStrip.forceActiveFocus();
+            aboveTiles.forceActiveFocus();
         else if (direction === "up" && searchField.inputFocus)
             pivot.forceActiveFocus();
         else if (direction === "down" && (onStrip || inPanorama))
             readTiles()[0]?.forceActiveFocus();
-        else if (direction === "up" && onStrip)
+        else if (direction === "up" && (onStrip || (inPanorama && placePanorama.stripAside)))
             pivot.forceActiveFocus();
         else if (direction === "up" && inPanorama)
             placeStrip.forceActiveFocus();
@@ -2081,9 +2093,10 @@ FocusScope {
                 id: panorama
 
                 objectName: "panorama"
-                y: strip.y + strip.height
+                y: strip.y + (stripAside ? 0 : strip.height)
                 width: parent.width
                 height: parent.height - y
+                freeHeight: parent.height - strip.y
                 placeWidth: start.width
                 viewportHeight: start.height
                 sectionStrip: strip
@@ -2300,9 +2313,10 @@ FocusScope {
                 id: appsPanorama
 
                 objectName: "appsPanorama"
-                y: appsStrip.y + appsStrip.height
+                y: appsStrip.y + (stripAside ? 0 : appsStrip.height)
                 width: parent.width
                 height: parent.height - y
+                freeHeight: parent.height - appsStrip.y
                 placeWidth: start.width
                 viewportHeight: start.height
                 sectionStrip: appsStrip

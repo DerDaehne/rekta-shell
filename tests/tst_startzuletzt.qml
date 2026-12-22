@@ -253,7 +253,7 @@ TestCase {
     }
 
     function test_zuletzt_that_overflows_leaves_room_for_its_scrollbar_gutter_when_angeheftet_widens() {
-        makeScene(testCase, 1920, 900, true);
+        makeScene(testCase, 1920, 840, true);
         start.pinned = Array.from({
             length: 60
         }, (_, i) => fakeApp(`app ${i}`, 1));

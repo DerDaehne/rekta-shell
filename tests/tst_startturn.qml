@@ -112,6 +112,7 @@ TestCase {
     }
 
     function test_opening_the_pivot_rises_at_once_then_the_search_field_the_strip_and_the_rest_a_greet_step_apart_after_75_percent_of_the_pivot() {
+        start.width = 1200;
         holdTheOpening();
         const turns = turner.arrivingTurns;
         verifyRising(turns);
@@ -143,6 +144,7 @@ TestCase {
     }
 
     function test_nothing_but_the_pivot_moves_until_262_5_ms_and_then_the_next_part_follows() {
+        start.width = 1200;
         holdTheOpening();
         const others = turner.arrivingTurns.filter(turn => turn.part.item !== named("pivot"));
         for (let time = 0; time < 262.5; time += 1000 / 240) {

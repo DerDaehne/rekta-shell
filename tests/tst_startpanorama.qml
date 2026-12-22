@@ -267,7 +267,7 @@ TestCase {
         verify(units > 4, `${units} units`);
         compare(grid.columns, units);
         verifyNothingCut();
-        verify(grid.rowsOf(data.pinned, units - 1) > start.rowsHeld(named("panorama")), "one unit fewer would cut a row");
+        verify(grid.rowsOf(data.pinned, units - 1) > start.rowsHeld(named("panorama"), named("panorama").height), "one unit fewer would cut a row");
         lastSectionStopsAtTheInset();
         verify(named("panorama").fit);
     }
@@ -343,7 +343,7 @@ TestCase {
 
     function test_pinned_that_fits_its_rows_in_the_units_it_takes_has_no_scrollbar_gutter_and_keeps_them() {
         const grid = findChild(named("pinned"), "grid");
-        const rows = start.rowsHeld(named("panorama"));
+        const rows = start.rowsHeld(named("panorama"), named("panorama").freeHeight);
         let count = 1;
         while (grid.rowsOf(appsPinned(count), 4) <= rows)
             count++;
@@ -813,7 +813,7 @@ TestCase {
     // The keys
 
     function test_tab_runs_pivot_search_field_strip_panorama_then_the_tiles_in_reading_order() {
-        openNow();
+        openAt(1200, 900);
         named("pivot").forceActiveFocus();
         keyClick(Qt.Key_Tab);
         verify(findChild(named("searchField"), "input").activeFocus, "the search field");
@@ -875,7 +875,7 @@ TestCase {
     }
 
     function test_arrows_go_from_the_pivot_to_the_strip_and_on_to_the_first_tile_of_the_section_read_and_back() {
-        openNow();
+        openAt(1200, 900);
         named("pivot").forceActiveFocus();
         keyClick(Qt.Key_Down);
         verify(named("sectionStrip").activeFocus);
@@ -889,6 +889,67 @@ TestCase {
         keyClick(Qt.Key_Right);
         keyClick(Qt.Key_Down);
         verify(tilesIn("pinned")[0].activeFocus, "the first tile of the section chosen");
+    }
+
+    // Without the strip (navigation.md:62–69)
+
+    function test_a_start_whose_sections_all_show_whole_has_no_strip_and_its_sections_take_the_room() {
+        openAt(1920, 1080);
+        verify(!named("sectionStrip").visible);
+        compare(named("panorama").y, named("sectionStrip").y, "where the strip would stand");
+        compare(named("panorama").height, named("panorama").freeHeight);
+        start.width = 1200;
+        verify(named("sectionStrip").visible);
+        compare(named("panorama").y, named("sectionStrip").y + named("sectionStrip").height);
+    }
+
+    function test_without_the_strip_arrows_go_from_the_pivot_to_the_panorama_and_on_to_the_tiles_and_back() {
+        openAt(1920, 1080);
+        named("pivot").forceActiveFocus();
+        keyClick(Qt.Key_Down);
+        verify(named("panorama").activeFocus);
+        keyClick(Qt.Key_Down);
+        verify(tilesIn("running")[0].activeFocus);
+        keyClick(Qt.Key_Up);
+        verify(named("panorama").activeFocus, "up from the top row");
+        keyClick(Qt.Key_Right);
+        verify(named("pinned").headingFocused, "a section further");
+        keyClick(Qt.Key_Down);
+        verify(tilesIn("pinned")[0].activeFocus, "into the section reached");
+        keyClick(Qt.Key_Up);
+        keyClick(Qt.Key_Up);
+        verify(named("pivot").activeFocus);
+    }
+
+    function test_without_the_strip_tab_goes_from_the_search_field_to_the_panorama() {
+        openAt(1920, 1080);
+        findChild(named("searchField"), "input").forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        verify(named("panorama").activeFocus);
+    }
+
+    function test_a_window_that_grows_until_every_section_shows_takes_the_focus_from_the_strip_to_the_panorama() {
+        openAt(1200, 900);
+        named("sectionStrip").forceActiveFocus();
+        start.width = 1920;
+        verify(!named("sectionStrip").visible);
+        verify(named("panorama").activeFocus);
+    }
+
+    // At some of these sizes the sections show whole only with the strip's room: the answer must not turn back and forth.
+    function test_at_any_size_the_strip_settles_at_once() {
+        openAt(1920, 1080, { pinned: appsPinned(40) });
+        const strip = named("sectionStrip");
+        for (let height = 1080; height >= 500; height -= 20) {
+            for (const width of [1920, 1200]) {
+                start.height = height;
+                start.width = width;
+                const at = strip.visible;
+                waitForRendering(start);
+                compare(strip.visible, at, `${width} × ${height}`);
+                compare(at, !named("panorama").fit, `${width} × ${height}`);
+            }
+        }
     }
 
     function test_down_with_nothing_in_focus_goes_to_the_first_tile() {
@@ -985,7 +1046,7 @@ TestCase {
         compare(named("panorama").y, named("sectionStrip").y + named("sectionStrip").height, "the sections start right under the strip");
         compare(named("pivot").x, Tokens.spaceM);
         compare(named("sectionStrip").x, Tokens.spaceM);
-        start.width = 1600;
+        start.width = 1200;
         start.height = 900;
         verify(named("panorama").sideways);
         compare(named("pivot").x, Tokens.spaceXl);
@@ -1145,7 +1206,7 @@ TestCase {
     // The search, Escape and back
 
     function test_typing_replaces_the_strip_and_the_panorama_with_the_search_and_clearing_brings_them_back() {
-        openNow();
+        openAt(1200, 900);
         start.searchEscape = "back";
         verify(named("sectionStrip").visible);
         keyClick(Qt.Key_K);
@@ -1157,7 +1218,7 @@ TestCase {
         verify(!named("startPlace").visible);
         verify(named("results").visible);
         compare(named("searchTitle").x, named("pivot").x);
-        compare(named("searchTitle").width, 6 * start.unitStep - Tokens.spaceS, "six units at 1600");
+        compare(named("searchTitle").width, 6 * start.unitStep - Tokens.spaceS, "six units at 1200");
         compare(named("results").width, named("searchTitle").width + 2 * named("results").ringRoom);
         keyClick(Qt.Key_Escape);
         tryVerify(() => !start.searching);
@@ -1202,6 +1263,7 @@ TestCase {
     // The turn
 
     function test_the_titles_of_both_pivots_turn_with_the_start_place() {
+        start.width = 1200;
         Prefs.motion = "on";
         start.open();
         const turner = findChild(start, "turn");
@@ -1213,7 +1275,7 @@ TestCase {
 
     function test_a_change_of_place_takes_the_strip_out_and_back_in() {
         Prefs.motion = "on";
-        openNow();
+        openAt(1200, 900);
         named("pivot").select(1);
         const going = findChild(start, "turn").leavingTurns.map(turn => turn.part.item);
         verify(going.includes(named("sectionStrip")), "the strip leaves with the start place");

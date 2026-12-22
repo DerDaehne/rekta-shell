@@ -293,7 +293,26 @@ TestCase {
             openOnAllApps(desktopApps, 1920, height);
             compare(start.letterTiles().map(tile => tile.name), desktopApps, `every app once at ${height}`);
             compare(named("appsStrip").titles, sections().map(section => section.title));
-            compare(named("appsPanorama").y, named("panorama").y, "where the start place's panorama begins");
+            compare(named("appsStrip").height, named("sectionStrip").height, "as high as the start place's strip with its titles");
+            compare(named("appsPanorama").y, named("appsStrip").y + named("sectionStrip").height);
+        }
+    }
+
+    function test_few_apps_need_no_strip_and_their_sections_hold_the_rows_its_room_gives() {
+        openOnAllApps(desktopApps.slice(0, 6), 1920, 1080);
+        const panorama = named("appsPanorama");
+        verify(!named("appsStrip").visible);
+        compare(panorama.y, named("appsStrip").y);
+        for (let height = 1080; height > 600; height -= 20) {
+            start.height = height;
+            compare(start.letterRows, start.rowsHeld(panorama, panorama.height), `at ${height}`);
+            verify(!named("appsStrip").visible);
+        }
+        openOnAllApps(desktopApps, 1920, 1080);
+        verify(named("appsStrip").visible);
+        for (let height = 1080; height > 600; height -= 20) {
+            start.height = height;
+            compare(start.letterRows, start.rowsHeld(named("appsPanorama"), named("appsPanorama").height), `with the strip at ${height}`);
         }
     }
 

@@ -246,6 +246,12 @@ TestCase {
         notify({ summary: "cleo" });
     }
 
+    // Three notifications of two lines of text each.
+    function threeLong() {
+        for (const summary of ["anna", "ben", "cleo"])
+            notify({ summary, body: "lunch at noon, and after that the second chapter of the book for tonight?" });
+    }
+
     // The rows in "heute", from the top, leaving ones too.
     function rows(): var {
         return findChild(today, "todayRows").children.filter(child => child instanceof MessageRow);
@@ -285,12 +291,12 @@ TestCase {
     }
 
     function test_heute_that_overflows_leaves_room_for_its_scrollbar_gutter_when_angeheftet_widens() {
-        makeScene(testCase, 1920, 520);
+        makeScene(testCase, 1920, 490);
         start.pinned = Array.from({
             length: 60
         }, (_, i) => fakeApp(`app ${i}`, 1));
         play({});
-        three();
+        threeLong();
         openNow();
         const section = named("today");
         tryCompare(section, "gutter", Geometry.scrollbarGutter);
@@ -311,7 +317,7 @@ TestCase {
         start.pinned = Array.from({
             length: 60
         }, (_, i) => fakeApp(`app ${i}`, 1));
-        three();
+        threeLong();
         openNow();
         const unit = start.unitStep;
         start.width = 3 * Tokens.spaceXl + 2 * unit + 7 * unit + Geometry.scrollbarGutter + 2;
