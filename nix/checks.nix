@@ -473,9 +473,11 @@ in
       echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, beadsTrack, rowHeight, surface2 or a soft status role)" >&2
       exit 1
     fi
-    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bduration(Float|PivotGlide|PivotSize)\b' ${../shell} ${../settings} ${../lockscreen} ${../splash} |
-      grep -vE '^[^:]*/(Rekta/(Tooltip|FloatSurface|Panorama|Pivot)|contents/lockscreen/LockClock)\.qml:'; then
-      echo "the shell reads a deprecated Rekta duration (durationFloat, durationPivotGlide or durationPivotSize): take durationShort or durationModerate" >&2
+    readers=$(grep -rlE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bduration(Float|PivotGlide|PivotSize)\b' ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin} |
+      sed -E 's|^/nix/store/[^/]+/||' | LC_ALL=C sort | tr '\n' ' ')
+    if [ "$readers" != "Rekta/FloatSurface.qml Rekta/Panorama.qml Rekta/Pivot.qml Rekta/Tooltip.qml contents/lockscreen/LockClock.qml " ]; then
+      echo "the files that read a deprecated Rekta duration (durationFloat, durationPivotGlide or durationPivotSize) are not the ones listed here: $readers" >&2
+      echo "a new one takes durationShort or durationModerate; one that has moved on leaves the list" >&2
       exit 1
     fi
     if grep -rnE --include='*.qml' --exclude=Tokens.qml '\b(radius|(top|bottom)(Left|Right)Radius): ' ${../shell} ${../settings} ${../lockscreen} ${../splash} |
