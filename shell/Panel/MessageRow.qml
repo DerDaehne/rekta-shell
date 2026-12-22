@@ -14,6 +14,8 @@ import Rekta
 Item {
     id: row
 
+    // One row to a scroll (Elastic) and to a change of place.
+    readonly property bool turnsWhole: true
     required property int index
     required property int order
     // The name of the program that sent it, empty for none.

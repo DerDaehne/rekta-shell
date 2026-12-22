@@ -109,6 +109,8 @@ internal ListRow ListRow.qml
 Tint 1.0 Tint.qml
 internal Press Press.qml
 Reveal 1.0 Reveal.js
+Scroller 1.0 Scroller.qml
+Elastic 1.0 Elastic.qml
 Section 1.0 Section.qml
 ThinScrollbar 1.0 ThinScrollbar.qml
 RowArrival 1.0 RowArrival.qml

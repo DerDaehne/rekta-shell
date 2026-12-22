@@ -105,7 +105,7 @@ Item {
         }
     }
 
-    Flickable {
+    Scroller {
         id: row
 
         objectName: "row"
@@ -115,7 +115,7 @@ Item {
         contentWidth: tileRow.width
         contentHeight: height
         flickableDirection: Flickable.HorizontalFlick
-        boundsBehavior: Flickable.StopAtBounds
+        elastic.parts: tileRow
         // `justify-content: safe center`: in the middle while it fits, from its leading edge once it does not.
         leftMargin: Math.max(0, (width - tileRow.width) / 2)
 

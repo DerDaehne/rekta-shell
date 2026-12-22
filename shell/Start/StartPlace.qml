@@ -1583,6 +1583,7 @@ FocusScope {
         const view = scrollerOf(item);
         if (!view)
             return;
+        (view as Scroller)?.elastic.rest();
         const at = item.mapToItem(view.contentItem, 0, 0);
         const room = ringRoomOf(view);
         view.contentY = shownFrom(view.contentY, view.height, view.contentHeight, at.y - room, item.height + 2 * room);
@@ -2482,7 +2483,7 @@ FocusScope {
 
         // The apps whose name matches, as one row of tiles in the search's grid, space-xl above and below as a section
         // (rekta.css:1265).
-        Flickable {
+        Scroller {
             id: results
 
             readonly property real ringRoom: Geometry.focusRingOffset + Geometry.focusRingWidth
@@ -2499,7 +2500,6 @@ FocusScope {
             clip: true
             contentHeight: rowsColumn.y + rowsColumn.height + Tokens.spaceXl
             flickableDirection: Flickable.VerticalFlick
-            boundsBehavior: Flickable.StopAtBounds
 
             TileGrid {
                 id: hitsGrid

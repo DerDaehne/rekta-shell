@@ -284,6 +284,10 @@ QtObject {
     // A wheel line counts 16 px (`deltaMode === 1 ? 16`, rekta.js:1111, :1240)
     readonly property real wheelLinePixels: 16
 
+    // Scrolling has come to rest once what it shifted is gone but for this, `gap < 0.05 && Math.abs(give) < 0.05`
+    // (rekta.js elastic(), :5072)
+    readonly property real scrollRestShift: 0.05
+
     // A panorama fits with 1px to spare, `before(n) + (n - 1) * g <= edge + 1`; the window's edge is inside a section
     // within half a pixel, `… + xl <= edge + 0.5 && edge - 0.5 <= … - xl` (rekta.js spread(), :1139–1140)
     readonly property real panoramaFitSlack: 1

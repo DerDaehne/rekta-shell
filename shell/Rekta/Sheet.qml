@@ -240,7 +240,7 @@ Item {
             width: parent.width
             height: parent.height
 
-            Flickable {
+            Scroller {
                 id: scroller
 
                 // `padding: space-l space-m`, space-xl at the sides in a sideways viewport (rekta.css:1188, :1565–1569)
@@ -251,7 +251,6 @@ Item {
                 contentWidth: width
                 contentHeight: 2 * Tokens.spaceL + (sheet.asking ? question.height : form.height)
                 interactive: contentHeight > height
-                boundsBehavior: Flickable.StopAtBounds
                 clip: true
 
                 // `.rk-sheet > * + * { margin-top: space-m }` (rekta.css:1197)

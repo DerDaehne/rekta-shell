@@ -21,6 +21,8 @@ FocusScope {
     property int active: -1
     // A scroller lets its rows turn one by one in a place change.
     readonly property bool turnsWhole: false
+    readonly property alias scroller: view
+    readonly property alias elastic: answering
 
     signal shown(int index)
 
@@ -38,7 +40,9 @@ FocusScope {
     // Moves the active row there and scrolls just far enough to show it whole.
     function moveTo(index: int) {
         active = Math.max(0, Math.min(rows.length - 1, index));
+        const from = view.contentY;
         view.positionViewAtIndex(active, ListView.Contain);
+        answering.answer(view.contentY - from, (index - active) * Tokens.controlHeight);
     }
 
     // Where a key moves the active row, a page being the rows in view less one (rekta.js:4142–4143); undefined for a
@@ -111,8 +115,15 @@ FocusScope {
         clip: true
         model: list.loading ? [] : list.rows
         cacheBuffer: Geometry.listRowsAround * Tokens.controlHeight
-        boundsBehavior: Flickable.StopAtBounds
+        boundsBehavior: answering.bounds
+        boundsMovement: answering.stop
         keyNavigationEnabled: false
+
+        Elastic {
+            id: answering
+
+            view: list.scroller
+        }
 
         delegate: ListRow {
             required property int index

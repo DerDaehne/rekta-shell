@@ -38,6 +38,7 @@ Item {
     // Scrolls a row into view, as focus does on the web.
     function reveal(row: Item) {
         column.forceLayout();
+        scroller.elastic.rest();
         const top = row.mapToItem(column, 0, 0).y;
         scroller.contentY = Math.min(top, Math.max(scroller.contentY, top + row.height - scroller.height));
     }
@@ -146,7 +147,7 @@ Item {
         border.width: Geometry.floatBorder
         border.color: Tokens.color.textContrastMedium
 
-        Flickable {
+        Scroller {
             id: scroller
 
             objectName: "scroller"
@@ -155,7 +156,6 @@ Item {
             contentWidth: width
             contentHeight: column.implicitHeight
             interactive: contentHeight > height
-            boundsBehavior: Flickable.StopAtBounds
             clip: true
 
             Column {

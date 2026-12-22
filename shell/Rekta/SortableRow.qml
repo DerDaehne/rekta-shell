@@ -5,6 +5,8 @@ import QtQuick
 Item {
     id: row
 
+    // One row to a scroll (Elastic) and to a change of place.
+    readonly property bool turnsWhole: true
     required property int index
     // What the row is called, in the grip's name and every announcement.
     property string name

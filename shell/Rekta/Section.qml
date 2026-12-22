@@ -60,7 +60,7 @@ Item {
     onHeightChanged: fitGutter()
     onStackedChanged: fitGutter()
 
-    Flickable {
+    Scroller {
         id: scroller
 
         // The scroll padding of a focus brought into view (rekta.css:1653 `scroll-padding-block`).
@@ -73,7 +73,6 @@ Item {
         contentHeight: section.implicitHeight
         interactive: !section.stacked
         flickableDirection: Flickable.VerticalFlick
-        boundsBehavior: Flickable.StopAtBounds
         clip: !section.stacked
 
         Item {

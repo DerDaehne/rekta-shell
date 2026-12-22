@@ -13,8 +13,6 @@ MenuItem {
     readonly property bool best: row.entry?.best === true
     // As a tile that opens: the arrow keys reach it.
     readonly property bool opens: true
-    // A place change turns a row as one part.
-    readonly property bool turnsWhole: true
 
     signal activated
 

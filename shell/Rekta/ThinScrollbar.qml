@@ -77,7 +77,9 @@ Item {
             if (!pressed || bar.travel <= 0)
                 return;
             const to = scrolledFrom + (sceneY(mouse) - pressedAt) * bar.range / bar.travel;
+            const from = bar.view.contentY;
             bar.view.contentY = Math.max(bar.view.originY, Math.min(bar.view.originY + bar.range, to));
+            (bar.view as Scroller)?.elastic.answer(bar.view.contentY - from, 0);
         }
     }
 }

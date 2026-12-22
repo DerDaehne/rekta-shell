@@ -13,7 +13,7 @@ import Rekta
 // once (states.md:384–386): by the back row here, by Escape and ← through the panel.
 // Choosing in place works inside it (states.md:293–304, :359–360): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
-Flickable {
+Scroller {
     id: level
 
     property string name
@@ -168,7 +168,6 @@ Flickable {
     contentWidth: width
     contentHeight: naturalHeight
     interactive: contentHeight > height
-    boundsBehavior: Flickable.StopAtBounds
     clip: true
     onContentYChanged: Tips.hide()
     Accessible.role: Accessible.Pane

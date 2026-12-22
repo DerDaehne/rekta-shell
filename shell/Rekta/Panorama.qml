@@ -79,13 +79,25 @@ Item {
             return shiftSideways(e);
         const routed = WheelLatch.route(reading.gesture, e, now, Tokens.durationWheelLatch, host);
         reading.gesture = routed.gesture;
+        if (routed.action === "pass")
+            giveAtEnd(e);
         if (routed.fresh && routed.action === "pass")
             fallThrough(e);
         if (routed.action === "inner")
             return scrollVertically(routed.gesture.inner, e.dy);
         if (routed.action === "pan")
             return scrollSideways(e.dy);
+        if (routed.action === "swallow")
+            (routed.gesture.inner as Scroller)?.elastic.answer(0, e.dy);
         return shiftSideways(e) || routed.action === "swallow";
+    }
+
+    // Wheeled on at its end the panorama gives, but not over a section that scrolls: that one hears the wheel itself, and
+    // only the nearest scroller answers (rekta.js boxAt(), :5092).
+    function giveAtEnd(e: var) {
+        const vertical = Math.abs(e.dy) > Math.abs(e.dx);
+        if (!e.ctrl && !e.shift && !(vertical && (innerScrollerAt(true) ?? innerScrollerAt(false))))
+            flick.elastic.answer(0, vertical ? e.dy : e.dx);
     }
 
     // The first event of a gesture that the panorama cannot move its way, and no one's native scroll does: it is the host's.
@@ -248,18 +260,21 @@ Item {
     function scrollSideways(by: real): bool {
         const to = Math.max(0, Math.min(mostScroll(), flick.contentX + by));
         flick.cancelFlick();
-        const moved = to !== flick.contentX;
-        if (moved)
+        const moved = to - flick.contentX;
+        if (moved !== 0)
             takeOver();
         flick.contentX = to;
-        return moved;
+        flick.elastic.answer(moved, by);
+        return moved !== 0;
     }
 
     function scrollVertically(flickable: var, by: real): bool {
         const top = flickable.originY - flickable.topMargin;
         const bottom = Math.max(top, flickable.originY + flickable.contentHeight + flickable.bottomMargin - flickable.height);
         flickable.cancelFlick();
-        flickable.contentY = Math.max(top, Math.min(bottom, flickable.contentY + by));
+        const from = flickable.contentY;
+        flickable.contentY = Math.max(top, Math.min(bottom, from + by));
+        (flickable as Scroller)?.elastic.answer(flickable.contentY - from, by);
         return true;
     }
 
@@ -460,7 +475,9 @@ Item {
         userScroll();
         takeOver();
         flick.cancelFlick();
+        const from = flick.contentY;
         flick.contentY = Math.max(0, Math.min(mostScroll(), moves[event.key]));
+        flick.elastic.answer(flick.contentY - from, moves[event.key] - from);
         return true;
     }
 
@@ -580,7 +597,7 @@ Item {
         target: panorama.sectionStrip
     }
 
-    Flickable {
+    Scroller {
         id: flick
 
         // The scroll padding of a focus a stacked panorama brings into view (rekta.css:1653 `scroll-padding-block`).
@@ -591,8 +608,9 @@ Item {
         clip: true
         interactive: !panorama.fit
         flickableDirection: panorama.sideways ? Flickable.HorizontalFlick : Flickable.VerticalFlick
-        boundsBehavior: Flickable.DragOverBounds
         boundsMovement: Flickable.StopAtBounds
+        elastic.parts: row
+        elastic.hearsWheel: false
         contentWidth: panorama.extent().width
         contentHeight: panorama.extent().height
 

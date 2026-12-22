@@ -10,6 +10,8 @@ import QtQuick
 Item {
     id: item
 
+    // One row to a scroll (Elastic) and to a change of place.
+    readonly property bool turnsWhole: true
     property string text
     // item | checkbox | radio | option
     property string kind: "item"

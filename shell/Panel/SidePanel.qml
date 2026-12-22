@@ -384,7 +384,7 @@ FocusScope {
             }
 
             // As wide as the ground, so the focus ring of a control at the content's edge is not cut off.
-            Flickable {
+            Scroller {
                 id: scroller
 
                 objectName: "scroller"
@@ -400,7 +400,6 @@ FocusScope {
                 // going rather than on hiding.
                 enabled: sidePanel.openLevel === null
                 interactive: contentHeight > height
-                boundsBehavior: Flickable.StopAtBounds
                 onContentYChanged: Tips.hide()
                 clip: true
 

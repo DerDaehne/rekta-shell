@@ -769,7 +769,7 @@ FocusScope {
             visible: index === 0
 
             // The scroller clips, so it reaches a ring's reach past the page on both sides and the groups stand where the page does.
-            Flickable {
+            Scroller {
                 objectName: `scroll-${page.index}`
                 x: -Geometry.focusRingReach
                 width: page.width + 2 * Geometry.focusRingReach
@@ -778,7 +778,6 @@ FocusScope {
                 contentWidth: width
                 contentHeight: grid.height
                 flickableDirection: Flickable.VerticalFlick
-                boundsBehavior: Flickable.StopAtBounds
 
                 Grid {
                     id: grid
