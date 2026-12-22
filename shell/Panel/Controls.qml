@@ -9,10 +9,10 @@ import Settings
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
-// (states.md:315–394); a tile never changes data. What is used most stands above the grid, from the top: what a media
+// (states.md:315–394); a tile never changes data. What is used most stands directly above the grid: what a media
 // player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
-// button. The free space lies between the two (ponytail: Rekta puts it above both, states.md:342–347), and a panel
-// taller than its room scrolls as one, the grid last. The host
+// button. All of it is one block at the foot, which grows upward; the free space lies above it (states.md:341–349), and
+// a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
 // then a button that mutes before the volume slider; between the output and the input each stream another program
 // plays has a row with a button and a slider of its own; netz,
@@ -172,17 +172,24 @@ Item {
     // A secured network joins with the password the sheet asked for.
     signal passwordChosen(var network, string password)
 
+    // A part the open level would leave cut off does not show beside it. Its `top` in the facet is handed in so that a part
+    // that moves is asked again.
+    function besideLevel(part: Item, top: real): real {
+        return openLevel?.cuts(part) ? 0 : 1;
+    }
+
     function columnsOf(area: string): int {
         return PanelTiles.columnsOf(shownWide, area);
     }
 
-    // The tiles whose width changes glide to their new places and sizes (motion.md:235); nothing moves when the same tiles stay
+    // The tiles whose width changes glide to their new places and sizes (motion.md:235), and what stands above the
+    // grid with them; nothing moves when the same tiles stay
     // wide, and a panel that does not show has no tiles to glide.
     function followWide() {
         if (PanelTiles.same(wide, shownWide))
             return;
         const next = wide;
-        tilePresence.change([], areaGrid.shownTiles(), () => shownWide = next, () => [], 0);
+        tilePresence.change([], [above, ...areaGrid.shownTiles()], () => shownWide = next, () => [], 0);
     }
 
     // A tile asks for its menu at `at` in the tile (collections.md:125–130): the sizes, the current one chosen, standing
@@ -482,9 +489,10 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1240): what stands above the grid,
-    // at least space-m free, then the grid. ponytail: Rekta's free room lies above both (rekta.css:1269–1270).
-    readonly property real contentHeight: above.height + Tokens.spaceM + areaGrid.height
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1240): space-m below the head
+    // (rekta.css:1216), what stands above the grid, space-m, then the grid; free room lies above them all
+    // (rekta.css:1269–1270).
+    readonly property real contentHeight: Tokens.spaceM + above.height + Tokens.spaceM + areaGrid.height
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, contentHeight)
     onPlayingChanged: followStreams()
     onWideChanged: followWide()
@@ -578,55 +586,58 @@ Item {
         }
     }
 
-    // What stands above the grid (states.md:350–360), here from the panel's top.
+    // What stands directly above the grid (states.md:350–360), its parts space-m apart (rekta.css:1269).
     Column {
         id: above
 
         objectName: "above"
+        y: areaGrid.y - Tokens.spaceM - height
         width: parent.width
+        spacing: Tokens.spaceM
 
         NowPlaying {
+            id: nowPlaying
+
             objectName: "nowPlaying"
             choice: controls.choice
+            opacity: controls.besideLevel(nowPlaying, above.y + y)
         }
 
-        // The sliders used most and the states switched most, a section without a heading (layout.md:88–149): space-xl
-        // above and below, space-m between its parts.
-        Column {
-            objectName: "quick"
-            width: parent.width
-            topPadding: Tokens.spaceXl
-            bottomPadding: Tokens.spaceXl
-            spacing: Tokens.spaceM
+        VolumeRow {
+            id: outputRow
 
-            VolumeRow {
-                node: controls.output
-                kind: "output"
-                name: "ausgang"
-                glyph: "speaker"
+            opacity: controls.besideLevel(outputRow, above.y + y)
+            node: controls.output
+            kind: "output"
+            name: "ausgang"
+            glyph: "speaker"
+        }
+
+        Repeater {
+            model: controls.displays
+
+            BrightnessRow {
+                id: displayRow
+
+                opacity: controls.besideLevel(displayRow, above.y + y)
             }
+        }
 
-            Repeater {
-                model: controls.displays
+        // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
+        // row of two space-s apart (forms.md:146–162; rekta.css:419). ponytail: Rekta 0.7.0 makes a single such state
+        // a row with a switch (forms.md:136–144) and keeps toggle buttons for two to four side by side.
+        ToggleButton {
+            id: darkButton
 
-                BrightnessRow {}
-            }
-
-            // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
-            // row of two space-s apart (forms.md:146–162; rekta.css:419). ponytail: Rekta 0.7.0 makes a single such state
-            // a row with a switch (forms.md:136–144) and keeps toggle buttons for two to four side by side.
-            ToggleButton {
-                id: darkButton
-
-                objectName: "dark"
-                width: (parent.width - Tokens.spaceS) / 2
-                icon: "theme"
-                text: "dunkel"
-                onWord: "an"
-                offWord: "aus"
-                checked: controls.dark
-                onToggled: controls.setDark(checked)
-            }
+            objectName: "dark"
+            opacity: controls.besideLevel(darkButton, above.y + y)
+            width: (parent.width - Tokens.spaceS) / 2
+            icon: "theme"
+            text: "dunkel"
+            onWord: "an"
+            offWord: "aus"
+            checked: controls.dark
+            onToggled: controls.setDark(checked)
         }
     }
 
@@ -737,9 +748,7 @@ Item {
         required property string area
 
         columns: controls.columnsOf(area)
-        // A tile the open level would leave cut off does not show beside it. Its place from the panel's top
-        // (the grid's `y` and its own) is read so a tile that moves is asked again.
-        opacity: controls.openLevel && areaGrid.y + y >= 0 && controls.openLevel.cuts(areaTile) ? 0 : 1
+        opacity: controls.besideLevel(areaTile, areaGrid.y + y)
         hasMenu: true
         onMenuAsked: at => controls.openSizeMenu(areaTile, at, area)
     }

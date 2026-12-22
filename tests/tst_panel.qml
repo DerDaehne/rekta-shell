@@ -321,6 +321,11 @@ TestCase {
             property bool canTogglePlaying: true
             property bool canPause: true
             property bool canControl: true
+            property int toggled: 0
+
+            function togglePlaying() {
+                toggled++;
+            }
         }
     }
 
@@ -1015,7 +1020,7 @@ TestCase {
     function test_in_a_panel_that_scrolls_a_finger_swipe_on_its_ground_still_sends_it_away() {
         giveSound(controls);
         giveBluetooth(controls);
-        scene.height = 360;
+        scene.height = 300;
         side.show(0);
         verify(named("scroller").interactive, "the facet scrolls");
         pullSideways(0.6 * side.panelWidth, true)();
@@ -1554,7 +1559,7 @@ TestCase {
     function test_in_a_short_panel_tab_and_shift_tab_bring_every_stop_whole_into_sight() {
         giveSound(controls);
         giveBluetooth(controls);
-        scene.height = 360;
+        scene.height = 300;
         showSettled(0);
         const names = [];
         let followed = 0;
@@ -2110,6 +2115,22 @@ TestCase {
         compare(sound.contentOpacity, 1);
         compare(network.x, 0);
         compare(network.y, sound.height + Tokens.spaceS);
+    }
+
+    function test_a_row_more_in_the_grid_moves_what_stands_above_it_along_with_the_tiles() {
+        giveAllTiles();
+        showSettled(0);
+        Prefs.motion = "on";
+        const above = control("above");
+        const before = above.mapToItem(scene, 0, 0).y;
+        const rows = control("areas").height;
+        controls.wide = ["sound", "network"];
+        const grown = control("areas").height - rows;
+        verify(grown > 0, "premise: the grid has grown");
+        fuzzyCompare(above.mapToItem(scene, 0, 0).y, before, 0.01, "it starts where it stood");
+        const presence = findChild(controls, "tilePresence");
+        tryVerify(() => !presence.running, Tokens.durationModerate * 4);
+        fuzzyCompare(above.mapToItem(scene, 0, 0).y, before - grown, 0.01, "and has made room");
     }
 
     function test_a_new_size_stands_at_once_while_the_panel_is_away_and_under_reduced_motion() {
@@ -4450,13 +4471,12 @@ TestCase {
         giveBluetooth(controls);
         giveBattery(controls);
         showSettled(0);
-        const quick = control("quick");
         const parts = [rowOf(control("outputVolume")), rowOf(control("display0Brightness")), rowOf(control("display1Brightness")), control("dark")];
         const tops = parts.map(part => part.mapToItem(controls, 0, 0).y);
         for (let k = 1; k < parts.length; k++)
             verify(tops[k] > tops[k - 1], `part ${k} below part ${k - 1}`);
-        verify(parts.every(part => side.within(quick, part)), "all in the section above the grid");
         const above = control("above");
+        verify(parts.every(part => side.within(above, part)), "all in the block above the grid");
         compare(allOf(above, ToggleButton).filter(button => button.visible).map(button => button.text), ["dunkel"], "the one toggle button");
         compare(allOf(above, Toggle).length, 0, "no toggle switch");
         compare(allOf(above, Segments).length, 0, "no segments");
@@ -4489,7 +4509,7 @@ TestCase {
         compare(dark.width, (side.contentWidth - Tokens.spaceS) / 2, "half the width, as one of two space-s apart");
         compare(dark.mapToItem(ground, 0, 0).x, Tokens.spaceM, "at the content's edge");
         verify(dark.mapToItem(ground, 0, dark.height).y < control("areas").mapToItem(ground, 0, 0).y, "above the grid");
-        verify(!findChild(control("quick"), "heading"), "no heading over it");
+        verify(!findChild(control("above"), "heading"), "no heading over it");
         verify(side.within(findChild(side, "scroller"), dark), "in the scroll");
     }
 
@@ -4666,7 +4686,7 @@ TestCase {
             giveBattery(controls);
         showSettled(0);
         const scroller = named("scroller");
-        const needed = control("above").height + Tokens.spaceM + control("areas").height + Tokens.spaceL;
+        const needed = Tokens.spaceM + control("above").height + Tokens.spaceM + control("areas").height + Tokens.spaceL;
         console.info(`steuerung at 1024 px, ${data.tiles} tiles, ${data.density}: needs ${needed} px of ${scroller.height}`);
         compare(control("areas").shownTiles().length, data.tiles);
         compare(scroller.height, 948, "premise: the room below the head");
@@ -4674,8 +4694,7 @@ TestCase {
         verify(!scroller.interactive, `no scroll: ${scroller.contentHeight} in ${scroller.height}`);
     }
 
-    // With a player and two screens it may no longer fit: then it scrolls as one, the grid last (states.md:343–349).
-    function test_on_a_1080_px_screen_with_a_player_and_two_screens_it_scrolls_as_one_with_the_grid_last() {
+    function test_on_a_1080_px_screen_a_player_and_two_screens_fit_too() {
         Prefs.density = "comfortable";
         scene.height = 1024;
         giveSound(controls);
@@ -4685,11 +4704,8 @@ TestCase {
         controls.choice.players = [createTemporaryObject(playerComponent, testCase)];
         showSettled(0);
         const scroller = named("scroller");
-        const grid = control("areas");
         verify(control("nowPlaying").visible, "läuft gerade stands first");
-        console.info(`steuerung at 1024 px with a player: ${scroller.contentHeight} in ${scroller.height}`);
-        verify(scroller.interactive, "one scroll for all");
-        compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last");
+        verify(!scroller.interactive, `no scroll: ${controls.contentHeight + Tokens.spaceL} in ${scroller.height}`);
     }
 
     function test_nicht_stoeren_switches_with_a_press_on_its_switch_and_follows_a_switch_from_elsewhere() {
@@ -4722,19 +4738,79 @@ TestCase {
         return findChild(control(name), "state").text;
     }
 
-    function test_the_grid_is_the_last_part_its_foot_space_l_above_the_floor_and_the_free_space_above_it() {
+    // What stands in steuerung from the top down, the grid last.
+    function blockParts(): var {
+        const above = control("above");
+        return [...Array.from(above.children).filter(part => part.visible && part.height > 0), control("areas")];
+    }
+
+    function test_all_of_steuerung_is_one_block_at_the_foot_space_m_between_its_parts_and_the_free_space_above_it_data() {
+        return [{ tag: "1080 px", height: 1024 }, { tag: "portrait", height: 1864 }];
+    }
+
+    function test_all_of_steuerung_is_one_block_at_the_foot_space_m_between_its_parts_and_the_free_space_above_it(data) {
+        giveSound(controls);
+        giveDisplays(controls);
+        testCase.height = data.height;
+        scene.height = data.height;
+        const player = createTemporaryObject(playerComponent, testCase);
+        for (const players of [[], [player]]) {
+            controls.choice.players = players;
+            showSettled(0);
+            const ground = findChild(side, "ground");
+            const parts = blockParts();
+            compare(parts.length, players.length + 5, "premise: the player, volume, two screens, dunkel and the grid");
+            verify(!named("scroller").interactive, "premise: it all fits");
+            compare(parts[parts.length - 1].mapToItem(ground, 0, control("areas").height).y, ground.height - Tokens.spaceL, "on the sheet's padding at its foot");
+            for (let k = 1; k < parts.length; k++)
+                compare(parts[k].mapToItem(ground, 0, 0).y - parts[k - 1].mapToItem(ground, 0, parts[k - 1].height).y, Tokens.spaceM, `space-m above part ${k}`);
+            const pivot = findChild(side, "pivot");
+            compare(pivot.y, Tokens.spaceL, "the title stays at the top");
+            verify(parts[0].mapToItem(ground, 0, 0).y - (pivot.y + pivot.height) > 100, "the free space lies between the title and the block");
+        }
+    }
+
+    function test_a_player_that_comes_lets_the_block_grow_upward_and_moves_nothing_below_it() {
         giveSound(controls);
         scene.height = 1000;
+        testCase.height = 1000;
         showSettled(0);
-        const ground = findChild(side, "ground");
-        const grid = control("areas");
-        const above = control("above");
-        verify(!named("scroller").interactive, "it all fits");
-        compare(grid.mapToItem(ground, 0, grid.height).y, ground.height - Tokens.spaceL, "on the sheet's padding at its foot");
-        compare(controls.height, grid.y + grid.height, "nothing below it");
-        const free = grid.mapToItem(ground, 0, 0).y - above.mapToItem(ground, 0, above.height).y;
-        verify(free > Tokens.spaceM, "the free space lies between what stands above and the grid");
-        compare(above.y, 0, "what stands above it from the top");
+        const tops = () => ["outputVolume", "dark", "areas"].map(name => control(name).mapToItem(scene, 0, 0).y);
+        const before = tops();
+        controls.choice.players = [createTemporaryObject(playerComponent, testCase)];
+        waitForFrame(side);
+        verify(control("nowPlaying").visible);
+        compare(tops(), before);
+        compare(control("nowPlaying").mapToItem(scene, 0, control("nowPlaying").height).y + Tokens.spaceM, control("outputMute").parent.mapToItem(scene, 0, 0).y, "it stands on top of the block");
+    }
+
+    // An open level ends at the foot and, taller than the grid, reaches into what stands above it.
+    function test_an_open_level_leaves_nothing_above_the_grid_showing_cut_off() {
+        giveSound(controls);
+        controls.choice.players = [createTemporaryObject(playerComponent, testCase)];
+        giveDisplays(controls);
+        const level = showLevel("sound");
+        const parts = blockParts().slice(0, -1);
+        const cut = [];
+        // The panel's height moves the level's top edge over every part.
+        for (let height = 400; height <= 700; height += 12) {
+            scene.height = height;
+            waitForFrame(side);
+            for (const part of parts) {
+                const top = part.mapToItem(scene, 0, 0).y;
+                const edges = [level.mapToItem(scene, 0, 0).y, level.mapToItem(scene, 0, level.height).y];
+                // An edge along one of the part's own cuts nothing off.
+                if (edges.some(edge => [top, top + part.height].some(own => Math.abs(edge - own) <= 1)))
+                    continue;
+                const inPart = edges.some(edge => edge > top && edge < top + part.height);
+                compare(part.opacity, inPart ? 0 : 1, `at ${height}: the part from ${top} beside the level at ${edges}`);
+                if (inPart)
+                    cut.push(part);
+            }
+        }
+        verify(cut.length > 0, "premise: some height cuts a part");
+        side.reveal(null);
+        verify(parts.every(part => part.opacity === 1), "back at the grid all of it shows");
     }
 
     function test_a_panel_taller_than_its_room_scrolls_as_one_with_the_grid_last_space_m_after_what_stands_above() {
@@ -4746,7 +4822,8 @@ TestCase {
         const scroller = named("scroller");
         const grid = control("areas");
         verify(scroller.interactive, "one scroll for all");
-        compare(grid.y, control("above").height + Tokens.spaceM, "space-m after what stands above it");
+        compare(control("above").y, Tokens.spaceM, "space-m below the head");
+        compare(grid.y, control("above").y + control("above").height + Tokens.spaceM, "space-m after what stands above it");
         verify(side.within(scroller, grid) && side.within(scroller, control("dark")), "the toggle button and the grid scroll along");
         compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last, then the sheet's padding");
     }
@@ -5062,19 +5139,27 @@ TestCase {
         fuzzyCompare(heights.bluetooth, network.height, 0.01);
     }
 
+    // "läuft gerade" on top of the block, where no level reaches; gives back its player.
+    function givePlayerAboveTheLevels(): var {
+        const player = createTemporaryObject(playerComponent, testCase);
+        controls.choice.players = [player];
+        return player;
+    }
+
     function test_a_press_outside_while_a_list_chosen_in_place_stands_leaves_the_level_as_it_is() {
         giveAreas(true);
-        scene.height = testCase.height;
+        const player = givePlayerAboveTheLevels();
+        testCase.height = scene.height;
         const level = openFromTile("networkTile", "network");
         mouseClick(control("allNetworks"));
         verify(control("networks").open, "premise: the list of all stands");
         const before = whatWasAsked();
-        const dark = control("dark");
-        mouseClick(dark, dark.width / 2, dark.height / 2);
+        const button = control("playPause");
+        mouseClick(button, button.width / 2, button.height / 2);
         verify(level.open && control("networks").open, "the level and its list stand, as Rekta's guard does nothing then");
-        compare(whatWasAsked(), before, "and nothing acted");
+        compare([whatWasAsked(), player.toggled], [before, 0], "and nothing acted");
         control("networks").leave();
-        mouseClick(dark, dark.width / 2, dark.height / 2);
+        mouseClick(button, button.width / 2, button.height / 2);
         verify(!level.open, "the list gone, a press outside shrinks the level back");
     }
 
@@ -5259,17 +5344,18 @@ TestCase {
 
     function test_a_press_where_the_level_does_not_cover_shrinks_it_back_and_does_nothing_else(data) {
         giveAreas(true);
+        const player = givePlayerAboveTheLevels();
         const before = whatWasAsked();
         const level = openFromTile("soundTile", "sound");
         const ton = control("soundTile");
-        const dark = control("dark");
-        const darkAt = dark.mapToItem(scene, dark.width / 2, dark.height / 2);
-        verify(darkAt.y < level.mapToItem(scene, 0, 0).y, "premise: dunkel lies above the level");
-        pressAt(dark, dark.width / 2, dark.height / 2, data.finger);
+        const button = control("playPause");
+        const buttonAt = button.mapToItem(scene, button.width / 2, button.height / 2);
+        verify(buttonAt.y < level.mapToItem(scene, 0, 0).y, "premise: the player lies above the level");
+        pressAt(button, button.width / 2, button.height / 2, data.finger);
         verify(!level.open, "the level has shrunk back");
         verify(ton.activeFocus, "with the focus on its tile");
         compare(whatWasAsked(), before, "and nothing acted");
-        verify(!controls.dark, "dunkel stays as it was");
+        compare(player.toggled, 0, "the player plays on");
         const again = openFromTile("soundTile", "sound");
         const levels = findChild(side, "levels");
         pressAt(levels, Tokens.spaceM / 2, again.y + 40, data.finger);
@@ -6126,7 +6212,8 @@ TestCase {
         }
     }
 
-    // rekta.css:1263, motion.md:236: what the level grows over stays where it was and shows unchanged beside its box.
+    // rekta.css:1263, motion.md:236: what the level grows over stays where it was and shows unchanged beside its box,
+    // but for a part the standing level will cut off.
     // Tall enough for the grid to stand well below the panel's head.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {
         testCase.height = 960;
@@ -6152,9 +6239,12 @@ TestCase {
         const room = levels.mapToItem(side, 0, 0, levels.width, levels.height);
         const box = level.mapToItem(side, 0, 0, level.width, level.height);
         verify(box.y - room.y > 100, `the box has room above it: ${box}`);
+        const cut = blockParts().filter(part => part.opacity === 0).map(part => part.mapToItem(side, 0, 0, part.width, part.height));
         let compared = 0;
         let changed = 0;
         for (let y = Math.ceil(room.y); y < Math.floor(box.y) - 2; y++) {
+            if (cut.some(part => y >= part.y - 1 && y <= part.y + part.height + 1))
+                continue;
             for (let x = Math.ceil(room.x); x < Math.floor(room.x + room.width); x++) {
                 compared++;
                 changed += Qt.colorEqual(before.pixel(x, y), during.pixel(x, y)) ? 0 : 1;

@@ -69,8 +69,6 @@ Column {
 
     width: parent ? parent.width : 0
     visible: player !== null
-    topPadding: Tokens.spaceXl
-    bottomPadding: Tokens.spaceL
     onPlayerChanged: {
         follow();
         Qt.callLater(nowPlaying.advance);
