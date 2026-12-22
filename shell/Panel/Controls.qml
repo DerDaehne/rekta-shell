@@ -10,8 +10,8 @@ import Settings
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
 // (states.md:315–394); a tile never changes data. What is used most stands directly above the grid: what a media
-// player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
-// button. All of it is one block at the foot, which grows upward; the free space lies above it (states.md:341–349), and
+// player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a row
+// with a switch. All of it is one block at the foot, which grows upward; the free space lies above it (states.md:341–349), and
 // a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
 // then a button that mutes before the volume slider; between the output and the input each stream another program
@@ -235,7 +235,7 @@ Item {
         });
     }
 
-    // The dark button and the switch of "nicht stören" do this; the Start's commands too.
+    // The switch of "dunkel" and the switch of "nicht stören" do this; the Start's commands too.
     function setDark(on: bool) {
         run(LookAndFeel.command(on, kdeglobals));
     }
@@ -623,17 +623,15 @@ Item {
             }
         }
 
-        // A state that is only on or off has no tile of its own: a toggle button, half the content wide as one of a
-        // row of two space-s apart (forms.md:146–162; rekta.css:419). ponytail: Rekta 0.7.0 makes a single such state
-        // a row with a switch (forms.md:136–144) and keeps toggle buttons for two to four side by side.
-        ToggleButton {
-            id: darkButton
+        // A state that is only on or off has no tile of its own: a row with a switch, like the sliders above it (states.md:350–360).
+        Toggle {
+            id: darkSwitch
 
             objectName: "dark"
-            opacity: controls.besideLevel(darkButton, above.y + y)
-            width: (parent.width - Tokens.spaceS) / 2
-            icon: "theme"
-            text: "dunkel"
+            width: parent.width
+            asRow: true
+            opacity: controls.besideLevel(darkSwitch, above.y + y)
+            label: "dunkel"
             onWord: "an"
             offWord: "aus"
             checked: controls.dark
@@ -837,6 +835,7 @@ Item {
         Toggle {
             objectName: "wifiSwitch"
             width: parent.width
+            asRow: true
             visible: controls.wifiDevice !== null
             label: "wlan"
             onWord: "an"
@@ -959,6 +958,7 @@ Item {
         Toggle {
             objectName: "bluetoothSwitch"
             width: parent.width
+            asRow: true
             visible: controls.bluetooth !== null
             label: "bluetooth"
             onWord: "an"
@@ -1017,6 +1017,7 @@ Item {
         Toggle {
             objectName: "doNotDisturb"
             width: parent.width
+            asRow: true
             label: "nicht stören"
             onWord: "an"
             offWord: "aus"
@@ -1137,7 +1138,7 @@ Item {
         target: controls
 
         function onDarkChanged() {
-            darkButton.checked = controls.dark;
+            darkSwitch.checked = controls.dark;
         }
 
         // Out of sight the password sheet goes.

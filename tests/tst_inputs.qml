@@ -26,6 +26,24 @@ TestCase {
     }
 
     Component {
+        id: toggleRowComponent
+
+        Item {
+            width: 400
+            height: 200
+
+            Toggle {
+                objectName: "row"
+                x: 40
+                y: 40
+                width: 300
+                asRow: true
+                label: "dark"
+            }
+        }
+    }
+
+    Component {
         id: sliderComponent
 
         Slider {
@@ -269,6 +287,84 @@ TestCase {
         const label = findChild(toggle, "label");
         const track = findChild(toggle, "track");
         fuzzyCompare(track.x - (label.x + label.contentWidth), 2 * Tokens.spaceS, 1);
+    }
+
+    function test_a_toggle_as_a_row_has_its_name_at_the_leading_edge_and_the_switch_and_its_word_at_the_trailing_one() {
+        const row = findChild(createTemporaryObject(toggleRowComponent, testCase), "row");
+        const placed = name => findChild(row, name).mapToItem(row, 0, 0).x;
+        const word = findChild(row, "word");
+        compare(row.height, Tokens.controlHeight);
+        compare(placed("label"), 0);
+        compare(placed("word") + word.width, row.width);
+        compare(placed("word") - placed("track"), Geometry.toggleWidth + Tokens.spaceS);
+        row.label = "a name so long that it needs more than the one line it has beside the switch of its row";
+        verify(findChild(row, "label").lineCount > 1, "a long name wraps");
+        tryVerify(() => row.height === findChild(row, "label").height, 1000, "and the row grows with it");
+        compare(placed("word") + word.width, row.width, "the switch stays at the end");
+    }
+
+    function test_a_press_anywhere_on_a_toggle_row_switches_it_by_mouse_and_finger_also_a_slow_one() {
+        const row = findChild(createTemporaryObject(toggleRowComponent, testCase), "row");
+        let on = false;
+        for (const x of [2, row.width / 2, row.width - 2]) {
+            mouseClick(row, x, 2);
+            compare(row.checked, on = !on, `mouse at ${x}`);
+            const touch = touchEvent(row);
+            touch.press(0, row, x, row.height - 2).commit();
+            touch.release(0, row, x, row.height - 2).commit();
+            compare(row.checked, on = !on, `finger at ${x}`);
+        }
+        mousePress(row, 2, 2);
+        wait(Qt.styleHints.mousePressAndHoldInterval + 100);
+        mouseRelease(row, 2, 2);
+        verify(row.checked !== on, "a click held long");
+    }
+
+    // rekta.css:562–571: the whole row, and space-s past both its edges.
+    function test_the_tint_and_the_focus_ring_of_a_toggle_row_take_in_the_whole_row_and_a_disabled_one_has_no_tint() {
+        const scene = createTemporaryObject(toggleRowComponent, testCase);
+        const row = findChild(scene, "row");
+        const tint = findChild(row, "tint");
+        const ring = findChild(row, "ring");
+        const boxOf = item => {
+            const box = item.mapToItem(row, 0, 0, item.width, item.height);
+            return [box.x, box.y, box.width, box.height];
+        };
+        compare(tint.opacity, 0);
+        mouseMove(row, 2, 2);
+        tryCompare(tint, "opacity", 1);
+        compare(boxOf(tint), [-Tokens.spaceS, 0, row.width + 2 * Tokens.spaceS, row.height]);
+        mouseMove(scene, 1, 1);
+        tryCompare(tint, "opacity", 0);
+        const touch = touchEvent(row);
+        touch.press(0, row, 5, 5).commit();
+        tryCompare(tint, "opacity", 1, 1000, "a finger down tints it too");
+        touch.release(0, row, 5, 5).commit();
+        tryCompare(tint, "opacity", 0);
+        row.forceActiveFocus(Qt.TabFocusReason);
+        const reach = Geometry.focusRingOffset + Geometry.focusRingWidth;
+        verify(ring.visible);
+        compare(boxOf(ring), [-reach, -reach, row.width + 2 * reach, row.height + 2 * reach]);
+        row.disabledReason = "no reason to switch it";
+        const why = findChild(row, "why");
+        compare(why.x, 0);
+        verify(why.y >= Tokens.controlHeight, "its reason stands below the row");
+        const checked = row.checked;
+        mouseMove(row, 3, 3);
+        mouseClick(row, 3, 3);
+        keyClick(Qt.Key_Space);
+        wait(Tokens.durationShort * 2);
+        compare(row.checked, checked, "disabled, it stays");
+        compare(tint.opacity, 0, "without a tint");
+        compare(findChild(row, "label").color, Tokens.color.disabled);
+    }
+
+    function test_space_held_down_switches_a_toggle_once() {
+        const toggle = createTemporaryObject(toggleComponent, testCase);
+        toggle.handleSpace({ isAutoRepeat: false });
+        verify(toggle.checked);
+        toggle.handleSpace({ isAutoRepeat: true });
+        verify(toggle.checked);
     }
 
     function test_under_reduced_motion_a_toggle_jumps() {

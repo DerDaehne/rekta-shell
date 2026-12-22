@@ -1323,10 +1323,10 @@ TestCase {
         verify(findChild(side, "shift").x > 0, "forward, from the trailing edge");
     }
 
-    function test_the_toggle_button_and_the_grid_stand_in_the_facets_scroll_and_the_panel_has_no_edge_of_its_own() {
+    function test_the_switch_of_dunkel_and_the_grid_stand_in_the_facets_scroll_and_the_panel_has_no_edge_of_its_own() {
         showSettled(0);
         const facets = findChild(side, "facets");
-        verify(side.within(facets, control("dark")), "the toggle button");
+        verify(side.within(facets, control("dark")), "the switch of dunkel");
         verify(side.within(facets, control("areas")), "the grid");
         compare(side.edge, undefined, "no holder at the edge");
     }
@@ -1334,19 +1334,22 @@ TestCase {
     function test_on_their_way_in_the_quick_settings_are_cut_off_at_the_ground_and_paint_nothing_over_the_panel_s_edge() {
         Prefs.motion = "on";
         showSettled(1);
-        control("dark").checked = true;
         side.show(0);
         // Held at the start of the way, past the ground's edge, at full opacity so that a pixel over the edge shows.
         findChild(side, "enter").stop();
         findChild(side, "shift").x = -Tokens.slideDistance;
         findChild(side, "holder").opacity = 1;
         waitForRendering(scene);
+        // Under the pointer the row is tinted, so a pixel of it over the edge shows.
         const quiet = control("dark");
-        verify(quiet.checked, "dunkel on, an ink fill");
-        verify(quiet.mapToItem(findChild(side, "ground"), 0, 0).x < 0, "the row reaches past the ground");
+        const tint = findChild(quiet, "tint");
+        const at = quiet.mapToItem(scene, quiet.width / 2, quiet.height / 2);
+        mouseMove(scene, at.x, at.y);
+        tryCompare(tint, "opacity", 1);
+        verify(tint.mapToItem(findChild(side, "ground"), 0, 0).x < 0, "the row reaches past the ground");
         const edge = findChild(side, "panel").mapToItem(scene, 0, 0);
         const besideQuiet = quiet.mapToItem(scene, 0, quiet.height / 2);
-        verify(Qt.colorEqual(grabImage(scene).pixel(Math.floor(edge.x), Math.floor(besideQuiet.y)), Tokens.color.bg), "the ground, not the row's fill");
+        verify(Qt.colorEqual(grabImage(scene).pixel(Math.floor(edge.x) - 1, Math.floor(besideQuiet.y)), Tokens.color.bg), "beside the panel what lies behind it, not the row's tint");
     }
 
     function test_the_focus_ring_of_a_quick_setting_at_the_grounds_padding_is_not_cut_off() {
@@ -1602,7 +1605,7 @@ TestCase {
         controls.kdeglobals = "";
         side.show(0);
         verify(control("dark").activeFocus);
-        keyClick(Qt.Key_Return);
+        keyClick(Qt.Key_Space);
         compare(commands, [["plasma-apply-lookandfeel", "--apply", "org.kde.breezedark.desktop"]], "dunkel");
         keyClick(Qt.Key_Tab);
         verify(control("quietTile").activeFocus, "the grid, its first tile");
@@ -1765,7 +1768,7 @@ TestCase {
         showSettled(0);
         Prefs.theme = "dark";
         verify(control("dark").checked);
-        compare(findChild(control("dark"), "state").text, "an");
+        compare(findChild(control("dark"), "word").text, "an");
         mouseClick(control("dark"));
         verify(!control("dark").checked, "the choice shows at once");
         Prefs.theme = "light";
@@ -1773,7 +1776,7 @@ TestCase {
         verify(control("dark").checked, "and the system's next change too");
         Prefs.theme = "light";
         verify(!control("dark").checked);
-        compare(findChild(control("dark"), "state").text, "aus");
+        compare(findChild(control("dark"), "word").text, "aus");
     }
 
 
@@ -3449,21 +3452,6 @@ TestCase {
         compare(Tips.target, null, "focus a pointer gave shows none");
     }
 
-    function test_the_cut_word_or_state_of_a_quick_setting_shows_whole_in_a_tip_and_keyboard_focus_shows_neither() {
-        const long = "until the end of the meeting in the room by the lake, second floor";
-        showSettled(0);
-        const quiet = control("dark");
-        quiet.value = long;
-        compare(tipOver(findChild(quiet, "state")), long, "its state");
-        compare(tipOver(findChild(quiet, "word")), "", "dunkel fits");
-        quiet.text = "do not disturb, not even with the quiet ones";
-        compare(tipOver(findChild(quiet, "word")), "do not disturb, not even with the quiet ones", "its word");
-        mouseMove(scene, 1, 1);
-        Tips.hide();
-        quiet.forceActiveFocus();
-        compare(Tips.target, null);
-    }
-
     function test_the_cut_words_of_a_row_show_whole_in_a_tip_and_keyboard_focus_on_its_control_shows_none() {
         const long = "how long nobody and nothing may disturb, from a moment to tomorrow";
         showLevel("quiet");
@@ -4477,8 +4465,8 @@ TestCase {
             verify(tops[k] > tops[k - 1], `part ${k} below part ${k - 1}`);
         const above = control("above");
         verify(parts.every(part => side.within(above, part)), "all in the block above the grid");
-        compare(allOf(above, ToggleButton).filter(button => button.visible).map(button => button.text), ["dunkel"], "the one toggle button");
-        compare(allOf(above, Toggle).length, 0, "no toggle switch");
+        compare(allOf(above, Toggle).filter(toggle => toggle.visible).map(toggle => toggle.label), ["dunkel"], "the one switch");
+        compare(allOf(above, ToggleButton).length, 0, "no toggle button");
         compare(allOf(above, Segments).length, 0, "no segments");
         const grid = control("areas");
         const dark = control("dark");
@@ -4496,21 +4484,34 @@ TestCase {
         compare(control("areas").shownTiles(), [control("quietTile"), control("sessionTile")]);
     }
 
-    // A state that is only on or off has no tile (states.md:357–360): a toggle button, half the content wide.
-    function test_dunkel_alone_is_a_toggle_button_half_the_content_wide_above_the_grid_in_the_scroll_without_a_heading() {
+    // A state that is only on or off has no tile (states.md:350–360): a row with a switch, like the sliders above it.
+    function test_dunkel_is_a_row_with_a_switch_as_wide_and_as_tall_as_the_sliders_rows_its_word_at_the_trailing_end() {
+        giveSound(controls);
+        for (const density of ["comfortable", "compact"]) {
+            Prefs.density = density;
+            showSettled(0);
+            const dark = control("dark");
+            const ground = findChild(side, "ground");
+            const sliders = rowOf(control("outputVolume"));
+            compare(dark.height, Tokens.controlHeight, density);
+            compare(dark.height, sliders.height, "the size of a slider's row");
+            compare([dark.mapToItem(ground, 0, 0).x, dark.width], [sliders.mapToItem(ground, 0, 0).x, sliders.width], "from edge to edge like it");
+            const label = findChild(dark, "label");
+            const word = findChild(dark, "word");
+            compare(label.text, "dunkel");
+            compare(label.mapToItem(dark, 0, 0).x, 0, "its name leads");
+            compare(word.mapToItem(dark, word.width, 0).x, dark.width, "the switch's word ends it");
+            verify(!findChild(control("above"), "heading"), "no heading over it");
+            verify(side.within(findChild(side, "scroller"), dark), "in the scroll");
+        }
+    }
+
+    function test_dunkel_and_each_switch_that_heads_a_level_are_rows() {
         giveNetworks(controls);
         giveBluetooth(controls);
         showSettled(0);
-        const dark = control("dark");
-        const ground = findChild(side, "ground");
-        verify(dark instanceof ToggleButton);
-        compare(dark.text, "dunkel");
-        compare(dark.icon, "theme");
-        compare(dark.width, (side.contentWidth - Tokens.spaceS) / 2, "half the width, as one of two space-s apart");
-        compare(dark.mapToItem(ground, 0, 0).x, Tokens.spaceM, "at the content's edge");
-        verify(dark.mapToItem(ground, 0, dark.height).y < control("areas").mapToItem(ground, 0, 0).y, "above the grid");
-        verify(!findChild(control("above"), "heading"), "no heading over it");
-        verify(side.within(findChild(side, "scroller"), dark), "in the scroll");
+        for (const name of ["dark", "wifiSwitch", "bluetoothSwitch", "doNotDisturb"])
+            verify(control(name).asRow, name);
     }
 
     // Its rows are a form's controls, not a list (forms.md); they stand space-m apart in a level.
@@ -4824,7 +4825,7 @@ TestCase {
         verify(scroller.interactive, "one scroll for all");
         compare(control("above").y, Tokens.spaceM, "space-m below the head");
         compare(grid.y, control("above").y + control("above").height + Tokens.spaceM, "space-m after what stands above it");
-        verify(side.within(scroller, grid) && side.within(scroller, control("dark")), "the toggle button and the grid scroll along");
+        verify(side.within(scroller, grid) && side.within(scroller, control("dark")), "the switch of dunkel and the grid scroll along");
         compare(grid.mapToItem(scroller.contentItem, 0, grid.height).y + Tokens.spaceL, scroller.contentHeight, "the grid last, then the sheet's padding");
     }
 
