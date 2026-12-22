@@ -94,8 +94,17 @@ Row {
             return;
         event.accepted = true;
         // A held key acts once.
-        if (!event.isAutoRepeat)
-            click();
+        if (event.isAutoRepeat)
+            return;
+        if (!refuses)
+            press.tap();
+        click();
+    }
+
+    Press {
+        id: press
+
+        objectName: "answer"
     }
 
     Item {
@@ -113,17 +122,7 @@ Row {
         // Pending keeps at least the width the resting label gave it, like rekta.js pending() sets min-width.
         width: square ? side : mark + Math.max(glyph + resting.implicitWidth, (button.pending ? 0 : glyph) + label.implicitWidth) + 2 * (Tokens.controlPadding + Geometry.buttonBorder)
         height: square ? side : Tokens.controlHeight
-        // Pressed, it sinks and comes back over the same time; a button that cannot act does not. ponytail: Rekta's comes
-        // back over duration-short (rekta.css:372, :377); take it.
-        scale: button.pressed && !button.refuses ? Tokens.rowPressScale : 1
-
-        Behavior on scale {
-            NumberAnimation {
-                duration: Tokens.durationPress
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Tokens.easeBase
-            }
-        }
+        scale: press.rowScale
 
         Rectangle {
             objectName: "fill"
@@ -132,23 +131,9 @@ Row {
         }
 
         // Hover and press lay `hover` over the fill; never on a disabled button.
-        Rectangle {
+        Tint {
             objectName: "press"
-            anchors.fill: parent
-            color: Tokens.color.hover
-            opacity: (button.hovered || button.pressed) && !button.disabled ? 1 : 0
-
-            // The primary's overlay changes at once. ponytail: Rekta's fades over duration-short (rekta.css:372, :379–380,
-            // :1481); take that.
-            Behavior on opacity {
-                enabled: button.variant !== "primary"
-
-                NumberAnimation {
-                    duration: Tokens.durationShort
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Tokens.easeBase
-                }
-            }
+            lit: (button.hovered || button.pressed || press.held) && !button.disabled
         }
 
         Rectangle {
@@ -239,9 +224,13 @@ Row {
 
             // A slow click is still a click: no long press on a button.
             longPressThreshold: 0
+            // What sank away under the pointer at the edge still takes the release.
+            margin: box.width * (1 - box.scale)
 
             onTapped: button.click()
+            onCanceled: press.release(true)
             onPressedChanged: {
+                press.follow(tap, !button.refuses);
                 if (pressed)
                     Tips.hide();
             }

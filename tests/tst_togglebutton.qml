@@ -4,7 +4,6 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
-import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -15,8 +14,6 @@ TestCase {
     when: windowShown
     width: 1000
     height: 600
-
-    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
 
     Component {
         id: buttonComponent
@@ -151,33 +148,14 @@ TestCase {
         Prefs.contrast = "system";
     }
 
-    function test_a_press_sinks_it_to_row_press_scale_over_duration_press_and_back_at_the_same_pace() {
-        Prefs.motion = "on";
+    function test_it_answers_a_press_by_changing_so_it_does_not_sink_as_well() {
+        Prefs.motion = "off";
         const button = make();
         const box = findChild(button, "box");
-        compare(box.scale, 1);
-        verify(!box.layer.enabled, "without a layer, so its words stay sharp");
-        for (const [from, to, act] of [[1, Tokens.rowPressScale, () => mousePress(box)], [Tokens.rowPressScale, 1, () => mouseRelease(box)]]) {
-            const ticks = Glide.ticks(testCase);
-            const steps = Glide.record(box, "scale");
-            const since = Date.now();
-            act();
-            tryVerify(() => box.scale === to, 1000);
-            const stray = Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
-            verify(stray < 0.08, `it moves along ease-base from ${from} to ${to}, off by ${stray}`);
-        }
-    }
-
-    function test_a_disabled_one_does_not_sink_and_reduced_motion_sinks_at_once() {
-        const box = findChild(make(), "box");
         mousePress(box);
-        compare(box.scale, Tokens.rowPressScale);
-        mouseRelease(box);
         compare(box.scale, 1);
-        const disabled = findChild(make({ disabledReason: "funk gesperrt" }), "box");
-        mousePress(disabled);
-        compare(disabled.scale, 1);
-        mouseRelease(disabled);
+        compare(button.scale, 1);
+        mouseRelease(box);
     }
 
     function test_a_press_switches_it_at_once_without_giving_focus() {

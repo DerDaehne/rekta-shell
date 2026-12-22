@@ -648,10 +648,10 @@ TestCase {
         mouseMove(named("tile2"), 10, 10);
         mouseMove(tile, tile.width / 2, tile.height / 2);
         verify(!tile.hovered, "a part leaving");
-        verify(!findChild(tile, "tint").visible);
+        verify(!findChild(tile, "tint").lit);
         mouseMove(pressed, pressed.width / 2, pressed.height / 2);
         verify(!pressed.hovered);
-        verify(findChild(pressed, "tint").visible, "the pressed tile keeps its tint");
+        verify(findChild(pressed, "tint").lit, "the pressed tile keeps its tint");
     }
 
     function test_a_part_of_the_place_arriving_takes_a_press_at_once() {

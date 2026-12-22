@@ -13,13 +13,7 @@ Item {
     property bool chosen: false
     // Shows the focus ring inside: the row the keys are on, while the list has the focus.
     property bool ringed: false
-    property bool held: false
-    // Where it was pressed, -1 to 1 from the centre; 0 0 for the keyboard.
-    property real pressX: 0
-    property real pressY: 0
-    property double since: 0
-    // How far it has sunk, 0 to 1, eased like a CSS transition: in over duration-press, back over duration-short.
-    property real sink: held ? 1 : 0
+    readonly property alias sink: answer.sink
     readonly property real tilt: Tokens.reducedMotion ? 0 : sink * Tokens.rowTilt
     readonly property color ink: chosen ? Tokens.color.textOnAccent : Tokens.color.textPrimary
     // A place change turns a row as one part (motion.md, "Place change").
@@ -28,23 +22,11 @@ Item {
     signal clicked
 
     function press(x: real, y: real) {
-        letGo.stop();
-        pressX = x;
-        pressY = y;
-        since = Date.now();
-        held = true;
+        answer.start(x, y);
     }
 
-    // Lets go now, or no sooner than duration-press after the press began, so a quick click shows the whole sink.
     function release(now: bool) {
-        const wait = now ? 0 : Math.max(0, Tokens.durationPress - (Date.now() - since));
-        if (wait === 0) {
-            letGo.stop();
-            held = false;
-            return;
-        }
-        letGo.interval = wait;
-        letGo.restart();
+        answer.release(now);
     }
 
     implicitHeight: Tokens.controlHeight
@@ -52,15 +34,10 @@ Item {
     Accessible.name: text
     Accessible.selected: chosen
 
-    Behavior on sink {
-        id: sinking
+    Press {
+        id: answer
 
-        NumberAnimation {
-            // The Behavior knows where it goes before a binding on `held` may have updated.
-            duration: sinking.targetValue > 0 ? Tokens.durationPress : Tokens.durationShort
-            easing.type: Easing.Bezier
-            easing.bezierCurve: Tokens.easeBase
-        }
+        objectName: "answer"
     }
 
     // perspective(turnstile-perspective) rotateX(-py · tilt) rotateY(px · tilt) scale(press-scale) around the centre
@@ -68,9 +45,9 @@ Item {
     transform: Matrix4x4 {
         matrix: {
             const rad = Math.PI / 180;
-            const ax = -row.pressY * row.tilt * rad;
-            const ay = row.pressX * row.tilt * rad;
-            const s = 1 - row.sink * (1 - Tokens.rowPressScale);
+            const ax = -answer.y * row.tilt * rad;
+            const ay = answer.x * row.tilt * rad;
+            const s = answer.rowScale;
             const cx = row.width / 2;
             const cy = row.height / 2;
             const toCentre = Qt.matrix4x4(1, 0, 0, -cx, 0, 1, 0, -cy, 0, 0, 1, 0, 0, 0, 0, 1);
@@ -104,11 +81,9 @@ Item {
     }
 
     // Hover tints the row over its fill (rekta.css:1499).
-    Rectangle {
+    Tint {
         objectName: "tint"
-        anchors.fill: parent
-        visible: hover.hovered
-        color: Tokens.color.hover
+        lit: hover.hovered
     }
 
     Item {
@@ -183,12 +158,6 @@ Item {
         id: hover
 
         cursorShape: Qt.PointingHandCursor
-    }
-
-    Timer {
-        id: letGo
-
-        onTriggered: row.held = false
     }
 
     Timer {

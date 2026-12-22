@@ -39,6 +39,9 @@ MenuItem {
     MouseArea {
         parent: row
         anchors.fill: parent
+        onPressed: row.answer.start(0, 0)
+        onReleased: mouse => row.answer.release(mouse.source === Qt.MouseEventNotSynthesized)
+        onCanceled: row.answer.release(true)
         onClicked: row.activated()
     }
 

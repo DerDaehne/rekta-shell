@@ -2482,6 +2482,26 @@ TestCase {
         compare(calls, ["launch Kate"], "enter in the line presses the first hit");
     }
 
+    function test_a_row_of_the_search_sinks_under_the_pointer_and_its_whole_way_under_a_finger_s_tap() {
+        openSearchFor("ons");
+        const row = start.searchRows()[0];
+        const face = findChild(row, "face");
+        mousePress(row);
+        compare(face.scale, Tokens.rowPressScale);
+        mouseMove(row, row.width / 2 + 4, row.height + 200);
+        mouseRelease(row, row.width / 2 + 4, row.height + 200);
+        compare(face.scale, 1);
+        compare(calls, [], "let go elsewhere it does nothing");
+        Prefs.motion = "on";
+        let deepest = 1;
+        face.scaleChanged.connect(() => (deepest = Math.min(deepest, face.scale)));
+        const touch = touchEvent(row);
+        touch.press(0, row).commit();
+        touch.release(0, row).commit();
+        compare(calls.length, 1, "it acts on the release");
+        tryVerify(() => deepest === Tokens.rowPressScale, 5000, "and still shows the whole sink");
+    }
+
     function test_typing_or_erasing_with_a_hit_in_focus_goes_on_in_the_line_at_its_caret() {
         const line = openSearchFor("ons");
         keyClick(Qt.Key_Home);

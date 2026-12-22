@@ -46,9 +46,8 @@ Item {
     // Where it was pressed, -1 to 1 from the centre; 0 0 for the keyboard.
     readonly property real pressX: press.x
     readonly property real pressY: press.y
-    // How far it has sunk, 0 to 1, eased like a CSS transition: in over duration-press, back over duration-short.
-    // Not bound to `pressed`, or sink moves before the Behavior's duration does and lets go in duration-press.
-    property real sink: (press.held || kept) ? 1 : 0
+    // How far it has sunk, 0 to 1; a place turn lets it go along the turn.
+    property alias sink: press.sink
     // The tilt the sink has reached, in degrees; none under reduced motion, where a press only shrinks (rekta.css:1690).
     readonly property real tiltX: Tokens.reducedMotion ? 0 : -pressY * sink * Tokens.tileTilt
     readonly property real tiltY: Tokens.reducedMotion ? 0 : pressX * sink * Tokens.tileTilt
@@ -142,14 +141,6 @@ Item {
             activated();
     }
 
-    Behavior on sink {
-        NumberAnimation {
-            duration: tile.pressed ? Tokens.durationPress : Tokens.durationShort
-            easing.type: Easing.Bezier
-            easing.bezierCurve: Tokens.easeBase
-        }
-    }
-
     // translateY(build-in rise) perspective(turnstile-perspective) rotateX(-py · tilt + flip) rotateY(px · tilt)
     // scale(press-scale) around the centre (rekta.css:230, :236–237), flattened to the item's plane as Qt's own
     // Rotation does.
@@ -190,13 +181,11 @@ Item {
         radius: Tokens.radiusTile
         color: Qt.tint(tile.fillColor, tile.fillFrom)
 
-        // Hover tints a tile that opens, at once. ponytail: Rekta's fades over duration-short (rekta.css:129, :1478); take that.
-        Rectangle {
+        // Hover tints a tile that opens (rekta.css:129, :1478).
+        Tint {
             objectName: "tint"
-            anchors.fill: parent
             radius: parent.radius
-            visible: tile.opens && (hover.hovered || (tile.kept && tile.hoverKept))
-            color: Tokens.color.hover
+            lit: tile.opens && (hover.hovered || (tile.kept && tile.hoverKept))
         }
 
         // Under more contrast the frame and the word carry the status, not the calm fill alone (colour.md, "More
@@ -278,7 +267,7 @@ Item {
         event.accepted = true;
         if (event.isAutoRepeat)
             return;
-        press.armed = true;
+        armed = true;
         if (!turning)
             press.start(0, 0);
         // Enter acts as it goes down, the space bar as it comes up, as a link and a button do.
@@ -289,50 +278,33 @@ Item {
         if (!opens || (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space) || event.isAutoRepeat)
             return;
         event.accepted = true;
-        if (event.key === Qt.Key_Space && press.armed)
+        if (event.key === Qt.Key_Space && armed)
             activated();
-        press.release(false);
+        letGo();
     }
 
     // Enter may open something that takes the focus; the press still plays out, as rekta.js lets go on any keyup
     // and no sooner than duration-press.
     onActiveFocusChanged: {
         if (!activeFocus)
-            press.release(false);
+            letGo();
     }
 
     // The press, after rekta.js press() (:302–377): a mouse presses at once, a finger after tap-delay; moving past the
-    // slop gives up; a quick tap still shows the whole sink, since the press lets go no sooner than duration-press.
-    QtObject {
+    // slop gives up; a quick tap still shows the whole sink.
+    Press {
         id: press
 
         objectName: "press"
-        property bool held: false
-        // A key went down on the tile and has not come up.
-        property bool armed: false
-        property real x: 0
-        property real y: 0
-        property double since: 0
+        kept: tile.kept
+    }
 
-        function start(px: real, py: real) {
-            letGo.stop();
-            x = px;
-            y = py;
-            since = Date.now();
-            held = true;
-        }
+    // A key went down on the tile and has not come up.
+    property bool armed: false
 
-        function release(now: bool) {
-            armed = false;
-            const wait = now ? 0 : Math.max(0, Tokens.durationPress - (Date.now() - since));
-            if (wait === 0) {
-                letGo.stop();
-                held = false;
-                return;
-            }
-            letGo.interval = wait;
-            letGo.restart();
-        }
+    function letGo() {
+        armed = false;
+        press.release(false);
     }
 
     // Building in (rekta.css:136–138, :230–231): the tile rises arrive-distance over duration-long and fades up over
@@ -374,12 +346,6 @@ Item {
                 easing.bezierCurve: Tokens.easeLanding
             }
         }
-    }
-
-    Timer {
-        id: letGo
-
-        onTriggered: press.held = false
     }
 
     // A long press on touch opens the menu at the finger; the release after it starts nothing (rekta.js contextMenu()).

@@ -183,8 +183,17 @@ Item {
             return;
         event.accepted = true;
         // A held key acts once.
-        if (!event.isAutoRepeat)
-            click();
+        if (event.isAutoRepeat)
+            return;
+        if (!disabled)
+            press.tap();
+        click();
+    }
+
+    Press {
+        id: press
+
+        objectName: "answer"
     }
 
     Item {
@@ -199,20 +208,11 @@ Item {
         // As wide as the control: the bar glides it from the old width to the new while the content stands as it will be.
         width: control.width
         height: Geometry.appBarControl
+        scale: press.rowScale
 
-        Rectangle {
+        Tint {
             objectName: "press"
-            anchors.fill: parent
-            color: Tokens.color.hover
-            opacity: (control.hovered || control.pressed || control.expanded) && !control.disabled ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.durationShort
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Tokens.easeBase
-                }
-            }
+            lit: (control.hovered || press.held || control.expanded) && !control.disabled
         }
 
         // What gives way: the glyph, the word and the count, or the control's own face.
@@ -316,7 +316,10 @@ Item {
 
             // A slow click is still a click.
             longPressThreshold: 0
+            // What sank away under the pointer at the edge still takes the release.
+            margin: box.width * (1 - box.scale)
 
+            onCanceled: press.release(true)
             onTapped: eventPoint => {
                 if (control.pressFoundOpen) {
                     control.surfaces.forEach(surface => surface.closeAs("second-press"));
@@ -327,6 +330,7 @@ Item {
                     Tips.showTapped(box, control.disabledReason);
             }
             onPressedChanged: {
+                press.follow(tap, !control.disabled);
                 if (!pressed)
                     return;
                 control.pressFoundOpen = control.surfaces.some(surface => surface.open);

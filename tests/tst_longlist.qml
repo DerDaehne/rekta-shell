@@ -77,6 +77,10 @@ TestCase {
         return view.itemAtIndex(index);
     }
 
+    function answer(row: Item): var {
+        return findChild(row, "answer");
+    }
+
     function test_rows_stand_at_the_density_s_row_height_on_hairlines_below_a_top_one() {
         for (const density of ["compact", "comfortable"]) {
             Prefs.density = density;
@@ -169,8 +173,8 @@ TestCase {
     function test_a_pressed_row_tilts_toward_the_point_and_shrinks_then_comes_back() {
         const pressed = row(1);
         mousePress(pressed, pressed.width - 2, pressed.height / 2);
-        verify(pressed.held);
-        verify(pressed.pressX > 0.9);
+        verify(answer(pressed).held);
+        verify(answer(pressed).x > 0.9);
         tryCompare(pressed, "sink", 1, Tokens.durationPress + 100);
         compare(pressed.tilt, Tokens.rowTilt);
         mouseRelease(pressed, pressed.width - 2, pressed.height / 2);
@@ -188,7 +192,7 @@ TestCase {
         compare(matrix().row(2), Qt.vector4d(0, 0, 1, 0));
         const rad = Math.PI / 180;
         const scale = Tokens.rowPressScale;
-        fuzzyCompare(matrix().determinant(), scale ** 2 * Math.cos(pressed.pressY * pressed.tilt * rad) * Math.cos(pressed.pressX * pressed.tilt * rad), 1e-6);
+        fuzzyCompare(matrix().determinant(), scale ** 2 * Math.cos(answer(pressed).y * pressed.tilt * rad) * Math.cos(answer(pressed).x * pressed.tilt * rad), 1e-6);
         mouseRelease(pressed, pressed.width - 2, 2);
         tryCompare(pressed, "sink", 0, Tokens.durationShort + 200);
     }
@@ -223,7 +227,7 @@ TestCase {
         const pressed = row(1);
         mousePress(pressed, 50, 10);
         mouseMove(pressed, 50 + Geometry.pressSlopMouse + 2, 10);
-        verify(!pressed.held);
+        verify(!answer(pressed).held);
         mouseRelease(pressed, 50 + Geometry.pressSlopMouse + 2, 10);
         compare(shownSpy.count, 0);
     }
@@ -234,18 +238,18 @@ TestCase {
         mousePress(testCase, at.x, at.y);
         tryVerify(() => pressed.sink === 1, 5000, "it has sunk");
         mouseMove(testCase, at.x + Geometry.pressSlopMouse, at.y);
-        verify(pressed.held, "the slop outwards is still a press");
+        verify(answer(pressed).held, "the slop outwards is still a press");
         mouseMove(testCase, at.x - Geometry.pressSlopMouse - 1, at.y);
-        verify(!pressed.held, "past the slop inwards it gives up");
+        verify(!answer(pressed).held, "past the slop inwards it gives up");
         mouseRelease(testCase, at.x - Geometry.pressSlopMouse - 1, at.y);
         compare(shownSpy.count, 0);
     }
 
     function test_hover_tints_a_row() {
         mouseMove(row(4), 50, 10);
-        tryVerify(() => findChild(row(4), "tint").visible);
+        tryVerify(() => findChild(row(4), "tint").lit);
         compare(findChild(row(4), "tint").color, Tokens.color.hover);
-        verify(!findChild(row(3), "tint").visible);
+        verify(!findChild(row(3), "tint").lit);
     }
 
     function test_the_list_is_one_tab_stop_whose_active_row_shows_the_ring_inside() {
@@ -311,11 +315,11 @@ TestCase {
         list.forceActiveFocus();
         keyClick(Qt.Key_Down);
         keyPress(Qt.Key_Return);
-        verify(row(1).held, "it sinks");
+        verify(answer(row(1)).held, "it sinks");
         compare(list.chosen, 1);
         compare(shownSpy.count, 1);
         keyRelease(Qt.Key_Return);
-        tryVerify(() => !row(1).held, Tokens.durationPress + 100, "and lets go once the sink has played");
+        tryVerify(() => !answer(row(1)).held, Tokens.durationPress + 100, "and lets go once the sink has played");
         keyClick(Qt.Key_Down);
         keyClick(Qt.Key_Space);
         compare(list.chosen, 2);

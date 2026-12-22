@@ -267,19 +267,9 @@ Item {
         }
 
         // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1360).
-        Rectangle {
+        Tint {
             objectName: "tint"
-            anchors.fill: parent
-            color: Tokens.color.hover
-            opacity: hover.hovered || tap.pressed ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.durationShort
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Tokens.easeBase
-                }
-            }
+            lit: hover.hovered || tap.pressed
         }
 
         IconButton {

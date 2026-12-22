@@ -41,6 +41,8 @@ Item {
     // The back row of a level (rekta.css:1154–1155): a chevron pointing back instead of an icon, words in text-contrast-high
     // and semibold, no line below. It is no row with an icon, so it takes no part in the edge the others share.
     property bool isBack: false
+    // The row's answer to a press, for a part that lies over it and takes the press.
+    readonly property alias answer: press
     readonly property bool disabled: disabledReason !== "" || dimmed
     readonly property bool checkable: kind !== "item"
     readonly property bool ticks: kind === "option"
@@ -93,6 +95,12 @@ Item {
         return Array.from(parent?.children ?? []).filter(row => row.visible || !item.visible);
     }
 
+    // Whether `at` lies on a control at the row's end, which gives its own answer.
+    function pressesTrailing(at: point): bool {
+        const control = end.childAt(at.x - end.x, at.y - end.y);
+        return control?.activeFocusOnTab === true;
+    }
+
     // Focus the keyboard gives shows the whole of a cut label at once; focus a pointer gave does not (`:focus-visible`,
     // rekta.js:3499).
     onActiveFocusChanged: {
@@ -102,164 +110,193 @@ Item {
             Tips.leave(words);
     }
 
-    Rectangle {
-        objectName: "tint"
-        anchors.fill: parent
-        visible: item.activeFocus || item.active || (pointer.hovered && !item.disabled)
-        color: Tokens.color.hover
+    // A key acts as it goes down, in the list that holds the row; the row only shows it.
+    Keys.onPressed: event => {
+        if (!event.isAutoRepeat && !disabled && [Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key))
+            press.tap();
     }
 
-    Rectangle {
-        objectName: "check"
-        x: item.inset + (item.checkInIconSlot ? (Geometry.iconSize - Geometry.menuCheck) / 2 : 0)
-        anchors.verticalCenter: parent.verticalCenter
-        width: Geometry.menuCheck
-        height: Geometry.menuCheck
-        visible: item.checkable && !item.ticks
-        color: item.checked ? item.ink : "transparent"
-        border.width: Geometry.menuCheckBorder
-        border.color: item.ink
+    Press {
+        id: press
+
+        objectName: "answer"
     }
 
-    // A box with a left and a bottom stroke, turned; its negative top margin in a row that centres it raises it by half.
+    // What sinks; the row itself stays whole for the pointer.
     Item {
-        objectName: "tick"
-        x: item.inset
-        y: (item.height - height - Geometry.optionTickRaise) / 2
-        width: Geometry.optionTickWidth
-        height: Geometry.optionTickHeight
-        rotation: Geometry.optionTickAngle
-        visible: item.ticks && item.checked
+        id: face
 
-        Rectangle {
-            width: Geometry.optionTickStroke
-            height: parent.height
-            color: item.ink
-            antialiasing: true
+        objectName: "face"
+        anchors.fill: parent
+        scale: press.rowScale
+
+        Tint {
+            objectName: "tint"
+            lit: item.activeFocus || item.active || ((pointer.hovered || press.held) && !item.disabled)
         }
 
         Rectangle {
-            y: parent.height - Geometry.optionTickStroke
-            width: parent.width
-            height: Geometry.optionTickStroke
+            objectName: "check"
+            x: item.inset + (item.checkInIconSlot ? (Geometry.iconSize - Geometry.menuCheck) / 2 : 0)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Geometry.menuCheck
+            height: Geometry.menuCheck
+            visible: item.checkable && !item.ticks
+            color: item.checked ? item.ink : "transparent"
+            border.width: Geometry.menuCheckBorder
+            border.color: item.ink
+        }
+
+        // A box with a left and a bottom stroke, turned; its negative top margin in a row that centres it raises it by half.
+        Item {
+            objectName: "tick"
+            x: item.inset
+            y: (item.height - height - Geometry.optionTickRaise) / 2
+            width: Geometry.optionTickWidth
+            height: Geometry.optionTickHeight
+            rotation: Geometry.optionTickAngle
+            visible: item.ticks && item.checked
+
+            Rectangle {
+                width: Geometry.optionTickStroke
+                height: parent.height
+                color: item.ink
+                antialiasing: true
+            }
+
+            Rectangle {
+                y: parent.height - Geometry.optionTickStroke
+                width: parent.width
+                height: Geometry.optionTickStroke
+                color: item.ink
+                antialiasing: true
+            }
+        }
+
+        PictureIcon {
+            objectName: "icon"
+            x: item.inset + item.checkSpace
+            anchors.verticalCenter: parent.verticalCenter
+            source: item.icon
+            visible: item.icon.toString() !== ""
+        }
+
+        Icon {
+            objectName: "glyph"
+            x: item.inset + item.checkSpace
+            anchors.verticalCenter: parent.verticalCenter
+            size: Geometry.iconSize
+            name: item.glyph
             color: item.ink
-            antialiasing: true
+            visible: item.glyph !== ""
         }
-    }
 
-    PictureIcon {
-        objectName: "icon"
-        x: item.inset + item.checkSpace
-        anchors.verticalCenter: parent.verticalCenter
-        source: item.icon
-        visible: item.icon.toString() !== ""
-    }
+        Text {
+            id: leadWords
 
-    Icon {
-        objectName: "glyph"
-        x: item.inset + item.checkSpace
-        anchors.verticalCenter: parent.verticalCenter
-        size: Geometry.iconSize
-        name: item.glyph
-        color: item.ink
-        visible: item.glyph !== ""
-    }
-
-    Text {
-        id: leadWords
-
-        objectName: "lead"
-        x: item.inset + item.checkSpace + item.iconSpace
-        anchors.verticalCenter: parent.verticalCenter
-        visible: item.lead !== ""
-        text: item.lead
-        textFormat: Text.PlainText
-        font.family: Tokens.fontSans
-        font.features: Typeface.features
-        font.pixelSize: Tokens.fontSizeS
-        font.weight: Tokens.fontWeightSemibold
-        color: item.ink
-    }
-
-    Text {
-        id: words
-
-        objectName: "label"
-        x: item.textEdge
-        anchors.verticalCenter: parent.verticalCenter
-        width: Math.max(0, item.width - item.textEdge - item.endSpace - item.keySpace - item.onwardSpace - item.inset)
-        text: item.label
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        font.family: Tokens.fontSans
-        font.features: Typeface.features
-        font.pixelSize: Tokens.fontSizeS
-        font.weight: item.isBack ? Tokens.fontWeightSemibold : Font.Normal
-        color: item.ink
-
-        OverflowTip {
-            id: labelTip
+            objectName: "lead"
+            x: item.inset + item.checkSpace + item.iconSpace
+            anchors.verticalCenter: parent.verticalCenter
+            visible: item.lead !== ""
+            text: item.lead
+            textFormat: Text.PlainText
+            font.family: Tokens.fontSans
+            font.features: Typeface.features
+            font.pixelSize: Tokens.fontSizeS
+            font.weight: Tokens.fontWeightSemibold
+            color: item.ink
         }
-    }
 
-    Chevron {
-        objectName: "chevron"
-        x: item.inset + Geometry.chevronBackNudge
-        anchors.verticalCenter: parent.verticalCenter
-        rotation: Geometry.chevronBackTurn
-        color: item.ink
-        visible: item.isBack
-    }
+        Text {
+            id: words
 
-    Chevron {
-        objectName: "onward"
-        x: item.width - item.inset - width - Geometry.chevronOnNudge
-        anchors.verticalCenter: parent.verticalCenter
-        rotation: Geometry.chevronOnTurn
-        color: item.ink
-        visible: item.hasOnward
-    }
+            objectName: "label"
+            x: item.textEdge
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, item.width - item.textEdge - item.endSpace - item.keySpace - item.onwardSpace - item.inset)
+            text: item.label
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            font.family: Tokens.fontSans
+            font.features: Typeface.features
+            font.pixelSize: Tokens.fontSizeS
+            font.weight: item.isBack ? Tokens.fontWeightSemibold : Font.Normal
+            color: item.ink
 
-    Row {
-        id: end
+            OverflowTip {
+                id: labelTip
+            }
+        }
 
-        objectName: "end"
-        anchors.right: parent.right
-        anchors.rightMargin: item.inset + item.keySpace + item.onwardSpace
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Tokens.spaceS
-    }
+        Chevron {
+            objectName: "chevron"
+            x: item.inset + Geometry.chevronBackNudge
+            anchors.verticalCenter: parent.verticalCenter
+            rotation: Geometry.chevronBackTurn
+            color: item.ink
+            visible: item.isBack
+        }
 
-    Text {
-        id: key
+        Chevron {
+            objectName: "onward"
+            x: item.width - item.inset - width - Geometry.chevronOnNudge
+            anchors.verticalCenter: parent.verticalCenter
+            rotation: Geometry.chevronOnTurn
+            color: item.ink
+            visible: item.hasOnward
+        }
 
-        objectName: "key"
-        anchors.right: parent.right
-        anchors.rightMargin: item.inset + item.onwardSpace
-        anchors.verticalCenter: parent.verticalCenter
-        width: item.hasOnward ? Math.max(0, Math.min(implicitWidth, item.keyRoom)) : implicitWidth
-        elide: Text.ElideRight
-        visible: item.keyHint !== ""
-        text: item.keyHint
-        textFormat: Text.PlainText
-        font.family: Tokens.fontSans
-        font.features: Typeface.features
-        font.pixelSize: Tokens.fontSizeXxs
-        color: Tokens.color.textContrastHigh
-    }
+        Row {
+            id: end
 
-    // Inside a row with room of its own, outside one that has none (rekta.css:47, :521).
-    FocusRing {
-        id: ring
+            objectName: "end"
+            anchors.right: parent.right
+            anchors.rightMargin: item.inset + item.keySpace + item.onwardSpace
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Tokens.spaceS
+        }
 
-        objectName: "ring"
-        shown: item.activeFocus || item.active
-        offset: item.inset > 0 ? -Geometry.focusRingInsetInRow : Geometry.focusRingOffset
+        Text {
+            id: key
+
+            objectName: "key"
+            anchors.right: parent.right
+            anchors.rightMargin: item.inset + item.onwardSpace
+            anchors.verticalCenter: parent.verticalCenter
+            width: item.hasOnward ? Math.max(0, Math.min(implicitWidth, item.keyRoom)) : implicitWidth
+            elide: Text.ElideRight
+            visible: item.keyHint !== ""
+            text: item.keyHint
+            textFormat: Text.PlainText
+            font.family: Tokens.fontSans
+            font.features: Typeface.features
+            font.pixelSize: Tokens.fontSizeXxs
+            color: Tokens.color.textContrastHigh
+        }
+
+        // Inside a row with room of its own, outside one that has none (rekta.css:47, :521).
+        FocusRing {
+            id: ring
+
+            objectName: "ring"
+            shown: item.activeFocus || item.active
+            offset: item.inset > 0 ? -Geometry.focusRingInsetInRow : Geometry.focusRingOffset
+        }
     }
 
     HoverHandler {
         id: pointer
 
         cursorShape: item.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor
+    }
+
+    // The list that holds the row acts on the tap.
+    TapHandler {
+        id: tap
+
+        longPressThreshold: 0
+
+        onCanceled: press.release(true)
+        onPressedChanged: press.follow(tap, !item.disabled && !item.pressesTrailing(point.position))
     }
 }

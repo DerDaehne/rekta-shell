@@ -105,6 +105,8 @@ Echo 1.0 Echo.qml
 Backdrop 1.0 Backdrop.qml
 LongList 1.0 LongList.qml
 internal ListRow ListRow.qml
+Tint 1.0 Tint.qml
+internal Press Press.qml
 Reveal 1.0 Reveal.js
 Section 1.0 Section.qml
 ThinScrollbar 1.0 ThinScrollbar.qml

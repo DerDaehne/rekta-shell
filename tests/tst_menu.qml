@@ -191,7 +191,7 @@ TestCase {
     function test_opened_from_the_keyboard_the_first_row_shows_the_focus() {
         openFromKeys(0);
         verify(row("open").activeFocus);
-        verify(findChild(row("open"), "tint").visible);
+        verify(findChild(row("open"), "tint").lit);
     }
 
     function test_opened_by_a_click_no_row_shows_focus_until_a_key_moves_to_one() {
@@ -199,11 +199,11 @@ TestCase {
         verify(menu.open);
         verify(menu.activeFocus, "the menu holds the keys");
         compare(menu.focusedIndex(), -1);
-        verify(!findChild(row("open"), "tint").visible);
+        verify(!findChild(row("open"), "tint").lit);
         keyClick(Qt.Key_Up);
         verify(row("hidden").activeFocus, "up from no row goes to the last");
         keyClick(Qt.Key_Home);
-        verify(findChild(row("open"), "tint").visible);
+        verify(findChild(row("open"), "tint").lit);
     }
 
     function test_a_click_on_an_item_chooses_it_without_moving_the_focus() {
@@ -331,7 +331,7 @@ TestCase {
         openFromKeys(1);
         const rename = row("rename");
         compare(findChild(rename, "tint").color, Tokens.color.hover);
-        const ring = rename.children.find(child => child instanceof FocusRing);
+        const ring = findChild(rename, "ring");
         verify(ring.visible);
         compare(ring.offset, -2);
         compare(ring.border.color, Tokens.color.focus);
@@ -339,7 +339,7 @@ TestCase {
         compare(ring.width, rename.width);
         keyClick(Qt.Key_Down);
         verify(!ring.visible);
-        verify(!findChild(rename, "tint").visible);
+        verify(!findChild(rename, "tint").lit);
     }
 
     function test_a_long_menu_scrolls_the_focused_row_into_view() {
@@ -362,13 +362,13 @@ TestCase {
         waitForRendering(menu);
         const tint = name => findChild(row(name), "tint");
         mouseMove(row("rename"));
-        verify(tint("rename").visible);
+        verify(tint("rename").lit);
         compare(tint("rename").color, Tokens.color.hover);
         mouseMove(row("print"));
-        verify(!tint("print").visible, "never on a disabled row");
-        verify(!tint("rename").visible, "only the row under the pointer");
+        verify(!tint("print").lit, "never on a disabled row");
+        verify(!tint("rename").lit, "only the row under the pointer");
         mouseMove(row("control"));
-        verify(!tint("print").visible && !tint("rename").visible);
+        verify(!tint("print").lit && !tint("rename").lit);
     }
 
     // A test cannot send an auto-repeated key, so it hands the menu one shaped like it.

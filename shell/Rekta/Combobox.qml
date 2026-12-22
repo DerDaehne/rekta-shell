@@ -275,7 +275,12 @@ FocusScope {
             y: Geometry.inputBorder
             width: Geometry.comboButton
             height: box.height - 2 * Geometry.inputBorder
-            color: buttonPointer.hovered && !combo.disabled ? Tokens.color.hover : "transparent"
+            color: "transparent"
+
+            Tint {
+                objectName: "buttonTint"
+                lit: buttonPointer.hovered && !combo.disabled
+            }
 
             FieldChevron {
                 objectName: "chevron"

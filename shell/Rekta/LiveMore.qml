@@ -21,7 +21,7 @@ Item {
     height: label.implicitHeight + 2 * (Geometry.liveMorePadding + Geometry.buttonBorder)
     visible: count > 0
     opacity: entry
-    scale: tap.pressed ? Tokens.rowPressScale : 1
+    scale: press.rowScale
     transform: Translate {
         y: -(1 - more.entry) * Geometry.arriveDrop
     }
@@ -40,16 +40,16 @@ Item {
             return;
         event.accepted = true;
         // A held key acts once.
-        if (!event.isAutoRepeat)
-            more.click();
+        if (event.isAutoRepeat)
+            return;
+        press.tap();
+        more.click();
     }
 
-    Behavior on scale {
-        NumberAnimation {
-            duration: Tokens.durationPress
-            easing.type: Easing.Bezier
-            easing.bezierCurve: Tokens.easeBase
-        }
+    Press {
+        id: press
+
+        objectName: "answer"
     }
 
     NumberAnimation {
@@ -66,18 +66,9 @@ Item {
     }
 
     // Hover and press lay `hover` under the words, as on every button.
-    Rectangle {
-        anchors.fill: parent
-        color: Tokens.color.hover
-        opacity: hover.hovered || tap.pressed ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Tokens.durationShort
-                easing.type: Easing.Bezier
-                easing.bezierCurve: Tokens.easeBase
-            }
-        }
+    Tint {
+        objectName: "tint"
+        lit: hover.hovered || press.held
     }
 
     Rectangle {
@@ -116,6 +107,10 @@ Item {
 
         // A slow click is still a click.
         longPressThreshold: 0
+        // What sank away under the pointer at the edge still takes the release.
+        margin: more.width * (1 - more.scale)
         onTapped: more.click()
+        onCanceled: press.release(true)
+        onPressedChanged: press.follow(tap, true)
     }
 }

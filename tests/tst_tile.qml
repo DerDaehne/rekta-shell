@@ -223,7 +223,7 @@ TestCase {
         verify(!tile.pressed);
         mouseRelease(tile);
         mouseMove(tile);
-        verify(!findChild(tile, "tint").visible);
+        verify(!findChild(tile, "tint").lit);
         compare(activations.count, 0);
     }
 
@@ -241,7 +241,7 @@ TestCase {
         verify(ring.onFill);
         compare(ring.border.color, Tokens.color.textPrimary);
         mouseMove(tile, 10, 10);
-        verify(findChild(tile, "tint").visible, "hover tints it");
+        verify(findChild(tile, "tint").lit, "hover tints it");
     }
 
     function test_pressed_near_a_corner_it_tilts_that_corner_back() {

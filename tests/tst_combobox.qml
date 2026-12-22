@@ -319,7 +319,7 @@ TestCase {
         verify(input(combo).activeFocus);
         const row = rows(combo)[1];
         verify(row.active);
-        verify(findChild(row, "tint").visible, "in the hover colour");
+        verify(findChild(row, "tint").lit, "in the hover colour");
         const ring = findChild(row, "ring");
         verify(ring.visible, "with the focus ring");
         compare(ring.border.color, Tokens.color.focus);

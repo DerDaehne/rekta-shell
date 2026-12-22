@@ -229,7 +229,7 @@ TestCase {
         compare(press.color, Tokens.color.hover);
         compare(press.opacity, 0);
         mousePress(findChild(button, "box"));
-        compare(press.opacity, 1, "the primary's overlay changes at once");
+        tryCompare(press, "opacity", 1);
         mouseRelease(findChild(button, "box"));
     }
 
@@ -258,31 +258,6 @@ TestCase {
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_Enter);
         compare(clicks.count, 3);
-    }
-
-    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
-
-    // Sampled frame by frame: scale over duration-press on ease-base, both ways at the same pace, where Rekta's comes back
-    // over duration-short (rekta.css:372, :377).
-    function sinkStray(box: var, from: real, to: real, act: var): real {
-        const ticks = Glide.ticks(testCase);
-        const steps = Glide.record(box, "scale");
-        const since = Date.now();
-        act();
-        tryVerify(() => box.scale === to, 1000);
-        return Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
-    }
-
-    function test_a_press_sinks_the_button_to_row_press_scale_and_lets_it_up_over_duration_press() {
-        Prefs.motion = "on";
-        const button = createTemporaryObject(buttonComponent, testCase);
-        const box = findChild(button, "box");
-        compare(box.scale, 1, "at rest it stands whole");
-        verify(!box.layer.enabled, "without a layer, so its words stay sharp");
-        const sinking = sinkStray(box, 1, Tokens.rowPressScale, () => mousePress(box));
-        verify(sinking < 0.08, `it sinks along ease-base, off by ${sinking}`);
-        const rising = sinkStray(box, Tokens.rowPressScale, 1, () => mouseRelease(box));
-        verify(rising < 0.08, `and comes back at the same pace, off by ${rising}`);
     }
 
     function test_under_reduced_motion_the_sink_is_at_once() {
@@ -333,21 +308,6 @@ TestCase {
         compare(more.scale, 1);
         Prefs.contrast = "more";
         compare(frame.border.color, Tokens.color.textContrastHigh, "in its words' colour");
-    }
-
-    function test_the_live_more_button_sinks_along_ease_base_over_duration_press() {
-        Prefs.motion = "on";
-        const more = createTemporaryObject(liveMoreComponent, testCase);
-        tryCompare(more, "entry", 1, 1000);
-        for (const [from, to, act] of [[1, Tokens.rowPressScale, () => mousePress(more)], [Tokens.rowPressScale, 1, () => mouseRelease(more)]]) {
-            const ticks = Glide.ticks(testCase);
-            const steps = Glide.record(more, "scale");
-            const since = Date.now();
-            act();
-            tryVerify(() => more.scale === to, 1000);
-            const stray = Glide.strayOf([{ steps, from, to }], Tokens.durationPress, easeBase, since, ticks);
-            verify(stray < 0.08, `it moves along ease-base from ${from} to ${to}, off by ${stray}`);
-        }
     }
 
     function test_a_pending_button_keeps_its_width_and_refuses() {

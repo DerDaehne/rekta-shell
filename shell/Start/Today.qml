@@ -270,18 +270,8 @@ Column {
         }
 
         // Hover and press lay `hover` over it, as over the rows below.
-        Rectangle {
-            anchors.fill: parent
-            color: Tokens.color.hover
-            opacity: musicHover.hovered || musicTap.pressed ? 1 : 0
-
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: Tokens.durationShort
-                    easing.type: Easing.Bezier
-                    easing.bezierCurve: Tokens.easeBase
-                }
-            }
+        Tint {
+            lit: musicHover.hovered || musicTap.pressed
         }
 
         FocusRing {
