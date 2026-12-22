@@ -19,17 +19,17 @@
     "rekta-design": {
       "flake": false,
       "locked": {
-        "lastModified": 1797957200,
-        "narHash": "sha256-+H3IDshIak/3oodlQBt+VIWjJoSSRor5aiDvQxJSg+Q=",
+        "lastModified": 1797967834,
+        "narHash": "sha256-70FL7c9Z3u/MrIC67XnaJwlZOtCF/Auyegad3EQk/ws=",
         "owner": "DerDaehne",
         "repo": "rekta-design",
-        "rev": "0177abaf5d1b09d025f491829abebc3373aa8716",
+        "rev": "fb7de8c832f5f419a5137847f58dfc5d4fc7a443",
         "type": "github"
       },
       "original": {
         "owner": "DerDaehne",
         "repo": "rekta-design",
-        "rev": "0177abaf5d1b09d025f491829abebc3373aa8716",
+        "rev": "fb7de8c832f5f419a5137847f58dfc5d4fc7a443",
         "type": "github"
       }
     },
