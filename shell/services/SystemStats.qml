@@ -49,13 +49,22 @@ Scope {
         property string reason: "Not read: nothing is watching."
         property var series: []
         property double lastTaken: 0
+        // The last figure that came; ksystemstats sends a sensor only when its figure changed, so `again` takes it
+        // once more each interval that brings none.
+        property real latest: 0
+        readonly property Timer again: Timer {
+            interval: stats.interval
+            onTriggered: quantity.take()
+        }
 
         function ask(): void {
+            again.stop();
             available = false;
             reason = "Waiting for ksystemstats.";
         }
 
         function unavailable(why: string): void {
+            again.stop();
             available = false;
             reason = why;
         }
@@ -67,12 +76,17 @@ Scope {
 
         // One sample when almost an interval has passed since the last; ksystemstats sends every half second.
         function offer(figure: real): void {
-            const now = Date.now();
-            if (now - lastTaken < 0.9 * stats.interval)
-                return;
-            lastTaken = now;
-            value = figure * scale;
+            latest = figure * scale;
+            if (Date.now() - lastTaken >= 0.9 * stats.interval)
+                take();
+        }
+
+        function take(): void {
+            lastTaken = Date.now();
+            value = latest;
             series = series.concat([value]).slice(-stats.sampleCount);
+            if (stats.interval > 0)
+                again.restart();
         }
     }
 
@@ -169,6 +183,8 @@ Scope {
     function end(): void {
         look?.destroy();
         look = null;
+        for (const quantity of quantities)
+            quantity.again.stop();
     }
 
     onWatchingChanged: {

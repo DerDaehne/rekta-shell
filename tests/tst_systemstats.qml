@@ -156,6 +156,32 @@ TestCase {
         unwatch(created);
     }
 
+    // ksystemstats sends a sensor only when its figure changed.
+    function test_a_value_that_does_not_change_is_sampled_again_each_interval_until_the_look_ends() {
+        const created = watch();
+        created.interval = 20;
+        daemon.send(ids.temperature, 40);
+        tryVerify(() => created.temperature.series.length >= 3);
+        compare(created.temperature.series.slice(0, 3), [40, 40, 40]);
+        compare(created.processor.series.length, 0, "no sample before a first value");
+        unwatch(created);
+        const taken = created.temperature.series.length;
+        wait(100);
+        compare(created.temperature.series.length, taken);
+    }
+
+    function test_a_value_is_not_sampled_again_once_the_daemon_left() {
+        const created = watch();
+        created.interval = 20;
+        daemon.send(ids.temperature, 40);
+        tryVerify(() => created.temperature.series.length >= 2);
+        daemon.running = false;
+        tryCompare(created.temperature, "available", false);
+        const taken = created.temperature.series.length;
+        wait(100);
+        compare(created.temperature.series.length, taken);
+    }
+
     function test_a_quantity_the_machine_lacks_is_unavailable_alone() {
         daemon.removeSensor(ids.graphics);
         const created = stats(true);
