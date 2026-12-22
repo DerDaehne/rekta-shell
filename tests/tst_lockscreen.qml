@@ -369,6 +369,75 @@ TestCase {
         compare(input().text, "x", "typing replaces it");
     }
 
+    function wave(): var {
+        return findChild(part("password"), "wave");
+    }
+
+    // Counts the waves `refused` brings, each let run out.
+    function wavesFrom(refused: var): int {
+        let waves = 0;
+        const count = () => (waves += wave().running ? 1 : 0);
+        wave().runningChanged.connect(count);
+        refused();
+        tryVerify(() => !wave().running, 5000);
+        wave().runningChanged.disconnect(count);
+        return waves;
+    }
+
+    function test_the_field_waves_once_for_each_refused_password() {
+        Prefs.motion = "on";
+        for (const secret of ["geheim", ""]) {
+            ask();
+            face.submitted(secret);
+            tryVerify(() => responses().length > 0, 5000);
+            verify(!wave().running, "not on sending");
+            compare(wavesFrom(() => pam.failed(0)), 1, `"${secret}" refused`);
+            runOutPause();
+        }
+        ask();
+        face.submitted("geheim");
+        compare(wavesFrom(() => findChild(Unlock, "watchdog").triggered()), 1, "never checked");
+    }
+
+    function test_what_refuses_nothing_waves_nothing() {
+        Prefs.motion = "on";
+        compare(wavesFrom(() => (pam.errorMessage = "Das Konto ist gesperrt.")), 0, "PAM's own words outside a check");
+        ask();
+        face.submitted("geheim");
+        compare(wavesFrom(() => pam.failed(1)), 0, "a fingerprint reader");
+        compare(wavesFrom(() => pam.ask("Bestätigungscode: ")), 0, "a further question");
+    }
+
+    function test_only_the_monitor_the_user_is_at_waves() {
+        Prefs.motion = "on";
+        const other = createTemporaryObject(faceComponent, testCase, { active: false });
+        ask();
+        face.submitted("geheim");
+        pam.failed(0);
+        verify(wave().running);
+        verify(!findChild(findChild(other, "password"), "wave").running);
+    }
+
+    function test_who_types_on_while_the_field_waves_gets_every_letter_in_and_may_send_at_once() {
+        Prefs.motion = "on";
+        ask();
+        type("falsch");
+        keyClick(Qt.Key_Return);
+        pam.failed(0);
+        for (const letter of "geheim")
+            keyClick(letter);
+        verify(wave().running, "all typed before the wave has ended");
+        compare(input().text, "geheim");
+        keyClick(Qt.Key_Return);
+        verify(Unlock.checking, "sent while it waves");
+        ask();
+        runOutPause();
+        compare(responses().pop(), ["respond", "geheim"]);
+        compare(responses().length, 2);
+        pam.succeed();
+        compare(unlockedSpy.count, 1);
+    }
+
     function test_with_caps_lock_on_a_wrong_password_names_it() {
         face.capsLock = true;
         compare(part("password").hint, "Die Feststelltaste ist an.");

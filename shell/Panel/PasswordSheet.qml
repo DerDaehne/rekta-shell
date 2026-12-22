@@ -27,6 +27,7 @@ Sheet {
         }
         if (field.text === "") {
             field.error = "passwort fehlt";
+            field.refuse();
             return;
         }
         sheet.close("connect");

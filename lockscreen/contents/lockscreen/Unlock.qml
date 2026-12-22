@@ -13,7 +13,7 @@ Item {
     property var authenticator: null
     // A monitor shows the lock screen; from then on PAM keeps being asked.
     property bool shown: false
-    // From sending until PAM says yes or no, or asks again.
+    // From sending until PAM says yes or no, or asks again. It ends with `error` set if the answer was refused.
     property bool checking: false
     // Why the last try failed, as cause and remedy in one sentence (forms.md, "Check late, correct early"), or PAM's
     // own words.
@@ -75,8 +75,8 @@ Item {
         asked = false;
         pause.restart();
         if (checking) {
-            endCheck();
             error = pamError !== "" ? pamError : capsLockWhenSent ? wrongWithCapsLock : wrongPassword;
+            endCheck();
         }
         authenticator.startAuthenticating();
     }
@@ -84,9 +84,9 @@ Item {
     // Whatever became of the answer, the field takes input again, and the next answer goes straight to a question PAM
     // may still hold.
     function giveUp() {
+        error = pamError !== "" ? pamError : notChecked;
         endCheck();
         asked = true;
-        error = pamError !== "" ? pamError : notChecked;
     }
 
     function endCheck() {

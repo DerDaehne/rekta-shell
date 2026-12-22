@@ -5,6 +5,7 @@ import QtTest
 import DBusCounterpart
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -123,6 +124,109 @@ TestCase {
         Tokens.dark.accent = inkDark;
         Tokens.light.textOnAccent = textOnInkLight;
         Tokens.dark.textOnAccent = textOnInkDark;
+    }
+
+    readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
+    readonly property easingCurve easeLanding: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
+
+    // The shift the refused input waves by.
+    function nudge(field: Item): var {
+        return findChild(field, "box").transform[0];
+    }
+
+    function test_a_refused_field_waves_once_16px_towards_its_trailing_edge_and_lands_back() {
+        Prefs.motion = "on";
+        const field = createTemporaryObject(fieldComponent, testCase);
+        const shift = nudge(field);
+        const ticks = Glide.ticks(testCase);
+        const steps = Glide.record(shift, "x");
+        const since = Date.now();
+        field.refuse();
+        compare(findChild(field, "label").mapToItem(field, 0, 0).x, 0, "the label stays");
+        const wave = findChild(field, "wave");
+        tryVerify(() => !wave.running, 5000);
+        compare(shift.x, 0);
+        const turn = steps.findIndex(step => step.value === 16);
+        verify(turn >= 0, "it reaches 16px");
+        const out = steps.slice(0, turn + 1);
+        const back = steps.slice(turn + 1);
+        const outStray = Glide.strayOf([{ steps: out, from: 0, to: 16 }], 100, easeBase, since, ticks);
+        verify(outStray < 0.08, `out over duration-press, off by ${outStray}`);
+        const backStray = Glide.strayAfter(steps[turn], [{ steps: back, from: 16, to: 0 }], 250, easeLanding, ticks);
+        verify(backStray < 0.08, `back over duration-short, off by ${backStray}`);
+        verify(back.every((step, i) => i === 0 || step.value <= back[i - 1].value), "never a shake");
+    }
+
+    function test_a_field_refused_again_on_its_way_waves_from_where_it_stands() {
+        Prefs.motion = "on";
+        const field = createTemporaryObject(fieldComponent, testCase);
+        const shift = nudge(field);
+        field.refuse();
+        tryVerify(() => shift.x > 0, 5000);
+        const stood = shift.x;
+        const steps = Glide.record(shift, "x");
+        field.refuse();
+        compare(shift.x, stood, "no jump");
+        tryVerify(() => steps.length > 0, 5000);
+        verify(steps[0].value >= stood, `on from ${stood}, not ${steps[0].value}`);
+        tryVerify(() => !findChild(field, "wave").running, 5000);
+        compare(shift.x, 0);
+    }
+
+    function test_the_error_arrives_once_from_8px_above_and_new_words_do_not_move_it() {
+        Prefs.motion = "on";
+        const field = createTemporaryObject(fieldComponent, testCase);
+        const line = findChild(field, "line");
+        compare(line.opacity, 1, "the hint stands from the first");
+        const waved = Glide.record(nudge(field), "x");
+        const ticks = Glide.ticks(testCase);
+        const steps = Glide.record(line, "arrival");
+        const since = Date.now();
+        field.error = "only digits";
+        tryVerify(() => steps.length > 1, 5000);
+        fuzzyCompare(line.transform[0].y, -8 * (1 - line.arrival), 0.001);
+        compare(line.opacity, line.arrival);
+        tryVerify(() => !findChild(line, "arriving").running, 5000);
+        const stray = Glide.strayOf([{ steps, from: 0, to: 1 }], 400, easeLanding, since, ticks);
+        verify(stray < 0.08, `over duration-moderate on ease-landing, off by ${stray}`);
+        compare(waved.length, 0, "a check while someone types brings no wave");
+        field.error = "only digits, please";
+        compare(findChild(line, "arriving").running, false);
+        compare(line.opacity, 1);
+        field.error = "";
+        field.error = "only digits";
+        verify(findChild(line, "arriving").running, "a new error arrives again");
+    }
+
+    function test_a_field_made_with_an_error_shows_it_standing() {
+        Prefs.motion = "on";
+        const field = createTemporaryObject(fieldComponent, testCase, { error: "only digits" });
+        verify(!findChild(field, "arriving").running);
+        compare(findChild(field, "line").opacity, 1);
+    }
+
+    function test_under_reduced_motion_a_refusal_stands_at_once_without_a_wave() {
+        Prefs.motion = "off";
+        const field = createTemporaryObject(fieldComponent, testCase);
+        const steps = Glide.record(nudge(field), "x");
+        field.error = "only digits";
+        field.refuse();
+        compare(findChild(field, "line").opacity, 1);
+        verify(!findChild(field, "arriving").running);
+        verify(!findChild(field, "wave").running);
+        compare(steps.length, 0);
+    }
+
+    function test_a_screen_reader_gets_the_sentence_of_a_refusal_once() {
+        Prefs.motion = "on";
+        const field = createTemporaryObject(fieldComponent, testCase);
+        const input = findChild(field, "input");
+        const heard = [];
+        input.Accessible.descriptionChanged.connect(() => heard.push(input.Accessible.description));
+        field.error = "only digits";
+        field.refuse();
+        tryVerify(() => !findChild(field, "arriving").running && !findChild(field, "wave").running, 5000);
+        compare(heard, ["only digits"]);
     }
 
     function test_a_toggle_switches_on_click_and_space_and_says_its_state() {

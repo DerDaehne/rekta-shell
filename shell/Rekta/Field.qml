@@ -32,6 +32,43 @@ Column {
         input.selectAll();
     }
 
+    // Answers a send that was refused: the input goes nudge-distance towards its trailing edge and comes back, once
+    // (motion.md, "Refusal"; rekta.js refuse()). It takes typing all along; a refusal on the way begins where it stands.
+    function refuse() {
+        if (!Tokens.reducedMotion)
+            wave.restart();
+    }
+
+    Component.onCompleted: line.standing = true
+    onHasErrorChanged: {
+        if (hasError && line.standing)
+            line.arrive();
+    }
+
+    SequentialAnimation {
+        id: wave
+
+        objectName: "wave"
+
+        NumberAnimation {
+            target: nudge
+            property: "x"
+            to: Tokens.nudgeDistance
+            duration: Tokens.durationPress
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Tokens.easeBase
+        }
+
+        NumberAnimation {
+            target: nudge
+            property: "x"
+            to: 0
+            duration: Tokens.durationShort
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Tokens.easeLanding
+        }
+    }
+
     spacing: Tokens.spaceXs
 
     // The label in xs semibold (rekta.css:445); "(optional)" after it in regular (:467).
@@ -61,6 +98,9 @@ Column {
         width: field.width
         implicitHeight: Tokens.controlHeight
         color: Tokens.color.bg
+        transform: Translate {
+            id: nudge
+        }
         border.width: field.hasError ? Geometry.inputErrorBorder : Geometry.inputBorder
         border.color: {
             if (field.hasError)
@@ -118,10 +158,41 @@ Column {
         }
     }
 
+    // The error comes like every message in place, once; new words in it do not move it again (motion.md, "A message in
+    // place"; rekta.js messageIn()).
     Row {
+        id: line
+
+        property real arrival: 1
+        // What it says from the first does not arrive.
+        property bool standing: false
+
+        function arrive() {
+            if (Tokens.durationModerate > 0)
+                arriving.restart();
+        }
+
+        objectName: "line"
         width: field.width
         visible: hintLine.text !== ""
         spacing: Geometry.tagGap
+        opacity: arrival
+        transform: Translate {
+            y: -(1 - line.arrival) * Geometry.arriveDrop
+        }
+
+        NumberAnimation {
+            id: arriving
+
+            objectName: "arriving"
+            target: line
+            property: "arrival"
+            from: 0
+            to: 1
+            duration: Tokens.durationModerate
+            easing.type: Easing.Bezier
+            easing.bezierCurve: Tokens.easeLanding
+        }
 
         // An error starts with the error square, the tag's 8px mark 6px before the words (rekta.css:465).
         Rectangle {

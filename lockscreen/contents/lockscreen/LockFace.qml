@@ -40,8 +40,11 @@ Rectangle {
     // The field turns editable first: a TextInput drops its selection whenever readOnly changes.
     onCheckingChanged: {
         field.readOnly = checking;
-        if (!checking)
-            field.selectAll();
+        if (checking)
+            return;
+        field.selectAll();
+        if (active && error !== "")
+            field.refuse();
     }
     onActiveChanged: {
         if (active)

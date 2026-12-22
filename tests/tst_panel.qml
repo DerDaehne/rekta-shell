@@ -4024,6 +4024,13 @@ TestCase {
         keyClick(Qt.Key_Return);
         verify(sheet().open);
         compare(findChild(sheet(), "password").error, "passwort fehlt");
+        Prefs.motion = "on";
+        for (const again of ["again", "and again"]) {
+            keyClick(Qt.Key_Return);
+            verify(findChild(sheet(), "wave").running, `sent empty ${again}, it waves`);
+            tryVerify(() => !findChild(sheet(), "wave").running, 5000);
+        }
+        Prefs.motion = "off";
         typeText("x");
         compare(findChild(sheet(), "password").error, "");
         keyClick(Qt.Key_Down);
