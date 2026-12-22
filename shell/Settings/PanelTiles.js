@@ -10,7 +10,6 @@ const areas = [
     { key: "bluetooth", name: "bluetooth" },
     { key: "doNotDisturb", name: "nicht stören" },
     { key: "battery", name: "akku" },
-    { key: "display", name: "anzeige" },
     { key: "session", name: "sitzung" }
 ];
 

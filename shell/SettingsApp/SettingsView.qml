@@ -29,7 +29,7 @@ FocusScope {
     readonly property var places: [
         {
             title: "aussehen",
-            groups: ["farben", "fläche"]
+            groups: ["farben", "hintergrund", "abstände"]
         },
         {
             title: "start",
@@ -66,18 +66,33 @@ FocusScope {
             text: "leert die suche, zurück zum ort davor"
         }
     ]
+    // How much room the shell's controls take, by the word on screen.
+    readonly property var densityChoices: [
+        {
+            value: "auto",
+            text: "automatisch"
+        },
+        {
+            value: "comfortable",
+            text: "bequem"
+        },
+        {
+            value: "compact",
+            text: "kompakt"
+        }
+    ]
     readonly property var groundChoices: [
         {
             value: "solid",
-            text: "ruhig"
+            text: "einfarbig"
         },
         {
             value: "rekta",
-            text: "kachel-echo"
+            text: "kachelmuster"
         },
         {
             value: "sky",
-            text: "sky"
+            text: "himmel"
         },
         {
             value: "picture",
@@ -99,7 +114,7 @@ FocusScope {
     ]
     readonly property Sky sky: Sky {}
     // Why sky cannot be chosen: its picture is missing, or Qt cannot read it, as without its WebP plugin.
-    readonly property string skyReason: !sky.found ? "bild für sky fehlt" : skyProbe.status === Image.Error ? "bild für sky nicht lesbar" : ""
+    readonly property string skyReason: !sky.found ? "bild für himmel fehlt" : skyProbe.status === Image.Error ? "bild für himmel nicht lesbar" : ""
     // The person's own picture, read as far as its header to say why it cannot be chosen.
     readonly property PictureFile ownPicture: PictureFile {
         path: view.settings.value("backgroundPicture")
@@ -120,7 +135,8 @@ FocusScope {
     // The fields of the groups that have any, by group; a group without one says its fields are still to come.
     readonly property var contents: ({
             "farben": colourFields,
-            "fläche": surfaceFields,
+            "hintergrund": surfaceFields,
+            "abstände": densityFields,
             "suche": escapeField,
             "angeheftet": pinnedField,
             "kacheln": tilesField,
@@ -375,6 +391,29 @@ FocusScope {
         }
     }
 
+    Component {
+        id: densityFields
+
+        Setting {
+            width: parent.width
+            hint: "wie viel platz die bedienelemente brauchen: bequem mit größeren zielen, kompakt enger; automatisch ist zurzeit kompakt."
+            problem: view.problem
+            presetWord: view.presetWord("density", view.densityChoices)
+
+            Segments {
+                objectName: "density"
+                disabledReason: view.disabledReason
+                label: "abstände"
+                options: view.densityChoices.map(choice => choice.text)
+                currentIndex: view.choiceIndex("density", view.densityChoices)
+                onActivated: index => {
+                    view.settings.set("density", view.densityChoices[index].value);
+                    currentIndex = Qt.binding(() => view.choiceIndex("density", view.densityChoices));
+                }
+            }
+        }
+    }
+
     // Two fields, a default block gap apart (the token space-m).
     Component {
         id: colourFields
@@ -385,7 +424,7 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "thema"
-                hint: "dämmerung trägt die farben des abendhimmels, hell oder dunkel wie das system. schwarz legt das dunkle thema auf #000000, für oled-bildschirme; im hellen thema bleibt der eigene grund."
+                hint: "dämmerung trägt die farben des abendhimmels, hell oder dunkel wie das system. schwarz: reines schwarz statt dunkelgrau. spart strom auf oled-bildschirmen. im hellen thema bleibt der eigene hintergrund."
                 problem: view.problem
                 presetWord: view.themePresetWord()
 
@@ -466,8 +505,8 @@ FocusScope {
 
             Setting {
                 width: parent.width
-                label: "grund"
-                hint: "was hinter den fenstern liegt: ruhig die farbe des grunds allein, kachel-echo dazu ein blasser abdruck der kacheln unten rechts, sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, eigenes bild ein bild, das du wählst."
+                label: "muster und bild"
+                hint: "was hinter den fenstern liegt: einfarbig nur eine farbe, kachelmuster dazu ein blasser abdruck der kacheln unten rechts, himmel ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, eigenes bild ein bild, das du wählst."
                 problem: view.problem
                 presetWord: view.presetWord("background", view.groundChoices)
 
@@ -480,7 +519,7 @@ FocusScope {
                         id: groundChoice
 
                         objectName: "background"
-                        label: "grund"
+                        label: "muster und bild"
                         // Segments only where their options fit on one line, else a Select (forms.md:193–194); the focus
                         // goes along.
                         readonly property bool fits: optionsWidth <= parent.width
@@ -511,7 +550,7 @@ FocusScope {
                         visible: !groundChoice.visible
                         width: parent.width
                         disabledReason: view.disabledReason
-                        label: "grund"
+                        label: "muster und bild"
                         options: view.groundChoices.map((choice, index) => ({
                                     text: choice.text,
                                     value: choice.value,
@@ -539,7 +578,7 @@ FocusScope {
                 width: parent.width
                 visible: sky
                 label: "akzent"
-                hint: "die farbe, die sky mitbringt, für den hauptknopf, die auswahl und den fokusring: rosé gedämpft oder das kühle blaugrau des himmels."
+                hint: "die farbe, die der himmel mitbringt, für den hauptknopf, die auswahl und den fokusring: rosé gedämpft oder das kühle blaugrau des himmels."
                 problem: view.problem
                 presetWord: view.presetWord("skyAccent", view.skyAccentChoices)
                 // Gone with another ground while it holds the focus (a change to the file), it hands the focus to the ground.
@@ -574,7 +613,7 @@ FocusScope {
 
             Setting {
                 width: parent.width
-                hint: "glas wird deckend wie der grund, und nichts dahinter verschwimmt."
+                hint: "glas wird deckend wie der hintergrund, und nichts dahinter verschwimmt."
                 problem: view.problem
                 presetWord: view.settings.differs("transparency") ? view.transparencyWord(view.settings.preset("transparency")) : ""
 

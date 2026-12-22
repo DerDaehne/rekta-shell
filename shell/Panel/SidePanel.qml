@@ -503,8 +503,9 @@ FocusScope {
                 id: tip
 
                 // Placed again when the facet's content changes its height (a second player comes, a display goes),
-                // which moves the controls in it.
-                readonly property var place: target && facetHolder.height >= 0 ? Placement.tip(parent.mapFromItem(target, 0, 0, target.width, target.height), Qt.size(width, height), area) : null
+                // which moves the controls in it; a facet shorter than the view keeps its own height.
+                readonly property real contentHeight: (sidePanel.facets[pivot.currentIndex] as Controls)?.contentHeight ?? 0
+                readonly property var place: target && facetHolder.height + contentHeight >= 0 ? Placement.tip(parent.mapFromItem(target, 0, 0, target.width, target.height), Qt.size(width, height), area) : null
 
                 objectName: "tip"
                 area: Qt.size(parent.width, parent.height)

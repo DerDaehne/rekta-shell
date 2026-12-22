@@ -355,14 +355,14 @@ TestCase {
 
     function test_groups_stand_in_two_columns_on_a_wide_window() {
         compare(view.columns, 2);
-        tryVerify(() => groupAt("fläche").x > 0 && groupAt("fläche").y === groupAt("farben").y);
-        compare(groupAt("farben").width, groupAt("fläche").width);
+        tryVerify(() => groupAt("hintergrund").x > 0 && groupAt("hintergrund").y === groupAt("farben").y);
+        compare(groupAt("farben").width, groupAt("hintergrund").width);
     }
 
     function test_groups_stand_in_one_column_on_a_narrow_window() {
         view.parent.width = Tokens.bpSidewaysScrollMin - 1;
         compare(view.columns, 1);
-        tryVerify(() => groupAt("fläche").x === 0 && groupAt("fläche").y > groupAt("farben").y);
+        tryVerify(() => groupAt("hintergrund").x === 0 && groupAt("hintergrund").y > groupAt("farben").y);
     }
 
     function test_a_group_stands_space_xl_from_its_top_and_bottom_and_its_title_space_l_from_its_fields() {
@@ -379,8 +379,8 @@ TestCase {
         compare(findChild(view, "scroll-0").topMargin, 0);
         compare(findChild(view, "scroll-0").bottomMargin, 0);
         compare(groupAt("farben").y, 0);
-        tryVerify(() => groupAt("fläche").x > 0);
-        compare(groupAt("fläche").x - (groupAt("farben").x + groupAt("farben").width), Tokens.spaceXl);
+        tryVerify(() => groupAt("hintergrund").x > 0);
+        compare(groupAt("hintergrund").x - (groupAt("farben").x + groupAt("farben").width), Tokens.spaceXl);
     }
 
     function test_sideways_columns_share_the_width_less_one_space_xl() {
@@ -593,24 +593,24 @@ TestCase {
     }
 
     function test_sideways_the_groups_have_no_line_and_each_its_space_above() {
-        compare(findChild(view, "hairline-fläche"), null);
-        compare(groupAt("fläche").topPadding, Tokens.spaceXl);
+        compare(findChild(view, "hairline-hintergrund"), null);
+        compare(groupAt("hintergrund").topPadding, Tokens.spaceXl);
         compare(groupAt("farben").topPadding, Tokens.spaceXl);
     }
 
     function test_stacked_a_group_has_no_line_and_stands_space_xl_below_the_one_before_it() {
         view.parent.width = Tokens.bpSidewaysScrollMin - 1;
-        tryVerify(() => groupAt("fläche").y > groupAt("farben").y);
-        compare(findChild(view, "hairline-fläche"), null);
+        tryVerify(() => groupAt("hintergrund").y > groupAt("farben").y);
+        compare(findChild(view, "hairline-hintergrund"), null);
         compare(groupAt("farben").topPadding, Tokens.spaceXl, "the first keeps its space above");
-        compare(groupAt("fläche").topPadding, 0, "the next one takes the space of the one before it");
+        compare(groupAt("hintergrund").topPadding, 0, "the next one takes the space of the one before it");
         compare(groupAt("farben").bottomPadding, Tokens.spaceXl);
     }
 
     function test_stacked_groups_follow_each_other_with_the_space_of_their_own_padding_only() {
         view.parent.width = Tokens.bpSidewaysScrollMin - 1;
-        tryVerify(() => groupAt("fläche").y > groupAt("farben").y);
-        compare(groupAt("fläche").y, groupAt("farben").y + groupAt("farben").height);
+        tryVerify(() => groupAt("hintergrund").y > groupAt("farben").y);
+        compare(groupAt("hintergrund").y, groupAt("farben").y + groupAt("farben").height);
     }
 
     function test_the_minimum_width_leaves_room_for_two_columns_of_two_tile_units() {
@@ -663,20 +663,45 @@ TestCase {
         compare(control("searchEscape").currentText, "leert die suche und schließt den start");
     }
 
-    function test_the_aussehen_place_offers_the_ground_as_ruhig_kachel_echo_sky_and_eigenes_bild_in_flaeche_ruhig_by_default() {
+    function test_the_aussehen_place_offers_the_ground_as_einfarbig_kachelmuster_himmel_and_eigenes_bild_in_muster_und_bild_einfarbig_by_default() {
+        view.parent.width = 1000;
+        waitForRendering(view);
         const segments = control("background");
-        compare(segments.options.join(" "), "ruhig kachel-echo sky eigenes bild");
+        compare(segments.options.join(" "), "einfarbig kachelmuster himmel eigenes bild");
         compare(segments.currentIndex, 0);
-        compare(findChild(settingOf(segments), "label").text, "grund");
-        verify(isInside(segments, groupAt("fläche")));
+        compare(findChild(settingOf(segments), "label").text, "muster und bild");
+        verify(isInside(segments, groupAt("hintergrund")));
         compare(Array.from(segments.disabledOptions), [3], "sky's picture is there and Qt reads it; no own picture is chosen yet");
         compare(findChild(segments, "why").text, "noch kein bild gewählt", "and says why; the button below chooses one");
         verify(findChild(segments, "options").width <= segments.width, "the four fit on one line");
     }
 
+    function test_the_aussehen_place_offers_the_density_as_abstaende_and_writes_the_chosen_one() {
+        const segments = control("density");
+        verify(isInside(segments, groupAt("abstände")));
+        compare(segments.options.join(" "), "automatisch bequem kompakt");
+        compare(segments.label, "abstände");
+        verify(hintOf("density").includes("automatisch ist zurzeit kompakt"));
+        compare(segments.currentIndex, 0, "automatic by default");
+        segments.choose(2);
+        compare(written().density, "compact");
+        compare(segments.currentIndex, 2);
+        host.app.userText = '{"version":1,"density":"comfortable"}';
+        compare(segments.currentIndex, 1, "a change to the file shows");
+    }
+
+    function test_an_old_wide_size_of_the_gone_anzeige_tile_stays_in_the_file_and_breaks_nothing() {
+        host.app.userText = '{"version":1,"panelWide":["display"]}';
+        compare(sizeSelect("session").currentText, "klein");
+        sizeSelect("session").choose(1);
+        compare(written().panelWide, ["display", "session"]);
+    }
+
     function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_daemmerung_and_schwarz_in_farben_above_more_contrast() {
         const segments = control("theme");
         compare(segments.options.join(" "), "hell dunkel dämmerung schwarz");
+        verify(hintOf("theme").includes("schwarz: reines schwarz statt dunkelgrau"));
+        verify(!hintOf("theme").includes("#"), "no colour codes in the words");
         verify(findChild(segments, "options").width <= segments.parent.width, "the four fit on one line");
         verify(isInside(segments, groupAt("farben")));
         verify(settingOf(segments).y + settingOf(segments).height < settingOf(control("contrast")).y);
@@ -715,9 +740,12 @@ TestCase {
         const select = control("backgroundSelect");
         tryCompare(select, "visible", true);
         verify(!control("background").visible);
-        compare(select.options.map(option => option.text).join(" "), "ruhig kachel-echo sky eigenes bild");
+        compare(select.options.map(option => option.text).join(" "), "einfarbig kachelmuster himmel eigenes bild");
         compare(select.options[3].disabledReason, "noch kein bild gewählt");
-        compare(select.Accessible.name, "grund ruhig");
+        compare(select.Accessible.name, "muster und bild einfarbig");
+        const label = findChild(settingOf(select), "label");
+        compare(label.text, "muster und bild");
+        verify(!label.truncated && label.lineCount === 1 && label.implicitWidth <= label.width, "whole at the narrowest window");
         select.forceActiveFocus();
         keyClick(Qt.Key_End);
         compare(written().background, "sky", "the keys stop before the own picture");
@@ -736,7 +764,8 @@ TestCase {
     }
 
     function test_the_ground_hands_its_focus_over_when_segments_and_select_trade_places() {
-        view.parent.width = view.minimumWidth;
+        // Wide enough for the compact segments, too narrow for the comfortable ones.
+        view.parent.width = 960;
         waitForRendering(view);
         verify(control("background").visible, "compact: the segments fit");
         control("background").forceActiveFocus();
@@ -949,7 +978,7 @@ TestCase {
     }
 
     function test_choosing_sky_picks_daemmerung_once_and_the_theme_stays_free_and_survives_another_ground() {
-        verify(hintOf("background").includes("sky ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, "));
+        verify(hintOf("background").includes("himmel ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, "));
         control("background").choose(2);
         compare(written().background, "sky");
         compare(written().theme, "dusk");
@@ -1047,7 +1076,7 @@ TestCase {
         const toggle = control("transparency");
         compare(toggle.label, "weniger transparenz");
         verify(!toggle.checked);
-        verify(isInside(toggle, groupAt("fläche")));
+        verify(isInside(toggle, groupAt("hintergrund")));
         const ground = settingOf(control("background"));
         const button = control("choosePicture");
         const transparency = settingOf(toggle);
@@ -1128,12 +1157,13 @@ TestCase {
     }
 
     function test_without_its_picture_sky_is_grey_says_why_beside_the_choice_and_cannot_be_chosen() {
+        view.parent.width = 1000;
         view.sky.path = "wallpapers/rekta-none/contents/images/1920x1080.webp";
         const segments = control("background");
         compare(Array.from(segments.disabledOptions), [2, 3], "sky, and the own picture still to be chosen");
         const why = findChild(segments, "why");
         verify(why.visible);
-        compare(why.text, "bild für sky fehlt; noch kein bild gewählt");
+        compare(why.text, "bild für himmel fehlt; noch kein bild gewählt");
         verify(why.x + why.width <= segments.width, "the reason stays within the column");
         segments.forceActiveFocus();
         keyClick(Qt.Key_End);
@@ -1147,7 +1177,7 @@ TestCase {
         view.sky.path = "wallpapers/rekta-sky/metadata.json";
         verify(view.sky.found);
         const why = findChild(control("background"), "why");
-        tryCompare(why, "text", "bild für sky nicht lesbar; noch kein bild gewählt");
+        tryCompare(why, "text", "bild für himmel nicht lesbar; noch kein bild gewählt");
         compare(Array.from(control("background").disabledOptions), [2, 3]);
     }
 
@@ -1165,7 +1195,7 @@ TestCase {
         const field = settingOf(accent);
         const ground = settingOf(control("background"));
         const button = control("choosePicture");
-        verify(!field.visible, "ruhig brings no accent");
+        verify(!field.visible, "einfarbig brings no accent");
         compare(button.y - (ground.y + ground.height), Tokens.spaceM);
         control("background").choose(2);
         verify(field.visible);
@@ -1175,7 +1205,7 @@ TestCase {
         compare(accent.currentIndex, 0);
         compare(field.y - (ground.y + ground.height), Tokens.spaceM);
         compare(button.y - (field.y + field.height), Tokens.spaceM, "the button follows the accent, as in Rekta's showcase");
-        verify(isInside(accent, groupAt("fläche")));
+        verify(isInside(accent, groupAt("hintergrund")));
         control("background").choose(1);
         verify(!field.visible, "the echo brings none");
     }
@@ -1193,7 +1223,7 @@ TestCase {
         compare(written().skyAccent, "rose");
         verify(Qt.colorEqual(Tokens.color.accent, "#714d4b"));
         control("background").choose(0);
-        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.duskLight.accent), "ruhig: ink, of dusk, which sky brought");
+        verify(Qt.colorEqual(Tokens.color.accent, Tokens.accents.ink.duskLight.accent), "einfarbig: ink, of dusk, which sky brought");
         compare(written().skyAccent, "rose", "the choice stays for the next time sky is chosen");
     }
 
@@ -1220,6 +1250,7 @@ TestCase {
     }
 
     function test_another_ground_set_in_the_file_hides_the_accent_and_hands_its_focus_to_the_ground() {
+        view.parent.width = 1000;
         host.app.userText = '{"version":1,"background":"sky"}';
         control("skyAccent").forceActiveFocus();
         host.app.userText = '{"version":1,"background":"rekta"}';
@@ -1288,7 +1319,7 @@ TestCase {
         verify(!hintOf("searchEscape").includes("vorgabe"));
         host.app.userText = '{"version":1,"searchEscape":"close","background":"sky"}';
         verify(hintOf("searchEscape").endsWith("vorgabe: leert die suche, zurück zum ort davor."));
-        verify(hintOf("background").endsWith("vorgabe: ruhig."));
+        verify(hintOf("background").endsWith("vorgabe: einfarbig."));
     }
 
     // The names of the shown nodes of one role at and under an item, as a screen reader finds them.
@@ -1302,7 +1333,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_group_heading_once() {
-        const headings = [["farben", "fläche"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["problem melden"]];
+        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["problem melden"]];
         for (let place = 0; place < headings.length; place++) {
             turnTo(place);
             compare(spoken(page(place), Accessible.Heading), headings[place]);
@@ -1310,7 +1341,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_hint_once_and_no_hint_without_words() {
-        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird"], ["was escape tut", "die zuletzt"], ["wie breit"], ["kommt"]];
+        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["kommt"]];
         for (let place = 0; place < openings.length; place++) {
             turnTo(place);
             const hints = spoken(page(place), Accessible.StaticText);
@@ -1328,11 +1359,13 @@ TestCase {
     }
 
     function test_the_segments_are_read_as_their_field_and_the_choice() {
+        view.parent.width = 1000;
+        waitForRendering(view);
         const said = name => spoken(control(name), Accessible.RadioButton)[0];
         compare(said("theme"), "thema hell");
-        compare(said("background"), "grund ruhig");
+        compare(said("background"), "muster und bild einfarbig");
         control("background").choose(2);
-        compare(said("background"), "grund sky");
+        compare(said("background"), "muster und bild himmel");
         compare(said("skyAccent"), "akzent rosé");
         control("skyAccent").choose(1);
         compare(said("skyAccent"), "akzent himmel");
@@ -1371,7 +1404,7 @@ TestCase {
             verify(!control(name).disabled, name);
     }
 
-    function test_a_ground_the_shell_does_not_know_shows_as_ruhig_as_the_shell_draws_it() {
+    function test_a_ground_the_shell_does_not_know_shows_as_einfarbig_as_the_shell_draws_it() {
         host.app.userText = '{"version":1,"background":"something else"}';
         compare(control("background").currentIndex, 0);
         verify(host.backdrop.solid && !host.backdrop.pictured);
@@ -1512,7 +1545,7 @@ TestCase {
     function test_bild_waehlen_asks_for_the_platforms_file_dialog_by_pointer_and_keys() {
         const button = control("choosePicture");
         compare(button.text, "bild wählen…");
-        verify(isInside(button, groupAt("fläche")));
+        verify(isInside(button, groupAt("hintergrund")));
         mouseClick(button);
         compare(pictureWantedSpy.count, 1);
         button.forceActiveFocus();
@@ -1630,14 +1663,14 @@ TestCase {
     }
 
     function areaKeys(): var {
-        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"];
+        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"];
     }
 
     function test_steuerung_comes_after_start_with_the_group_kacheln_and_one_row_for_each_tile_in_the_grids_order() {
         pivot().select(2);
         compare(view.places[2].title, "steuerung");
         compare(view.places[2].groups, ["kacheln"]);
-        compare(areaKeys().map(area => findChild(control(`tile-${area}`), "name").text), ["ton", "netz", "bluetooth", "nicht stören", "akku", "anzeige", "sitzung"]);
+        compare(areaKeys().map(area => findChild(control(`tile-${area}`), "name").text), ["ton", "netz", "bluetooth", "nicht stören", "akku", "sitzung"]);
         const rows = areaKeys().map(area => control(`tile-${area}`));
         for (let k = 1; k < rows.length; k++)
             verify(rows[k].mapToItem(view, 0, 0).y > rows[k - 1].mapToItem(view, 0, 0).y, "in the grid's order");
@@ -1668,10 +1701,10 @@ TestCase {
     }
 
     function test_a_change_by_hand_shows_in_the_rows_at_once_and_a_name_that_is_no_area_stays_in_the_file() {
-        host.app.userText = '{"version":1,"panelWide":["sunset","display"]}';
-        compare(sizeSelect("display").currentText, "breit");
+        host.app.userText = '{"version":1,"panelWide":["sunset","session"]}';
+        compare(sizeSelect("session").currentText, "breit");
         compare(sizeSelect("sound").currentText, "klein");
-        sizeSelect("display").choose(0);
+        sizeSelect("session").choose(0);
         compare(written().panelWide, ["sunset"]);
     }
 

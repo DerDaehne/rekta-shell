@@ -7,14 +7,14 @@ import State
 import Settings
 
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
-// are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, anzeige, sitzung:
+// are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
 // (states.md:306–379); a tile never changes data. What is used most stands above the grid, from the top: what a media
 // player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a toggle
 // button. The free space lies between the two, and a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
 // then a button that mutes before the volume slider; between the output and the input each stream another program
-// plays has a row with a button and a slider of its own; in anzeige each display that can be dimmed has a slider. netz,
+// plays has a row with a button and a slider of its own; netz,
 // bluetooth and "nicht stören" start with their toggle switch (states.md:313–315); while it is on, the strongest wireless
 // networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them all; how
 // long "nicht stören" lasts follows its switch. A secured network the system does not know asks for its password in a
@@ -138,16 +138,11 @@ Item {
     property PlayerChoice choice: PlayerChoice {}
     // "nicht stören" and how long it lasts, which the bar's middle shows.
     property DoNotDisturb quiet: DoNotDisturb {}
-    // The density as the shell has it: auto, comfortable or compact.
-    property string density: "auto"
-    readonly property list<string> densityWords: ["automatisch", "bequem", "kompakt"]
     // The name the user logs in with, which the tile of the session says.
     property string userName
     // What each area's tile says of it (states.md:319–324): ton the output's name, "stumm" while it is muted, the input's
-    // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; "nicht stören" "aus", its end or "an";
-    // anzeige the density.
+    // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; "nicht stören" "aus", its end or "an".
     readonly property string soundWord: output ? (output.audio?.muted ? "stumm" : deviceName(output)) : deviceName(input)
-    readonly property string displayWord: `dichte ${densityWords[Math.max(0, densities.indexOf(density))]}`
     readonly property string quietWord: !quiet.on ? "aus" : quiet.endWord || "an"
 
     // A command for the host to run on the session.
@@ -162,8 +157,6 @@ Item {
     signal brightnessChosen(string name, int value)
     // The session's actions, which the host shows in place of the panel.
     signal sessionAsked
-    // A density to keep: auto, comfortable or compact.
-    signal densityChosen(string density)
     signal bluetoothChosen(bool on)
     // A Bluetooth device to connect, or to disconnect.
     signal connectionChosen(var device, bool connect)
@@ -478,7 +471,6 @@ Item {
     }
 
     readonly property AreaLevel openLevel: Array.from(levels?.children ?? []).find(child => (child as AreaLevel)?.open) ?? null
-    readonly property list<string> densities: ["auto", "comfortable", "compact"]
     // Where a status word of the app bar leads, by name: "offline" to the level of netz while there is a network device;
     // the battery's level while there is a battery, else the level of the session.
     readonly property var places: ({
@@ -491,7 +483,8 @@ Item {
     width: parent ? parent.width : 0
     // The room below the panel's head less the sheet's padding at its foot (rekta.css:1188): what stands above the grid,
     // at least space-m free, then the grid (rekta.css:1217–1218).
-    implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, above.height + Tokens.spaceM + areaGrid.height)
+    readonly property real contentHeight: above.height + Tokens.spaceM + areaGrid.height
+    implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, contentHeight)
     onPlayingChanged: followStreams()
     onWideChanged: followWide()
     Component.onCompleted: {
@@ -721,18 +714,6 @@ Item {
 
                 target: controls.battery
             }
-        }
-
-        // ponytail: `window` stands in for the display until Rekta has an icon for it; take Rekta's once it does.
-        AreaTile {
-            id: displayTile
-
-            objectName: "displayTile"
-            area: "display"
-            glyph: "window"
-            name: "anzeige"
-            stateWord: controls.displayWord
-            onActivated: displayLevel.showFromTile()
         }
 
         AreaTile {
@@ -1103,40 +1084,6 @@ Item {
         ProfileRow {
             segmentsName: "batteryProfile"
             present: controls.hasPowerProfiles
-        }
-    }
-
-    AreaLevel {
-        id: displayLevel
-
-        objectName: "display"
-        parent: controls.levels
-        region: controls
-        name: "anzeige"
-        tile: displayTile
-
-        Repeater {
-            model: controls.displays
-
-            BrightnessRow {}
-        }
-
-        PanelRow {
-            id: densityRow
-
-            label: "dichte"
-
-            Segments {
-                objectName: "density"
-                label: densityRow.label
-                options: controls.densityWords
-                currentIndex: controls.densities.indexOf(controls.density)
-                // The choice ends the binding; it comes back, so a refused write shows what the shell has.
-                onActivated: index => {
-                    controls.densityChosen(controls.densities[index]);
-                    currentIndex = Qt.binding(() => controls.densities.indexOf(controls.density));
-                }
-            }
         }
     }
 

@@ -30,7 +30,7 @@ PanelWindow {
     required property Launcher launcher
     // The running windows: a full-screen one has the screen to itself while the panel is away.
     required property Windows windows
-    // Writes the density and the sizes of the tiles; every other setting is the app's alone.
+    // Writes the sizes of the tiles; every other setting is the app's alone.
     required property Layers settings
     // Shows the toast that offers undo after a change of a tile's size.
     required property Toaster toaster
@@ -165,8 +165,6 @@ PanelWindow {
             powerProfile: hasPowerProfiles ? PowerProfiles.profile : PowerProfile.Balanced
             hasPerformanceProfile: hasPowerProfiles && PowerProfiles.hasPerformanceProfile
             choice: surface.media.choice
-            density: surface.settings.value("density")
-            onDensityChosen: density => surface.settings.set("density", density)
             output: surface.sink
             input: surface.source
             displays: surface.brightness.displays

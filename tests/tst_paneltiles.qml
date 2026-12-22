@@ -13,8 +13,8 @@ TestCase {
     }
 
     function test_the_areas_stand_in_the_order_of_the_grid() {
-        compare(PanelTiles.areas.map(area => area.key), ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"]);
-        compare(PanelTiles.areas.map(area => area.name), ["ton", "netz", "bluetooth", "nicht stören", "akku", "anzeige", "sitzung"]);
+        compare(PanelTiles.areas.map(area => area.key), ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"]);
+        compare(PanelTiles.areas.map(area => area.name), ["ton", "netz", "bluetooth", "nicht stören", "akku", "sitzung"]);
     }
 
     function test_the_sizes_use_the_words_and_units_of_the_starts_tiles() {

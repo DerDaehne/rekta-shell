@@ -23,12 +23,12 @@ ShellRoot {
         ready: Array.from(grounds.instances).every(ground => (ground as Ground).drawn) && (start.drawn || !start.visible)
     }
 
-    // The side panel writes the density and the sizes of its tiles; every other setting is the app's alone, which the shell
+    // The side panel writes the sizes of its tiles; every other setting is the app's alone, which the shell
     // only follows.
     SettingsFiles {
         id: settingsFiles
 
-        writableKeys: ["density", "panelWide"]
+        writableKeys: ["panelWide"]
     }
 
     Binding {

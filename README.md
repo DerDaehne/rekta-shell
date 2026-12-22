@@ -135,8 +135,7 @@ what you see on screen.
 - Wi-Fi networks and Bluetooth devices in place, with a sheet for a network's password.
 - What is playing, with its controls, and a quick switch for dark mode; below them a tile
   for each area that opens its level: sound, network, Bluetooth, do not disturb (for how
-  long), the battery with its state and the time left or until full, the display's
-  density, and the session (power profile, lock, session actions).
+  long), the battery with its state and the time left or until full, and the session (power profile, lock, session actions).
 
 ### Lock screen and session
 
@@ -239,7 +238,8 @@ young. What to expect:
 - **Not there yet:** a clipboard history, desktop widgets, icons on the desktop, and a Rekta login screen; your display manager's
   greeter stays as it is.
 - **Density** is compact unless you choose otherwise: the shell does not detect touch
-  screens yet, so pick "bequem" (comfortable) in the side panel on a touch device.
+  screens yet, so on a touch device pick "bequem" (comfortable) in "rekta einstellungen"
+  (place "aussehen", group "abstände").
 - Things will change between versions, including settings.
 
 Problems and ideas are welcome as
@@ -331,7 +331,7 @@ configuration does.
 
 How wide each tile of the side panel stands is a choice of the user alone and has no option:
 `panelWide` in `settings.json` lists the areas whose tile is two units wide (`sound`, `network`,
-`bluetooth`, `doNotDisturb`, `battery`, `display`, `session`); every other tile is one unit wide. The
+`bluetooth`, `doNotDisturb`, `battery`, `session`); every other tile is one unit wide. The
 settings app (place "steuerung") and the tile's own menu write it, and the open panel follows.
 
 ## Using rekta as a second session on NixOS

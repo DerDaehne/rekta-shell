@@ -11,7 +11,7 @@ QtObject {
     property string userText: ""
     // The write gate: only the settings app opens it, the shell never does.
     property bool writable: false
-    // Settings that may be written with the gate closed: the shell's own, as the side panel keeps the density.
+    // Settings that may be written with the gate closed: the shell's own, as the side panel keeps its tiles' sizes.
     property list<string> writableKeys: []
 
     readonly property int version: 1

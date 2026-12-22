@@ -769,7 +769,7 @@ in
   # Wiring no unit test can instantiate: the side panel keeps the sizes of its tiles in the user's settings, which the
   # shell may write (tst_settings.qml and tst_panel.qml hold what Layers and Controls make of them).
   panel-tile-sizes-wiring = pkgs.runCommand "rekta-shell-panel-tile-sizes-wiring" { } ''
-    grep -qF 'writableKeys: ["density", "panelWide"]' ${../shell/shell.qml} || {
+    grep -qF 'writableKeys: ["panelWide"]' ${../shell/shell.qml} || {
       echo "shell.qml: the shell must be allowed to write panelWide, the sizes of the panel's tiles" >&2
       exit 1
     }

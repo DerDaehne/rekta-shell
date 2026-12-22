@@ -26,7 +26,6 @@ TestCase {
     property var commands: []
     property int locksAsked: 0
     property var chosenProfiles: []
-    property var chosenDensities: []
     // The lists of wide tiles the panel asked to keep, oldest first, and whether the settings take them.
     property var wideAsked: []
     property bool wideTakes: true
@@ -99,7 +98,6 @@ TestCase {
             hasPowerProfiles: true
             onRun: command => testCase.commands = [...testCase.commands, command]
             onLockAsked: testCase.locksAsked++
-            onDensityChosen: density => testCase.chosenDensities = [...testCase.chosenDensities, density]
             onPowerProfileChosen: profile => testCase.chosenProfiles = [...testCase.chosenProfiles, profile]
             onDeviceChosen: node => testCase.chosenDevices = [...testCase.chosenDevices, node]
             onBrightnessChosen: (name, value) => testCase.brightnessSets = [...testCase.brightnessSets, [name, value]]
@@ -428,7 +426,7 @@ TestCase {
 
                     Item {
                         required property int index
-                        readonly property var wide: [[], ["sound"], ["network", "display"]][index]
+                        readonly property var wide: [[], ["sound"], ["network", "session"]][index]
 
                         objectName: "frame"
                         width: 520
@@ -454,7 +452,6 @@ TestCase {
         commands = [];
         locksAsked = 0;
         chosenProfiles = [];
-        chosenDensities = [];
         wideAsked = [];
         wideTakes = true;
         chosenDevices = [];
@@ -1244,7 +1241,7 @@ TestCase {
     }
 
     function test_escape_closes_it_from_every_control() {
-        for (const name of ["dark", "quietTile", "displayTile", "sessionTile"]) {
+        for (const name of ["dark", "quietTile", "sessionTile"]) {
             side.show(0);
             control(name).forceActiveFocus();
             keyClick(Qt.Key_Escape);
@@ -1615,14 +1612,6 @@ TestCase {
         keyClick(Qt.Key_Tab);
         keyClick(Qt.Key_Return);
         compare(sessionAsked, 1, "sitzung …");
-        keyClick(Qt.Key_Escape);
-        verify(control("sessionTile").activeFocus);
-        keyClick(Qt.Key_Up);
-        keyClick(Qt.Key_Right);
-        keyClick(Qt.Key_Return);
-        verify(control("density").activeFocus, "anzeige's level, its first control");
-        keyClick(Qt.Key_Right);
-        compare(chosenDensities, ["comfortable"], "dichte, where the arrows choose");
     }
 
     // What a screen reader finds at and under an item, in the tree's order: the role and name of each node.
@@ -1680,19 +1669,6 @@ TestCase {
         controls.setDoNotDisturb(false);
         compare(spokenRow(length), segmentNodes("dauer", lengths));
         verify(!AccessibleNodes.under(length)[0].checked);
-    }
-
-    function test_dichte_says_its_word_and_the_density_the_shell_has() {
-        showLevel("display");
-        const density = control("density");
-        const densities = ["automatisch", "bequem", "kompakt"];
-        compare(spokenRow(density), segmentNodes("dichte automatisch", densities));
-        density.choose(1);
-        compare(spokenRow(density), segmentNodes("dichte automatisch", densities), "asked for, not yet the shell's");
-        controls.density = "comfortable";
-        compare(spokenRow(density), segmentNodes("dichte bequem", densities));
-        controls.density = "compact";
-        compare(spokenRow(density), segmentNodes("dichte kompakt", densities));
     }
 
     function test_energieprofil_says_its_word_and_profile_in_sitzung() {
@@ -1800,27 +1776,6 @@ TestCase {
         compare(segments.currentIndex, 2, "a profile set elsewhere shows");
     }
 
-    function test_the_density_segments_offer_automatisch_bequem_kompakt_and_ask_for_the_chosen_density() {
-        side.show(0);
-        const segments = control("density");
-        compare(segments.options, ["automatisch", "bequem", "kompakt"]);
-        compare(segments.currentIndex, 0);
-        segments.choose(2);
-        compare(chosenDensities, ["compact"]);
-        controls.density = "compact";
-        segments.choose(0);
-        compare(chosenDensities, ["compact", "auto"]);
-    }
-
-    function test_the_density_segments_show_the_density_the_shell_has_not_the_one_asked_for() {
-        side.show(0);
-        const segments = control("density");
-        segments.choose(1);
-        compare(segments.currentIndex, 0, "a refused write leaves the shown density");
-        controls.density = "compact";
-        compare(segments.currentIndex, 2, "a density set elsewhere shows");
-    }
-
     function test_without_the_power_profile_daemon_its_row_is_gone() {
         showLevel("session");
         verify(rowOf(control("powerProfile")).visible);
@@ -1852,7 +1807,7 @@ TestCase {
         verify(tile.visible);
         compare(tile.glyph, "battery");
         compare(tile.name, "akku");
-        compare(control("areas").shownTiles(), [control("quietTile"), tile, control("displayTile"), control("sessionTile")]);
+        compare(control("areas").shownTiles(), [control("quietTile"), tile, control("sessionTile")]);
         compare(controls.places.battery, findChild(controls, "battery"));
         showLevel("session");
         verify(!rowOf(control("powerProfile")).visible, "no longer in sitzung");
@@ -2058,7 +2013,7 @@ TestCase {
     function test_without_a_choice_every_tile_is_small_and_two_stand_in_a_row() {
         giveAllTiles();
         showSettled(0);
-        compare(cells(), ["sound@0,0", "network@1,0", "bluetooth@0,1", "quiet@1,1", "battery@0,2", "display@1,2", "session@0,3"]);
+        compare(cells(), ["sound@0,0", "network@1,0", "bluetooth@0,1", "quiet@1,1", "battery@0,2", "session@1,2"]);
         const grid = control("areas");
         for (const cell of grid.placed)
             compare(cell.tile.width, grid.cellWidth, cell.tile.objectName);
@@ -2068,7 +2023,7 @@ TestCase {
         giveAllTiles();
         controls.wide = ["sound"];
         showSettled(0);
-        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,1", "quiet@0,2", "battery@1,2", "display@0,3", "session@1,3"]);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,1", "quiet@0,2", "battery@1,2", "session@0,3"]);
         compare(control("soundTile").width, control("areas").width);
         compare(control("networkTile").width, control("areas").cellWidth);
     }
@@ -2077,18 +2032,18 @@ TestCase {
         giveAllTiles();
         controls.wide = ["network"];
         showSettled(0);
-        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,0", "quiet@0,2", "battery@1,2", "display@0,3", "session@1,3"]);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@1,0", "quiet@0,2", "battery@1,2", "session@0,3"]);
     }
 
     function test_two_wide_tiles_leave_no_hole_that_a_later_small_one_could_fill() {
         giveAllTiles();
         controls.wide = ["sound", "bluetooth"];
         showSettled(0);
-        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@0,2", "quiet@1,1", "battery@0,3", "display@1,3", "session@0,4"]);
+        compare(cells(), ["sound@0,0", "network@0,1", "bluetooth@0,2", "quiet@1,1", "battery@0,3", "session@1,3"]);
     }
 
     function test_each_key_makes_its_own_tile_wide_and_no_other_data() {
-        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"].map(area => ({ tag: area, area: area }));
+        return ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"].map(area => ({ tag: area, area: area }));
     }
 
     function test_each_key_makes_its_own_tile_wide_and_no_other(data) {
@@ -2096,7 +2051,7 @@ TestCase {
         controls.wide = [data.area];
         showSettled(0);
         const tiles = control("areas").shownTiles();
-        compare(tiles.length, 7);
+        compare(tiles.length, 6);
         compare(tiles.filter(tile => tile.columns === 2).length, 1);
         compare(PanelTiles.areas.map(area => area.key).indexOf(data.area), tiles.findIndex(tile => tile.columns === 2));
     }
@@ -2105,7 +2060,7 @@ TestCase {
         giveSound(controls);
         controls.wide = ["network", "battery"];
         showSettled(0);
-        compare(cells(), ["sound@0,0", "quiet@1,0", "display@0,1", "session@1,1"]);
+        compare(cells(), ["sound@0,0", "quiet@1,0", "session@0,1"]);
     }
 
     function test_names_that_are_no_area_and_a_value_that_is_no_list_make_no_tile_wide() {
@@ -2119,13 +2074,15 @@ TestCase {
 
     function test_the_new_sizes_flow_over_duration_moderate_and_ease_base_while_the_panel_shows_and_end_exact() {
         giveAllTiles();
+        // sitzung wide keeps the grid at four rows through the change.
+        controls.wide = ["session"];
         showSettled(0);
         Prefs.motion = "on";
         const presence = findChild(controls, "tilePresence");
         const sound = control("soundTile");
         const network = control("networkTile");
         const grid = control("areas");
-        controls.wide = ["sound"];
+        controls.wide = ["session", "sound"];
         const growing = presence.moving.find(motion => motion.item === sound);
         verify(growing, "the tile that grows is scaled from its old size");
         fuzzyCompare(growing.from.sx, grid.cellWidth / grid.width, 1e-6);
@@ -2249,11 +2206,11 @@ TestCase {
 
     function test_choosing_breit_writes_the_list_toasts_and_the_tile_grows() {
         giveAllTiles();
-        controls.wide = ["display"];
+        controls.wide = ["session"];
         showSettled(0);
         rightClickTile("soundTile", 30, 40);
         mouseClick(sizeRow("breit"));
-        compare(wideAsked, [["display", "sound"]]);
+        compare(wideAsked, [["session", "sound"]]);
         compare(toaster.open.text, "ton: breit");
         verify(!sizeMenu().open);
         compare(control("soundTile").columns, 2);
@@ -2292,17 +2249,17 @@ TestCase {
         rightClickTile("soundTile", 30, 40);
         mouseClick(sizeRow("breit"));
         compare(controls.wide, ["network", "sound"]);
-        controls.wide = ["network", "sound", "display"];
+        controls.wide = ["network", "sound", "session"];
         keyClick(Qt.Key_Z, Qt.ControlModifier);
-        compare(wideAsked[wideAsked.length - 1], ["network", "display"]);
+        compare(wideAsked[wideAsked.length - 1], ["network", "session"]);
         compare(control("soundTile").columns, 1);
-        compare(control("displayTile").columns, 2);
+        compare(control("sessionTile").columns, 2);
     }
 
     // A panel scrolled low, every tile wide, with the menu of its last tile open.
     function openMenuInScrolledPanel(): var {
         giveAllTiles();
-        controls.wide = ["sound", "network", "bluetooth", "doNotDisturb", "battery", "display", "session"];
+        controls.wide = ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"];
         scene.height = 500;
         showSettled(0);
         const scroller = named("scroller");
@@ -2342,16 +2299,16 @@ TestCase {
 
     function test_ctrl_z_after_making_a_wide_tile_small_makes_it_wide_again_and_leaves_the_others() {
         giveAllTiles();
-        controls.wide = ["sound", "display"];
+        controls.wide = ["sound", "session"];
         showSettled(0);
         rightClickTile("soundTile", 30, 40);
         mouseClick(sizeRow("klein"));
-        compare(controls.wide, ["display"]);
+        compare(controls.wide, ["session"]);
         compare(toaster.open.text, "ton: klein");
         keyClick(Qt.Key_Z, Qt.ControlModifier);
-        compare(wideAsked[wideAsked.length - 1], ["display", "sound"]);
+        compare(wideAsked[wideAsked.length - 1], ["session", "sound"]);
         compare(control("soundTile").columns, 2);
-        compare(control("displayTile").columns, 2);
+        compare(control("sessionTile").columns, 2);
         compare(control("networkTile").columns, 1);
     }
 
@@ -2360,9 +2317,9 @@ TestCase {
         showSettled(0);
         rightClickTile("soundTile", 30, 40);
         verify(sizeMenu().open);
-        mouseClick(control("displayTile"), 20, 20);
+        mouseClick(control("sessionTile"), 20, 20);
         verify(!sizeMenu().open);
-        verify(findChild(controls, "display").open, "the press went on to the tile");
+        verify(findChild(controls, "session").open, "the press went on to the tile");
         compare(wideAsked, []);
     }
 
@@ -2395,7 +2352,7 @@ TestCase {
     function test_every_tile_of_the_grid_has_the_size_menu() {
         giveAllTiles();
         showSettled(0);
-        for (const name of ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "displayTile", "sessionTile"])
+        for (const name of ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "sessionTile"])
             verify(control(name).hasMenu, name);
     }
 
@@ -2576,6 +2533,8 @@ TestCase {
 
     function test_a_level_shorter_than_the_grid_leaves_no_tile_showing_cut_off(data) {
         giveAreas(true);
+        // One tile to a row, so the grid is taller than any level.
+        controls.wide = ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"];
         const level = showLevel(data.level);
         const tiles = shownAreas().map(([tile]) => control(tile));
         const partly = tiles.filter(tile => level.cuts(tile));
@@ -2740,7 +2699,7 @@ TestCase {
         compare(control("outputVolume").value, 0.3);
     }
 
-    function test_anzeige_shows_a_slider_for_each_display_with_its_name_and_percent() {
+    function test_above_the_grid_there_is_a_slider_for_each_display_with_its_name_and_percent() {
         giveDisplays(controls);
         side.show(0);
         waitForRendering(side);
@@ -2752,7 +2711,6 @@ TestCase {
         compare(slider.Accessible.name, "helligkeit Built-in Screen");
         compare(control("display1Brightness").value, 0.3);
         compare(slider.width, rowOf(slider).width, "as wide as the row, below its words");
-        verify(rowOf(slider).y < rowOf(control("density")).y, "above the other rows of anzeige");
     }
 
     function test_a_step_of_a_brightness_slider_asks_for_that_display_in_its_own_units() {
@@ -2801,16 +2759,6 @@ TestCase {
         displays.remove(0);
         verify(!control("display0Brightness"));
         compare(control("display1Brightness").value, 0.3, "the others keep their place and value");
-    }
-
-    function test_without_a_display_that_can_be_dimmed_anzeige_has_no_brightness_slider_and_keeps_its_other_rows() {
-        showLevel("display");
-        verify(!control("display0Brightness"));
-        verify(findChild(controls, "display").visible);
-        verify(control("displayTile").visible);
-        giveDisplays(controls).clear();
-        verify(!control("display0Brightness"));
-        verify(rowOf(control("density")).visible);
     }
 
     function test_without_audio_devices_ton_falls_away_and_without_an_input_only_its_rows_go() {
@@ -3486,17 +3434,17 @@ TestCase {
     }
 
     function test_the_cut_words_of_a_row_show_whole_in_a_tip_and_keyboard_focus_on_its_control_shows_none() {
-        const long = "the density of every surface of the shell, from comfortable to compact";
-        showLevel("display");
-        const density = control("density");
-        const words = findChild(rowOf(density), "words");
-        compare(tipOver(words), "", "dichte fits");
-        rowOf(density).label = long;
+        const long = "how long nobody and nothing may disturb, from a moment to tomorrow";
+        showLevel("quiet");
+        const length = control("quietLength");
+        const words = findChild(rowOf(length), "words");
+        compare(tipOver(words), "", "dauer fits");
+        rowOf(length).label = long;
         waitForRendering(side);
         compare(tipOver(words), long);
         mouseMove(scene, 1, 1);
         Tips.hide();
-        density.forceActiveFocus();
+        length.forceActiveFocus();
         compare(Tips.target, null);
     }
 
@@ -4478,7 +4426,7 @@ TestCase {
 
     // Above the grid, from the top (states.md:338–345): the output's volume, each display's brightness and dunkel, nothing
     // more; at the foot the tiles in their fixed order (states.md:332–337).
-    function test_above_the_grid_stand_only_volume_brightness_and_dunkel_and_the_tiles_go_ton_netz_bluetooth_nicht_stoeren_akku_anzeige_sitzung() {
+    function test_above_the_grid_stand_only_volume_brightness_and_dunkel_and_the_tiles_go_ton_netz_bluetooth_nicht_stoeren_akku_sitzung() {
         giveSound(controls);
         giveDisplays(controls);
         giveNetworks(controls);
@@ -4498,17 +4446,17 @@ TestCase {
         const grid = control("areas");
         const dark = control("dark");
         verify(grid.mapToItem(controls, 0, 0).y >= dark.mapToItem(controls, 0, dark.height).y + Tokens.spaceM, "the grid last");
-        const names = ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "displayTile", "sessionTile"];
-        compare(grid.shownTiles().map(tile => tile.objectName), names, "ton, netz, bluetooth, nicht stören, akku, anzeige, sitzung");
+        const names = ["soundTile", "networkTile", "bluetoothTile", "quietTile", "batteryTile", "sessionTile"];
+        compare(grid.shownTiles().map(tile => tile.objectName), names, "ton, netz, bluetooth, nicht stören, akku, sitzung");
     }
 
-    function test_nicht_stoeren_anzeige_and_sitzung_always_have_a_tile_and_an_area_without_its_devices_has_none() {
+    function test_nicht_stoeren_and_sitzung_always_have_a_tile_and_an_area_without_its_devices_has_none() {
         side.show(0);
         verify(!control("soundTile").visible, "ton without audio devices");
         verify(!control("networkTile").visible, "netz without a network device");
         verify(!control("bluetoothTile").visible, "bluetooth without an adapter");
         verify(!control("batteryTile").visible, "akku without a battery");
-        compare(control("areas").shownTiles(), [control("quietTile"), control("displayTile"), control("sessionTile")]);
+        compare(control("areas").shownTiles(), [control("quietTile"), control("sessionTile")]);
     }
 
     // A state that is only on or off has no tile (states.md:343–345): a toggle button, half the content wide.
@@ -4673,7 +4621,7 @@ TestCase {
         controls.userName = "robin";
         showSettled(0);
         const names = control("areas").shownTiles().map(tile => tile.Accessible.name);
-        compare(names, ["ton, Speakers", "netz, Home", "bluetooth, Headphones", "nicht stören, aus", "anzeige, dichte automatisch", "sitzung, robin"]);
+        compare(names, ["ton, Speakers", "netz, Home", "bluetooth, Headphones", "nicht stören, aus", "sitzung, robin"]);
     }
 
     // A screen 1080 px high less the app bar, one screen that can be dimmed, no player, with or without a battery: the
@@ -4681,7 +4629,7 @@ TestCase {
     function test_on_a_1080_px_screen_the_panel_fits_without_a_scroll_data() {
         const tags = [];
         for (const density of ["comfortable", "compact"]) {
-            for (const tiles of [6, 7])
+            for (const tiles of [5, 6])
                 tags.push({ tag: `${tiles} tiles, ${density}`, density, tiles });
         }
         return tags;
@@ -4697,7 +4645,7 @@ TestCase {
         giveNetworks(controls);
         giveBluetooth(controls);
         controls.userName = "robin";
-        if (data.tiles === 7)
+        if (data.tiles === 6)
             giveBattery(controls);
         showSettled(0);
         const scroller = named("scroller");
@@ -4792,17 +4740,17 @@ TestCase {
         const grid = control("areas");
         const ton = control("soundTile");
         const quiet = control("quietTile");
-        const display = control("displayTile");
+        const session = control("sessionTile");
         const half = (side.contentWidth - Tokens.spaceS) / 2;
         compare(grid.width, side.contentWidth);
         compare(grid.mapToItem(findChild(side, "ground"), 0, 0).x, Tokens.spaceM, "at the content's edge");
-        for (const tile of [ton, quiet, display])
+        for (const tile of [ton, quiet, session])
             compare(tile.width, half, `${tile.name}: half the content`);
         compare(ton.x, 0);
         compare(quiet.x, half + Tokens.spaceS, "space-s apart");
         compare(quiet.y, ton.y, "on one row");
-        compare(display.x, 0);
-        compare(display.y, ton.y + grid.rowSize + Tokens.spaceS, "the next row space-s below");
+        compare(session.x, 0);
+        compare(session.y, ton.y + grid.rowSize + Tokens.spaceS, "the next row space-s below");
     }
 
     // The height a tile has from what it shows: its padding, icon, name and state word (states.md:325–331).
@@ -4831,7 +4779,7 @@ TestCase {
         showSettled(0);
         const grid = control("areas");
         const tiles = grid.shownTiles();
-        compare(tiles.length, 7);
+        compare(tiles.length, 6);
         verify(findChild(control("soundTile"), "state").truncated, "premise: a long word is cut with an ellipsis");
         const half = (side.contentWidth - Tokens.spaceS) / 2;
         for (const tile of tiles) {
@@ -4853,6 +4801,7 @@ TestCase {
 
     function test_the_rows_of_the_grid_are_space_s_apart_and_every_row_has_the_one_height() {
         giveSound(controls);
+        giveNetworks(controls);
         giveBluetooth(controls);
         giveBattery(controls);
         showSettled(0);
@@ -4880,6 +4829,7 @@ TestCase {
         verify(quiet.activeFocus, "the next tile that way");
         verify(grid.handleKey(arrow(Qt.Key_Right)), "at the edge the grid still takes it");
         verify(quiet.activeFocus, "and the focus stays");
+        verify(grid.handleKey(arrow(Qt.Key_Home)));
         verify(grid.handleKey(arrow(Qt.Key_Down)));
         verify(session.activeFocus, "↓ to the tile below");
         verify(grid.handleKey(arrow(Qt.Key_Down)));
@@ -4920,22 +4870,9 @@ TestCase {
         compare(stateOf("soundTile"), "Microphone", "without an output, the input");
     }
 
-    function test_the_anzeige_tile_says_the_density() {
-        showSettled(0);
-        const display = control("displayTile");
-        compare(display.name, "anzeige");
-        compare(display.glyph, "window");
-        compare(stateOf("displayTile"), "dichte automatisch");
-        controls.density = "comfortable";
-        compare(stateOf("displayTile"), "dichte bequem");
-        controls.density = "compact";
-        compare(stateOf("displayTile"), "dichte kompakt");
-        compare(display.Accessible.name, "anzeige, dichte kompakt");
-    }
-
     function test_a_press_on_a_tile_opens_its_level_over_the_panel_below_its_head_on_the_ground_data() {
         const ways = ["click", "Enter", "Space", "finger"];
-        const areas = [["soundTile", "sound", "ton"], ["displayTile", "display", "anzeige"]];
+        const areas = [["soundTile", "sound", "ton"], ["sessionTile", "session", "sitzung"]];
         return areas.reduce((all, [tile, level, name]) => all.concat(ways.map(way => ({ tag: `${name} by ${way}`, tile, level, name, way }))), []);
     }
 
@@ -4995,7 +4932,7 @@ TestCase {
     }
 
     // The tile of each area and the level it opens, in the grid's order.
-    readonly property var areaPairs: [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["quietTile", "quiet"], ["batteryTile", "battery"], ["displayTile", "display"], ["sessionTile", "session"]]
+    readonly property var areaPairs: [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["quietTile", "quiet"], ["batteryTile", "battery"], ["sessionTile", "session"]]
 
     // A panel 1024 px high, comfortable, with every area's tile, the akku one only with a battery; one screen that can
     // be dimmed. Not yet shown.
@@ -5050,14 +4987,14 @@ TestCase {
     }
 
     function test_every_level_is_as_tall_as_the_tallest_of_the_tiles_that_show_data() {
-        return [{ tag: "six tiles", battery: false }, { tag: "seven tiles", battery: true }];
+        return [{ tag: "five tiles", battery: false }, { tag: "six tiles", battery: true }];
     }
 
     function test_every_level_is_as_tall_as_the_tallest_of_the_tiles_that_show(data) {
         giveAreas(data.battery);
         showSettled(0);
         const areas = shownAreas();
-        compare(areas.length, data.battery ? 7 : 6);
+        compare(areas.length, data.battery ? 6 : 5);
         const natural = {};
         const heights = {};
         for (const [, name] of areas) {
@@ -5154,7 +5091,7 @@ TestCase {
         sound.layOutNow();
         verify(sound.measure() > level.height + 20, `premise: the level of ton is the taller: ${sound.measure()} for ${level.height}`);
         const others = shownAreas().map(([, name]) => findChild(controls, name));
-        compare(others.length, 6);
+        compare(others.length, 5);
         verify(others.every(other => other === level || other.measure() <= level.height + 0.01), "the tallest of those that show");
     }
 
@@ -5203,7 +5140,7 @@ TestCase {
 
     function test_the_level_stands_at_the_top_edge_of_its_tile_and_moves_up_only_as_far_as_it_must_to_end_at_the_foot_data() {
         const tags = [];
-        for (const [tile] of [["soundTile"], ["networkTile"], ["bluetoothTile"], ["quietTile"], ["batteryTile"], ["displayTile"], ["sessionTile"]]) {
+        for (const [tile] of [["soundTile"], ["networkTile"], ["bluetoothTile"], ["quietTile"], ["batteryTile"], ["sessionTile"]]) {
             for (const height of [1024, 520])
                 tags.push({ tag: `${tile} at ${height} px`, tile, height });
         }
@@ -5232,11 +5169,11 @@ TestCase {
     // limits are what the level's place gives for the three tiles named here, plus the ring's reach and a few px for
     // the lower tiles.
     function test_the_pointer_travels_a_short_way_from_a_tile_to_the_first_control_of_its_level_data() {
-        const limits = { soundTile: [5, 65], networkTile: [16, 44], displayTile: [222, 106] };
+        const limits = { soundTile: [5, 65], networkTile: [16, 44], sessionTile: [246, 246] };
         const tags = [];
         for (const battery of [false, true]) {
             for (const tile of Object.keys(limits))
-                tags.push({ tag: `${tile}, ${battery ? "seven" : "six"} tiles`, tile, battery, limit: limits[tile][battery ? 1 : 0] + Geometry.focusRingReach + 3 });
+                tags.push({ tag: `${tile}, ${battery ? "six" : "five"} tiles`, tile, battery, limit: limits[tile][battery ? 1 : 0] + Geometry.focusRingReach + 3 });
         }
         return tags;
     }
@@ -5252,7 +5189,7 @@ TestCase {
         const first = Window.activeFocusItem ?? level.Window.activeFocusItem;
         verify(level.isMine(first), "premise: the focus stands on the first control");
         const way = Math.abs(first.mapToItem(levels, 0, first.height / 2).y - tile.parent.mapToItem(levels, tile.x, tile.y + tile.height / 2).y);
-        console.info(`way from ${data.tile} to ${first.objectName} (${data.battery ? "seven" : "six"} tiles): ${way} px, at most ${data.limit}`);
+        console.info(`way from ${data.tile} to ${first.objectName} (${data.battery ? "six" : "five"} tiles): ${way} px, at most ${data.limit}`);
         verify(way <= data.limit, `${way} px, at most ${data.limit}`);
     }
 
@@ -5285,7 +5222,7 @@ TestCase {
 
     // What the controls asked for, as one text: a press that acts on a control shows here.
     function whatWasAsked(): string {
-        return JSON.stringify([commands, chosenDevices.length, wifiSwitches, bluetoothSwitches, chosenDensities, chosenProfiles, brightnessSets, locksAsked, sessionAsked, controls.doNotDisturb]);
+        return JSON.stringify([commands, chosenDevices.length, wifiSwitches, bluetoothSwitches, chosenProfiles, brightnessSets, locksAsked, sessionAsked, controls.doNotDisturb]);
     }
 
     function test_a_press_where_the_level_does_not_cover_shrinks_it_back_and_does_nothing_else_data() {
@@ -5356,6 +5293,8 @@ TestCase {
 
     function test_the_second_press_of_a_double_click_on_a_tile_acts_on_nothing_in_the_level(data) {
         giveAreas(true);
+        // One tile to a row, so every level stands at its tile's top edge, its first control under the tile.
+        controls.wide = ["sound", "network", "bluetooth", "doNotDisturb", "battery", "session"];
         showSettled(0);
         const [, levelName] = areaPairs.find(([tile]) => tile === data.tile);
         const level = findChild(controls, levelName);
@@ -5556,14 +5495,14 @@ TestCase {
         verify(!growthOf(level).running, "not growing");
         verify(inSound("outputDevice").activeFocus);
         tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4);
-        side.reveal(findChild(controls, "display"));
+        side.reveal(findChild(controls, "session"));
         level.leave();
         verify(!level.open);
         side.show(0, true);
         side.reveal(controls.places.sound);
         verify(level.open, "the open panel opens it");
         verify(growthOf(level).running && growthOf(level).item === level, "growing out of its tile");
-        verify(!findChild(controls, "display").open, "in place of another level");
+        verify(!findChild(controls, "session").open, "in place of another level");
         verify(inSound("outputDevice").activeFocus);
     }
 
@@ -6064,7 +6003,7 @@ TestCase {
     }
 
     function test_every_area_grows_out_of_its_tile_and_back_with_the_focus_and_names_as_before_data() {
-        return [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["batteryTile", "battery"], ["displayTile", "display"]].map(([tile, level]) => ({ tag: level, tile, level }));
+        return [["soundTile", "sound"], ["networkTile", "network"], ["bluetoothTile", "bluetooth"], ["batteryTile", "battery"]].map(([tile, level]) => ({ tag: level, tile, level }));
     }
 
     function test_every_area_grows_out_of_its_tile_and_back_with_the_focus_and_names_as_before(data) {
@@ -6230,7 +6169,7 @@ TestCase {
 
     // The panel follows the one current theme and density, so the contact sheet is drawn once per pair. On a screen 1440
     // px high it holds all it has without scrolling: the grid at its foot, the free space above it; then the level of ton
-    // stands over it, its output select open, then the levels of anzeige, of "nicht stören" for an hour and of sitzung; the
+    // stands over it, its output select open, then the levels of "nicht stören" for an hour and of sitzung; the
     // level of netz with the joined network, one that failed, one on its way and the cable, then all networks chosen in
     // place and the password sheet over them; the level of bluetooth with devices connected, on their way and not, then
     // all devices chosen in place.
@@ -6273,12 +6212,6 @@ TestCase {
                 keyClick(Qt.Key_Escape);
                 keyClick(Qt.Key_Escape);
                 verify(findChild(contact, "soundTile").activeFocus);
-                findChild(contact, "displayTile").forceActiveFocus();
-                keyClick(Qt.Key_Return);
-                waitForRendering(contact);
-                grabImage(contact).save(`panel-display-sheet-${theme}-${density}.png`);
-                verify(findChild(contact, "display").open);
-                keyClick(Qt.Key_Escape);
                 findChild(contact, "quietTile").forceActiveFocus();
                 keyClick(Qt.Key_Return);
                 waitForRendering(contact);
