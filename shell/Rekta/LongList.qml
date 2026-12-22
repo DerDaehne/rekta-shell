@@ -2,11 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A long list (collections.md, "Long lists"; rekta.css:705–718; rekta.js virtual()): rows of any number on hairlines
-// in a bounded scroller, where only the rows in view and a few either side exist. It is one tab stop; ↑ ↓ PageUp
+// A long list (collections.md, "Long lists"; rekta.css:705–718; rekta.js virtual()): rows of any number in a
+// bounded scroller, where only the rows in view and a few either side exist. It is one tab stop; ↑ ↓ PageUp
 // PageDown Home End move the active row, which shows the focus ring inside. A click, Enter or Space chooses a row the
 // Metro way and shows it (`shown`); the choice stays until clear(). Its data states (states.md, "Data states"): while
-// `loading`, the loading line runs on its first hairline over still placeholders; without rows it says `empty`.
+// `loading`, the loading line runs at its top over still placeholders; without rows it says `empty`.
 FocusScope {
     id: list
 
@@ -94,11 +94,6 @@ FocusScope {
         }
     }
 
-    // The region starts at its first hairline.
-    Hairline {
-        width: list.width
-    }
-
     BusyLine {
         objectName: "busy"
         width: list.width
@@ -109,9 +104,8 @@ FocusScope {
         id: view
 
         objectName: "view"
-        y: Geometry.hairline
         width: list.width
-        height: list.height - y
+        height: list.height
         focus: true
         clip: true
         model: list.loading ? [] : list.rows
@@ -142,7 +136,6 @@ FocusScope {
     // Still placeholders hold the rows' place until the first rows come (rekta.css:1015–1016); nothing shimmers.
     Column {
         objectName: "ghosts"
-        y: Geometry.hairline
         visible: list.loading
 
         Repeater {
@@ -161,10 +154,6 @@ FocusScope {
                     height: Geometry.ghostHeight * Tokens.fontSizeS
                     color: Tokens.color.surface
                 }
-
-                Hairline {
-                    y: parent.height - height
-                }
             }
         }
     }
@@ -172,7 +161,7 @@ FocusScope {
     // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:1017).
     Body {
         objectName: "empty"
-        y: Geometry.hairline + Tokens.spaceM
+        y: Tokens.spaceM
         width: list.width
         visible: !list.loading && list.rows.length === 0
         text: list.empty

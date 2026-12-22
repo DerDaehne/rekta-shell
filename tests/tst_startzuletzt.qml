@@ -513,7 +513,7 @@ TestCase {
         const failed = findChild(recent, "recentFailed");
         verify(failed.visible);
         compare(failed.text, "zuletzt geöffnete dateien ließen sich nicht laden: der aktivitätsdienst von kde läuft nicht, neu laden startet ihn. was du siehst, ist von vorher.");
-        verify(failed.y < findChild(recent, "recentRows").y, "the sentence stands on the first hairline, above the rows");
+        verify(failed.y < findChild(recent, "recentRows").y, "the sentence stands above the rows");
         owner = createTemporaryObject(ownerComponent, testCase);
         mouseClick(findChild(failed, "retry"));
         tryCompare(recent, "service", "up", 3000);

@@ -6,7 +6,7 @@ import Panel
 import Rekta
 import RektaShell.DBus
 
-// "zuletzt" in the Start: the files used last, newest first, at most ten, each a row as "heute" has them, on hairlines:
+// "zuletzt" in the Start: the files used last, newest first, at most ten, each a row as "heute" has them:
 // the file type's icon, the name, the folder under it, cut, and how long ago at the end. It is a view: nothing is
 // removed here. A press opens the file. KDE's activity manager keeps what was used; Kickoff's model reads it. A file
 // used anew enters at the top and the eleventh leaves (motion.md, "Arriving, leaving"); held under the pointer or the
@@ -300,11 +300,6 @@ Column {
                 }
             }
         }
-    }
-
-    Hairline {
-        width: recent.width
-        visible: shown.count > 0
     }
 
     Empty {

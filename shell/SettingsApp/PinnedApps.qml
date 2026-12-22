@@ -253,11 +253,6 @@ Column {
         }
     }
 
-    Hairline {
-        width: pinned.width
-        visible: model.count > 0
-    }
-
     Setting {
         objectName: "add"
         width: pinned.width

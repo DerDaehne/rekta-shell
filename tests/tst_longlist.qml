@@ -32,7 +32,7 @@ TestCase {
             x: 20
             y: 20
             width: 400
-            height: 10 * Tokens.controlHeight + Geometry.hairline
+            height: 10 * Tokens.controlHeight
             rows: testCase.rowsOf(40)
             empty: "keine apps installiert."
         }
@@ -81,18 +81,19 @@ TestCase {
         return findChild(row, "answer");
     }
 
-    function test_rows_stand_at_the_density_s_row_height_on_hairlines_below_a_top_one() {
+    function linesIn(item: Item): var {
+        return Array.from(item.children).reduce((lines, child) => lines.concat(linesIn(child)), item instanceof Hairline ? [item] : []);
+    }
+
+    function test_rows_stand_at_the_density_s_row_height_from_the_very_top_with_no_line_between() {
         for (const density of ["compact", "comfortable"]) {
             Prefs.density = density;
             waitForRendering(list);
             compare(row(0).height, Tokens.controlHeight, density);
-            compare(row(1).mapToItem(list, 0, 0).y, Geometry.hairline + Tokens.controlHeight, density);
-            const hairline = findChild(row(0), "hairline");
-            compare(hairline.y + hairline.height, row(0).height, `${density}: the hairline under the row`);
-            compare(hairline.color, Tokens.color.textContrastLow);
+            compare(row(1).mapToItem(list, 0, 0).y, Tokens.controlHeight, density);
+            compare(row(0).mapToItem(list, 0, 0).y, 0, density);
+            compare(linesIn(list).length, 0, density);
         }
-        compare(list.children[0].height, Geometry.hairline, "the list's top border");
-        compare(list.children[0].y, 0);
     }
 
     function test_a_row_holds_its_icon_in_the_lead_padding_and_its_text_space_m_beyond() {
@@ -145,7 +146,6 @@ TestCase {
         tryCompare(findChild(row(2), "fill"), "color", Tokens.color.accent);
         tryCompare(findChild(row(2), "text"), "color", Tokens.color.textOnAccent);
         verify(findChild(row(2), "check").visible, "a checkmark at its leading edge");
-        verify(!findChild(row(2), "hairline").visible, "text-contrast-low turns clear");
         verify(!findChild(row(1), "check").visible);
         compare(findChild(row(1), "fill").color.a, 0);
     }
@@ -407,7 +407,7 @@ TestCase {
         verify(ghosts.visible);
         verify(!busy.shown, "not before busy-delay");
         tryVerify(() => busy.shown, Tokens.durationBusyDelay + 200);
-        compare(busy.y, 0, "on the first hairline");
+        compare(busy.y, 0, "over the first row");
         compare(busy.height, Geometry.busyLineHeight);
         const ghost = ghosts.children[0];
         compare(ghost.height, Tokens.controlHeight);
@@ -424,13 +424,13 @@ TestCase {
         verify(row(2) !== null);
     }
 
-    function test_without_rows_the_list_says_what_is_empty_on_its_first_hairline() {
+    function test_without_rows_the_list_says_what_is_empty_where_the_first_row_would_begin() {
         list.rows = [];
         const empty = findChild(list, "empty");
         verify(empty.visible);
         compare(empty.text, "keine apps installiert.");
         compare(empty.color, Tokens.color.textContrastHigh);
-        compare(empty.y, Geometry.hairline + Tokens.spaceM);
+        compare(empty.y, Tokens.spaceM);
         keyClick(Qt.Key_Down);
         compare(list.active, -1);
     }
@@ -445,7 +445,7 @@ TestCase {
 
         Rectangle {
             width: testCase.width
-            height: 4 * Tokens.controlHeight + 2 * Tokens.spaceL + Geometry.hairline
+            height: 4 * Tokens.controlHeight + 2 * Tokens.spaceL
             color: Tokens.color.bg
 
             Row {
@@ -456,21 +456,21 @@ TestCase {
                 LongList {
                     objectName: "rows"
                     width: 360
-                    height: 4 * Tokens.controlHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight
                     rows: testCase.rowsOf(6).map((row, i) => ({ text: i === 3 ? "a name far too long for its row, cut at its end" : row.text, icon: row.icon }))
                 }
 
                 LongList {
                     objectName: "loading"
                     width: 360
-                    height: 4 * Tokens.controlHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight
                     loading: true
                 }
 
                 LongList {
                     objectName: "empty"
                     width: 360
-                    height: 4 * Tokens.controlHeight + Geometry.hairline
+                    height: 4 * Tokens.controlHeight
                     rows: []
                     empty: "keine apps installiert."
                 }

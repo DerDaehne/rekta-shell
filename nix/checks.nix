@@ -538,25 +538,16 @@ in
     touch $out
   '';
 
-  # A hairline parts rows of data and a menu's groups, and is the app bar's edge where glass is the ground; space and type
-  # part everything else (Rekta's layout.md, "Lines only where they structure data"). Every use of `Hairline` is listed
-  # here with its count, so a line at a title, a banner or a pivot goes red and a new place is a decision.
+  # A hairline parts a menu's groups and is the app bar's edge where glass is the ground; space parts the rows of a list,
+  # space and type everything else (Rekta's layout.md, "Lines only where they structure data"). Every use of `Hairline`
+  # is listed here with its count, so a line between rows, at a title, a banner or a pivot goes red and a new place is a
+  # decision.
   # It counts only a `Hairline {` that starts a line: a `Hairline{` without the space or a 1 px `Rectangle` passes it.
   hairlines-only-where-data-is-parted =
     pkgs.runCommand "rekta-shell-hairlines-only-where-data-is-parted" { }
       ''
-        expected="KeyMap/KeyMap.qml 2
-        Panel/MessageRow.qml 1
-        Panel/Messages.qml 1
-        Rekta/AppBar.qml 1
-        Rekta/ListRow.qml 1
-        Rekta/LongList.qml 2
-        Rekta/MenuSeparator.qml 1
-        SettingsApp/PanelTileSizes.qml 2
-        SettingsApp/PinnedApps.qml 1
-        SettingsApp/PinnedRow.qml 1
-        Start/Recent.qml 1
-        Start/Today.qml 2"
+        expected="Rekta/AppBar.qml 1
+        Rekta/MenuSeparator.qml 1"
         found=$(cd ${../shell} && grep -rcE --include='*.qml' '^\s*Hairline \{' . | grep -v ':0$' | sed 's|^\./||; s|:| |' | sort)
         if [ "$found" != "$(printf '%s\n' "$expected" | sort)" ]; then
           echo "Hairline is used where Rekta has no line. Found:" >&2

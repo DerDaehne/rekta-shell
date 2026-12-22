@@ -497,12 +497,13 @@ TestCase {
         compare(findChild(first, "time").x + findChild(first, "time").width + Tokens.spaceM, findChild(first, "remove").x, "the time at the end, before the remove button");
     }
 
-    function test_rows_stand_on_hairlines_and_the_list_ends_with_one() {
+    function test_rows_stand_on_one_another_parted_by_space_s_above_and_below_alone() {
         three();
         openOnMessages();
         const list = rows();
-        compare(list[1].y, list[0].y + list[0].height, "each row on the hairline of its top");
-        verify(list.every(row => row.implicitHeight > Geometry.hairline + 2 * Tokens.spaceS));
+        compare(list[1].y, list[0].y + list[0].height, "no line between");
+        const words = findChild(list[1], "summary");
+        compare(words.mapToItem(list[1], 0, 0).y, Tokens.spaceS);
     }
 
     function test_without_notifications_it_says_keine_meldungen_and_offers_nothing_to_remove() {
@@ -722,7 +723,7 @@ TestCase {
         compare(calls, ["cleo closed 2", "ben closed 2", "anna closed 2"]);
     }
 
-    function test_alle_entfernen_stands_quiet_below_the_last_hairline_at_the_leading_edge_and_ends_the_list() {
+    function test_alle_entfernen_stands_quiet_below_the_last_row_at_the_leading_edge_and_ends_the_list() {
         three();
         openOnMessages();
         const clear = named("clear");
@@ -731,7 +732,7 @@ TestCase {
         compare(clear.text, "alle entfernen");
         compare(clear.variant, "quiet");
         compare(at.x, rows()[0].mapToItem(messages, 0, 0).x, "at the leading edge, where the rows begin");
-        compare(at.y, list.mapToItem(messages, 0, 0).y + list.height + Geometry.hairline + Tokens.spaceM, "space-m below the last hairline");
+        compare(at.y, list.mapToItem(messages, 0, 0).y + list.height + Tokens.spaceM, "space-m below the last row");
         compare(messages.height, at.y + clear.height + Tokens.spaceL, "nothing below it");
     }
 

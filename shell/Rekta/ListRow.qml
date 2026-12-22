@@ -1,7 +1,7 @@
 import QtQuick
 
-// One row of a long list (rekta.css:708–718): an icon and its text at the density's row height, here still on a hairline. Chosen,
-// it takes the accent fill with on-accent text, loses its hairline and shows a checkmark in its leading padding, at
+// One row of a long list (rekta.css:708–718): an icon and its text at the density's row height. Chosen,
+// it takes the accent fill with on-accent text and shows a checkmark in its leading padding, at
 // once, as a row drawn again while scrolling does (motion.md, "Checkmark"). It nudges where it is pressed, by up to
 // row-tilt, and shrinks to row-press-scale; under reduced motion it only shrinks (rekta.css:1069–1077, :1711).
 Item {
@@ -136,14 +136,6 @@ Item {
                 easing.bezierCurve: Tokens.easeBase
             }
         }
-    }
-
-    // On a chosen row text-contrast-low turns clear, and with it the hairline (rekta.css:1079).
-    Hairline {
-        objectName: "hairline"
-        y: row.height - height
-        width: row.width
-        visible: !row.chosen
     }
 
     // On the chosen row's fill the ring, the accent, would sink into it: it takes the fill's text colour (rekta.css:1080).

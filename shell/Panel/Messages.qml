@@ -288,10 +288,6 @@ Column {
                     }
                 }
             }
-
-            Hairline {
-                width: parent.width
-            }
         }
 
         Button {

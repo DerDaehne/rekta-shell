@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One pinned app in "angeheftet", a row of a list at the density's row height (rekta.css:98–99, :708–718), here still on a hairline: the
+// One pinned app in "angeheftet", a row of a list at the density's row height (rekta.css:98–99, :708–718): the
 // grip, the app's 20px icon, its name, cut with its whole as a tip, its size as a select, and a quiet "lösen" at the
 // end (collections.md:237–239). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
 // anywhere in the row, or pulling the row towards the trailing edge, unpin it too; a pull starts never on a control,
@@ -129,12 +129,6 @@ SortableRow {
         duration: Tokens.durationShort
         easing.type: Easing.Bezier
         easing.bezierCurve: Tokens.easeBase
-    }
-
-    Hairline {
-        objectName: "hairline"
-        x: -row.grip.width
-        width: row.width
     }
 
     // The name and what stands beside it: where a pull starts.

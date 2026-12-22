@@ -6,8 +6,8 @@ import Panel
 import Rekta
 import State
 
-// "heute" in the Start: what plays, then the newest three notifications, each a row as in the centre (live.md:123–127),
-// on hairlines. It is a view of them, not a second centre: no ×, no actions, and nothing is seen here. A press
+// "heute" in the Start: what plays, then the newest three notifications, each a row as in the centre (live.md:123–127).
+// It is a view of them, not a second centre: no ×, no actions, and nothing is seen here. A press
 // brings the player's window to the front, or does what a press on the centre's row does. A new notification enters at
 // the top and the oldest of the three leaves (motion.md, "Arriving, leaving"); a new track peeks in (motion.md, "Live
 // tile news"). While the pointer rests on it or the focus is in it, it holds still, a quiet button counts the waiting
@@ -189,7 +189,7 @@ Column {
 
         objectName: "music"
         width: today.width
-        height: Geometry.hairline + 2 * Tokens.spaceS + kicker.height + Tokens.spaceS + line.height
+        height: 2 * Tokens.spaceS + kicker.height + Tokens.spaceS + line.height
         visible: today.shownTrack !== ""
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -205,15 +205,11 @@ Column {
             event.accepted = true;
         }
 
-        Hairline {
-            width: music.width
-        }
-
         Kicker {
             id: kicker
 
             objectName: "kicker"
-            y: Geometry.hairline + Tokens.spaceS
+            y: Tokens.spaceS
             text: "läuft gerade"
         }
 
@@ -333,11 +329,6 @@ Column {
                 }
             }
         }
-    }
-
-    Hairline {
-        width: today.width
-        visible: !today.idle
     }
 
     Empty {

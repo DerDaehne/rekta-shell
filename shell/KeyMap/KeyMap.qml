@@ -127,7 +127,7 @@ Sheet {
 
     Component.onDestruction: removeLayer()
 
-    // The rows of a list (`.rk-rows`, rekta.css:98–99), here still each with a hairline above, the last one below too.
+    // The rows of a list: space alone parts them (`.rk-rows`, rekta.css:98–99).
     Column {
         id: rowList
 
@@ -138,10 +138,6 @@ Sheet {
             model: keyMap.rows
 
             ShortcutRow {}
-        }
-
-        Hairline {
-            width: parent.width
         }
     }
 
@@ -167,10 +163,6 @@ Sheet {
         implicitHeight: Math.max(words.implicitHeight, key.implicitHeight) + 2 * Tokens.spaceS
         Accessible.role: Accessible.StaticText
         Accessible.name: `${modelData.text}: ${modelData.key}`
-
-        Hairline {
-            width: parent.width
-        }
 
         Body {
             id: words

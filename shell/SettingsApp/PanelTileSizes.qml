@@ -6,7 +6,7 @@ import Settings
 
 // The group "kacheln" of the place "steuerung": one row for every tile of the side panel's grid, in the grid's order,
 // also for those this machine does not show. Each row has the area's name and a select of the sizes its tile may take
-// (klein or breit), on a hairline like the pinned apps'. A choice is written to `panelWide` at once and the open panel
+// (klein or breit). A choice is written to `panelWide` at once and the open panel
 // follows.
 Column {
     id: sizes
@@ -39,10 +39,6 @@ Column {
             objectName: `tile-${modelData.key}`
             width: sizes.width
             height: sizes.lineHeight
-
-            Hairline {
-                width: row.width
-            }
 
             Body {
                 objectName: "name"
@@ -79,9 +75,5 @@ Column {
                 }
             }
         }
-    }
-
-    Hairline {
-        width: sizes.width
     }
 }

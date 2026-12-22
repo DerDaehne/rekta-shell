@@ -259,7 +259,6 @@ TestCase {
         compare(remove.tip, "lösen");
         verify(findChild(dolphin, "size").x < remove.x, "the size stands before lösen");
         compare(dolphin.height, Tokens.controlHeight + 2 * Tokens.spaceS);
-        compare(findChild(dolphin, "hairline").y, 0, "on a hairline");
     }
 
     function test_without_a_list_the_rows_show_the_defaults() {

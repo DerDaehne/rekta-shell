@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One notification in the centre, a row of a list (rekta.css:98–99), here still on a hairline: the picture or the app's icon, square with a
+// One notification in the centre, a row of a list (rekta.css:98–99): the picture or the app's icon, square with a
 // tile's corners, the summary in semibold, the sender's name and how long ago ("Kalender · 3 min", the name left out
 // when none is known) and a quiet "entfernen" button at the end, one line of the body, cut, and under it up to two of
 // the notification's actions as quiet buttons. A job another program runs has its status and progress between the
@@ -96,7 +96,7 @@ Item {
     }
 
     width: parent ? parent.width : 0
-    implicitHeight: Geometry.hairline + 2 * Tokens.spaceS + heading.height + (detail.visible ? detail.height : 0) + (stateLine.visible ? stateLine.height : 0) + (offers.visible ? offers.height : 0)
+    implicitHeight: 2 * Tokens.spaceS + heading.height + (detail.visible ? detail.height : 0) + (stateLine.visible ? stateLine.height : 0) + (offers.visible ? offers.height : 0)
     activeFocusOnTab: !going
     Accessible.role: Accessible.Button
     Accessible.name: [app, summary, body, statusWord, time].filter(part => part !== "").join(", ")
@@ -148,10 +148,6 @@ Item {
         height: row.height
         opacity: 1 - row.leaving
 
-        Hairline {
-            width: row.width
-        }
-
         Picture {
             objectName: "icon"
             y: heading.y + (heading.height - height) / 2
@@ -164,7 +160,7 @@ Item {
 
             objectName: "summary"
             x: Geometry.iconSize + Tokens.spaceS
-            y: Geometry.hairline + Tokens.spaceS
+            y: Tokens.spaceS
             width: (sender.visible ? sender.x : when.x) - Tokens.spaceM - x
             text: row.summary
             textFormat: Text.PlainText
