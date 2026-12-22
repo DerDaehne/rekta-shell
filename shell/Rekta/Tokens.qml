@@ -543,6 +543,7 @@ QtObject {
     readonly property real pivotWide: 1300
 
     readonly property int durationPress: reducedMotion ? 0 : 100
+    readonly property int durationQuick: reducedMotion ? 0 : 150
     readonly property int durationShort: reducedMotion ? 0 : 250
     readonly property int durationModerate: reducedMotion ? 0 : 400
     readonly property int durationLong: reducedMotion ? 0 : 600
@@ -563,6 +564,10 @@ QtObject {
     readonly property var easeTurnOut: [0.35, 0, 0.65, 0.6, 1, 1]
     readonly property var easeTurnIn: [0.22, 0.9, 0.6, 0.98, 1, 1]
     readonly property var easeLanding: [0.1, 0.9, 0.2, 1, 1, 1]
+    readonly property real scrollGap: 10
+    readonly property real scrollSpeed: 1.8
+    readonly property real scrollGive: 16
+    readonly property real scrollSettle: 70
     readonly property real turnstileOutAngle: 60
     readonly property real turnstileInAngle: 70
     readonly property real turnstileAngle: 60
@@ -570,6 +575,8 @@ QtObject {
     readonly property real turnstileReach: 1.2
     readonly property real turnstileRow: 8
     readonly property real turnstileFlush: 2
+    readonly property real flickSpeed: 0.5
+    readonly property real floatReveal: 0.125
     readonly property real slideDistance: 24
     readonly property real arriveDistance: 32
     readonly property real nudgeDistance: 16
@@ -634,7 +641,9 @@ QtObject {
     readonly property real windowTranslucentSlight: 0.9
     readonly property real windowTranslucentStrong: 0.82
 
-    readonly property var motionDurations: ["durationPress","durationShort","durationModerate","durationLong","durationPivotGlide","durationPivotSize","durationStagger","durationGreet","durationPulse","durationBusy","durationFloat","durationDots","durationBeads"]
+    readonly property var sound: ({"base":587,"partials":[[1,0.75],[2,0.18],[3,0.05]],"peak":0.5,"floor":0.0001,"attack":6,"decay":400,"longest":1000,"figures":{"notification":{"reason":"arrival","notes":[[0,1],[150,1.5]]},"critical":{"reason":"arrival","notes":[[0,1],[150,1.5],[450,1],[600,1.5]]},"refusal":{"reason":"refusal","notes":[[0,0.75],[100,0.75]]},"volume":{"reason":"answer","notes":[[0,1]]},"screenshot":{"reason":"answer","notes":[[0,2],[60,2]]}},"silence":{"notification":{"calm":1,"music":0.4,"call":0,"do-not-disturb":0,"full-screen":0,"locked":0},"critical":{"calm":1,"music":1,"call":0.4,"do-not-disturb":1,"full-screen":1,"locked":0},"refusal":{"calm":1,"music":1,"call":0.4,"do-not-disturb":1,"full-screen":1,"locked":0},"volume":{"calm":1,"music":1,"call":1,"do-not-disturb":1,"full-screen":1,"locked":1}}})
+
+    readonly property var motionDurations: ["durationPress","durationQuick","durationShort","durationModerate","durationLong","durationPivotGlide","durationPivotSize","durationStagger","durationGreet","durationPulse","durationBusy","durationFloat","durationDots","durationBeads"]
     readonly property var timingDurations: ["durationToast","durationWheelLatch","durationTapDelay","durationBusyDelay","durationBusyMin","durationTipDelay","durationLongPress","durationStale","durationRestore","durationTypeAhead","durationLevel"]
 
     // A fluid size {min, max, viewport} at the width of the box that hosts the text; a plain number stays.
