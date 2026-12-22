@@ -24,6 +24,8 @@ Sheet {
         width: parent.width
         visible: text !== ""
         text: confirm.text
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
     }
 
     Actions {

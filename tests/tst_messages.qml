@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import DBusCounterpart
 import Notices
 import Panel
 import Rekta
@@ -473,6 +474,23 @@ TestCase {
         verify(!named("head").visible);
         verify(!named("clear").visible);
         verify(findChild(side, "pivot").activeFocus, "nothing to focus in the list");
+    }
+
+    // The words a screen reader reads as plain text in the facet, rows and their parts left out.
+    function spokenTexts(item: var): var {
+        return AccessibleNodes.under(item).filter(node => node.role === Accessible.StaticText).map(node => node.name);
+    }
+
+    function test_a_screen_reader_finds_keine_meldungen_or_the_count_above_the_rows() {
+        openOnMessages();
+        compare(spokenTexts(named("empty")), ["keine meldungen"]);
+        compare(spokenTexts(named("head")), []);
+        notify({ summary: "anna" });
+        waitForRendering(scene);
+        compare(spokenTexts(named("head")), ["1 meldung"]);
+        compare(spokenTexts(named("empty")), []);
+        three();
+        compare(spokenTexts(named("head")), ["4 meldungen"]);
     }
 
     function test_the_bar_control_opens_the_panel_on_meldungen_and_that_sees_them_all() {

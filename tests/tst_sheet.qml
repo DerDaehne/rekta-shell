@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import DBusCounterpart
 import Rekta
 import "ContactSheets.js" as ContactSheets
 import "RingCut.js" as RingCut
@@ -649,6 +650,20 @@ TestCase {
         confirm.text = "";
         confirm.show();
         verify(!findChild(confirm, "text").visible, "no line when none is given");
+    }
+
+    function test_a_screen_reader_finds_a_confirmation_s_line_once_and_none_without_words() {
+        Prefs.motion = "off";
+        const line = () => AccessibleNodes.under(findChild(confirm, "text")).map(node => [node.role, node.name]);
+        confirm.text = "Its runs stay.";
+        confirm.show();
+        waitForRendering(confirm);
+        compare(line(), [[Accessible.StaticText, "Its runs stay."]]);
+        confirm.close("ok");
+        confirm.text = "";
+        confirm.show();
+        waitForRendering(confirm);
+        compare(line(), []);
     }
 
     function test_a_confirmation_s_safe_answer_is_primary_and_takes_the_focus() {

@@ -36,6 +36,8 @@ Item {
         width: parent.width - x
         text: empty.text
         color: empty.failed ? Tokens.color.textPrimary : Tokens.color.textContrastHigh
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
     }
 
     Column {

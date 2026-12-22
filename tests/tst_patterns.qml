@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtTest
+import DBusCounterpart
 import Rekta
 import "ContactSheets.js" as ContactSheets
 
@@ -424,6 +425,23 @@ TestCase {
                 verify(!findChild(progress, "percent").parent.visible, "the stat pair states the fraction");
             }
         }
+    }
+
+    Component {
+        id: emptyRegion
+
+        Empty {
+            width: 300
+            text: "nichts angeheftet."
+        }
+    }
+
+    function test_an_empty_region_s_sentence_is_one_node_a_screen_reader_finds() {
+        const empty = createTemporaryObject(emptyRegion, testCase);
+        const said = () => AccessibleNodes.under(empty).map(node => [node.role, node.name]);
+        compare(said(), [[Accessible.StaticText, "nichts angeheftet."]]);
+        empty.text = "keine treffer.";
+        compare(said(), [[Accessible.StaticText, "keine treffer."]]);
     }
 
     function test_a_message_ends_in_an_ellipsis_after_four_lines_and_is_still_read_whole() {

@@ -193,6 +193,8 @@ Column {
             width: parent.width
             text: "keine meldungen"
             color: Tokens.color.textContrastHigh
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
         }
     }
 
@@ -217,6 +219,8 @@ Column {
                 objectName: "count"
                 anchors.verticalCenter: parent.verticalCenter
                 text: messages.board.rows.length === 1 ? "1 meldung" : `${messages.board.rows.length} meldungen`
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
 
