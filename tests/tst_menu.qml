@@ -222,6 +222,18 @@ TestCase {
         compare(chosen.count, 1);
     }
 
+    function test_a_press_on_the_part_still_hidden_as_the_menu_opens_meets_the_item_that_will_stand_there() {
+        openFromKeys(0);
+        const surface = findChild(menu, "comingIn").target;
+        findChild(menu, "comingIn").stop();
+        surface.entry = 0;
+        const last = row("hidden");
+        verify(last.mapToItem(surface, 0, last.height / 2).y > surface.height - surface.hidden, "premise: its middle is hidden");
+        mouseClick(last);
+        compare(chosen.count, 1);
+        verify(last.checked);
+    }
+
     function test_a_checkbox_item_toggles_and_leaves_the_menu_open() {
         openFromKeys(-1);
         const hidden = row("hidden");
@@ -778,7 +790,7 @@ TestCase {
         let surface = row;
         while (!(surface instanceof FloatSurface))
             surface = surface.parent;
-        tryVerify(() => !findChild(surface, "comingIn").running, Tokens.durationFloat * 4, "the menu has come in");
+        tryVerify(() => !findChild(surface, "comingIn").running, Tokens.durationShort * 4, "the menu has come in");
         waitForRendering(row);
         const reach = Tokens.spaceM + 3 * Geometry.chevronSize;
         const at = row.mapToItem(testCase, row.width - reach, 0);

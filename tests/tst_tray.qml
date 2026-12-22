@@ -368,7 +368,7 @@ TestCase {
         verify(onward(rowAt(menu, "Nextcloud")).visible);
         verify(onward(rowAt(menu, "KDE Connect")).visible);
         verify(!onward(rowAt(menu, "Steam")).visible);
-        tryVerify(() => !findChild(menu, "comingIn").running, Tokens.durationFloat * 4, "it has come in");
+        tryVerify(() => !findChild(menu, "comingIn").running, Tokens.durationShort * 4, "it has come in");
         waitForRendering(scene);
         const image = grabImage(testCase);
         for (const word of ["KDE Connect", "Steam"]) {
@@ -1032,7 +1032,7 @@ TestCase {
                     keyClick(Qt.Key_Down);
                 }
                 waitForRendering(scene);
-                wait(Tokens.durationFloat);
+                wait(Tokens.durationShort);
                 grabImage(scene).save(`tray-sheet-${theme}-${level}.png`);
                 menu.close(false);
                 scene.destroy();

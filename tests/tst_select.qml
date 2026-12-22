@@ -592,8 +592,8 @@ TestCase {
         Prefs.motion = "on";
         keyClick(Qt.Key_Return);
         verify(list(select).entry < 1, "it fades in");
-        compare(findChild(list(select), "comingIn").duration, Tokens.durationFloat);
-        tryCompare(list(select), "entry", 1, 4 * Tokens.durationFloat);
+        compare(findChild(list(select), "comingIn").duration, Tokens.durationShort);
+        tryCompare(list(select), "entry", 1, 4 * Tokens.durationShort);
     }
 
     function test_the_list_follows_the_field_when_its_scroller_moves() {

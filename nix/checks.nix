@@ -465,7 +465,7 @@ in
   '';
 
   # Rekta keeps its deprecated aliases in the generated tokens for one release only: the radii of 4, 8 and 12px, the row
-  # height, surface-2, the soft status roles and three durations, whose successors last another time. Five files still
+  # height, surface-2, the soft status roles and three durations, whose successors last another time. Three files still
   # move at those old durations; no other file may. A rectangle is square except a tile (2px) and the round parts built on
   # its radius, so any other radius is a rectangle Rekta does not draw.
   rekta-aliases-unread = pkgs.runCommand "rekta-shell-rekta-aliases-unread" { } ''
@@ -475,7 +475,7 @@ in
     fi
     readers=$(grep -rlE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bduration(Float|PivotGlide|PivotSize)\b' ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin} |
       sed -E 's|^/nix/store/[^/]+/||' | LC_ALL=C sort | tr '\n' ' ')
-    if [ "$readers" != "Rekta/FloatSurface.qml Rekta/Panorama.qml Rekta/Pivot.qml Rekta/Tooltip.qml contents/lockscreen/LockClock.qml " ]; then
+    if [ "$readers" != "Rekta/Panorama.qml Rekta/Pivot.qml contents/lockscreen/LockClock.qml " ]; then
       echo "the files that read a deprecated Rekta duration (durationFloat, durationPivotGlide or durationPivotSize) are not the ones listed here: $readers" >&2
       echo "a new one takes durationShort or durationModerate; one that has moved on leaves the list" >&2
       exit 1

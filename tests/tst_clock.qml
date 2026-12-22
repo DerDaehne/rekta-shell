@@ -456,7 +456,7 @@ TestCase {
             tip.x = place.x;
             tip.y = place.y + scene.bar.y;
             tip.side = place.side;
-            tryVerify(() => tip.open && !findChild(tip, "comingIn").running, Tokens.durationFloat * 4, "drawn");
+            tryVerify(() => tip.open && !findChild(tip, "comingIn").running, Tokens.durationShort * 4, "drawn");
             waitForRendering(scene);
             const arrow = previous.mapToItem(scene, 0, 0);
             verify(tip.y + tip.height < arrow.y, "above the arrow");
@@ -483,7 +483,7 @@ TestCase {
             keyClick(Qt.Key_Right);
             tryVerify(() => findChild(sheetClock, "press").opacity === 1, 1000, "the clock holds its tint");
             waitForRendering(sheet);
-            wait(Tokens.durationFloat + 50);
+            wait(Tokens.durationShort + 50);
             grabImage(sheet).save(`clock-sheet-${theme}.png`);
             sheetClock.month.cursor = new Date(2026, 7, 21);
             sheetClock.month.today = new Date(2026, 7, 21);

@@ -593,8 +593,8 @@ TestCase {
         Prefs.motion = "on";
         keyClick(Qt.Key_Down);
         verify(list(combo).entry < 1, "it fades in");
-        compare(findChild(list(combo), "comingIn").duration, Tokens.durationFloat);
-        tryCompare(list(combo), "entry", 1, 4 * Tokens.durationFloat);
+        compare(findChild(list(combo), "comingIn").duration, Tokens.durationShort);
+        tryCompare(list(combo), "entry", 1, 4 * Tokens.durationShort);
     }
 
     function test_the_list_follows_the_field_when_its_scroller_moves() {

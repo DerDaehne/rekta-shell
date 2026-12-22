@@ -3,11 +3,11 @@ import QtQuick
 // A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1114–1125): bg, a
 // 1px text-contrast-medium edge, square, no shadow. As wide as its widest row, from 12rem up to 24rem (less in a
 // narrow window); at most 24rem, 60% of the window or the window less space-m above and below high
-// (rekta.js:2338), scrolling the rest. It comes in with a fade and a 4px shift away from its control and leaves at
-// once. ponytail: Rekta's opens from the edge at its control, over duration-short on ease-landing (rekta.css:1120–1124);
-// take it. The host floats it above the window (an overlay, or a popup of its own where it must reach past the window)
-// and places it with Placement.float, which also gives its side.
-Rectangle {
+// (rekta.js:2338), scrolling the rest. It opens from the edge at its control: that edge stands still while the last
+// eighth, on the side away from it, comes free with a fade (rekta.css:1120–1124); it leaves at once. The host
+// floats it above the window (an overlay, or a popup of its own where it must reach past the window) and places it with
+// Placement.float, which also gives its side.
+Item {
     id: surface
 
     property bool open: false
@@ -25,7 +25,10 @@ Rectangle {
     property size area: Qt.size(Window.width, Window.height)
     // Runs from 0 to 1 as it comes in.
     property real entry: 1
-    readonly property real shift: (1 - entry) * (side === "above" ? Geometry.floatShift : -Geometry.floatShift)
+    // What is still hidden of its height, on the side away from its control.
+    readonly property real hidden: (1 - entry) * Tokens.floatReveal * height
+    readonly property alias border: frame.border
+    readonly property alias color: frame.color
     default property alias content: column.data
     readonly property alias rows: column.children
     readonly property real maxWidth: Math.min(Geometry.floatMaxSize, area.width - 2 * Tokens.spaceM)
@@ -98,12 +101,6 @@ Rectangle {
     visible: showing
     z: Tokens.layerFloat
     opacity: entry
-    color: Tokens.color.bg
-    border.width: Geometry.floatBorder
-    border.color: Tokens.color.textContrastMedium
-    transform: Translate {
-        y: surface.shift
-    }
 
     // Once per close: what closed it and how long after it opened.
     signal closedFor(string reason, int sinceOpen)
@@ -134,29 +131,61 @@ Rectangle {
         property: "entry"
         from: 0
         to: 1
-        duration: Tokens.durationFloat
+        duration: Tokens.durationShort
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
 
-    Flickable {
-        id: scroller
+    Rectangle {
+        id: frame
 
-        objectName: "scroller"
-        anchors.fill: parent
-        anchors.margins: surface.border.width
-        contentWidth: width
-        contentHeight: column.implicitHeight
-        interactive: contentHeight > height
-        boundsBehavior: Flickable.StopAtBounds
+        objectName: "frame"
+        width: surface.width
+        height: surface.height
+        color: Tokens.color.bg
+        border.width: Geometry.floatBorder
+        border.color: Tokens.color.textContrastMedium
+
+        Flickable {
+            id: scroller
+
+            objectName: "scroller"
+            anchors.fill: parent
+            anchors.margins: frame.border.width
+            contentWidth: width
+            contentHeight: column.implicitHeight
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            Column {
+                id: column
+
+                width: scroller.width
+                topPadding: Tokens.spaceXs
+                bottomPadding: Tokens.spaceXs
+            }
+        }
+    }
+
+    // As it opens a picture of it is drawn, cut to the part that is free; the rows themselves take a press where they
+    // will stand (motion.md:51).
+    Item {
+        id: opening
+
+        objectName: "opening"
+        visible: surface.entry < 1
+        y: surface.side === "above" ? surface.hidden : 0
+        width: surface.width
+        height: surface.height - surface.hidden
         clip: true
 
-        Column {
-            id: column
-
-            width: scroller.width
-            topPadding: Tokens.spaceXs
-            bottomPadding: Tokens.spaceXs
+        ShaderEffectSource {
+            y: -opening.y
+            width: surface.width
+            height: surface.height
+            sourceItem: surface.entry < 1 ? frame : null
+            hideSource: true
         }
     }
 }

@@ -329,7 +329,7 @@ TestCase {
         compare(tooltip.width, 300 - 2 * Tokens.spaceM);
     }
 
-    function test_a_tip_sits_above_its_control_and_comes_in_like_a_floating_surface() {
+    function test_a_tip_sits_above_its_control_and_comes_4px_from_it_with_a_fade_over_duration_short_on_ease_landing() {
         Prefs.motion = "on";
         const close = box("close");
         findChild(scene, "close").forceActiveFocus();
@@ -337,16 +337,16 @@ TestCase {
         compare(tooltip.y, Math.round(scene.mapFromItem(close, 0, 0).y - Tokens.tipGap - tooltip.height));
         compare(tooltip.opacity, 0);
         compare(tooltip.shift, 4, "it rises from its control");
-        compare(findChild(tooltip, "comingIn").duration, Tokens.durationFloat);
-        compare(findChild(tooltip, "comingIn").easing.bezierCurve, Tokens.easeIn);
-        tryVerify(() => !findChild(tooltip, "comingIn").running, Tokens.durationFloat * 4, "it has come in");
+        compare(findChild(tooltip, "comingIn").duration, Tokens.durationShort);
+        compare(findChild(tooltip, "comingIn").easing.bezierCurve, Tokens.easeLanding);
+        tryVerify(() => !findChild(tooltip, "comingIn").running, Tokens.durationShort * 4, "it has come in");
         compare(tooltip.entry, 1);
         compare(tooltip.shift, 0);
         Tips.show(box("more"), "more");
         compare(tooltip.opacity, 0, "and again for the next control");
         Tips.hide();
         verify(!tooltip.visible, "it leaves at once");
-        wait(Tokens.durationFloat / 3);
+        wait(Tokens.durationShort / 3);
         verify(!tooltip.visible);
     }
 

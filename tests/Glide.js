@@ -111,3 +111,16 @@ function apartPerTick(one, other, ticks) {
     const others = shareAtTick(other);
     return [...shareAtTick(one)].filter(([tick]) => others.has(tick)).map(([tick, share]) => Math.abs(share - others.get(tick)));
 }
+
+// Sends `object` on a way by `act` and gives back how far `property` strays from running to `to` along `curve` over
+// `duration` ms, from where it stands as it is sent.
+function strayOnWay(testCase, object, property, act, to, duration, curve) {
+    const stamped = ticks(testCase);
+    const from = object[property];
+    const since = Date.now();
+    const steps = record(object, property);
+    act();
+    // Read from its steps: some objects are gone as they reach the end.
+    testCase.tryVerify(() => steps.length > 0 && steps[steps.length - 1].value === to, 4 * duration + 1000, `${property} ends on ${to}`);
+    return strayOf([{ steps, from, to }], duration, curve, since, stamped);
+}

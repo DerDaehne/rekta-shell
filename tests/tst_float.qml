@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -16,6 +17,7 @@ TestCase {
     height: 600
 
     readonly property size window: Qt.size(1000, 600)
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
 
     Component {
         id: surfaceComponent
@@ -251,7 +253,7 @@ TestCase {
         compare(surface.color, Tokens.color.bg);
         compare(surface.border.color, Tokens.color.textContrastMedium);
         compare(surface.border.width, 1);
-        compare(surface.radius, 0);
+        compare(findChild(surface, "frame").radius, 0);
         surface.open = true;
         const row = surface.rows[0];
         // A Column lays out at polish.
@@ -294,27 +296,40 @@ TestCase {
         verify(scroller.interactive, "it scrolls the rest");
     }
 
-    function test_a_surface_comes_in_with_a_fade_and_a_4px_shift_away_from_its_control_over_duration_float() {
+    // Where the picture of the opening surface lies in it, top and height.
+    function free(surface: FloatSurface): var {
+        const opening = findChild(surface, "opening");
+        return [opening.y, opening.height];
+    }
+
+    function test_a_surface_opens_with_a_fade_over_duration_short_on_ease_landing() {
         Prefs.motion = "on";
         const surface = createTemporaryObject(surfaceComponent, testCase);
-        const comingIn = findChild(surface, "comingIn");
-        compare(comingIn.duration, Tokens.durationFloat);
-        compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
-        surface.open = true;
-        compare(surface.opacity, 0, "it fades in");
-        compare(surface.shift, -4, "below, it comes down from its control");
-        tryVerify(() => !comingIn.running, Tokens.durationFloat * 4, "it has come in");
-        compare(surface.entry, 1);
-        compare(surface.opacity, 1);
-        compare(surface.shift, 0);
-        surface.open = false;
+        for (const time of ["first", "again"]) {
+            surface.open = true;
+            compare(surface.opacity, 0, `${time}: it fades in`);
+            findChild(surface, "comingIn").stop();
+            surface.entry = 0;
+            const stray = Glide.strayOnWay(testCase, surface, "opacity", () => findChild(surface, "comingIn").start(), 1, Tokens.durationShort, landing);
+            verify(stray < 0.03, `${time}: strays ${stray}`);
+            surface.open = false;
+        }
+    }
+
+    function test_the_edge_at_its_control_stands_still_while_the_last_eighth_away_from_it_comes_free() {
+        const surface = createTemporaryObject(surfaceComponent, testCase, { open: true });
+        const height = surface.height;
+        compare(Tokens.floatReveal, 0.125, "premise");
+        surface.entry = 0;
+        compare(free(surface), [0, 0.875 * height], "below its control the top stands");
+        surface.entry = 0.6;
+        fuzzyCompare(free(surface)[1], 0.95 * height, 1e-6);
         surface.side = "above";
-        surface.open = true;
-        compare(surface.shift, 4, "above, it rises from its control");
-        surface.entry = 0.5;
-        compare(surface.shift, 2);
-        compare(surface.opacity, 0.5);
+        fuzzyCompare(free(surface)[0], 0.05 * height, 1e-6, "above it the bottom stands");
+        fuzzyCompare(free(surface)[0] + free(surface)[1], height, 1e-6);
+        surface.entry = 1;
+        verify(!findChild(surface, "opening").visible, "open, the surface draws itself");
+        compare([surface.y, surface.height], [0, height], "it never moved");
     }
 
     function test_a_surface_its_host_holds_stays_open_unseen_and_comes_in_once_let_go() {
@@ -329,7 +344,7 @@ TestCase {
         verify(surface.visible);
         verify(comingIn.running, "it comes in from the moment it shows");
         compare(surface.opacity, 0);
-        tryVerify(() => !comingIn.running, Tokens.durationFloat * 4);
+        tryVerify(() => !comingIn.running, Tokens.durationShort * 4);
         verify(surface.open);
         compare(seen.length, 0, "waiting wrote no close");
     }
@@ -337,10 +352,10 @@ TestCase {
     function test_a_surface_leaves_at_once() {
         Prefs.motion = "on";
         const surface = createTemporaryObject(surfaceComponent, testCase, { open: true });
-        tryCompare(surface, "entry", 1, Tokens.durationFloat * 4);
+        tryCompare(surface, "entry", 1, Tokens.durationShort * 4);
         surface.open = false;
         verify(!surface.visible);
-        wait(Tokens.durationFloat / 3);
+        wait(Tokens.durationShort / 3);
         verify(!surface.visible, "and stays gone, with nothing played out");
     }
 
@@ -350,7 +365,8 @@ TestCase {
         surface.open = true;
         verify(surface.visible);
         compare(surface.opacity, 1);
-        compare(surface.shift, 0);
+        compare(surface.hidden, 0);
+        verify(!findChild(surface, "opening").visible);
     }
 
     // The menu and the tip follow the one current theme and density, so the sheet is drawn once per pair.
