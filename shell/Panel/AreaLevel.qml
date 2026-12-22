@@ -42,7 +42,7 @@ Flickable {
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
-        const share = growth.progress;
+        const share = growth.covered;
         stand();
         growth.start(level, box, fill, share);
     }
@@ -74,7 +74,7 @@ Flickable {
             return;
         const box = tile ? mapToItem(tile.parent, 0, 0, width, height) : Qt.rect(0, 0, 0, 0);
         const fill = Qt.tint(Tokens.color.bg, fillFrom);
-        const share = growth.progress;
+        const share = growth.covered;
         growth.complete();
         open = false;
         if (!tile)

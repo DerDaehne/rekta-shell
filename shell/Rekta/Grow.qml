@@ -19,6 +19,9 @@ QtObject {
     readonly property bool running: run.running
     // The share of the way, eased, and of the time.
     property real progress: 1
+    // How much of the whole way the running growth had before it, and how much is behind it, also after several turns.
+    property real wayLeft: 1
+    readonly property real covered: 1 - wayLeft * (1 - progress)
     property real elapsed: 1
     // The box it starts on and the one it rests on, in its parent.
     property rect from
@@ -92,6 +95,7 @@ QtObject {
         from = box;
         to = Qt.rect(target.x, target.y, target.width, target.height);
         fill = startFill;
+        wayLeft = share;
         duration = TurnRound.timeFor(Tokens.durationModerate, share);
         kept = Array.from(target.transform);
         item = target;

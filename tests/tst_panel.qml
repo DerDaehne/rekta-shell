@@ -6282,4 +6282,69 @@ TestCase {
         testCase.height = 720;
     }
 
+    function test_a_level_turned_round_again_and_again_takes_only_the_share_of_the_way_left() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        let left = 1;
+        for (const key of [Qt.Key_Escape, Qt.Key_Return, Qt.Key_Escape]) {
+            growth.run.pause();
+            growth.progress = 0.5;
+            left = 1 - left * (1 - growth.progress);
+            keyClick(key);
+            verify(growth.running);
+            fuzzyCompare(growth.duration, TurnRound.timeFor(Tokens.durationModerate, left), 1e-6, `${left} of the way is left`);
+        }
+    }
+
+    function test_its_opener_pressed_again_while_it_leaves_calls_it_back_and_once_more_sends_it_away() {
+        showSettled(0);
+        Prefs.motion = "on";
+        const passage = findChild(side, "passage");
+        side.toggle(0, false);
+        verify(passage.leaving);
+        passage.pause();
+        side.entry = 0.6;
+        side.toggle(0, false);
+        verify(side.open && passage.arriving, "called back");
+        side.toggle(0, false);
+        verify(passage.leaving, "and sent away again");
+        tryVerify(() => !side.open, 2000);
+    }
+
+    function test_closed_again_while_it_leaves_it_goes_on_as_it_was() {
+        showSettled(0);
+        Prefs.motion = "on";
+        const passage = findChild(side, "passage");
+        side.close();
+        passage.pause();
+        side.entry = 0.6;
+        side.close();
+        verify(passage.paused, "not set off anew");
+        compare(passage.duration, Tokens.durationShort);
+        passage.resume();
+        tryVerify(() => !side.open, 2000);
+    }
+
+    function test_after_a_level_has_closed_as_it_grew_the_next_one_grows_over_its_whole_time() {
+        giveSound(controls);
+        showSettled(0);
+        Prefs.motion = "on";
+        const ton = control("soundTile");
+        const level = findChild(controls, "sound");
+        const growth = growthOf(level);
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        growth.run.pause();
+        growth.progress = 0.5;
+        level.close();
+        ton.forceActiveFocus(Qt.TabFocusReason);
+        keyClick(Qt.Key_Return);
+        compare(growth.duration, Tokens.durationModerate);
+    }
 }
