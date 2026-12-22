@@ -125,7 +125,7 @@ TestCase {
         tryVerify(() => sinking.scale === 1, 5000, "it is back");
         verify(steps.every(step => step.value >= stood), `it sinks no further than ${stood}`);
         // The share of the way that is left, duration-press at least (motion.md, "Turning round").
-        const left = Math.max(100, 250 * (1 - stood) / 0.01);
+        const left = Math.floor(Math.max(100, 250 * (1 - stood) / 0.01));
         const stray = Glide.strayOf([{ steps, from: stood, to: 1 }], left, easeBase, released, ticks);
         verify(stray < 0.15, `over ${left} ms, off by ${stray}`);
     }
@@ -141,7 +141,7 @@ TestCase {
         touchEvent(sinking).release(0, sinking).commit();
         tryVerify(() => steps.length > 0 && sinking.scale === 1, 5000, "it sank and is back");
         fuzzyCompare(Math.min(...steps.map(step => step.value)), Tokens.rowPressScale, 0.0005);
-        compare(findChild(part(data.tag), "answer").letGo.running, false, "and nothing runs at rest");
+        verify(!findChild(part(data.tag), "answer").held);
     }
 
     function test_a_finger_that_scrolls_away_lets_it_go_at_once_data() {
@@ -218,9 +218,6 @@ TestCase {
         mousePress(face(data.tag));
         compare(face(data.tag).scale, 1);
         mouseRelease(face(data.tag));
-        part(data.tag).forceActiveFocus();
-        keyClick(Qt.Key_Space);
-        compare(face(data.tag).scale, 1);
     }
 
     function tintedParts() {
@@ -266,7 +263,54 @@ TestCase {
         const since = Date.now();
         mouseMove(testCase, testCase.width - 1, testCase.height - 1);
         tryVerify(() => tint.opacity === 0, 5000);
-        const stray = Glide.strayOf([{ steps, from: stood, to: 0 }], Math.max(100, 250 * stood), easeBase, since, ticks);
+        const stray = Glide.strayOf([{ steps, from: stood, to: 0 }], Math.floor(Math.max(100, 250 * stood)), easeBase, since, ticks);
         verify(stray < 0.15, `off by ${stray}`);
+    }
+
+    function test_what_cannot_act_does_not_answer_a_key_data() {
+        return [{ tag: "button" }, { tag: "icon button" }, { tag: "bar word" }, { tag: "menu row" }];
+    }
+
+    function test_what_cannot_act_does_not_answer_a_key(data) {
+        part(data.tag).forceActiveFocus();
+        keyPress(Qt.Key_Space);
+        verify(findChild(part(data.tag), "answer").held, "able to act it answers");
+        keyRelease(Qt.Key_Space);
+        tryVerify(() => face(data.tag).scale === 1 && !findChild(part(data.tag), "answer").held, 5000);
+        part(data.tag).disabledReason = "funk gesperrt";
+        keyPress(Qt.Key_Space);
+        verify(!findChild(part(data.tag), "answer").held);
+        keyRelease(Qt.Key_Space);
+    }
+
+    function test_a_pending_button_does_not_answer_a_key() {
+        part("button").pending = true;
+        part("button").forceActiveFocus();
+        keyPress(Qt.Key_Space);
+        verify(!findChild(part("button"), "answer").held);
+        keyRelease(Qt.Key_Space);
+        compare(parts.acted, []);
+    }
+
+    Component {
+        id: neighboursComponent
+
+        Column {
+            Button { objectName: "first"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push(objectName) }
+            Button { objectName: "second"; text: "ein knopf, dessen worte viel platz brauchen"; onClicked: testCase.parts.acted.push(objectName) }
+        }
+    }
+
+    function test_a_part_on_its_way_back_takes_no_press_meant_for_its_neighbour() {
+        const pair = createTemporaryObject(neighboursComponent, testCase);
+        waitForRendering(pair);
+        const box = findChild(findChild(pair, "first"), "box");
+        const next = findChild(pair, "second").mapToItem(testCase, 50, 1);
+        mousePress(box);
+        tryVerify(() => box.scale === Tokens.rowPressScale, 5000);
+        mouseRelease(box);
+        mousePress(testCase, next.x, next.y);
+        mouseRelease(testCase, next.x, next.y);
+        compare(parts.acted, ["first", "second"]);
     }
 }

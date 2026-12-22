@@ -108,7 +108,7 @@ Item {
         // A slow click is still a click.
         longPressThreshold: 0
         // What sank away under the pointer at the edge still takes the release.
-        margin: more.width * (1 - more.scale)
+        margin: tap.pressed ? more.width * (1 - more.scale) : 0
         onTapped: more.click()
         onCanceled: press.release(true)
         onPressedChanged: press.follow(tap, true)

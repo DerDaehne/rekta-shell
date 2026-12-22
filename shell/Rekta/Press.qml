@@ -14,28 +14,31 @@ QtObject {
     property real x: 0
     property real y: 0
     property double since: 0
+    // Let go before it had sunk whole: it comes back once it has.
+    property bool lettingGo: false
     // How far it has sunk, 0 to 1.
     property real sink: held || kept ? 1 : 0
     readonly property real rowScale: 1 - sink * (1 - Tokens.rowPressScale)
 
     function start(px: real, py: real) {
-        letGo.stop();
+        lettingGo = false;
         x = px;
         y = py;
         since = Date.now();
         held = true;
     }
 
-    // Lets go now, or no sooner than duration-press after the press began, so a quick press shows the whole sink.
+    // Lets go now, or once it has sunk whole, so a quick press shows the whole sink.
     function release(now: bool) {
-        const wait = now ? 0 : Math.max(0, Tokens.durationPress - (Date.now() - since));
-        if (wait === 0) {
-            letGo.stop();
+        lettingGo = held && !now && sink < 1;
+        held = lettingGo;
+    }
+
+    onSinkChanged: {
+        if (lettingGo && sink === 1) {
+            lettingGo = false;
             held = false;
-            return;
         }
-        letGo.interval = wait;
-        letGo.restart();
     }
 
     // A key acts as it goes down; the part shows the whole sink once.
@@ -51,10 +54,6 @@ QtObject {
             start(0, 0);
         else if (held)
             release(handler.point.device?.type !== PointerDevice.TouchScreen);
-    }
-
-    property Timer letGo: Timer {
-        onTriggered: press.held = false
     }
 
     Behavior on sink {

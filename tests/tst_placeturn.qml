@@ -544,6 +544,25 @@ TestCase {
         verify(turn.at <= Math.max(lastOther, Tokens.durationPress - sunkBefore), `${turn.at} ms`);
     }
 
+    function test_a_tile_taken_away_before_it_has_sunk_whole_is_not_pressed_once_the_place_has_gone() {
+        first.visible = false;
+        second.visible = true;
+        const tile = named("summary");
+        const answer = findChild(tile, "press");
+        mousePress(tile, tile.width / 2, tile.height / 2);
+        mouseRelease(tile, tile.width / 2, tile.height / 2);
+        verify(tile.pressed && answer.sink < 1, "let go amid the sink");
+        turner.go(second, third, {
+            pressed: tile
+        });
+        turner.paused = true;
+        verify(tile.pressed, "the turn keeps it");
+        // The first frame comes late: the turn takes the sink over on its way out.
+        answer.sink = 0;
+        turner.elapsed = 5000;
+        tryVerify(() => !tile.pressed && answer.sink === 0, 5000);
+    }
+
     function test_back_runs_the_other_way_round_each_part_starting_whole_and_at_rest() {
         turnToSecond();
         turner.elapsed = 5000;

@@ -2484,6 +2484,8 @@ TestCase {
 
     function test_a_row_of_the_search_sinks_under_the_pointer_and_its_whole_way_under_a_finger_s_tap() {
         openSearchFor("ons");
+        // The rows stand where they belong only once the column has laid out.
+        waitForPolish(testCase.Window.window);
         const row = start.searchRows()[0];
         const face = findChild(row, "face");
         mousePress(row);
@@ -2492,6 +2494,12 @@ TestCase {
         mouseRelease(row, row.width / 2 + 4, row.height + 200);
         compare(face.scale, 1);
         compare(calls, [], "let go elsewhere it does nothing");
+        mousePress(row);
+        verify(row.answer.held);
+        row.children.find(child => child instanceof MouseArea).canceled();
+        verify(!row.answer.held, "a scroll that takes the press over lets it go");
+        mouseMove(row, row.width / 2 + 4, row.height + 200);
+        mouseRelease(row, row.width / 2 + 4, row.height + 200);
         Prefs.motion = "on";
         let deepest = 1;
         face.scaleChanged.connect(() => (deepest = Math.min(deepest, face.scale)));

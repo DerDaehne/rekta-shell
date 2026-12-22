@@ -97,6 +97,8 @@ Item {
             press.start(0, 0);
         hoverKept = hover.hovered;
         kept = true;
+        // The turn holds it from here, and may drive the sink away before the press has sunk whole.
+        press.release(true);
         return Math.max(0, Tokens.durationPress - (Date.now() - press.since));
     }
 
