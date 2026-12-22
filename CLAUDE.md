@@ -132,7 +132,7 @@ nix develop       # qs, qmllint, qmlformat, node, gitleaks, jq, nixfmt, rekta-qm
 nix build         # result/bin/rekta-shell, a wrapper around quickshell --path
 nix fmt           # formats the Nix files
 nix run .#nested -- [--window] [--outputs N] [--size WxH] [--background solid|rekta|sky] [--touch-edges] [--state FILE [--wait-ready] [--timeout S]] [--a11y] [--kwinrc FILE]   # own KWin, hot reload
-nix run .#nested-shot -- <file.png>                         # screenshot of the whole nested desktop (all outputs)
+nix run .#nested-shot -- <file.png>                         # screenshot of the whole nested desktop (all outputs); one at a time, ended after 20 s or 2 GiB
 nix run .#vm -- [--window] [QEMU args]                      # throwaway NixOS VM with Plasma 6, started from the checkout root
 nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   # Fedora 45 test VM for the RPM, from the checkout root
 ```

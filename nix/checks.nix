@@ -2109,6 +2109,78 @@ in
       '';
 
   # The release script keeps the base and orders session releases for dnf; rpm's own comparison is the judge.
+  nested-shot-limits =
+    let
+      # Stands in for spectacle; its way of behaving comes from the session's environment, as it gets no other.
+      screenshooter = pkgs.writeScript "screenshooter-stand-in" ''
+        #!${pkgs.python3}/bin/python3
+        import os, sys, time
+        picture = sys.argv[sys.argv.index("--output") + 1]
+        behaviour = os.environ["STAND_IN"]
+        log = os.environ["STAND_IN_LOG"]
+        if behaviour == "works":
+            os.mkdir(log + ".running")
+            time.sleep(0.05)
+            open(picture, "w").write("whole picture")
+            os.rmdir(log + ".running")
+            sys.exit(0)
+        open(picture, "w").write("half a pic")
+        if behaviour == "fails":
+            sys.exit(3)
+        held = []
+        # Bounded, so a tool that forgot its limit cannot take the builder's memory.
+        for _ in range(40 if behaviour == "grows" else 0):
+            held.append(bytearray(b"x") * (10 << 20))
+            time.sleep(0.02)
+        time.sleep(30)
+      '';
+      shot = pkgs.callPackage ./nested-shot.nix {
+        inherit screenshooter;
+        memoryLimitMiB = 200;
+        timeLimitSeconds = 4;
+      };
+    in
+    pkgs.runCommand "rekta-shell-nested-shot-limits" { } ''
+      export TMPDIR=$PWD/tmp
+      mkdir -p tmp/rekta-nested.one pictures
+      run() {
+        printf 'STAND_IN=%s\nSTAND_IN_LOG=%s\n' "$1" "$PWD/stand-in" > tmp/rekta-nested.one/session.env
+        status=0
+        ${shot}/bin/rekta-nested-shot "pictures/$2" > out.log 2>&1 || status=$?
+      }
+      nothing_left() { test -z "$(ls -A pictures)"; }
+
+      # a program that hangs is ended after the time limit, and leaves no half picture
+      run hangs hung.png
+      test "$status" = 1
+      grep -F "spectacle took longer than 4 s and was ended; no picture was written" out.log
+      nothing_left
+
+      # a program that grows is ended at the memory limit, before the time limit
+      run grows grown.png
+      test "$status" = 1
+      grep -F "spectacle used more than 200 MiB of memory and was ended; no picture was written" out.log
+      nothing_left
+
+      # a program that fails leaves no half picture either
+      run fails failed.png
+      test "$status" = 1
+      grep -F "spectacle ended with status 3 and no picture was written" out.log
+      nothing_left
+
+      # 16 calls at once give 16 pictures, one after the other: the stand-in fails when two run together
+      printf 'STAND_IN=works\nSTAND_IN_LOG=%s\n' "$PWD/stand-in" > tmp/rekta-nested.one/session.env
+      calls=()
+      for i in $(seq 16); do
+        ${shot}/bin/rekta-nested-shot "pictures/$i.png" > "$i.log" 2>&1 &
+        calls+=($!)
+      done
+      for call in "''${calls[@]}"; do wait "$call"; done
+      test "$(ls -A pictures | wc -l)" = 16
+      test "$(cat pictures/16.png)" = "whole picture"
+      touch $out
+    '';
+
   release-schema =
     pkgs.runCommand "rekta-shell-release-schema"
       {
