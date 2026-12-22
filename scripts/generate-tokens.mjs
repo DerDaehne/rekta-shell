@@ -10,7 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // The tokens list CSS font stacks; on Linux the fontconfig generic picks the monospace face.
 const FONT_MONO = 'monospace';
-// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:111); the product uses one value for
+// Rekta lets the product choose the tile unit, below and from 2560px (platforms.md:112); the product uses one value for
 // every width.
 const PRODUCT_SIZES = { 'tile-unit': 170, 'tile-unit-ultrawide': 170 };
 // The accents the picture sky brings, the product's own and not Rekta's named set (colour.md:346–356): rose, the
@@ -40,7 +40,7 @@ const SKIPPED_GROUPS = new Set(['name', 'version', 'units', 'descriptions', 'hoo
 const QML_NAMES = { 'on-accent': 'textOnAccent' };
 
 // Under reduced transparency a colour takes another's value in every theme: glass becomes the ground (colour.md, "More
-// contrast, less transparency"; platforms.md:81).
+// contrast, less transparency"; platforms.md:82).
 const REDUCED_TRANSPARENCY = { glass: 'bg' };
 
 // A colour Rekta gives as another's in every theme, so it follows a product's value for that one: the focus ring is the
@@ -153,13 +153,38 @@ function numbers(group, entries) {
 	});
 }
 
+// The sound family's recipe (sound.md, "The tone"): its single values, and the situations of its factors on the level.
+const SOUND_VALUES = ['base', 'peak', 'floor', 'attack', 'decay', 'longest'];
+const SOUND_SITUATIONS = ['calm', 'music', 'call', 'do-not-disturb', 'full-screen', 'locked'];
+
+// The recipe as Rekta writes it, once every part of it is a known one.
+function sound(recipe) {
+	expectModes('sound', recipe, [...SOUND_VALUES, 'partials', 'figures', 'silence']);
+	for (const name of SOUND_VALUES) number(recipe[name], `sound.${name}`);
+	expectNumberPairs('sound.partials', recipe.partials);
+	for (const [event, figure] of Object.entries(recipe.figures)) {
+		expectModes(`sound.figures.${event}`, figure, ['reason', 'notes']);
+		expectNumberPairs(`sound.figures.${event}`, figure.notes);
+	}
+	for (const [event, factors] of Object.entries(recipe.silence)) {
+		expectModes(`sound.silence.${event}`, factors, SOUND_SITUATIONS);
+		for (const [situation, factor] of Object.entries(factors)) number(factor, `sound.silence.${event}.${situation}`);
+	}
+	return property('var', 'sound', `(${JSON.stringify(recipe)})`);
+}
+
+function expectNumberPairs(name, pairs) {
+	const isPair = (pair) => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite);
+	if (!Array.isArray(pairs) || !pairs.every(isPair)) throw new Error(`${name}: expected pairs of numbers, got ${JSON.stringify(pairs)}`);
+}
+
 // The bindings below switch between exactly these modes; a new mode needs a new binding.
 function expectModes(group, modes, names) {
 	const actual = Object.keys(modes).sort().join(', ');
 	if (actual !== [...names].sort().join(', ')) throw new Error(`${group}: expected ${names.join(', ')}, got ${actual}`);
 }
 
-const KNOWN_GROUPS = ['themes', 'accents', 'densities', 'typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint', 'window'];
+const KNOWN_GROUPS = ['themes', 'accents', 'densities', 'typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint', 'window', 'sound'];
 // black and black-contrast: the dark ones on the black ground (colour.md, "The black ground"); the dusk-* sets: dusk, a
 // theme the person picks, over light, dark and the black ground (colour.md, "Dusk").
 const DUSK = ['dusk-light', 'dusk-dark', 'dusk-light-contrast', 'dusk-dark-contrast', 'dusk-black', 'dusk-black-contrast'];
@@ -285,6 +310,8 @@ function scalars(tokens) {
 		...numbers('layer', tokens.layer),
 		...numbers('breakpoint', tokens.breakpoint),
 		...numbers('window', tokens.window),
+		'',
+		sound(tokens.sound),
 	];
 }
 

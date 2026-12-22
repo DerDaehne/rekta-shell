@@ -282,3 +282,31 @@ test('themes without the accent or the text on it stop the generator', () => {
 	assertRefused(withoutEither('accent'), /the product's accent: no colour accent in the themes/);
 	assertRefused(withoutEither('on-accent'), /the product's accent: no colour on-accent in the themes/);
 });
+
+test('the sound recipe reaches the module as Rekta gives it', () => {
+	const { tokens } = generate((t) => {
+		t.sound.base = 441;
+		t.sound.figures.refusal.notes = [[0, 0.5], [90, 0.25]];
+		t.sound.silence.volume.locked = 0.3;
+	});
+	const recipe = JSON.parse(tokens.match(/^    readonly property var sound: \((.*)\)$/m)[1]);
+	const expected = structuredClone(originalTokens.sound);
+	expected.base = 441;
+	expected.figures.refusal.notes = [[0, 0.5], [90, 0.25]];
+	expected.silence.volume.locked = 0.3;
+	assert.deepEqual(recipe, expected);
+});
+
+test('a part of the sound recipe without a mapping stops the generator', () => {
+	assertRefused((t) => (t.sound.reverb = 0.2), /sound: expected .*, got .*reverb/);
+	assertRefused((t) => (t.sound.figures.volume.level = 0.5), /sound\.figures\.volume: expected reason, notes, got level, notes, reason/);
+	assertRefused((t) => (t.sound.silence.volume.asleep = 0), /sound\.silence\.volume: expected .*, got asleep, /);
+	assertRefused((t) => delete t.sound.silence.critical.call, /sound\.silence\.critical: expected /);
+});
+
+test('a malformed value in the sound recipe stops the generator', () => {
+	assertRefused((t) => (t.sound.decay = '400ms'), /sound\.decay: expected a number, got "400ms"/);
+	assertRefused((t) => (t.sound.partials[1] = [2]), /sound\.partials: expected pairs of numbers/);
+	assertRefused((t) => (t.sound.figures.volume.notes[0][1] = '1'), /sound\.figures\.volume: expected pairs of numbers/);
+	assertRefused((t) => (t.sound.silence.volume.calm = '1'), /sound\.silence\.volume\.calm: expected a number, got "1"/);
+});
