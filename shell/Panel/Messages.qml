@@ -88,6 +88,11 @@ Column {
         row.leave();
     }
 
+    // What rises after the title as the panel comes in, the rows as one part.
+    function risingParts(): var {
+        return hasRows ? [head, stack, clearAll] : [empty];
+    }
+
     function removeAll() {
         if (allGoing.running)
             return;
@@ -181,6 +186,8 @@ Column {
 
     // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:1017).
     Item {
+        id: empty
+
         objectName: "empty"
         width: messages.width
         implicitHeight: 2 * Tokens.spaceM + emptyWords.height

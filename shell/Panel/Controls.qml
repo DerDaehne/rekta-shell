@@ -172,6 +172,11 @@ Item {
     // A secured network joins with the password the sheet asked for.
     signal passwordChosen(var network, string password)
 
+    // What rises after the title as the panel comes in, the grid as one part.
+    function risingParts(): var {
+        return [...above.children.filter(part => part.visible && part.height > 0), areaGrid];
+    }
+
     // A part the open level would leave cut off does not show beside it. Its `top` in the facet is handed in so that a part
     // that moves is asked again.
     function besideLevel(part: Item, top: real): real {

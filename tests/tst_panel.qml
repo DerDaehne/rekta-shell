@@ -795,14 +795,210 @@ TestCase {
         side.entry = 0;
         compare(picture.x, 900, "it starts wholly beyond the trailing edge");
         side.entry = 0.5;
-        compare(picture.x, 900 - panel.width / 2, "it moves, never fades or scales");
+        compare(picture.x, 900 - panel.width / 2, "it moves whole, never fades or scales");
         compare([picture.y, picture.width, picture.height, picture.opacity], [0, panel.width, panel.height, 1]);
-        compare(picture.sourceItem, panel);
+        compare(findChild(side, "whole").sourceItem, panel);
         compare(panel.x, 900 - panel.width, "the panel itself stands at the trailing edge already");
         side.entry = 0;
         mouseClick(findChild(side, "close"));
         verify(findChild(side, "passage").leaving, "so its close button takes a press in the first frame");
-        compare(picture.sourceItem, null, "and leaving, the panel shows itself");
+    }
+
+    // The bands of the picture that hold something, from the top.
+    function bandsShown(): var {
+        return Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band" && child.height > 0);
+    }
+
+    // The panel called up with its slide and its waves held where they are, all of it standing.
+    function holdTheWaves(index: int): var {
+        side.show(index);
+        const passage = findChild(side, "passage");
+        passage.pause();
+        side.entry = 1;
+        waitForFrame(side);
+        const bands = bandsShown();
+        for (const band of bands) {
+            findChild(band, "waves").pause();
+            band.risen = 1;
+            band.opacity = 1;
+        }
+        waitForFrame(side);
+        return bands;
+    }
+
+    function letTheWavesEnd(bands: var) {
+        bands.forEach(band => findChild(band, "waves").complete());
+        findChild(side, "passage").complete();
+    }
+
+    function test_called_up_its_parts_rise_in_waves_the_title_first_and_all_from_the_fourth_on_together() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+        const bands = holdTheWaves(0);
+        const panel = findChild(side, "panel");
+        const topOf = part => part.mapToItem(panel, 0, 0).y - Geometry.focusRingReach;
+        const parts = blockParts();
+        compare(parts.length, 3, "premise: volume, dunkel and the grid");
+        const bounds = [0, ...parts.map(topOf), panel.height];
+        compare(bands.length, 4);
+        bands.forEach((band, k) => {
+            fuzzyCompare(band.y, bounds[k], 1, `band ${k} begins at its part, its focus ring in it`);
+            fuzzyCompare(band.y + band.height, bounds[k + 1], 1, `and reaches to the next`);
+        });
+        verify(bounds[1] > findChild(side, "scroller").y, "the title and the close button in the first");
+        letTheWavesEnd(bands);
+        giveDisplays(controls);
+        waitForFrame(side);
+        side.close();
+        tryVerify(() => !side.open);
+        const more = holdTheWaves(0);
+        compare(more.length, 4, "never more than four");
+        fuzzyCompare(more[3].y, topOf(blockParts()[2]), 1, "the fourth holds the third part");
+        compare(more[3].y + more[3].height, panel.height, "and all below it");
+        letTheWavesEnd(more);
+    }
+
+    // A level that stands as the panel comes in rises as one part, after what shows above it.
+    function test_a_level_the_panel_comes_in_with_rises_as_one_part() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+        side.show(0);
+        const level = findChild(controls, "quiet");
+        side.reveal(level);
+        verify(level.open && findChild(side, "passage").arriving, "premise: it stands while the panel comes in");
+        waitForFrame(side);
+        const bands = bandsShown();
+        const last = bands[bands.length - 1];
+        const top = level.mapToItem(findChild(side, "panel"), 0, 0).y;
+        fuzzyCompare(last.sourceRect.y, top - Geometry.focusRingReach, 1);
+        letTheWavesEnd(bands);
+    }
+
+    // motion.md:294: arrive-distance over duration-long, whole after duration-short, duration-greet between two waves.
+    function test_each_wave_rises_arrive_distance_over_duration_long_and_is_whole_after_duration_short_a_greet_after_the_one_before() {
+        giveSound(controls);
+        scene.height = 620;
+        showSettled(0);
+        side.close();
+        Prefs.motion = "on";
+        const waves = Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band");
+        const ticks = Glide.ticks(testCase);
+        const since = Date.now();
+        const runs = waves.map(band => ({ risen: Glide.record(band, "risen"), opacity: Glide.record(band, "opacity"), places: Glide.record(band, "y") }));
+        side.show(0);
+        const passage = findChild(side, "passage");
+        verify(!waves.some(band => band.risen > 0 || band.opacity > 0), "nothing of them shows in the first frame");
+        tryVerify(() => !findChild(side, "picture").visible, Tokens.durationLong * 4);
+        compare(waves.length, 4);
+        verify(!passage.arriving);
+        const after = (wait, duration) => ({ valueForProgress: share => landing.valueForProgress(Math.max(0, share * (wait + duration) - wait) / duration) });
+        waves.forEach((band, k) => {
+            const wait = k * Tokens.durationGreet;
+            for (const [steps, duration] of [[runs[k].risen, Tokens.durationLong], [runs[k].opacity, Tokens.durationShort]]) {
+                const stray = Glide.strayOf([{ steps, from: 0, to: 1 }], wait + duration, after(wait, duration), since, ticks);
+                verify(stray < 0.03, `wave ${k} over ${duration}: strays ${stray}`);
+            }
+            const lowest = Math.max(...runs[k].places.map(step => step.value));
+            fuzzyCompare(lowest - band.y, Tokens.arriveDistance, 0.5, `wave ${k} rises arrive-distance`);
+        });
+    }
+
+    function test_the_picture_in_bands_shows_what_it_shows_whole_and_a_band_not_yet_risen_the_same_below_its_place() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+        const bands = holdTheWaves(0);
+        const picture = findChild(side, "picture");
+        const parts = picture.parts;
+        picture.parts = () => [];
+        tryVerify(() => bandsShown().length === 1);
+        waitForFrame(side);
+        const standing = grabImage(side);
+        picture.parts = parts;
+        tryVerify(() => bandsShown().length === 4);
+        waitForFrame(side);
+        const left = side.width - side.panelWidth;
+        const differing = (image, from, to, lift) => {
+            let count = 0;
+            for (let y = Math.ceil(from); y < Math.floor(to); y += 2)
+                for (let x = left + 1; x < side.width; x += 3)
+                    count += Qt.colorEqual(image.pixel(x, y + lift), standing.pixel(x, y)) ? 0 : 1;
+            return count;
+        };
+        const whole = grabImage(side);
+        compare(differing(whole, 0, side.height, 0), 0, "no seam and nothing blurred");
+        const last = bands[3];
+        const from = last.y;
+        last.risen = 0.5;
+        waitForFrame(side);
+        const lifted = grabImage(side);
+        compare(differing(lifted, 0, from, 0), 0, "what lies above stands");
+        compare(differing(lifted, from, side.height - Tokens.arriveDistance / 2, Tokens.arriveDistance / 2), 0, "the band half its way below its place");
+        letTheWavesEnd(bands);
+    }
+
+    function test_a_press_meets_a_part_where_it_will_stand_before_it_has_risen_data() {
+        return [{ tag: "mouse", finger: false }, { tag: "finger", finger: true }];
+    }
+
+    function test_a_press_meets_a_part_where_it_will_stand_before_it_has_risen(data) {
+        giveSound(controls);
+        controls.kdeglobals = "";
+        Prefs.motion = "on";
+        side.show(0);
+        const dark = control("dark");
+        compare(dark.mapToItem(scene, dark.width / 2, 0).x, 900 - side.panelWidth / 2, "where it will stand");
+        pressAt(dark, dark.width / 2, 2, data.finger);
+        compare(commands.length, 1);
+        verify(bandsShown().every(band => band.risen < 1), "premise: none has risen yet");
+    }
+
+    // motion.md:81–94: the waves keep their clock, whatever way the panel goes meanwhile.
+    function test_sent_away_and_called_back_while_its_parts_rise_nothing_jumps() {
+        giveSound(controls);
+        Prefs.motion = "on";
+        side.show(0);
+        const bands = Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band");
+        const picture = findChild(side, "picture");
+        tryVerify(() => bands[1].risen > 0.2, Tokens.durationLong * 2);
+        const runs = bands.map(band => Glide.record(band, "risen"));
+        const shown = () => [picture.visible, picture.x, ...bands.map(band => band.risen), ...bands.map(band => band.opacity)];
+        const standing = shown();
+        side.close();
+        compare(shown(), standing, "sent away, it goes on from what shows");
+        compare(findChild(side, "panel").x, picture.x, "and takes its presses where it shows");
+        side.show(0);
+        compare(shown(), standing, "called back, too");
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
+        for (const steps of runs)
+            verify(steps.every((step, k) => k === 0 || step.value >= steps[k - 1].value), "each part only ever rises");
+        verify(side.open);
+        compare(findChild(side, "whole").sourceItem, null, "all standing, the panel draws itself");
+        compare(bands.filter(band => band.sourceItem !== null).length, 0);
+    }
+
+    function test_the_parts_rise_only_as_it_is_called_up_from_away() {
+        Prefs.motion = "on";
+        const picture = findChild(side, "picture");
+        side.drawIn(0.6);
+        verify(!picture.rising, "a swipe holds it in the hand");
+        side.letGoIn();
+        verify(!picture.rising && picture.visible, "and let go it slides in as it stands");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationLong * 4);
+        side.show(1);
+        verify(!picture.rising, "a turn to another facet");
+        side.close();
+        side.show(0);
+        verify(!picture.rising, "shown again while it leaves");
+        side.close();
+        tryVerify(() => !side.open);
+        side.show(0);
+        verify(picture.rising, "premise: from away they do");
+        side.close();
+        tryVerify(() => !side.open, Tokens.durationLong * 4);
+        verify(!picture.rising && !picture.visible, "gone, nothing runs on");
     }
 
     function test_it_slides_out_the_way_it_came_over_duration_short_on_ease_out_and_is_closed_once_gone() {
@@ -881,6 +1077,7 @@ TestCase {
         Prefs.motion = "off";
         side.show(0);
         compare(side.entry, 1, "in at once");
+        verify(!findChild(side, "picture").visible, "and nothing rises in it");
         compare(findChild(side, "panel").x, 900 - side.panelWidth);
         side.close();
         verify(!side.open, "gone at once, never skipped");

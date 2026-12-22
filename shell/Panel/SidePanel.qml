@@ -6,7 +6,8 @@ import Rekta
 // The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1207), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
 // the trailing edge over duration-long and leaves the way it came over duration-short (motion.md:294). As it arrives a
-// picture of it slides in while the panel itself takes a press where it will stand (motion.md:51).
+// picture of it slides in while the panel itself takes a press where it will stand (motion.md:51); called up from away,
+// its parts rise in that picture (PanelArrival).
 // Unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1235–1246) nothing beside it is
 // shaded or blocked. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:447–453), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
@@ -56,6 +57,9 @@ FocusScope {
     function show(index: int, byPointer: bool) {
         if (!open) {
             appear(index);
+            // What changed while it was away takes its place first, so that the bands lie where the parts do.
+            LayOut.now(facets[index]);
+            arrival.rise();
         } else {
             pivot.select(index);
             ringsHidden = byPointer;
@@ -84,6 +88,7 @@ FocusScope {
         closeLevels();
         if (level && passage.arriving) {
             level.stand();
+            arrival.place();
             return;
         }
         if (level) {
@@ -222,8 +227,20 @@ FocusScope {
             next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
     }
 
+    // What rises after the title as the panel comes in, from the top: the parts of the facet, and in place of those a
+    // standing level covers, the level.
+    function risingParts(): var {
+        const facet = facets[currentIndex];
+        const parts = (facet as Controls)?.risingParts() ?? (facet as Messages)?.risingParts() ?? [];
+        const level = openLevel;
+        if (!level)
+            return parts;
+        return [...parts.filter(part => part.mapToItem(levelHolder, 0, 0).y < level.y), level];
+    }
+
     function gone() {
         open = false;
+        arrival.stand();
         closeLevels();
         // The focus goes back only to something that still shows (rekta.js:3287).
         if (memo.focused?.visible)
@@ -497,14 +514,15 @@ FocusScope {
         }
     }
 
-    ShaderEffectSource {
+    PanelArrival {
+        id: arrival
+
         objectName: "picture"
-        visible: passage.arriving
         x: sidePanel.width - sidePanel.panelWidth + sidePanel.shift
-        width: panel.width
-        height: panel.height
-        sourceItem: passage.arriving ? panel : null
-        hideSource: true
+        pictured: panel
+        arriving: passage.arriving
+        parts: sidePanel.risingParts
+        headHeight: scroller.y
     }
 
     PressHidesTips {}

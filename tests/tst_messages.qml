@@ -279,6 +279,29 @@ TestCase {
         view.elastic.rest();
     }
 
+    // The bands of the picture the panel comes in with, as they start to rise.
+    function bandsAsItComes(): var {
+        Prefs.motion = "on";
+        side.show(1);
+        return Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band" && child.height > 0);
+    }
+
+    function test_as_the_panel_comes_in_its_heading_its_rows_and_its_button_rise_one_after_the_other() {
+        three();
+        const bands = bandsAsItComes();
+        compare(bands.length, 4, "the title before them");
+        ["head", "rows", "clear"].forEach((name, k) => {
+            const top = named(name).mapToItem(side, 0, 0).y - Geometry.focusRingReach;
+            fuzzyCompare(bands[k + 1].sourceRect.y, Math.max(findChild(side, "scroller").y, top), 1, name);
+        });
+    }
+
+    function test_as_the_panel_comes_in_without_notifications_its_sentence_rises_after_the_title() {
+        const bands = bandsAsItComes();
+        compare(bands.length, 2);
+        fuzzyCompare(bands[1].sourceRect.y, named("empty").mapToItem(side, 0, 0).y - Geometry.focusRingReach, 1);
+    }
+
     function test_a_running_job_has_its_tag_and_its_bar_under_its_words_across_words_and_time() {
         job();
         openOnMessages();

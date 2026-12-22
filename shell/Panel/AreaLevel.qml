@@ -151,16 +151,9 @@ Scroller {
         return false;
     }
 
-    // Places its rows now rather than at the next frame, so a change can be measured where it lands: every positioner
-    // in it, the innermost first, as an inner one's height is what the outer one needs.
+    // So that a change to its rows can be measured where it lands.
     function layOutNow() {
-        layOutBelow(column);
-    }
-
-    function layOutBelow(item: var) {
-        item.children.forEach(child => layOutBelow(child));
-        if (typeof item.forceLayout === "function")
-            item.forceLayout();
+        LayOut.now(column);
     }
 
     width: region?.width ?? 0

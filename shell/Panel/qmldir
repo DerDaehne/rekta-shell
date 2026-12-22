@@ -1,10 +1,12 @@
 module Panel
 SidePanel 1.0 SidePanel.qml
+PanelArrival 1.0 PanelArrival.qml
 PanelRow 1.0 PanelRow.qml
 PanelLevel 1.0 PanelLevel.qml
 AreaLevel 1.0 AreaLevel.qml
 Controls 1.0 Controls.qml
 NowPlaying 1.0 NowPlaying.qml
+LayOut 1.0 LayOut.js
 LookAndFeel 1.0 LookAndFeel.js
 Messages 1.0 Messages.qml
 MessageRow 1.0 MessageRow.qml
