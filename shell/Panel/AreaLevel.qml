@@ -42,8 +42,9 @@ Flickable {
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
+        const share = growth.progress;
         stand();
-        growth.start(level, box, fill);
+        growth.start(level, box, fill, share);
     }
 
     // Opens as a press on its tile does: the second press of a double click on the tile then acts on nothing in it
@@ -73,12 +74,13 @@ Flickable {
             return;
         const box = tile ? mapToItem(tile.parent, 0, 0, width, height) : Qt.rect(0, 0, 0, 0);
         const fill = Qt.tint(Tokens.color.bg, fillFrom);
+        const share = growth.progress;
         growth.complete();
         open = false;
         if (!tile)
             return;
         tile.forceActiveFocus(Qt.TabFocusReason);
-        growth.start(tile, box, fill);
+        growth.start(tile, box, fill, share);
     }
 
     // Gone at once with its tile at rest, as the panel goes or its facet changes.

@@ -8,7 +8,8 @@ import QtQuick
 // curve, and its content stays hidden until resize-content-from of the time, then fades in evenly. It lies above its
 // siblings meanwhile, and its own transforms (a tile's press) give way to the growing, as a web animation replaces an
 // element's transform. A level grows out of its opener tile so, and the tile out of the level's box on the way back.
-// Without motion, or without a box to start on, it stands at once.
+// Turned round midway it takes the share of the time that is left of its way (motion.md, "Turning round"). Without
+// motion, or without a box to start on, it stands at once.
 QtObject {
     id: grow
 
@@ -23,6 +24,7 @@ QtObject {
     property rect from
     property rect to
     property color fill
+    property real duration: Tokens.durationModerate
     // Its own transforms, kept aside while it grows.
     property var kept: []
 
@@ -61,7 +63,7 @@ QtObject {
             property: "progress"
             from: 0
             to: 1
-            duration: Tokens.durationModerate
+            duration: grow.duration
             easing.type: Easing.Bezier
             easing.bezierCurve: Tokens.easeBase
         }
@@ -70,7 +72,7 @@ QtObject {
             property: "elapsed"
             from: 0
             to: 1
-            duration: Tokens.durationModerate
+            duration: grow.duration
         }
     }
 
@@ -80,8 +82,8 @@ QtObject {
     }
 
     // Starts `target` on `box`, in its parent, with `startFill`, after what grew before has come to rest; one that does
-    // not show stands at once.
-    function start(target: Item, box: rect, startFill: color) {
+    // not show stands at once. `share` is how much of the way lies before it.
+    function start(target: Item, box: rect, startFill: color, share: real) {
         complete();
         if (Tokens.durationModerate === 0 || !target?.visible || target.width <= 0 || target.height <= 0 || box.width <= 0 || box.height <= 0)
             return;
@@ -90,6 +92,7 @@ QtObject {
         from = box;
         to = Qt.rect(target.x, target.y, target.width, target.height);
         fill = startFill;
+        duration = TurnRound.timeFor(Tokens.durationModerate, share);
         kept = Array.from(target.transform);
         item = target;
         target.transform = [size, shift];
@@ -99,6 +102,8 @@ QtObject {
     // At rest at once: on its own box, in its own fill, its content whole.
     function complete() {
         run.stop();
+        progress = 1;
+        elapsed = 1;
         letGo();
     }
 

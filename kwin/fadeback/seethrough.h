@@ -36,6 +36,8 @@ struct Shade {
     Region shows;
     qreal from = 1;
     qreal to = 1;
+    // How far apart the ends of its change lie, kept as it turns round on the way.
+    qreal whole = 1;
     qreal opacity = 1;
     std::optional<std::chrono::nanoseconds> setOffAt;
     std::chrono::nanoseconds elapsed{0};

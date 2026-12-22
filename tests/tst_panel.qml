@@ -5815,6 +5815,8 @@ TestCase {
         verify(inSound("outputDevice").activeFocus);
         tryVerify(() => growth.elapsed >= 0.4, Tokens.durationModerate * 4);
         growth.run.pause();
+        const wayBack = growth.progress;
+        verify(wayBack > 0.25 && wayBack < 1, "premise: past duration-press");
         const levelShows = shownBox(level, grid);
         const levelFill = colourOf(findChild(level, "ground"));
         verify(levelShows.width < levels.width - 10 && coloursApart(levelFill, Tokens.color.bg) > 1 / 255, "still growing");
@@ -5823,6 +5825,7 @@ TestCase {
         verify(ton.activeFocus, "the focus on the tile at once");
         verify(growth.running && growth.item === ton, "the tile grows back");
         verifyStart(growth, ton, grid, levelShows, levelFill, "from the box and the fill the level showed, without a jump");
+        fuzzyCompare(growth.duration, wayBack * Tokens.durationModerate, 1e-6, "in the share of the time it had come");
         tryVerify(() => growth.elapsed >= 0.3, Tokens.durationModerate * 4);
         growth.run.pause();
         const tileShows = shownBox(ton, levels);

@@ -6,7 +6,9 @@ import QtQuick
 // viewer around the leading edge of the box that clips them, light ones first and the pressed tile last. When the last
 // is three quarters through, the next place shows and its parts swing in from the other side, each let go in the frame
 // it lands. Back runs the other way round. A place called up rises instead: no part swings, each rises and fades in, the
-// title ahead of the rest. A navigation while a turn runs finishes that turn first: none is refused.
+// title ahead of the rest. A navigation back while a turn runs turns it round: each part goes on from where it stands,
+// at once, in the share of its time that is left of its way (TurnRound). One to somewhere else finishes that turn
+// first: none is refused.
 //
 // A part is a tile, a control, a line of text, anything that paints, or an item that says so with `turnsWhole`; a
 // plain layout box or a scroller lets its children turn one by one. The turn shows and hides the places it is given.
@@ -38,6 +40,8 @@ QtObject {
     property real handOverAt: 0
     property bool handedOver: false
     property var turning: []
+    // Where the parts of a turn that is turned round stood, by item: {angle, lift, fade}; empty for any other turn.
+    property var stood: new Map()
 
     readonly property FrameAnimation clock: FrameAnimation {
         paused: turner.paused
@@ -54,17 +58,25 @@ QtObject {
             required property bool leaving
             readonly property Item item: turn.part.item
             readonly property bool pressed: item === turner.pressedTile
+            // Where it stood as its turn was turned round, else undefined.
+            readonly property var from: turn.stood
             readonly property bool rising: turn.rises === true
             readonly property var curve: rising ? Tokens.easeLanding : leaving ? Tokens.easeTurnOut : Tokens.easeTurnIn
             // Forward, a leaving part swings its far side toward the viewer; back mirrors both turns.
             readonly property real direction: turner.back ? 1 : -1
-            readonly property real fromAngle: leaving ? 0 : -direction * Tokens.turnstileInAngle
+            readonly property real fromAngle: from?.angle ?? (leaving || rising ? 0 : -direction * Tokens.turnstileInAngle)
             readonly property real toAngle: leaving ? direction * Tokens.turnstileOutAngle : 0
+            // Turned round, a rising part keeps the way it still had to rise as it turns away.
+            readonly property real fromLift: from?.lift ?? (rising ? Tokens.arriveDistance : 0)
+            readonly property real toLift: leaving ? fromLift : 0
+            readonly property real fromFade: from?.fade ?? (leaving ? 1 : 0)
+            // How much of its way it has gone, on its curve.
+            property real way: 0
             readonly property real progress: Math.min(1, Math.max(0, (turner.elapsed - turn.at) / turn.duration))
             readonly property bool started: turner.elapsed >= turn.at
-            property real angle: fromAngle
-            property real lift: rising ? Tokens.arriveDistance : 0
-            property real fade: leaving ? 1 : 0
+            readonly property real angle: fromAngle + (toAngle - fromAngle) * way
+            readonly property real lift: fromLift + (toLift - fromLift) * way
+            property real fade: fromFade
             property bool holding: true
 
             property Component rotation: Component {
@@ -81,8 +93,8 @@ QtObject {
                     y: part.lift
                 }
             }
-            // The transform it carries, added to its item when its turn is planned and taken off when it is let go.
-            property QtObject pose: null
+            // The transforms it carries, added to its item when its turn is planned and taken off when it is let go.
+            property var transforms: []
 
             // A fading part fades as one, as CSS opacity does: drawn into a layer only while it is see-through.
             property Binding opacityHeld: Binding {
@@ -114,9 +126,9 @@ QtObject {
                 progress: part.progress
                 animation: NumberAnimation {
                     target: part
-                    property: part.rising ? "lift" : "angle"
-                    from: part.rising ? Tokens.arriveDistance : part.fromAngle
-                    to: part.rising ? 0 : part.toAngle
+                    property: "way"
+                    from: 0
+                    to: 1
                     duration: part.turn.duration
                     easing.type: Easing.Bezier
                     easing.bezierCurve: part.curve
@@ -124,17 +136,19 @@ QtObject {
             }
 
             // Leaving, whole for the first share of its time, then fading; arriving, whole after its first share; a rising
-            // part fades over its own time from its start. A controller of its own rather than a pause before it: a turn
-            // a finger sets back into that pause would leave the fade where it was.
+            // part fades over its own time from its start, and one turned round half clear over all of its time. A controller
+            // of its own rather than a pause before it: a turn a finger sets back into that pause would leave the fade where
+            // it was.
             readonly property real fadeShare: part.leaving ? 1 - Tokens.turnOutWhole : Tokens.turnInWhole
-            readonly property real fadeTime: part.rising ? part.turn.fade : part.fadeShare * part.turn.duration
-            readonly property real fadeStart: part.rising ? part.turn.at : part.turn.at + (part.leaving ? Tokens.turnOutWhole : 0) * part.turn.duration
+            readonly property bool fadesOn: part.from !== undefined && part.fromFade < 1
+            readonly property real fadeTime: part.fadesOn ? part.turn.duration : part.rising ? part.turn.fade : part.fadeShare * part.turn.duration
+            readonly property real fadeStart: part.fadesOn || part.rising ? part.turn.at : part.turn.at + (part.leaving ? Tokens.turnOutWhole : 0) * part.turn.duration
             property AnimationController fading: AnimationController {
                 progress: Math.min(1, Math.max(0, (turner.elapsed - part.fadeStart) / part.fadeTime))
                 animation: NumberAnimation {
                     target: part
                     property: "fade"
-                    from: part.leaving ? 1 : 0
+                    from: part.fromFade
                     to: part.leaving ? 0 : 1
                     duration: part.fadeTime
                     easing.type: Easing.Bezier
@@ -162,12 +176,14 @@ QtObject {
             function letGo() {
                 holding = false;
                 if (item)
-                    item.transform = Array.from(item.transform).filter(transform => transform !== pose);
+                    item.transform = Array.from(item.transform).filter(transform => !transforms.includes(transform));
             }
 
             Component.onCompleted: {
-                pose = (rising ? rise : rotation).createObject(part);
-                item.transform = Array.from(item.transform).concat([pose]);
+                const turns = fromAngle !== 0 || toAngle !== 0;
+                const lifts = fromLift !== 0;
+                transforms = [turns ? rotation.createObject(part) : null, lifts ? rise.createObject(part) : null].filter(transform => transform !== null);
+                item.transform = Array.from(item.transform).concat(transforms);
             }
         }
     }
@@ -200,7 +216,16 @@ QtObject {
     // pace, Rekta's when not given; `options.rise` has the place arriving rise instead of turn in, `options.title` being the
     // item of its part that goes ahead of the others.
     function go(from: Item, to: Item, options: var) {
+        const calledBack = clock.running && !handedOver && to !== null && to === leavingPlace;
+        const sentBack = clock.running && handedOver && from !== null && from === arrivingPlace;
+        const stands = calledBack || sentBack ? standing() : new Map();
         finish();
+        stood = stands;
+        // The place that was to come has not shown yet: nothing of it leaves.
+        if (calledBack && from) {
+            from.visible = false;
+            from = null;
+        }
         // A place still building in leaves from its end state: the turn wins over the arrival.
         if (from)
             markArrival(from, "");
@@ -243,10 +268,43 @@ QtObject {
         land();
     }
 
+    // Where each part that turns stands now, by item, and what it turns about.
+    function standing(): var {
+        return new Map(turning.filter(part => part.item).map(part => [part.item, {
+                    angle: part.angle,
+                    lift: part.lift,
+                    fade: part.fade,
+                    about: {
+                        axis: part.turn.axis,
+                        originX: part.turn.originX,
+                        originY: part.turn.originY,
+                        perspective: part.turn.perspective
+                    }
+                }]));
+    }
+
+    // Turns that go on from where their parts stood: at once from `from`, each in the share of its time that is left of
+    // its way.
+    function goingOn(turns: var, from: real, leaving: bool): var {
+        for (const turn of turns) {
+            const pose = stood.get(turn.part.item);
+            if (!pose)
+                continue;
+            const away = Math.max(1 - pose.fade, Math.abs(pose.lift) / Tokens.arriveDistance, Math.abs(pose.angle) / (leaving ? Tokens.turnstileInAngle : Tokens.turnstileOutAngle));
+            turn.stood = pose;
+            // A part that rises names nothing to turn about, but has the rest of its angle to go.
+            if (turn.rises)
+                Object.assign(turn, pose.about);
+            turn.at = from;
+            turn.duration = TurnRound.timeFor(turn.duration, leaving ? 1 - away : away);
+        }
+        return turns;
+    }
+
     function leave(pressed: Tile) {
         const parts = leavingPlace ? partsOf(leavingPlace) : [];
         const pressedPart = parts.find(part => part.item === pressed);
-        const turns = plan(parts.filter(part => part !== pressedPart), Tokens.durationShort, 0);
+        const turns = goingOn(plan(parts.filter(part => part !== pressedPart), Tokens.durationShort, 0), 0, true);
         // The pressed tile still sinks for the press's own time, whatever the tempo.
         if (pressedPart) {
             pressedTile = pressed;
@@ -298,7 +356,7 @@ QtObject {
         arrivingPlace.visible = true;
         if (!clock.running)
             return;
-        arrivingTurns = rises ? risePlan(partsOf(arrivingPlace), handOverAt) : plan(partsOf(arrivingPlace), Tokens.durationModerate, handOverAt);
+        arrivingTurns = goingOn(rises ? risePlan(partsOf(arrivingPlace), handOverAt) : plan(partsOf(arrivingPlace), Tokens.durationModerate, handOverAt), handOverAt, false);
         turning = arrivingTurns.map(turn => partTurn.createObject(turner, {
                 turn: turn,
                 leaving: false

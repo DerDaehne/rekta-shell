@@ -12,6 +12,7 @@
 #include <QVariantMap>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <ranges>
 #include <vector>
@@ -228,6 +229,9 @@ void SeeThrough::head(EffectWindow *w, qreal to)
     if (shade.to == to) {
         return;
     }
+    if (!shade.moving()) {
+        shade.whole = std::abs(to - shade.opacity);
+    }
     shade.from = shade.opacity;
     shade.to = to;
     shade.setOffAt.reset();
@@ -265,7 +269,8 @@ void SeeThrough::advance(std::chrono::nanoseconds presentation)
         const double elapsed = std::chrono::duration<double, std::milli>(shade.elapsed).count();
         double opacity = shade.to;
         if (effects->animationTimeFactor() != 0) {
-            QMetaObject::invokeMethod(m_rules, "along", qReturnArg(opacity), double(shade.from), double(shade.to), elapsed);
+            QMetaObject::invokeMethod(m_rules, "along", qReturnArg(opacity), double(shade.from), double(shade.to), elapsed,
+                                      double(shade.whole));
         }
         shade.opacity = opacity;
         moved = true;

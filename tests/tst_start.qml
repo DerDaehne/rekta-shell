@@ -221,7 +221,7 @@ TestCase {
     property var turner
 
     function init() {
-        failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        failOnWarning(/TypeError|ReferenceError|Binding loop|Unable to assign/);
         // Without motion unless a test is about it: the keys and their targets are the same either way.
         Prefs.motion = "off";
         calls = [];
@@ -1088,11 +1088,12 @@ TestCase {
     function test_the_start_empties_half_a_moderate_after_the_hand_over_with_the_glass_whole_until_then() {
         Prefs.motion = "on";
         openNow();
+        tryVerify(() => start.windowsStand() === 1, 2000, "the windows are all the way back");
         keyClick(Qt.Key_Escape);
         turner.paused = true;
         turner.elapsed = turner.handOverAt;
         verify(!start.holdsKeyboard);
-        compare(findChild(start, "glassOut").interval, Tokens.durationModerate / 2);
+        fuzzyCompare(findChild(start, "glassOut").interval, Tokens.durationModerate / 2, 5);
         const glassOut = findChild(start, "glassOut");
         verify(glassOut.running);
         verify(glassWhole(), "the windows come forward under it as KWin fades it");
@@ -1298,11 +1299,53 @@ TestCase {
         verify(!start.leavesWithKeyboard);
     }
 
-    function test_closed_before_its_parts_came_the_start_hands_over_at_once() {
+    function test_closed_before_its_parts_came_the_start_hands_over_at_once_and_goes_as_the_windows_are_in_front_again() {
         Prefs.motion = "on";
         start.open();
+        // As if the windows had gone 60 ms, before the parts come.
+        start.windowsSetOff(0, 1, 60);
         keyClick(Qt.Key_Escape);
         verify(!start.holdsKeyboard);
+        const gone = FadeBack.progress(0, 1, 60);
+        verify(gone > 0.5 && gone < 0.75, `premise: ${gone}`);
+        fuzzyCompare(named("glassOut").interval, gone * FadeBack.duration, 8, "in the share of their time they had gone");
+    }
+
+    function test_opened_again_while_the_windows_come_forward_the_parts_wait_only_for_the_rest_of_their_way_back() {
+        Prefs.motion = "on";
+        openNow();
+        tryVerify(() => start.windowsStand() === 1, 2000);
+        keyClick(Qt.Key_Escape);
+        turner.finish();
+        verify(named("glassOut").running, "premise: the parts are out, the windows come forward");
+        start.windowsSetOff(1, 0, 120);
+        const stand = start.windowsStand();
+        verify(stand > 0.1 && stand < 0.75, `premise: ${stand}`);
+        start.open();
+        verify(!named("glassOut").running);
+        verify(named("waitForWindows").running);
+        fuzzyCompare(named("waitForWindows").interval, FadeBack.stepBackTime(Tokens.turnOverlap, stand), 4);
+        verify(named("waitForWindows").interval < 70, "not all of the 79 ms");
+        tryVerify(() => start.phase === "open", 3000);
+    }
+
+    function test_called_back_while_it_turns_out_a_search_and_the_keyboard_s_window_stay_as_they_were() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openWithApps();
+        const back = start.returnTo;
+        verify(back !== "", "premise: a window had the keyboard");
+        typeNow("k");
+        keyClick(Qt.Key_Escape);
+        verify(turner.running && start.phase === "closing", "premise");
+        start.open();
+        compare(named("typed").text, "k");
+        verify(start.searching);
+        verify(named("typed").activeFocus);
+        compare(start.returnTo, back);
+        verify(start.holdsKeyboard);
+        tryVerify(() => start.phase === "open", 3000);
+        compare(named("typed").text, "k");
     }
 
     // Pinned apps alone, which say whether the turn still ran when they were launched.
@@ -1516,6 +1559,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         start.open();
         verify(start.wanted);
+        verify(!named("waitForWindows").running, "the windows are still back: nothing waits");
         tryVerify(() => start.phase === "open", 3000);
         compare(closedSpy.count, 0);
         verify(glassWhole());

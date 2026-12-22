@@ -185,6 +185,14 @@ FocusScope {
     // The same for the closing back a finger takes along; its windows come forward from the hand-over on.
     property real closingAt: 0
     property real closingTime: 0
+    // The way the windows are on: from where to where, 0 in front and 1 all the way back, and since when (windowsSetOff).
+    property var windowsWay: ({
+            from: 0,
+            to: 0,
+            since: 0
+        })
+    // Where they stood as the Start set out to open.
+    property real windowsFrom: 0
 
     signal closed
     // Another program took the keyboard from the leaving Start before it handed it back. KWin closes every grabbing popup
@@ -229,12 +237,16 @@ FocusScope {
         return overflows && !gutterFits ? Math.max(4, units - 1) : units;
     }
 
-    // An opening a finger has taken along goes on from where it stands.
+    // An opening a finger has taken along goes on from where it stands, and so does the Start while its parts turn out.
     function open() {
         if (wanted || fingerCloses)
             return;
         if (phase === "following" || phase === "returning") {
             goOn();
+            return;
+        }
+        if (phase === "closing" && turner.running) {
+            comeBack();
             return;
         }
         setOut("opening");
@@ -246,6 +258,16 @@ FocusScope {
             turnIn();
     }
 
+    // Called back while its parts turn out: they come in again from where they stand, the search and the focus as they were.
+    // The windows are still all the way back, held there where a finger let the closing go.
+    function comeBack() {
+        if (fingerClock.running)
+            windowsOutAt(0, -1);
+        phase = "opening";
+        returnTo = returnTo || (keyboardOwner()?.uuid ?? "");
+        turnIn();
+    }
+
     // The Start sets out to open, `how`: "opening", or "following" a finger.
     function setOut(how: string) {
         quietly(() => turner.finish());
@@ -253,6 +275,8 @@ FocusScope {
         returnTo = keyboardOwner()?.uuid ?? "";
         hadKeyboard = false;
         handingBack = false;
+        windowsFrom = windowsStand();
+        windowsSetOff(windowsFrom, how === "opening" ? 1 : 0, 0);
         panorama.goTo(0, false, true);
         appsPanorama.goTo(0, false, true);
         phase = how;
@@ -330,6 +354,7 @@ FocusScope {
             return;
         }
         phase = "opening";
+        windowsSetOff(0, 1, openingAt);
         windowsAt(openingAt, 1);
         runFinger(openingAt, 1, false);
     }
@@ -380,6 +405,7 @@ FocusScope {
         turner.paused = false;
         body.visible = false;
         returnTo = "";
+        windowsSetOff(0, 0, 0);
         hide();
     }
 
@@ -416,6 +442,26 @@ FocusScope {
         } else if (past && Tokens.reducedMotion) {
             close(null);
         }
+    }
+
+    // The windows set off behind the Start, `elapsed` ms ago: KWin's fade-back moves them, and the Start keeps count here so
+    // that one turned round waits only for the rest of their way.
+    // ponytail: counted from the Start's own change, a frame or two before KWin moves them; have the fade-back tell where
+    // they stand should the difference ever show.
+    function windowsSetOff(from: real, to: real, elapsed: real) {
+        windowsWay = {
+            from: from,
+            to: to,
+            since: Date.now() - elapsed
+        };
+    }
+
+    function windowsStand(): real {
+        return FadeBack.progress(windowsWay.from, windowsWay.to, Date.now() - windowsWay.since);
+    }
+
+    function windowsLeft(): real {
+        return Math.max(0, FadeBack.wayTime(windowsWay.from, windowsWay.to) - (Date.now() - windowsWay.since));
     }
 
     // The parts stand ready to turn out as Escape turns them, held at whatever moment the finger names.
@@ -464,8 +510,8 @@ FocusScope {
     // The windows come forward from where they stand, and the glass goes with them for the rest of their way.
     function partsGone() {
         fingerClock.stop();
-        glassOut.ahead = windowsComeAt();
-        windowsOutAt(glassOut.ahead, 1);
+        windowsSetOff(1, 0, windowsComeAt());
+        windowsOutAt(windowsComeAt(), 1);
         turner.paused = false;
         turner.keepsLanded = false;
         turner.finish();
@@ -593,6 +639,10 @@ FocusScope {
     // anew and would stand still amid the turn. Not at all once another surface has taken the keyboard from the leaving
     // Start, or the side panel is on its way to take it: the hand-back would take it from that surface again.
     function partsOut() {
+        // Where a finger let them go they are on their way already.
+        if (windowsWay.to !== 0)
+            windowsSetOff(windowsStand(), 0, 0);
+        glassOut.interval = Math.round(windowsLeft());
         if (glassOut.interval > 0)
             glassOut.restart();
         else
@@ -640,7 +690,6 @@ FocusScope {
 
     function hide() {
         phase = "closed";
-        glassOut.ahead = 0;
         pivot.currentIndex = 0;
         endSearch();
         closed();
@@ -1806,15 +1855,11 @@ FocusScope {
         onTriggered: start.handingBack = false
     }
 
-    // The glass goes as the windows come forward from the hand-over, or from `ahead` ms into their way, where a finger
-    // let them go; then the Start empties.
+    // The glass goes as the windows come forward from the hand-over, for the rest of their way; then the Start empties.
     Timer {
         id: glassOut
 
-        property real ahead: 0
-
         objectName: "glassOut"
-        interval: FadeBack.duration - ahead
         onTriggered: start.hide()
     }
 
@@ -1822,7 +1867,7 @@ FocusScope {
         id: waitForWindows
 
         objectName: "waitForWindows"
-        interval: Math.round(FadeBack.stepBackTime(Tokens.turnOverlap))
+        interval: Math.round(FadeBack.stepBackTime(Tokens.turnOverlap, start.windowsFrom))
         onTriggered: start.turnIn()
     }
 

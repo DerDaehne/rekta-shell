@@ -55,21 +55,25 @@ TestCase {
 
     function test_a_state_change_runs_from_where_the_window_is_on_ease_base_and_stands_at_its_end_after_duration_short() {
         compare(Tokens.durationShort, 250);
-        compare(SeeThrough.along(1, slight, 0), 1);
+        compare(SeeThrough.along(1, slight, 0, 1 - slight), 1);
         for (const share of [0.25, 0.5, 0.75])
-            fuzzyCompare(SeeThrough.along(1, slight, share * 250), 1 - (1 - slight) * base.valueForProgress(share), 1e-9);
-        verify(Math.abs(SeeThrough.along(1, slight, 125) - (1 + slight) / 2) > 0.01, "not a straight line");
-        compare(SeeThrough.along(1, slight, 250), slight);
-        compare(SeeThrough.along(1, slight, 400), slight);
-        const turned = SeeThrough.along(1, slight, 100);
-        compare(SeeThrough.along(turned, 1, 0), turned, "turned round from where it stands");
-        compare(SeeThrough.along(turned, 1, 250), 1);
+            fuzzyCompare(SeeThrough.along(1, slight, share * 250, 1 - slight), 1 - (1 - slight) * base.valueForProgress(share), 1e-9);
+        verify(Math.abs(SeeThrough.along(1, slight, 125, 1 - slight) - (1 + slight) / 2) > 0.01, "not a straight line");
+        compare(SeeThrough.along(1, slight, 250, 1 - slight), slight);
+        compare(SeeThrough.along(1, slight, 400, 1 - slight), slight);
+        const turned = SeeThrough.along(1, slight, 100, 1 - slight);
+        const whole = 1 - slight;
+        const left = (1 - turned) / whole * 250;
+        verify(left > Tokens.durationPress && left < 250, `premise: ${left}`);
+        compare(SeeThrough.along(turned, 1, 0, whole), turned, "turned round from where it stands");
+        fuzzyCompare(SeeThrough.along(turned, 1, left / 2, whole), turned + (1 - turned) * base.valueForProgress(0.5), 1e-9, "in the share of the time it had gone");
+        compare(SeeThrough.along(turned, 1, left, whole), 1);
     }
 
     function test_under_reduced_motion_a_state_change_stands_at_its_end_at_once() {
         Tokens.reducedMotion = true;
-        compare(SeeThrough.along(1, strong, 0), strong);
-        compare(SeeThrough.along(strong, 1, 0), 1);
+        compare(SeeThrough.along(1, strong, 0, 1 - strong), strong);
+        compare(SeeThrough.along(strong, 1, 0, 1 - strong), 1);
     }
 
     function test_the_steps_are_slight_and_strong_in_words_and_slight_for_any_other_word() {

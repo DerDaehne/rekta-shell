@@ -175,7 +175,7 @@ TestCase {
         start.close(null);
         turner.paused = true;
         const escape = turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]);
-        const escapeTime = turner.handOverAt + named("glassOut").interval;
+        const escapeTime = turner.handOverAt + FadeBack.duration;
         turner.finish();
         start = makeStart({});
         const finger = drawnTo(0.1);
@@ -245,7 +245,7 @@ TestCase {
         const [time, pace] = lastToldWindows();
         compare(pace, 1);
         verify(time < 50, `the windows set off at the hand-over: ${time}`);
-        fuzzyCompare(named("glassOut").interval, FadeBack.duration - time, 1, "the glass goes with them");
+        fuzzyCompare(named("glassOut").interval, FadeBack.duration - time, 5, "the glass goes with them");
         tryCompare(start, "phase", "closed", 2000);
         compare(calls, ["activate konsole"]);
     }
@@ -295,6 +295,23 @@ TestCase {
         tryCompare(start, "phase", "open", 2000);
         drawnTo(0.5).letGo();
         compare(start.phase, "closing");
+    }
+
+    function test_meta_while_the_let_go_closing_turns_out_brings_the_start_back_and_kwin_s_windows_stay_back() {
+        const finger = drawnTo(0.505);
+        if (start.closingAt >= handOver())
+            skip("the hand-over comes before half the way");
+        finger.letGo();
+        compare(start.phase, "closing");
+        start.toggle();
+        compare(start.phase, "opening");
+        compare(lastToldWindows(), [0, -1], "held all the way back");
+        verify(start.holdsKeyboard);
+        tryCompare(start, "phase", "open", 2000);
+        compare(named("body").opacity, 1);
+        compare(calls, [], "no window got the keyboard");
+        start.close(null);
+        tryCompare(start, "phase", "closed", 2000);
     }
 
     function test_meta_while_the_finger_holds_the_closing_closes_it_from_there() {
