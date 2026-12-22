@@ -144,6 +144,51 @@ TestCase {
         }
     }
 
+    // The curve's height at `time`, worked out by hand: y at the point whose x is `time`.
+    function curveAt(curve: var, time: real): real {
+        const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+        let low = 0, high = 1;
+        for (let i = 0; i < 40; i++) {
+            const mid = (low + high) / 2;
+            [low, high] = at(curve[0], curve[2], mid) < time ? [mid, high] : [low, mid];
+        }
+        return at(curve[1], curve[3], low);
+    }
+
+    function test_the_old_digit_goes_on_ease_out_and_the_new_one_comes_on_ease_in_data() {
+        return [0.3, 0.45, 0.6, 0.8].map(phase => ({ tag: `at ${phase}`, phase }));
+    }
+
+    function test_the_old_digit_goes_on_ease_out_and_the_new_one_comes_on_ease_in(data) {
+        text.text = "14:38";
+        findChild(text.roll, "run").pause();
+        findChild(text.roll, "peek").phase = data.phase;
+        const frame = snapshot();
+        fuzzyCompare(1 - frame.old.opacity, curveAt(Tokens.easeOut, Math.min(1, data.phase / 0.6)), 0.002);
+        fuzzyCompare(frame.now.opacity, curveAt(Tokens.easeIn, (data.phase - 0.2) / 0.8), 0.002);
+    }
+
+    function test_a_second_change_during_the_roll_rolls_from_its_start_to_the_newest_text() {
+        text.text = "14:40";
+        const peek = findChild(text.roll, "peek");
+        tryVerify(() => peek.phase > 0.2);
+        text.text = "14:41";
+        verify(peek.phase < 0.05, `${peek.phase}`);
+        compare(words(text.roll, "standing", "now"), ["14:4"]);
+        compare(words(text.roll, "rolling", "now"), ["1"]);
+        compare(words(text.roll, "rolling", "old"), ["0"]);
+        tryVerify(() => !text.roll.running);
+        compare(text.text, "14:41");
+    }
+
+    function test_a_text_that_was_empty_stands_at_once() {
+        const late = createTemporaryObject(textComponent, testCase, { text: "" });
+        late.text = "14:39";
+        verify(!late.roll.running);
+        late.text = "14:40";
+        verify(late.roll.running);
+    }
+
     function test_the_last_frame_of_the_roll_looks_like_the_text_at_rest() {
         text.text = "11:47";
         const run = findChild(text.roll, "run");
