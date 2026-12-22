@@ -11,13 +11,13 @@ ParallelAnimation {
         property: "y"
         duration: slidesIn.duration
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
     NumberAnimation {
         property: "opacity"
         to: 1
         duration: slidesIn.duration
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
 }

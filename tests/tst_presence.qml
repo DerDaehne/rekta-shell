@@ -17,7 +17,7 @@ TestCase {
     property var presence
     property var box
     property int applied: 0
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
 
     Component {
         id: presenceComponent
@@ -102,7 +102,7 @@ TestCase {
         presence.change([named("tile"), named("row")], [], apply, () => [], 0);
         const tile = motionOf(named("tile"));
         const row = motionOf(named("row"));
-        compare(tile.duration, Geometry.leaveShare * Tokens.durationShort);
+        compare(tile.duration, Tokens.durationQuick);
         compare(tile.curve, Tokens.easeOut);
         compare(tile.to.scale, Geometry.leaveTileScale);
         compare(tile.to.opacity, 0);
@@ -110,8 +110,25 @@ TestCase {
         compare(row.to.scale, 1);
         compare(applied, 0, "the change waits for them");
         tryVerify(() => applied === 1, 1000);
-        verify(Date.now() - started >= Geometry.leaveShare * Tokens.durationShort - 2);
+        verify(Date.now() - started >= Tokens.durationQuick - 2);
         compare(presence.moving.length, 0, "once the change is made they let go");
+    }
+
+    function test_one_that_goes_as_it_still_arrives_turns_round_where_it_shows() {
+        const tile = named("tile");
+        presence.change([], [], apply, () => [tile], 1);
+        const coming = motionOf(tile);
+        coming.run.pause();
+        coming.progress = 0.8;
+        const shown = { y: coming.along("y"), scale: coming.along("scale") };
+        presence.change([tile], [], apply, () => [], 0);
+        const going = presence.moving.filter(motion => motion.item === tile);
+        compare(going.length, 1, "the arrival gives way");
+        fuzzyCompare(tile.opacity, 0.8, 1e-9);
+        fuzzyCompare(going[0].shift.y, shown.y, 1e-9);
+        fuzzyCompare(going[0].size.xScale, shown.scale, 1e-9);
+        compare(going[0].duration, 0.8 * Tokens.durationQuick, "in the share of duration-quick it had come");
+        tryVerify(() => applied === 2, 1000);
     }
 
     function test_those_that_come_arrive_a_tile_rising_from_96_percent_a_row_from_above() {
@@ -122,10 +139,10 @@ TestCase {
         compare(tile.from.y, Geometry.arriveShift);
         compare(tile.from.scale, Geometry.arriveTileScale);
         compare(tile.from.opacity, 0);
-        compare(tile.duration, Tokens.durationModerate);
-        compare(tile.curve, Tokens.easeIn);
+        compare(tile.duration, Tokens.durationLong);
+        compare(tile.curve, Tokens.easeLanding);
         compare(row.from.y, -Geometry.arriveShift);
-        compare(row.duration, Tokens.durationShort);
+        compare(row.duration, Tokens.durationModerate);
         compare(named("tile").opacity, 0, "unseen as it starts");
         tryVerify(() => presence.moving.length === 0, 1000);
     }
@@ -147,8 +164,8 @@ TestCase {
         const landed = glided[glided.length - 1];
         compare(landed.value, 1, "the row glided to its place");
         verify(shows.length > 0 && shows.every(step => step.order > landed.order), "never seen while the row glides");
-        const stray = Glide.strayOf([{ steps: shows, from: 0, to: 1 }, { steps: falls, from: -Geometry.arriveShift, to: 0 }], Tokens.durationShort, easeIn, landed.at, ticks);
-        verify(stray < 0.06, `then it comes from above with a fade along ease-in over duration-short, off by ${stray}`);
+        const stray = Glide.strayOf([{ steps: shows, from: 0, to: 1 }, { steps: falls, from: -Geometry.arriveShift, to: 0 }], Tokens.durationModerate, landing, landed.at, ticks);
+        verify(stray < 0.06, `then it comes from above with a fade along ease-landing over duration-moderate, off by ${stray}`);
         compare(between.opacity, 1);
     }
 

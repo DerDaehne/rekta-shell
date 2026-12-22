@@ -16,7 +16,7 @@ import "Glide.js" as Glide
 TestCase {
     id: testCase
 
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
 
     name: "StartZuletzt"
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
@@ -405,7 +405,7 @@ TestCase {
         compare(inPlace(), ["d.pdf", "c.pdf", "b.pdf", "a.pdf"]);
     }
 
-    function test_a_new_row_waits_unseen_until_the_rows_below_have_made_room_then_slides_in_over_duration_short() {
+    function test_a_new_row_waits_unseen_until_the_rows_below_have_made_room_then_slides_in_over_duration_moderate() {
         const ticks = Glide.ticks(testCase);
         three();
         openNow();
@@ -422,8 +422,8 @@ TestCase {
         tryVerify(() => c.y === d.height && d.opacity === 1 && d.y === 0, Tokens.durationModerate * 4, "all at rest");
         const landed = glides[glides.length - 1];
         verify(fades.every(step => step.value === 0 || Glide.tickOf(step, ticks) >= Glide.tickOf(landed, ticks)), "never seen while c.pdf glides");
-        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationShort, easeIn, ticks);
-        verify(stray < 0.06, `then it slides in from above and fades up together over duration-short, off by ${stray}`);
+        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationModerate, landing, ticks);
+        verify(stray < 0.06, `then it slides in from above and fades up together over duration-moderate, off by ${stray}`);
     }
 
     function test_under_reduced_motion_a_new_file_stands_at_once() {

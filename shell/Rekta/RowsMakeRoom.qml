@@ -32,7 +32,7 @@ Transition {
             }
         }
         RowSlidesIn {
-            duration: makeRoom.waiting && makeRoom.duration > 0 ? Tokens.durationShort : 0
+            duration: makeRoom.waiting && makeRoom.duration > 0 ? Tokens.durationModerate : 0
         }
     }
 }

@@ -2549,11 +2549,11 @@ TestCase {
         const leaving = notedMotionsOf(motions, pinned);
         compare(leaving.length, pinned.length);
         verify(leaving.every(motion => motion.shown), "the place leaves in view");
-        verify(leaving.every(motion => motion.duration === Geometry.leaveShare * Tokens.durationShort && motion.to.opacity === 0));
+        verify(leaving.every(motion => motion.duration === Tokens.durationQuick && motion.to.opacity === 0));
         tryVerify(() => named("results").visible, 1000);
         const tiles = start.hitTiles();
         compare(notedMotionsOf(motions, tiles).length, tiles.length);
-        verify(notedMotionsOf(motions, tiles).every(motion => motion.from.scale === Geometry.arriveTileScale && motion.duration === Tokens.durationModerate));
+        verify(notedMotionsOf(motions, tiles).every(motion => motion.from.scale === Geometry.arriveTileScale && motion.duration === Tokens.durationLong));
         tryVerify(() => !presence.running, 1000);
         compare(notedMotionsOf(motions, [named("typed"), named("suche"), named("searchTitle")]).length, 0, "the title stays as it stands");
         verify(tiles.every(tile => tile.opacity === 1));
@@ -2665,7 +2665,7 @@ TestCase {
         for (const motion of arriving) {
             compare(motion.from.y, Geometry.arriveShift);
             compare(motion.from.opacity, 0);
-            compare(motion.curve, Tokens.easeIn);
+            compare(motion.curve, Tokens.easeLanding);
         }
     }
 

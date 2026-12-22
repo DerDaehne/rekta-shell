@@ -638,7 +638,7 @@ TestCase {
         verify(leaving, "it leaves");
         compare(leaving.to.scale, Geometry.leaveTileScale);
         compare(leaving.to.opacity, 0);
-        compare(leaving.duration, Geometry.leaveShare * Tokens.durationShort);
+        compare(leaving.duration, Tokens.durationQuick);
         compare(leaving.curve, Tokens.easeOut);
         tryVerify(() => moving(staying) !== undefined, 1000, "then konsole glides into the gap");
         compare(moving(staying).duration, Tokens.durationModerate);
@@ -709,7 +709,7 @@ TestCase {
         const arrival = moving(notes);
         verify(arrival, "it arrives");
         compare(arrival.from.scale, Geometry.arriveTileScale);
-        compare(arrival.duration, Tokens.durationModerate);
+        compare(arrival.duration, Tokens.durationLong);
     }
 
     function test_a_tile_still_arriving_as_the_start_turns_out_is_at_rest_before_the_turn_takes_it() {
@@ -764,7 +764,7 @@ TestCase {
         const arrival = moving(kate);
         verify(arrival, "it arrives");
         compare(arrival.from.scale, Geometry.arriveTileScale);
-        compare(arrival.duration, Tokens.durationModerate);
+        compare(arrival.duration, Tokens.durationLong);
         compare(toaster.open.text, "Kate angeheftet");
         compare(toaster.open.action, "rückgängig");
         verify(start.wanted, "the Start stays open");
@@ -806,7 +806,7 @@ TestCase {
         verify(leaving, "it leaves");
         compare(leaving.to.scale, Geometry.leaveTileScale);
         compare(leaving.to.opacity, 0);
-        compare(leaving.duration, Geometry.leaveShare * Tokens.durationShort);
+        compare(leaving.duration, Tokens.durationQuick);
         compare(leaving.curve, Tokens.easeOut);
         tryVerify(() => moving(konsole) !== undefined, 1000, "then Konsole glides into the gap");
         compare(moving(konsole).duration, Tokens.durationModerate);

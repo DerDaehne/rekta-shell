@@ -14,6 +14,8 @@ TestCase {
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
     visible: true
     when: windowShown
+    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     width: 1000
     height: 640
 
@@ -233,20 +235,18 @@ TestCase {
         return sessionBanner.shaded ? sessionBanner.surfaceOpacity * sessionBanner.surfaceOpacity : 0;
     }
 
-    function test_it_comes_in_once_8px_with_a_fade_over_duration_short_with_ease_in_and_the_shading_and_blur_alongside() {
+    function test_it_comes_in_once_8px_with_a_fade_over_duration_moderate_on_ease_landing_and_the_shading_and_blur_alongside() {
         Prefs.motion = "on";
-        const comingIn = part("comingIn");
-        compare(comingIn.duration, Tokens.durationShort);
-        compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
-        sessionBanner.show("");
-        compare(sessionBanner.entry, 0, "the banner starts away");
-        compare(shown("shading"), 0, "and the shading clear");
-        compare(blur(), 0, "and nothing blurred");
         sessionBanner.entry = 0.5;
         compare(part("banner").mapToItem(sessionBanner, 0, 0).y, -Geometry.bannerShift / 2, "from 8px above");
-        tryVerify(() => !comingIn.running, Tokens.durationShort * 4, "the animation ended");
-        compare(sessionBanner.entry, 1);
+        sessionBanner.entry = 0;
+        const stray = Glide.strayOnWay(testCase, sessionBanner, "entry", () => {
+            sessionBanner.show("");
+            compare(sessionBanner.entry, 0, "the banner starts away");
+            compare(shown("shading"), 0, "and the shading clear");
+            compare(blur(), 0, "and nothing blurred");
+        }, 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
         compare(part("banner").mapToItem(sessionBanner, 0, 0).y, 0);
         compare(shown("shading"), 1);
         compare(blur(), 1);
@@ -263,21 +263,19 @@ TestCase {
         verify(!part("shadingIn") && !part("shadingOut"), "the shading has no curve of its own");
     }
 
-    function test_it_leaves_the_way_it_came_in_0_8_duration_short_with_ease_out_and_is_closed_once_gone() {
+    function test_it_leaves_the_way_it_came_over_duration_quick_on_ease_out_and_is_closed_once_gone() {
         Prefs.motion = "on";
-        const goingUp = part("goingUp");
-        compare(goingUp.duration, 0.8 * Tokens.durationShort);
-        compare(goingUp.easing.type, Easing.Bezier);
-        compare(goingUp.easing.bezierCurve, Tokens.easeOut);
         const closed = createTemporaryObject(spyComponent, testCase, {
             target: sessionBanner,
             signalName: "closed"
         });
         sessionBanner.show("");
         tryCompare(sessionBanner, "entry", 1, Tokens.durationShort * 4);
-        sessionBanner.close();
-        verify(sessionBanner.open, "it is open while it leaves");
-        tryVerify(() => part("banner").mapToItem(sessionBanner, 0, 0).y < 0, Tokens.durationShort * 4, "back up");
+        const stray = Glide.strayOnWay(testCase, sessionBanner, "entry", () => {
+            sessionBanner.close();
+            verify(sessionBanner.open, "it is open while it leaves");
+        }, 0, Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
         tryCompare(closed, "count", 1, Tokens.durationShort * 4);
         verify(!sessionBanner.open);
         verify(!sessionBanner.visible);
@@ -291,8 +289,10 @@ TestCase {
         sessionBanner.show("");
         tryCompare(sessionBanner, "entry", 1, Tokens.durationShort * 4);
         sessionBanner.close();
-        sessionBanner.show("logout");
-        tryCompare(sessionBanner, "entry", 1, Tokens.durationShort * 4);
+        part("passage").pause();
+        sessionBanner.entry = 0.3;
+        const stray = Glide.strayOnWay(testCase, sessionBanner, "entry", () => sessionBanner.show("logout"), 1, 0.7 * Tokens.durationModerate, landing);
+        verify(stray < 0.03, `turned round where it stood, strays ${stray}`);
         wait(Tokens.durationShort);
         verify(sessionBanner.open, "it stays");
         verify(button("logout").activeFocus);

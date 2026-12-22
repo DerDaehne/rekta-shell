@@ -8,9 +8,8 @@ import Rekta
 // end (collections.md:236–238). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
 // anywhere in the row, or pulling the row towards the trailing edge, unpin it too; a pull starts never on a control,
 // and with a finger never within space-l of the window's edge (rekta.js:3972ff.). Let go past half its width the row
-// leaves, else it glides back. A row leaves drifting 12px, a pulled one on to its full width, fading over 0.6 ×
-// duration-short, as long as Rekta's duration-quick, and arrives 6px from above, fading in over duration-short.
-// ponytail: Rekta's row arrives over duration-moderate on ease-landing (motion.md:125–126); take it.
+// leaves, else it glides back. A row leaves drifting 12px, a pulled one on to its full width, fading over
+// duration-quick, and arrives 6px from above, fading in over duration-moderate (motion.md:125–126).
 SortableRow {
     id: row
 
@@ -48,6 +47,7 @@ SortableRow {
         if (going)
             return;
         glidingBack.stop();
+        goingOut.duration = TurnRound.timeFor(Tokens.durationQuick, opacity);
         goingOut.start();
     }
 
@@ -96,9 +96,9 @@ SortableRow {
         target: row
         property: "arriving"
         to: 0
-        duration: Tokens.durationShort
+        duration: Tokens.durationModerate
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
 
     NumberAnimation {
@@ -108,7 +108,6 @@ SortableRow {
         target: row
         property: "leaving"
         to: 1
-        duration: Geometry.rowLeaveShare * Tokens.durationShort
         easing.type: Easing.Bezier
         easing.bezierCurve: Tokens.easeOut
         // Refused (the file not read yet), the row comes back.

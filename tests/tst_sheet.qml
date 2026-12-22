@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import DBusCounterpart
 import Rekta
+import "Glide.js" as Glide
 import "ContactSheets.js" as ContactSheets
 import "RingCut.js" as RingCut
 
@@ -14,6 +15,8 @@ TestCase {
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
     visible: true
     when: windowShown
+    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     width: 1640
     height: 1040
 
@@ -247,7 +250,7 @@ TestCase {
     function openFully(of: var) {
         of.show();
         tryCompare(of, "entry", 1, Tokens.durationShort * 4);
-        tryVerify(() => !findChild(of, "comingIn").running, Tokens.durationShort * 4);
+        tryVerify(() => !findChild(of, "passage").arriving, Tokens.durationModerate * 4);
     }
 
     function closedWith(answer: string) {
@@ -307,42 +310,87 @@ TestCase {
         verify(scroller.interactive, "the rest scrolls");
     }
 
-    function test_a_sheet_comes_16px_down_from_the_top_edge_with_a_fade_in_duration_short_and_ease_in() {
+    function test_a_sheet_comes_16px_down_from_the_top_edge_with_a_fade_over_duration_moderate_on_ease_landing() {
         Prefs.motion = "on";
-        const comingIn = findChild(sheet, "comingIn");
-        compare(comingIn.duration, Tokens.durationShort);
-        compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
-        sheet.show();
-        compare(sheet.shift, -16, "it starts 16px above its place");
-        compare(panel(sheet).opacity, 0, "and fades in");
-        verify(panel(sheet).layer.enabled, "as one, as CSS opacity does");
-        compare(findChild(sheet, "shading").opacity, 0, "the shading comes in with it");
-        tryVerify(() => sheet.entry > 0.3 && sheet.entry < 0.7, Tokens.durationShort * 4, "half way in");
-        compare(findChild(sheet, "shading").opacity, sheet.entry, "the shading as far in as the sheet");
-        tryVerify(() => !comingIn.running, Tokens.durationShort * 4, "it has come in");
+        sheet.entry = 0;
+        const stray = Glide.strayOnWay(testCase, sheet, "entry", () => {
+            sheet.show();
+            compare(sheet.shift, -16, "it starts 16px above its place");
+            compare(panel(sheet).opacity, 0, "and fades in");
+            verify(panel(sheet).layer.enabled, "as one, as CSS opacity does");
+            compare(findChild(sheet, "shading").opacity, 0, "the shading comes in with it");
+        }, 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
         compare(sheet.shift, 0);
         compare(panel(sheet).opacity, 1);
         verify(!panel(sheet).layer.enabled, "a layer only while it fades");
         sheet.entry = 0.5;
         compare(sheet.shift, -8, "it moves, never scales");
+        compare(findChild(sheet, "shading").opacity, 0.5, "the shading as far in as the sheet");
     }
 
-    function test_a_sheet_leaves_back_up_in_0_8_duration_short_with_ease_out_and_closes_once_gone() {
+    function test_a_sheet_leaves_back_up_over_duration_quick_on_ease_out_and_closes_once_gone() {
         Prefs.motion = "on";
-        const goingUp = findChild(sheet, "goingUp");
-        compare(goingUp.duration, 0.8 * Tokens.durationShort);
-        compare(goingUp.easing.type, Easing.Bezier);
-        compare(goingUp.easing.bezierCurve, Tokens.easeOut);
         openFully(sheet);
-        sheet.request("cancel");
-        verify(sheet.visible, "it is still there as it leaves");
-        compare(closedSpy.count, 0, "its answer counts once it has gone");
-        tryVerify(() => sheet.shift < -8, Tokens.durationShort * 4, "it moves up");
-        compare(findChild(sheet, "shading").opacity, sheet.entry, "and the shading fades with it");
+        const stray = Glide.strayOnWay(testCase, sheet, "entry", () => {
+            sheet.request("cancel");
+            verify(sheet.visible, "it is still there as it leaves");
+            compare(closedSpy.count, 0, "its answer counts once it has gone");
+        }, 0, Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
         closedWith("cancel");
         sheet.show();
         compare(findChild(sheet, "shading").opacity, 0, "opened again, the shading comes in again");
+    }
+
+    function test_a_sheet_sent_away_as_it_comes_turns_round_where_it_stands() {
+        Prefs.motion = "on";
+        sheet.show();
+        findChild(sheet, "passage").halt();
+        sheet.entry = 0.8;
+        const stray = Glide.strayOnWay(testCase, sheet, "entry", () => sheet.request("cancel"), 0, 0.8 * Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
+        closedWith("cancel");
+    }
+
+    function test_a_sheet_called_back_as_it_leaves_turns_round_stays_open_and_takes_its_answer_back() {
+        Prefs.motion = "on";
+        openFully(sheet);
+        named("save").forceActiveFocus();
+        mouseClick(named("save"));
+        findChild(sheet, "passage").pause();
+        sheet.entry = 0.4;
+        const stray = Glide.strayOnWay(testCase, sheet, "entry", () => sheet.show(), 1, 0.6 * Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+        verify(sheet.open && sheet.visible, "it stays");
+        compare(closedSpy.count, 0, "its answer is taken back");
+        verify(named("save").activeFocus, "the focus stays where it was");
+        sheet.request("cancel");
+        closedWith("cancel");
+        verify(named("opener").activeFocus, "and goes back to what had it before the sheet opened");
+    }
+
+    // Focus an earlier opening left inside counts for nothing.
+    function test_a_sheet_opened_anew_puts_the_focus_on_its_first_control_whatever_in_it_still_has_it() {
+        openFully(sheet);
+        sheet.request("cancel");
+        closedWith("cancel");
+        named("save").forceActiveFocus();
+        sheet.show();
+        verify(input().activeFocus);
+    }
+
+    function test_a_sheet_called_back_after_its_question_let_it_go_puts_the_focus_on_its_first_control() {
+        Prefs.motion = "on";
+        sheet.dirty = true;
+        openFully(sheet);
+        sheet.request("cancel");
+        mouseClick(findChild(sheet, "discard"));
+        verify(sheet.visible && !sheet.asking, "premise: it leaves, the question gone");
+        sheet.show();
+        verify(input().activeFocus);
+        tryCompare(sheet, "entry", 1);
+        compare(closedSpy.count, 0);
     }
 
     // How much of a part shows once KWin has faded the host's surface: by its own opacity, the sheet's and the surface's.

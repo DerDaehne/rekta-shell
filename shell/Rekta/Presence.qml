@@ -28,7 +28,7 @@ QtObject {
         })
 
     readonly property Timer afterLeaving: Timer {
-        interval: Geometry.leaveShare * Tokens.durationShort
+        interval: Tokens.durationQuick
         onTriggered: presence.settle()
     }
 
@@ -47,7 +47,8 @@ QtObject {
             required property var curve
             required property bool holds
             required property bool waits
-            readonly property bool fades: from.opacity !== to.opacity
+            // One that leaves fades also from unseen, as it does when it was still waiting for room.
+            readonly property bool fades: holds || from.opacity !== to.opacity
             readonly property bool resized: from.sx !== to.sx || from.sy !== to.sy
             property real progress: 0
             // The share of the time gone, unlike progress not eased.
@@ -218,7 +219,19 @@ QtObject {
             })];
     }
 
+    // Where the item shows while it moves: what its running motions add up to.
+    function poseOf(item: Item): var {
+        return moving.filter(running => running.item === item).reduce((pose, running) => Object.assign({}, pose, {
+            x: pose.x + running.along("x"),
+            y: pose.y + running.along("y"),
+            scale: pose.scale * running.along("scale"),
+            opacity: pose.opacity * running.opacity
+        }), rest);
+    }
+
+    // From where it shows, so one that still arrives turns round there.
     function leave(item: Item) {
+        const from = poseOf(item);
         releaseOn(item);
         const gone = isTile(item) ? {
             scale: Geometry.leaveTileScale,
@@ -227,9 +240,9 @@ QtObject {
             scale: 1,
             x: Geometry.leaveRowDrift
         };
-        start(item, rest, Object.assign({}, rest, gone, {
+        start(item, from, Object.assign({}, rest, gone, {
             opacity: 0
-        }), Geometry.leaveShare * Tokens.durationShort, Tokens.easeOut, true, false);
+        }), TurnRound.timeFor(Tokens.durationQuick, from.opacity), Tokens.easeOut, true, false);
     }
 
     function arrive(item: Item) {
@@ -239,7 +252,7 @@ QtObject {
             scale: tile ? Geometry.arriveTileScale : 1,
             opacity: 0
         });
-        start(item, from, rest, tile ? Tokens.durationModerate : Tokens.durationShort, Tokens.easeIn, false, !tile);
+        start(item, from, rest, tile ? Tokens.durationLong : Tokens.durationModerate, Tokens.easeLanding, false, !tile);
     }
 
     // From where it showed before the change to where it rests now (FLIP); a glide still running gives way. A tile also

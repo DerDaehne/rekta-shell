@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import Rekta
+import "Glide.js" as Glide
 import "ContactSheets.js" as ContactSheets
 
 TestCase {
@@ -11,6 +12,7 @@ TestCase {
     name: "RecentStack"
     visible: true
     when: windowShown
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     width: 1920
     height: 1080
 
@@ -232,16 +234,11 @@ TestCase {
         compare(stack.indexOf("{00000000-0000-0000-0000-0000000000ff}"), -1);
     }
 
-    function test_it_and_its_shading_fade_in_over_duration_short_on_ease_in() {
+    function test_it_and_its_shading_fade_in_over_duration_moderate_on_ease_landing() {
         Prefs.motion = "on";
-        const comingIn = findChild(stack, "comingIn");
-        stack.appear();
-        verify(comingIn.running);
-        compare(comingIn.duration, Tokens.durationShort);
-        compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
-        verify(stack.opacity < 1);
-        tryVerify(() => stack.entry === 1, 1000);
+        stack.entry = 0;
+        const stray = Glide.strayOnWay(testCase, stack, "entry", () => stack.appear(), 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
         compare(stack.opacity, 1);
     }
 

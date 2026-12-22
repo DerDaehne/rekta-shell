@@ -116,7 +116,7 @@ TestCase {
         SignalSpy {}
     }
 
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
 
@@ -231,7 +231,7 @@ TestCase {
 
     function openOnMessages() {
         side.show(1);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4, "it has come in");
         waitForRendering(scene);
     }
 
@@ -911,10 +911,6 @@ TestCase {
         const ben = rows()[1];
         const anna = rows()[2];
         const annaWas = anna.y;
-        const goingOut = findChild(ben, "goingOut");
-        compare(goingOut.duration, Geometry.rowLeaveShare * Tokens.durationShort);
-        compare(goingOut.easing.type, Easing.Bezier);
-        compare(goingOut.easing.bezierCurve, Tokens.easeOut);
         pull(ben, 0.6, false);
         const pulled = ben.pulled;
         verify(pulled > 0.5 * ben.width);
@@ -927,7 +923,7 @@ TestCase {
         const since = Date.now();
         mouseRelease(ben, 10 + 0.6 * ben.width, ben.height / 2);
         tryVerify(() => summaries().length === 2, 1000);
-        const leaving = Glide.strayOf([{ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }], Geometry.rowLeaveShare * Tokens.durationShort, easeOut, since, ticks);
+        const leaving = Glide.strayOf([{ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }], Tokens.durationQuick, easeOut, since, ticks);
         verify(leaving < 0.06, `on from where it was let go to its full width, fading as it goes, off by ${leaving}`);
         const apart = Glide.apartPerTick({ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }, ticks);
         verify(apart.length > 0 && Math.max(...apart) < 0.01, `its way and its fade go as one, apart by ${apart}`);
@@ -952,7 +948,7 @@ TestCase {
         tryVerify(() => summaries().length === 2, 1000);
         compare(summaries(), ["ben", "anna"]);
         tryVerify(() => closes.length > 0 && ben.y === 0, 1000, "the rest have closed the gap");
-        const leaving = Glide.strayOf([{ steps: drifts, from: 0, to: Geometry.rowLeaveDrift }, { steps: fades, from: 1, to: 0 }], Geometry.rowLeaveShare * Tokens.durationShort, easeOut, since, ticks);
+        const leaving = Glide.strayOf([{ steps: drifts, from: 0, to: Geometry.rowLeaveDrift }, { steps: fades, from: 1, to: 0 }], Tokens.durationQuick, easeOut, since, ticks);
         verify(leaving < 0.06, `it drifts and fades together, off by ${leaving}`);
         const left = drifts[drifts.length - 1].at;
         verify(closes[0].at >= left, "the rest wait for it");
@@ -998,8 +994,8 @@ TestCase {
         tryVerify(() => ben.y === cleo.height && cleo.opacity === 1 && cleo.y === 0, Tokens.durationModerate * 4, "all at rest");
         const landed = glides[glides.length - 1];
         verify(fades.every(step => step.value === 0 || Glide.tickOf(step, ticks) >= Glide.tickOf(landed, ticks)), "never seen while ben glides");
-        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationShort, easeIn, ticks);
-        verify(stray < 0.06, `then it slides in from above and fades up together over duration-short, off by ${stray}`);
+        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationModerate, landing, ticks);
+        verify(stray < 0.06, `then it slides in from above and fades up together over duration-moderate, off by ${stray}`);
     }
 
     // A row named `name` comes at `at` of a bare column; its opacity and y are recorded, and the y of the row `below`.
@@ -1032,8 +1028,8 @@ TestCase {
         compare(between.row.y, 30 - Geometry.rowEnterShift, "at its start, just above its place");
         tryVerify(() => last.y === 60 && between.row.opacity === 1 && between.row.y === 30, Tokens.durationModerate * 4, "all at rest");
         verify(unseenUntilLanded(between, between.glides, ticks), "never seen while the row after it glides");
-        const stray = Glide.strayAfter(between.glides[between.glides.length - 1], [{ steps: between.fades, from: 0, to: 1 }, { steps: between.falls, from: 30 - Geometry.rowEnterShift, to: 30 }], Tokens.durationShort, easeIn, ticks);
-        verify(stray < 0.06, `then it comes from above with a fade along ease-in over duration-short, off by ${stray}`);
+        const stray = Glide.strayAfter(between.glides[between.glides.length - 1], [{ steps: between.fades, from: 0, to: 1 }, { steps: between.falls, from: 30 - Geometry.rowEnterShift, to: 30 }], Tokens.durationModerate, landing, ticks);
+        verify(stray < 0.06, `then it comes from above with a fade along ease-landing over duration-moderate, off by ${stray}`);
     }
 
     function test_rows_that_come_together_before_one_that_stays_both_wait_unseen_until_it_has_made_room() {
@@ -1054,9 +1050,9 @@ TestCase {
         const column = createTemporaryObject(arrivalComponent, testCase);
         const since = Date.now();
         const end = arrive(column, 2, "end", "last");
-        tryVerify(() => end.row.opacity === 1 && end.row.y === 60, Tokens.durationShort * 4, "it has arrived");
+        tryVerify(() => end.row.opacity === 1 && end.row.y === 60, Tokens.durationModerate * 4, "it has arrived");
         compare(end.glides, [], "nothing made room");
-        const stray = Glide.strayOf([{ steps: end.fades, from: 0, to: 1 }, { steps: end.falls, from: 60 - Geometry.rowEnterShift, to: 60 }], Tokens.durationShort, easeIn, since, ticks);
+        const stray = Glide.strayOf([{ steps: end.fades, from: 0, to: 1 }, { steps: end.falls, from: 60 - Geometry.rowEnterShift, to: 60 }], Tokens.durationModerate, landing, since, ticks);
         verify(stray < 0.06, `it comes at once, from above with a fade, off by ${stray}`);
     }
 
@@ -1067,8 +1063,8 @@ TestCase {
         const since = Date.now();
         const end = arrive(column, 2, "end", "last");
         const afterEnd = arrive(column, 3, "after end", "last");
-        tryVerify(() => end.row.opacity === 1 && afterEnd.row.opacity === 1 && afterEnd.row.y === 90, Tokens.durationShort * 4, "both have arrived");
-        const stray = Glide.strayOf([{ steps: end.fades, from: 0, to: 1 }, { steps: afterEnd.fades, from: 0, to: 1 }], Tokens.durationShort, easeIn, since, ticks);
+        tryVerify(() => end.row.opacity === 1 && afterEnd.row.opacity === 1 && afterEnd.row.y === 90, Tokens.durationModerate * 4, "both have arrived");
+        const stray = Glide.strayOf([{ steps: end.fades, from: 0, to: 1 }, { steps: afterEnd.fades, from: 0, to: 1 }], Tokens.durationModerate, landing, since, ticks);
         verify(stray < 0.06, `neither waits, as the row after the first comes too: off by ${stray}`);
     }
 
@@ -1085,8 +1081,8 @@ TestCase {
         tryVerify(() => between.row.y === 60 && between.row.opacity === 1 && last.y === 90 && top.row.opacity === 1 && top.row.y === 0, Tokens.durationModerate * 4, "all at rest");
         verify(unseenUntilLanded(between, between.glides, ticks), "the one that waited is never seen while the row after it glides");
         verify(unseenUntilLanded(top, top.glides, ticks), "nor is the newer one while the rows after it glide");
-        const stray = Glide.strayAfter(between.glides[between.glides.length - 1], [{ steps: between.fades, from: 0, to: 1 }, { steps: between.falls, from: 60 - Geometry.rowEnterShift, to: 60 }], Tokens.durationShort, easeIn, ticks);
-        verify(stray < 0.06, `then the one that waited comes from above with a fade along ease-in over duration-short, off by ${stray}`);
+        const stray = Glide.strayAfter(between.glides[between.glides.length - 1], [{ steps: between.fades, from: 0, to: 1 }, { steps: between.falls, from: 60 - Geometry.rowEnterShift, to: 60 }], Tokens.durationModerate, landing, ticks);
+        verify(stray < 0.06, `then the one that waited comes from above with a fade along ease-landing over duration-moderate, off by ${stray}`);
     }
 
     function test_in_a_hidden_column_a_row_that_comes_before_another_stands_at_once() {

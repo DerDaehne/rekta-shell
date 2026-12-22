@@ -99,7 +99,7 @@ TestCase {
 
     function showSettled() {
         side.show(0);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4, "it has come in");
     }
 
     function openLevel(): var {

@@ -151,7 +151,7 @@ TestCase {
 
     function showSettled() {
         side.show(0);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4, "it has come in");
         waitForRendering(side);
     }
 
@@ -870,7 +870,7 @@ TestCase {
         const ticks = Glide.ticks(testCase);
         Prefs.motion = "on";
         side.show(0);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4, "it has come in");
         const region = part("nowPlaying");
         const shifts = Glide.record(region, "entryShift");
         const fades = Glide.record(region, "entryOpacity");

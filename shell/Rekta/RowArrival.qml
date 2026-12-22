@@ -9,7 +9,7 @@ import QtQuick
 Transition {
     id: arrival
 
-    readonly property int duration: ViewTransition.item?.visible ? Tokens.durationShort : 0
+    readonly property int duration: ViewTransition.item?.visible ? Tokens.durationModerate : 0
     // Set as each arrival starts: a binding would wake on the neighbours too and read the row after it has gone.
     property int wait
 

@@ -425,7 +425,7 @@ TestCase {
         compare(toast().actionLabel, "rückgängig");
     }
 
-    function test_a_leaving_row_drifts_twelve_pixels_and_fades_over_point_six_of_duration_short() {
+    function test_a_leaving_row_drifts_twelve_pixels_and_fades_over_duration_quick() {
         const ticks = Glide.ticks(testCase);
         Prefs.motion = "on";
         const dolphin = row("Dolphin");
@@ -436,16 +436,16 @@ TestCase {
         verify(dolphin.going);
         compare(file.text, usersFile, "the entry goes once the row has left");
         const goingOut = findChild(dolphin, "goingOut");
-        compare(goingOut.duration, Geometry.rowLeaveShare * Tokens.durationShort);
+        compare(goingOut.duration, Tokens.durationQuick);
         compare(goingOut.easing.bezierCurve, Tokens.easeOut);
         tryCompare(testCase, "listedIdsNow", ["systemsettings", "org.gone.app", "org.kde.konsole"]);
-        const stray = Glide.strayOf([{ steps: drifts, from: 0, to: Geometry.rowLeaveDrift }, { steps: fades, from: 1, to: 0 }], Geometry.rowLeaveShare * Tokens.durationShort, easeOut, since, ticks);
+        const stray = Glide.strayOf([{ steps: drifts, from: 0, to: Geometry.rowLeaveDrift }, { steps: fades, from: 1, to: 0 }], Tokens.durationQuick, easeOut, since, ticks);
         verify(stray < 0.06, `it drifts and fades together, off by ${stray}`);
         const apart = Glide.apartPerTick({ steps: drifts, from: 0, to: Geometry.rowLeaveDrift }, { steps: fades, from: 1, to: 0 }, ticks);
         verify(apart.length > 0 && Math.max(...apart) < 0.01, `its drift and its fade go as one, apart by ${apart}`);
     }
 
-    function test_a_row_let_go_past_half_its_width_goes_on_to_its_full_width_fading_over_point_six_of_duration_short() {
+    function test_a_row_let_go_past_half_its_width_goes_on_to_its_full_width_fading_over_duration_quick() {
         const ticks = Glide.ticks(testCase);
         Prefs.motion = "on";
         const dolphin = row("Dolphin");
@@ -459,7 +459,7 @@ TestCase {
         const since = Date.now();
         letGo(at);
         tryCompare(testCase, "listedIdsNow", ["systemsettings", "org.gone.app", "org.kde.konsole"]);
-        const stray = Glide.strayOf([{ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }], Geometry.rowLeaveShare * Tokens.durationShort, easeOut, since, ticks);
+        const stray = Glide.strayOf([{ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }], Tokens.durationQuick, easeOut, since, ticks);
         verify(stray < 0.06, `on from where it was let go to its full width, fading as it goes, off by ${stray}`);
         const apart = Glide.apartPerTick({ steps: goes, from: pulled, to: fullWidth }, { steps: fades, from: 1, to: 0 }, ticks);
         verify(apart.length > 0 && Math.max(...apart) < 0.01, `its way and its fade go as one, apart by ${apart}`);

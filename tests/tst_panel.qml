@@ -55,7 +55,8 @@ TestCase {
     property NoticeBoard board
     property Toaster toaster
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
+    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
 
     // What lies behind the panel: a place with a title, a line and the control that opened it.
     component Behind: Rectangle {
@@ -677,7 +678,7 @@ TestCase {
     // The side panel open on a facet once its slide has ended, so that clicks land where the controls stand.
     function showSettled(index: int) {
         side.show(index);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4, "it has come in");
         waitForFrame(side);
     }
 
@@ -780,60 +781,69 @@ TestCase {
         compare(findChild(findChild(findChild(side, "pivot"), "title-1"), "word").color, Tokens.color.textContrastMedium);
     }
 
-    function test_it_slides_all_the_way_in_from_the_trailing_edge_over_duration_moderate_with_ease_in() {
+    function test_it_slides_all_the_way_in_from_the_trailing_edge_while_a_press_meets_it_where_it_will_stand() {
         Prefs.motion = "on";
-        const comingIn = findChild(side, "comingIn");
-        compare(comingIn.duration, Tokens.durationModerate);
-        compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
         side.show(0);
         const panel = findChild(side, "panel");
-        compare(panel.x, 900, "it starts wholly beyond the trailing edge");
+        const picture = findChild(side, "picture");
+        findChild(side, "passage").pause();
+        side.entry = 0;
+        compare(picture.x, 900, "it starts wholly beyond the trailing edge");
         side.entry = 0.5;
-        compare(panel.x, 900 - panel.width / 2, "it moves, never fades or scales");
-        compare(panel.opacity, 1);
-        compare(panel.y, 0);
-        tryCompare(comingIn, "running", false, Tokens.durationModerate * 4);
-        compare(side.entry, 1);
-        compare(panel.x, 900 - panel.width, "and stands at the trailing edge");
+        compare(picture.x, 900 - panel.width / 2, "it moves, never fades or scales");
+        compare([picture.y, picture.width, picture.height, picture.opacity], [0, panel.width, panel.height, 1]);
+        compare(picture.sourceItem, panel);
+        compare(panel.x, 900 - panel.width, "the panel itself stands at the trailing edge already");
+        side.entry = 0;
+        mouseClick(findChild(side, "close"));
+        verify(findChild(side, "passage").leaving, "so its close button takes a press in the first frame");
+        compare(picture.sourceItem, null, "and leaving, the panel shows itself");
     }
 
-    function test_it_slides_out_the_way_it_came_in_0_8_duration_moderate_with_ease_out_and_is_closed_once_gone() {
+    function test_it_slides_out_the_way_it_came_over_duration_short_on_ease_out_and_is_closed_once_gone() {
         Prefs.motion = "on";
-        const goingOut = findChild(side, "goingOut");
-        compare(goingOut.duration, 0.8 * Tokens.durationModerate);
-        compare(goingOut.easing.type, Easing.Bezier);
-        compare(goingOut.easing.bezierCurve, Tokens.easeOut);
         const closed = createTemporaryObject(spyComponent, testCase, { target: side, signalName: "closed" });
-        side.show(0);
-        tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
-        side.close();
-        verify(side.open, "it is open while it leaves");
-        compare(closed.count, 0);
+        showSettled(0);
         const panel = findChild(side, "panel");
-        tryVerify(() => panel.x > 900 - panel.width, Tokens.durationModerate * 4, "towards the trailing edge");
-        tryCompare(closed, "count", 1, Tokens.durationModerate * 4);
+        const stray = Glide.strayOnWay(testCase, side, "entry", () => {
+            side.close();
+            verify(side.open, "it is open while it leaves");
+            compare(closed.count, 0);
+        }, 0, Tokens.durationShort, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
+        compare(closed.count, 1);
         verify(!side.open);
-        compare(side.entry, 0, "wholly beyond the trailing edge again");
-        compare(panel.x, 900);
+        compare(panel.x, 900, "wholly beyond the trailing edge again");
+        side.entry = 0.5;
+        compare(panel.x, 900 - panel.width / 2, "the panel moves as it goes");
     }
 
-    // Whatever turns it round or lets it go midway, it arrives from where it stands, on ease-in.
-    function test_the_panel_arrives_on_ease_in_from_where_it_stands_data() {
+    function test_a_press_sending_it_away_as_it_comes_turns_it_round_where_it_stands() {
+        Prefs.motion = "on";
+        side.show(0);
+        findChild(side, "passage").pause();
+        side.entry = 0.6;
+        const stray = Glide.strayOnWay(testCase, side, "entry", () => side.close(), 0, 0.6 * Tokens.durationShort, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
+    }
+
+    // Whatever turns it round or lets it go midway, it arrives from where it stands, in the share of duration-long left.
+    function test_the_panel_arrives_on_ease_landing_from_where_it_stands_data() {
         return [{ tag: "from away", way: "show" }, { tag: "shown again while it leaves", way: "reverse" },
             { tag: "a finger let go before half", way: "finger" }, { tag: "a swipe let go past half", way: "swipe" }];
     }
 
-    function test_the_panel_arrives_on_ease_in_from_where_it_stands(data) {
+    function test_the_panel_arrives_on_ease_landing_from_where_it_stands(data) {
         if (data.way !== "show" && data.way !== "swipe")
             showSettled(0);
         Prefs.motion = "on";
-        const comingIn = findChild(side, "comingIn");
+        const passage = findChild(side, "passage");
         const ticks = Glide.ticks(testCase);
         let letGo = () => side.show(0);
         if (data.way === "reverse") {
             side.close();
-            tryVerify(() => side.entry < 0.6, Tokens.durationModerate * 4, "on its way out");
+            passage.pause();
+            side.entry = 0.5;
         } else if (data.way === "finger") {
             letGo = pullSideways(0.4 * side.panelWidth, true);
         } else if (data.way === "swipe") {
@@ -844,9 +854,9 @@ TestCase {
         const since = Date.now();
         const steps = Glide.record(side, "entry");
         letGo();
-        tryVerify(() => !comingIn.running && side.entry === 1, Tokens.durationModerate * 4, "it has come in");
+        tryVerify(() => !passage.running && side.entry === 1, Tokens.durationModerate * 4, "it has come in");
         const onTheWay = [{ steps, from, to: 1 }];
-        const stray = Glide.strayOf(onTheWay, Tokens.durationModerate, easeIn, since, ticks);
+        const stray = Glide.strayOf(onTheWay, (1 - from) * Tokens.durationLong, landing, since, ticks);
         verify(stray < 0.03, `from ${from}: strays ${stray}`);
         verify(steps.every(step => step.value >= from), "it never jumps back behind where it stood");
     }
@@ -899,7 +909,7 @@ TestCase {
         Prefs.motion = "on";
         showSettled(0);
         mouseClick(findChild(side, "close"));
-        verify(findChild(side, "goingOut").running, "it leaves the way it came");
+        verify(findChild(side, "passage").leaving, "it leaves the way it came");
         tryCompare(side, "open", false, Tokens.durationModerate * 4);
         verify(named("opener").activeFocus, "and gives the focus back");
     }
@@ -1044,7 +1054,7 @@ TestCase {
         Prefs.motion = "on";
         side.drawIn(0.5);
         side.letGoIn();
-        verify(findChild(side, "comingIn").running, "it comes in from where it stands");
+        verify(findChild(side, "passage").arriving, "it comes in from where it stands");
         compare(side.entry, 0.5);
         tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
         verify(side.open);
@@ -1058,7 +1068,7 @@ TestCase {
         const closed = createTemporaryObject(spyComponent, testCase, { target: side, signalName: "closed" });
         side.drawIn(0.49);
         side.letGoIn();
-        verify(findChild(side, "goingOut").running, "it goes the way it leaves");
+        verify(findChild(side, "passage").leaving, "it goes the way it leaves");
         tryCompare(closed, "count", 1, Tokens.durationModerate * 4);
         verify(!side.open);
         compare(side.entry, 0);
@@ -1137,9 +1147,9 @@ TestCase {
         side.drawOut(0.3);
         side.close();
         side.letGoOut();
-        verify(!findChild(side, "comingIn").running, "the letting go does not bring it back");
+        verify(!findChild(side, "passage").arriving, "the letting go does not bring it back");
         tryCompare(side, "open", false, Tokens.durationModerate * 4);
-        verify(!findChild(side, "comingIn").running, "nothing draws it after it has gone");
+        verify(!findChild(side, "passage").arriving, "nothing draws it after it has gone");
         compare(side.entry, 0);
     }
 
@@ -1149,9 +1159,9 @@ TestCase {
         side.close();
         side.drawOut(0.2);
         side.letGoOut();
-        verify(!findChild(side, "comingIn").running, "the swipe does not bring it back");
+        verify(!findChild(side, "passage").arriving, "the swipe does not bring it back");
         tryCompare(side, "open", false, Tokens.durationModerate * 4);
-        verify(!findChild(side, "comingIn").running, "nothing draws it after it has gone");
+        verify(!findChild(side, "passage").arriving, "nothing draws it after it has gone");
         compare(side.entry, 0);
     }
 
@@ -1159,9 +1169,9 @@ TestCase {
         Prefs.motion = "on";
         side.drawIn(0.8);
         side.toggle(0, false);
-        verify(findChild(side, "goingOut").running, "it goes");
+        verify(findChild(side, "passage").leaving, "it goes");
         side.letGoIn();
-        verify(!findChild(side, "comingIn").running, "the letting go does not bring it back");
+        verify(!findChild(side, "passage").arriving, "the letting go does not bring it back");
         tryCompare(side, "open", false, Tokens.durationModerate * 4);
         side.drawIn(0);
         verify(!side.open, "nor does the swipe, back where it set out");
@@ -1184,7 +1194,7 @@ TestCase {
         showSettled(0);
         side.drawOut(0.4);
         side.letGoOut();
-        verify(findChild(side, "comingIn").running, "it comes back");
+        verify(findChild(side, "passage").arriving, "it comes back");
         tryCompare(side, "entry", 1, Tokens.durationModerate * 4);
         verify(side.open);
         verify(control("dark").activeFocus, "with the focus where it was");
@@ -1526,7 +1536,7 @@ TestCase {
         tryVerify(() => !side.open, 5000, "it has gone");
         scroller.contentY = scroller.contentHeight;
         side.show(0);
-        tryVerify(() => side.Window.activeFocusItem === first && !findChild(side, "comingIn").running, 5000);
+        tryVerify(() => side.Window.activeFocusItem === first && !findChild(side, "passage").arriving, 5000);
         verify(shownWhole(first), "the first control is whole in sight");
         const shown = scroller.contentY;
         scroller.contentY = shown + 20;
@@ -2972,8 +2982,8 @@ TestCase {
         verify(coming, "it arrives");
         compare(coming.from.y, -Geometry.arriveShift, "from just above");
         compare(coming.from.opacity, 0, "with a fade");
-        compare(coming.duration, Tokens.durationShort);
-        compare(coming.curve, Tokens.easeIn);
+        compare(coming.duration, Tokens.durationModerate);
+        compare(coming.curve, Tokens.easeLanding);
         const making = presence.moving.find(motion => motion.item === input);
         verify(making, "the input's row glides down");
         compare(making.from.y, -(rows[3].height + Tokens.spaceM), "from where it stood, the new row and its space higher");
@@ -3002,7 +3012,7 @@ TestCase {
         verify(going, "it leaves");
         compare(going.to.x, Geometry.leaveRowDrift, "towards the trailing edge");
         compare(going.to.opacity, 0, "with a fade");
-        compare(going.duration, Geometry.leaveShare * Tokens.durationShort);
+        compare(going.duration, Tokens.durationQuick);
         compare(going.curve, Tokens.easeOut);
         compare(leaving.label, "Firefox · AudioStream · 1", "showing its words");
         compare(findChild(findChild(leaving, "streamMute"), "glyph").name, "speaker-muted", "and its state");
@@ -5336,7 +5346,7 @@ TestCase {
         side.show(0, true);
         const level = findChild(controls, "sound");
         side.reveal(level);
-        verify(findChild(side, "comingIn").running, "premise: the panel is coming in");
+        verify(findChild(side, "passage").arriving, "premise: the panel is coming in");
         verify(level.open && !growthOf(level).running, "it stands as the panel comes in");
         const tile = control("soundTile");
         const natural = shownAreas().map(([, name]) => findChild(controls, name).measure());
@@ -5471,7 +5481,7 @@ TestCase {
         const level = showLevel("sound");
         Prefs.motion = "on";
         side.close();
-        verify(findChild(side, "goingOut").running, "the panel goes");
+        verify(findChild(side, "passage").leaving, "the panel goes");
         tryVerify(() => !side.open, Tokens.durationModerate * 4);
         verify(!level.open, "the level is gone with it");
         Prefs.motion = "off";
@@ -5490,11 +5500,11 @@ TestCase {
         const level = findChild(controls, "sound");
         side.show(0, true);
         side.reveal(controls.places.sound);
-        verify(findChild(side, "comingIn").running, "the panel comes in");
+        verify(findChild(side, "passage").arriving, "the panel comes in");
         verify(level.open, "with the level standing");
         verify(!growthOf(level).running, "not growing");
         verify(inSound("outputDevice").activeFocus);
-        tryVerify(() => !findChild(side, "comingIn").running, Tokens.durationModerate * 4);
+        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationModerate * 4);
         side.reveal(findChild(controls, "session"));
         level.leave();
         verify(!level.open);
@@ -5930,7 +5940,7 @@ TestCase {
         compare(changed, 0, "the head as it was");
         growth.run.resume();
         mouseClick(findChild(side, "close"));
-        verify(findChild(side, "goingOut").running, "the close button takes the press mid-growth");
+        verify(findChild(side, "passage").leaving, "the close button takes the press mid-growth");
     }
 
     // Another facet mid-way ends the motion at once; the panel going lets it run on and has it at rest once gone, so the
@@ -5966,7 +5976,7 @@ TestCase {
         back();
         growTon();
         side.close();
-        verify(findChild(side, "goingOut").running && growth.running, "the growing goes on while the panel goes");
+        verify(findChild(side, "passage").leaving && growth.running, "the growing goes on while the panel goes");
         tryVerify(() => !side.open, Tokens.durationModerate * 4);
         verify(!level.open && atRest(), "at rest once it has gone");
         showSettled(0);
@@ -5975,7 +5985,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(growth.item === ton);
         keyClick(Qt.Key_Escape);
-        verify(findChild(side, "goingOut").running, "Escape on the tile mid-way back closes the panel");
+        verify(findChild(side, "passage").leaving, "Escape on the tile mid-way back closes the panel");
         tryVerify(() => !side.open, Tokens.durationModerate * 4);
         verify(atRest(), "the tile at rest once it has gone");
         showSettled(0);

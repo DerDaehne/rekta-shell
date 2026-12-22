@@ -81,24 +81,18 @@ FocusScope {
     readonly property string spoken: [sender, tag, title, text].filter(part => part !== "").join(". ")
     // An undo toast says how long its window is.
     readonly property string announcement: undoAction ? `${spoken}, ${seconds} ${seconds === 1 ? "second" : "seconds"} to ${action}` : spoken
-    // Runs from 0, its travel below its place and unseen, to 1 at rest, linear in time. A toast of the product's own goes
-    // down by running it back, so it plays the same curve backwards (rekta.css:1313, :1380).
-    // ponytail: Rekta's leaves over duration-quick on ease-out (rekta.css:1316, :1381); take it.
-    property real phase: 0
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-    readonly property real entry: easeIn.valueForProgress(phase)
+    // Runs from 0, its travel below its place and unseen, to 1 at rest, and back as it leaves (rekta.css:1313–1316).
+    property alias entry: passage.entry
     // A notification came from outside: its toast travels whole from the bottom edge and back, without a fade
     // (rekta.css:1342–1348, :1561). The host's surface ends at the bar, which hides it behind the bar.
     readonly property real travel: notification ? height + Tokens.appbarHeight + Tokens.spaceS : Geometry.toastRise
-    // A notification's way down, from 0 at rest to 1 out of sight.
-    property real down: 0
     // How far below its place the toast stands, as a share of its travel.
-    readonly property real below: notification && done ? down : 1 - entry
+    readonly property real below: 1 - entry
 
     function begin() {
         waiting = false;
         announce();
-        rising.start();
+        passage.arrive();
         // Just made, or hidden while it waited: nothing holds it yet.
         run();
     }
@@ -111,21 +105,17 @@ FocusScope {
     function leave(doUndo: bool, reason: string) {
         if (done)
             return;
-        // A notification's way down goes on from wherever its way up had got to.
-        down = 1 - entry;
         done = true;
         running = false;
         tick.stop();
         const hadFocus = activeFocus;
-        const goingDown = notification ? gliding : sinking;
-        const way = waiting ? 0 : goingDown.duration;
-        rising.stop();
+        const way = waiting ? 0 : TurnRound.timeFor(passage.leaveTime, entry);
         const ending = doUndo && undoAction ? "undone" : reason;
         toaster.letGo(toast);
         if (waiting)
             goAway();
         else
-            goingDown.start();
+            passage.leave();
         if (doUndo && undoAction)
             undoAction();
         if (endHandler)
@@ -275,42 +265,15 @@ FocusScope {
         onTriggered: toast.step()
     }
 
-    NumberAnimation {
-        id: rising
+    Passage {
+        id: passage
 
-        objectName: "rising"
-        target: toast
-        property: "phase"
-        to: 1
-        duration: Tokens.durationShort
+        objectName: "passage"
+        entry: 0
+        arriveTime: Tokens.durationModerate
         // Once in, a notification's toast gives its count back; for any other the count is back already.
-        onFinished: toast.toaster.takeCountBack()
-    }
-
-    NumberAnimation {
-        id: sinking
-
-        objectName: "sinking"
-        target: toast
-        property: "phase"
-        to: 0
-        duration: Tokens.durationShort
-        onFinished: toast.goAway()
-    }
-
-    // A notification's toast leaves back out the way it came on ease-out, over 0.6 × duration-short, as long as Rekta's
-    // duration-quick (rekta.css:1346).
-    NumberAnimation {
-        id: gliding
-
-        objectName: "gliding"
-        target: toast
-        property: "down"
-        to: 1
-        duration: Geometry.toastEdgeOutShare * Tokens.durationShort
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeOut
-        onFinished: toast.goAway()
+        onArrived: toast.toaster.takeCountBack()
+        onGone: toast.goAway()
     }
 
     HoverHandler {

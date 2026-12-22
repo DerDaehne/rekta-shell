@@ -82,6 +82,7 @@ Item {
         if (going)
             return;
         glidingBack.stop();
+        goingOut.duration = TurnRound.timeFor(Tokens.durationQuick, opacity);
         goingOut.start();
     }
 
@@ -119,7 +120,6 @@ Item {
         target: row
         property: "leaving"
         to: 1
-        duration: Geometry.rowLeaveShare * Tokens.durationShort
         easing.type: Easing.Bezier
         easing.bezierCurve: Tokens.easeOut
         onFinished: row.gone()

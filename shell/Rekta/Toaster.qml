@@ -156,7 +156,7 @@ Item {
 
     // The count comes back, unless a notification's toast has still to come in from it.
     function takeCountBack() {
-        countAway = open !== null && open.notification && open.phase < 1;
+        countAway = open !== null && open.notification && open.entry < 1;
         if (!countAway)
             handOver.stop();
     }
@@ -164,7 +164,7 @@ Item {
     // A notification's toast stands above the count or goes down over it; one all the way down is gone, though its
     // destruction waits for the event loop.
     function notificationInSight(): bool {
-        return Array.from(cell.children).some(toast => toast.notification && !toast.waiting && toast.down < 1);
+        return Array.from(cell.children).some(toast => toast.notification && !toast.waiting && !(toast.done && toast.entry === 0));
     }
 
     // The toast waiting comes in once the one before has gone and the count has made way.

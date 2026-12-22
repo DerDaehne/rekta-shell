@@ -6,11 +6,9 @@ import Rekta
 // The session's actions as a banner over the shading: across the top in a status banner's geometry and its neutral
 // look, on surface, which parts it from the page (rekta.css:1383–1412), the word "sitzung" large and light in the first tile
 // column, the actions as buttons from the second, sharing its baseline.
-// It comes in once with a fade and 8px over duration-short, as far as a banner state does, the
-// shaded and blurred screen fading in with it as one; it leaves the same way in 0.8 × that with ease-out.
-// ponytail: Rekta's banner and sheet come over duration-moderate on ease-landing and leave over duration-quick
-// (motion.md:132, :293; rekta.css:1194–1196, rekta.js:2042–2043); take them. An action that clears the shading takes shading
-// and blur away at once as it is chosen, and the banner leaves alone. Escape, Back, a press on the shading and the close
+// It comes in once with a fade and 8px over duration-moderate, as far as a banner state does, the shaded and blurred
+// screen fading in with it as one; it leaves the same way over duration-quick (motion.md:132, :293). An action that
+// clears the shading takes shading and blur away at once as it is chosen, and the banner leaves alone. Escape, Back, a press on the shading and the close
 // button at its top corner send it away; ← → go from action to action, Tab also to the close button, Enter or Space
 // acts. Once it has gone the focus goes back.
 // An action that ends the session (endsSession) first counts down duration-toast in whole seconds in the buttons' place,
@@ -27,7 +25,7 @@ FocusScope {
     // From show() until it has gone; a host shows its surface while this holds.
     property bool open: false
     // Runs from 0 to 1 as it comes in, and back to 0 as it leaves.
-    property real entry: 1
+    property alias entry: passage.entry
     // The host's surface shows by this, and everything on it by the same once more: so banner and shading show by entry,
     // and so does KWin's blur behind, which goes with the square of the surface's opacity.
     readonly property real surfaceOpacity: Math.sqrt(entry)
@@ -61,17 +59,15 @@ FocusScope {
         }
         stopCounting();
         shaded = true;
-        going.stop();
-        comingIn.restart();
+        passage.arrive();
         buttonFor(focusOn).forceActiveFocus(Qt.TabFocusReason);
     }
 
     function close() {
-        if (!open || going.running)
+        if (!open || passage.leaving)
             return;
         stopCounting();
-        comingIn.stop();
-        going.start();
+        passage.leave();
     }
 
     // It goes, and the action acts; one that ends the session counts down first.
@@ -201,29 +197,12 @@ FocusScope {
         property Item focused
     }
 
-    NumberAnimation {
-        id: comingIn
+    Passage {
+        id: passage
 
-        objectName: "comingIn"
-        target: sessionBanner
-        property: "entry"
-        to: 1
-        duration: Tokens.durationShort
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
-    }
-
-    NumberAnimation {
-        id: going
-
-        objectName: "goingUp"
-        target: sessionBanner
-        property: "entry"
-        to: 0
-        duration: 0.8 * Tokens.durationShort
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeOut
-        onFinished: sessionBanner.gone()
+        objectName: "passage"
+        arriveTime: Tokens.durationModerate
+        onGone: sessionBanner.gone()
     }
 
     Rectangle {

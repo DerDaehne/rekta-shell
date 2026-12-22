@@ -9,8 +9,7 @@ import "Reveal.js" as Reveal
 // space-xl clear, as a panorama does. ← → move the focus and stay at the ends, as in any grid (rekta.js:3685 grid()); Home
 // and End go to the ends (rekta.js:3686; navigation.md:595–596). Enter, a press or the host's own choosing key brings an item to the front,
 // and a click on the shading closes it (site.js:1282–1285); one on the row between the tiles does nothing. It and its
-// shading fade in over duration-short; nothing in it builds in or turns. ponytail: Rekta's fade in over duration-moderate on
-// ease-landing (rekta.css:176–177); take it.
+// shading fade in over duration-moderate (rekta.css:176–177); nothing in it builds in or turns.
 // ponytail: letters (type-ahead by title, behaviour.md:405) are not handled: KWin ends the stack when the calling key is
 // let go, so a letter always comes with that key held; until Rekta says whether a grid's keys act while the calling key
 // is held, letters stay unhandled.
@@ -90,9 +89,9 @@ Item {
         property: "entry"
         from: 0
         to: 1
-        duration: Tokens.durationShort
+        duration: Tokens.durationModerate
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
 
     Rectangle {

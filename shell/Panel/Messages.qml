@@ -170,7 +170,7 @@ Column {
         target: messages
         property: "allLeaving"
         to: 1
-        duration: Geometry.rowLeaveShare * Tokens.durationShort
+        duration: Tokens.durationQuick
         easing.type: Easing.Bezier
         easing.bezierCurve: Tokens.easeOut
         onFinished: {

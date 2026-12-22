@@ -4,6 +4,7 @@ import QtQuick
 import QtTest
 import Rekta
 import "ContactSheets.js" as ContactSheets
+import "Glide.js" as Glide
 
 TestCase {
     id: testCase
@@ -136,7 +137,7 @@ TestCase {
         }
     }
 
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
 
     function init() {
@@ -242,8 +243,7 @@ TestCase {
         compare(toast.x, (toaster.width - toast.width) / 2, "centred, whatever trailing edge it is given");
         compare(toast.y, Tokens.spaceM - Geometry.toastRise, "it starts 12px above its place");
         compare(toast.opacity, 0);
-        compare(findChild(toast, "rising").duration, Tokens.durationShort);
-        tryCompare(toast, "y", Tokens.spaceM, Tokens.durationShort + 500);
+        tryVerify(() => toast.y === Tokens.spaceM, 2000);
         compare(toast.opacity, 1);
         compare(toaster.implicitHeight, Tokens.spaceM + toast.height, "the host's window holds it");
     }
@@ -276,7 +276,7 @@ TestCase {
         verify(first.visible, "the first is on its way out");
         tryVerify(() => second.visible, 1000);
         compare(toaster.leaving, 0);
-        tryCompare(second, "phase", 1, 1000);
+        tryVerify(() => second.entry === 1, 2000);
     }
 
     function test_a_toast_dismissed_before_it_came_in_never_shows() {
@@ -444,9 +444,9 @@ TestCase {
         Prefs.motion = "on";
         let runs = 0;
         const toast = toaster.show("could not load the jobs", { act: { label: "reload", run: () => { runs++; } }, onEnd: ending("toast") });
-        tryCompare(toast, "phase", 1, 1000);
+        tryVerify(() => toast.entry === 1, 2000);
         toaster.dismiss();
-        verify(findChild(toast, "sinking").running);
+        verify(findChild(toast, "passage").leaving);
         mouseClick(findChild(toast, "action"));
         compare(runs, 0);
         compare(testCase.ends, ["toast dismissed"]);
@@ -456,7 +456,7 @@ TestCase {
         Prefs.motion = "on";
         let runs = 0;
         const toast = toaster.show("could not load the jobs", { act: { label: "reload", run: () => { runs++; } } });
-        tryCompare(toast, "phase", 1, 1000);
+        tryVerify(() => toast.entry === 1, 2000);
         findChild(toast, "action").forceActiveFocus();
         toaster.show("message archived", {});
         verify(findChild(toast, "action").activeFocus, "no `from` to return focus to");
@@ -772,9 +772,9 @@ TestCase {
         Prefs.motion = "on";
         let runs = 0;
         const toast = toaster.show("see you soon", { open: { run: () => { runs++; } }, onEnd: ending("toast") });
-        tryCompare(toast, "phase", 1, 1000);
+        tryVerify(() => toast.entry === 1, 2000);
         toaster.dismiss();
-        verify(findChild(toast, "sinking").running);
+        verify(findChild(toast, "passage").leaving);
         mouseClick(findChild(toast, "open"));
         compare(runs, 0);
         compare(testCase.ends, ["toast dismissed"]);
@@ -932,7 +932,7 @@ TestCase {
     function test_a_standing_toast_on_its_way_out_takes_no_click_on_its_close_button() {
         Prefs.motion = "on";
         const toast = standing({});
-        tryCompare(toast, "phase", 1, 1000);
+        tryVerify(() => toast.entry === 1, 2000);
         toaster.dismiss();
         mouseClick(findChild(toast, "close"));
         compare(testCase.ends, ["toast dismissed"]);
@@ -1020,7 +1020,7 @@ TestCase {
             // Away from the toast, which holds its window while hovered.
             mouseMove(scene, 1, scene.height - 1);
             const toast = way === "its window running out" ? toaster.show("saved", { notification: true }) : standing({ notification: true });
-            tryVerify(() => toast.phase === 1, 1000, `${way}: it stands`);
+            tryVerify(() => toast.entry === 1, 2000, `${way}: it stands`);
             if (toast.stays)
                 verify(toaster.reach(), way);
             host.hidden = 0;
@@ -1031,10 +1031,10 @@ TestCase {
             compare(host.hidden, 1, `${way}: hidden once it has gone`);
         }
         const replaced = standing({ notification: true });
-        tryVerify(() => replaced.phase === 1, 1000);
+        tryVerify(() => replaced.entry === 1, 2000);
         host.hidden = 0;
         const next = toaster.show("saved", { notification: true });
-        tryVerify(() => next.phase === 1, 1000);
+        tryVerify(() => next.entry === 1, 2000);
         compare(host.hidden, 0, "shown all the way from the replaced toast to the next one standing");
     }
 
@@ -1108,30 +1108,48 @@ TestCase {
             compare(shot.pixel(origin.x + x, origin.y + y), Qt.color("#3a76f0"), `pixel ${x},${y} is picture`);
     }
 
-    // Holds the way `run` is on and checks the toast at even steps of its time: it rises toast-rise with a fade, both on
-    // ease-in, from below its place.
-    function checkWay(toast: Toast, run: var, way: string) {
-        verify(run.running, `${way}: it moves`);
-        compare(run.duration, Tokens.durationShort, way);
-        compare(run.easing.type, Easing.Linear, `${way}: its phase runs evenly in time`);
-        run.pause();
-        for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
-            toast.phase = phase;
-            const shown = easeIn.valueForProgress(phase);
-            fuzzyCompare(toast.y, restingY(toast) + (1 - shown) * Geometry.toastRise, 0.001, `${way} at ${phase}`);
-            fuzzyCompare(toast.opacity, shown, 0.001, `${way} at ${phase}: it fades on the same curve`);
+    // Holds a toast on its way and checks it at even steps of it: toast-rise below its place and faded by what is left.
+    function checkWay(toast: Toast) {
+        findChild(toast, "passage").pause();
+        for (const entry of [0, 0.25, 0.5, 0.75, 1]) {
+            toast.entry = entry;
+            fuzzyCompare(toast.y, restingY(toast) + (1 - entry) * Geometry.toastRise, 0.001, `at ${entry}`);
+            fuzzyCompare(toast.opacity, entry, 0.001, `at ${entry}: it fades alongside`);
         }
     }
 
-    function test_a_toast_rises_12px_from_below_its_place_with_a_fade_and_goes_down_the_same_way() {
+    function test_a_toast_rises_12px_from_below_its_place_with_a_fade_over_duration_moderate_on_ease_landing() {
         Prefs.motion = "on";
         const toast = toaster.show("message archived", {});
-        compare(toast.phase, 0, "it starts below its place, unseen");
+        compare(toast.entry, 0, "it starts below its place, unseen");
         compare(Geometry.toastRise, 12);
-        checkWay(toast, findChild(toast, "rising"), "up");
+        checkWay(toast);
+        findChild(toast, "passage").halt();
+        toast.entry = 0;
+        const stray = Glide.strayOnWay(testCase, toast, "entry", () => findChild(toast, "passage").arrive(), 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `strays ${stray}`);
+    }
+
+    function test_a_toast_leaves_the_way_it_came_over_duration_quick_on_ease_out() {
+        Prefs.motion = "on";
+        const toast = toaster.show("message archived", {});
+        tryVerify(() => arrived(toast), 3000);
         toaster.dismiss();
-        checkWay(toast, findChild(toast, "sinking"), "down");
-        findChild(toast, "sinking").resume();
+        checkWay(toast);
+        findChild(toast, "passage").halt();
+        toast.entry = 1;
+        const stray = Glide.strayOnWay(testCase, toast, "entry", () => findChild(toast, "passage").leave(), 0, Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
+        tryCompare(toaster, "leaving", 0, 1000);
+    }
+
+    function test_a_toast_dismissed_as_it_comes_turns_round_where_it_stands() {
+        Prefs.motion = "on";
+        const toast = toaster.show("message archived", {});
+        findChild(toast, "passage").halt();
+        toast.entry = 0.8;
+        const stray = Glide.strayOnWay(testCase, toast, "entry", () => toaster.dismiss(), 0, 0.8 * Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `strays ${stray}`);
         tryCompare(toaster, "leaving", 0, 1000);
     }
 
@@ -1155,7 +1173,7 @@ TestCase {
 
     // A toast has come in once its way up has run to its end.
     function arrived(toast: Toast): bool {
-        return !toast.waiting && !findChild(toast, "rising").running && toast.entry === 1;
+        return !toast.waiting && !findChild(toast, "passage").arriving && toast.entry === 1;
     }
 
     function test_a_notification_s_toast_comes_in_once_its_count_is_turn_overlap_through_its_way_out() {
@@ -1170,7 +1188,7 @@ TestCase {
         verify(handOver.running);
         fuzzyCompare(handOver.interval, Tokens.turnOverlap * out.duration, 1);
         tryVerify(() => !toast.waiting, 1000);
-        verify(findChild(toast, "rising").running, "then it rises");
+        verify(findChild(toast, "passage").arriving, "then it rises");
         verify(count.away, "and the count stays away while it comes in");
     }
 
@@ -1178,7 +1196,7 @@ TestCase {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { title: "anna", notification: true });
-        tryVerify(() => findChild(toast, "rising").running, 1000);
+        tryVerify(() => findChild(toast, "passage").arriving, 1000);
         verify(count.away, "away while the toast comes in");
         tryVerify(() => arrived(toast), 1000);
         verify(!count.away, "back as soon as the toast stands");
@@ -1203,7 +1221,7 @@ TestCase {
                 region.dismiss();
             else
                 at(Tokens.durationToast, toast);
-            verify(findChild(toast, "gliding").running, `${end}: it glides behind the bar`);
+            verify(findChild(toast, "passage").leaving, `${end}: it glides behind the bar`);
             verify(!findChild(region, "countBack").running, `${end}: there is nothing to hand back`);
             tryCompare(region, "leaving", 0, 1000, end);
             compare(moves.count, 0, `${end}: the count never gave way again`);
@@ -1243,7 +1261,7 @@ TestCase {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("disk full", { title: "backup", tag: "dringend", stays: true, notification: true });
-        tryVerify(() => findChild(toast, "rising").running, 1000);
+        tryVerify(() => findChild(toast, "passage").arriving, 1000);
         verify(count.away, "away while it comes in");
         tryVerify(() => arrived(toast), 1000);
         verify(!count.away, "back while it stands");
@@ -1330,12 +1348,13 @@ TestCase {
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { notification: true });
         tryVerify(() => !toast.waiting, 1000);
-        findChild(toast, "rising").pause();
+        findChild(toast, "passage").pause();
+        toast.entry = 0.8;
         region.dismiss();
         verify(count.away, "still away as the toast starts down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        compare(countBack.interval, 113, "turn-overlap into its way down, 0.75 × 150ms");
+        compare(countBack.interval, 90, "turn-overlap into its way down, 0.75 × 0.8 × 150ms");
         tryVerify(() => !count.away, 1000);
         verify(findChild(count, "giveWayRun").running, "it comes back");
     }
@@ -1345,7 +1364,8 @@ TestCase {
         const { toaster: region, count } = makeCountScene({});
         const first = region.show("lunch at noon?", { notification: true });
         tryVerify(() => !first.waiting, 1000);
-        findChild(first, "rising").pause();
+        findChild(first, "passage").pause();
+        first.entry = 0.8;
         region.dismiss();
         const second = region.show("on my way", { notification: true });
         verify(second.waiting, "the second waits for the first to go down");
@@ -1353,7 +1373,7 @@ TestCase {
         verify(count.away, "still away while the first goes down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        fuzzyCompare(countBack.interval, Tokens.turnOverlap * findChild(first, "gliding").duration, 1);
+        fuzzyCompare(countBack.interval, Tokens.turnOverlap * 0.8 * Tokens.durationQuick, 1);
         tryVerify(() => !count.away, 1000, "it comes back turn-overlap into that way");
     }
 
@@ -1402,70 +1422,48 @@ TestCase {
         return toast.height + Tokens.appbarHeight + Tokens.spaceS;
     }
 
-    function test_a_notification_s_toast_comes_whole_from_behind_the_bar_without_a_fade_over_duration_short_on_ease_in() {
+    function test_a_notification_s_toast_comes_whole_from_behind_the_bar_without_a_fade() {
         Prefs.motion = "on";
         const { toaster: region } = makeCountScene({ countInSight: false });
         const toast = region.show("lunch at noon?", { title: "anna", notification: true });
-        const rising = findChild(toast, "rising");
-        verify(rising.running);
-        compare(rising.duration, Tokens.durationShort);
-        compare(rising.easing.type, Easing.Linear, "its phase runs evenly in time");
-        rising.pause();
-        compare(toast.phase, 0);
+        findChild(toast, "passage").halt();
+        toast.entry = 0;
         verify(toast.y >= region.height + Tokens.appbarHeight, "it starts below the bar, wholly out of sight");
-        for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
-            toast.phase = phase;
-            fuzzyCompare(toast.y, restingY(toast) + (1 - easeIn.valueForProgress(phase)) * edgeTravel(toast), 0.001, `at ${phase}`);
-            compare(toast.opacity, 1, `at ${phase}: no fade`);
+        const stray = Glide.strayOnWay(testCase, toast, "entry", () => findChild(toast, "passage").arrive(), 1, Tokens.durationModerate, landing);
+        verify(stray < 0.03, `over duration-moderate on ease-landing, strays ${stray}`);
+        for (const entry of [0, 0.25, 0.5, 0.75, 1]) {
+            toast.entry = entry;
+            fuzzyCompare(toast.y, restingY(toast) + (1 - entry) * edgeTravel(toast), 0.001, `at ${entry}`);
+            compare(toast.opacity, 1, `at ${entry}: no fade`);
         }
     }
 
-    function test_a_notification_s_toast_goes_whole_behind_the_bar_without_a_fade_over_0_6_of_duration_short_on_ease_out_whether_it_runs_out_or_is_pressed() {
+    function test_a_notification_s_toast_goes_whole_behind_the_bar_over_duration_quick_on_ease_out_whether_it_runs_out_or_is_pressed() {
         Prefs.motion = "on";
         for (const end of ["runs out", "pressed"]) {
             const { toaster: region } = makeCountScene({ countInSight: false });
             const toast = region.show("lunch at noon?", { title: "anna", notification: true, open: { run: () => {} } });
-            findChild(toast, "rising").complete();
-            if (end === "pressed")
-                toast.pressText();
-            else
-                at(Tokens.durationToast, toast);
-            const gliding = findChild(toast, "gliding");
-            verify(gliding.running, `${end}: it glides`);
-            verify(!findChild(toast, "sinking").running, `${end}: it does not play its way in backwards`);
-            compare(gliding.duration, 150, `${end}: 0.6 × duration-short`);
-            gliding.pause();
-            compare(toast.down, 0, `${end}: from its place`);
-            compare(toast.y, restingY(toast), end);
-            for (const progress of [0.25, 0.5, 0.75])
-                fuzzyCompare(gliding.easing.valueForProgress(progress), easeOut.valueForProgress(progress), 0.001, `${end}: ease-out at ${progress}`);
-            gliding.complete();
-            checkGoneBehindTheBar(toast, end);
+            tryVerify(() => arrived(toast), 3000, end);
+            const depths = [];
+            toast.yChanged.connect(() => depths.push(toast.y));
+            const below = region.height + Tokens.appbarHeight;
+            const opacities = Glide.record(toast, "opacity");
+            const stray = Glide.strayOnWay(testCase, toast, "entry", () => end === "pressed" ? toast.pressText() : at(Tokens.durationToast, toast), 0, Tokens.durationQuick, easeOut);
+            verify(stray < 0.03, `${end}: strays ${stray}`);
+            compare(opacities.length, 0, `${end}: no fade`);
+            fuzzyCompare(depths[depths.length - 1], below, 0.001, `${end}: wholly below the bar`);
             compare(region.leaving, 0, end);
         }
-    }
-
-    // A notification's toast at the end of its way down: its whole travel below its place, still without a fade.
-    function checkGoneBehindTheBar(toast: Toast, label: string) {
-        compare(toast.down, 1, `${label}: all the way down`);
-        fuzzyCompare(toast.y, restingY(toast) + edgeTravel(toast), 0.001, `${label}: wholly below the bar`);
-        compare(toast.opacity, 1, `${label}: no fade`);
     }
 
     function test_a_notification_s_toast_replaced_while_it_comes_in_goes_back_down_from_where_it_had_got_to() {
         Prefs.motion = "on";
         const { toaster: region } = makeCountScene({ countInSight: false });
         const first = region.show("lunch at noon?", { notification: true });
-        findChild(first, "rising").pause();
-        first.phase = 0.5;
-        const halfway = first.y;
-        region.show("on my way", { notification: true });
-        const gliding = findChild(first, "gliding");
-        verify(gliding.running);
-        gliding.pause();
-        fuzzyCompare(first.y, halfway, 0.001, "it does not jump");
-        gliding.complete();
-        checkGoneBehindTheBar(first, "replaced");
+        findChild(first, "passage").pause();
+        first.entry = 0.8;
+        const stray = Glide.strayOnWay(testCase, first, "entry", () => region.show("on my way", { notification: true }), 0, 0.8 * Tokens.durationQuick, easeOut);
+        verify(stray < 0.03, `it turns round where it stands, strays ${stray}`);
         compare(region.leaving, 0);
     }
 
@@ -1474,7 +1472,7 @@ TestCase {
         const { toaster: region, count } = makeCountScene({ countInSight: false });
         const toast = region.show("lunch at noon?", { notification: true });
         verify(!toast.waiting);
-        verify(findChild(toast, "rising").running);
+        verify(findChild(toast, "passage").arriving);
     }
 
     function test_under_reduced_motion_a_notification_s_toast_stands_at_once_over_its_count_in_sight_and_the_window_still_runs() {
@@ -1710,13 +1708,13 @@ TestCase {
         giveWay.complete();
         findChild(region, "handOver").stop();
         region.beginNext();
-        const rising = findChild(toast, "rising");
+        const passage = findChild(toast, "passage");
         if (moment === 2) {
-            rising.pause();
-            toast.phase = 0.5;
+            passage.pause();
+            toast.entry = 0.5;
             return;
         }
-        rising.complete();
+        passage.complete();
         if (moment === 3) {
             giveWay.pause();
             findChild(count, "giveWay").phase = 0.5;
@@ -1726,9 +1724,8 @@ TestCase {
         if (moment === 4)
             return;
         toast.leave(false, "expired");
-        const gliding = findChild(toast, "gliding");
-        gliding.pause();
-        toast.down = gliding.easing.valueForProgress(0.5);
+        passage.pause();
+        toast.entry = 0.5;
         findChild(count, "peekRun").pause();
     }
 

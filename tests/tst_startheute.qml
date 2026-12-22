@@ -15,7 +15,7 @@ import "Glide.js" as Glide
 TestCase {
     id: testCase
 
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
 
     name: "StartHeute"
     // Objects created inside an invisible test case are never rendered, so contact sheets would stay empty.
@@ -486,7 +486,7 @@ TestCase {
         tryVerify(() => rows().length === 3, Tokens.durationShort * 4, "then it has gone");
     }
 
-    function test_a_new_row_waits_unseen_until_the_rows_below_have_made_room_then_slides_in_from_above_over_duration_short() {
+    function test_a_new_row_waits_unseen_until_the_rows_below_have_made_room_then_slides_in_from_above_over_duration_moderate() {
         const ticks = Glide.ticks(testCase);
         three();
         openNow();
@@ -503,8 +503,8 @@ TestCase {
         tryVerify(() => cleo.y === dora.height && dora.opacity === 1 && dora.y === 0, Tokens.durationModerate * 4, "all at rest");
         const landed = glides[glides.length - 1];
         verify(fades.every(step => step.value === 0 || Glide.tickOf(step, ticks) >= Glide.tickOf(landed, ticks)), "never seen while cleo glides");
-        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationShort, easeIn, ticks);
-        verify(stray < 0.06, `then it slides in from above and fades up together over duration-short, off by ${stray}`);
+        const stray = Glide.strayAfter(landed, [{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.rowEnterShift, to: 0 }], Tokens.durationModerate, landing, ticks);
+        verify(stray < 0.06, `then it slides in from above and fades up together over duration-moderate, off by ${stray}`);
     }
 
     function test_under_the_pointer_heute_holds_still_until_let_go() {
@@ -655,10 +655,10 @@ TestCase {
         const since = Date.now();
         notify({ summary: "dora" });
         verify(more.transform[0].y < 0, "it comes from above");
-        tryVerify(() => !findChild(more, "arrive").running, Tokens.durationShort * 4, "it has arrived");
+        tryVerify(() => !findChild(more, "arrive").running, Tokens.durationModerate * 4, "it has arrived");
         compare(more.opacity, 1);
         compare(more.transform[0].y, 0);
-        const stray = Glide.strayOf([{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.arriveDrop, to: 0 }], Tokens.durationShort, easeIn, since, ticks);
+        const stray = Glide.strayOf([{ steps: fades, from: 0, to: 1 }, { steps: falls, from: -Geometry.arriveDrop, to: 0 }], Tokens.durationShort, landing, since, ticks);
         verify(stray < 0.06, `it fades up from above over duration-short, off by ${stray}`);
     }
 
@@ -777,7 +777,7 @@ TestCase {
     function closeAndNotifyThree() {
         openNow();
         notify({ summary: "anna" });
-        tryVerify(() => !findChild(today, "todayRows").add.running && rows()[0]?.opacity === 1, Tokens.durationShort * 4, "anna has arrived");
+        tryVerify(() => !findChild(today, "todayRows").add.running && rows()[0]?.opacity === 1, Tokens.durationModerate * 4, "anna has arrived");
         start.close(null);
         tryVerify(() => start.phase === "closed", 3000);
         notify({ summary: "ben" });

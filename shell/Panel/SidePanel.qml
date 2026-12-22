@@ -5,8 +5,8 @@ import Rekta
 
 // The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1188), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
-// the trailing edge over duration-moderate with ease-in and leaves the way it came in 0.8 × that with ease-out.
-// ponytail: Rekta gives it duration-long on ease-landing and duration-short to leave (motion.md:294); take them.
+// the trailing edge over duration-long and leaves the way it came over duration-short (motion.md:294). As it arrives a
+// picture of it slides in while the panel itself takes a press where it will stand (motion.md:51).
 // Unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1216–1227) nothing beside it is
 // shaded or blocked. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:443–449), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
@@ -32,7 +32,7 @@ FocusScope {
     // Where the lists of its selects float (FloatAnchor).
     readonly property Item floatLayer: floats
     // Runs from 0 to 1 as it comes in, and back to 0 as it leaves.
-    property real entry: 1
+    property alias entry: passage.entry
     // A swipe draws it in from away, or out from open, until it lets go.
     property bool drawingIn: false
     property bool drawingOut: false
@@ -59,12 +59,11 @@ FocusScope {
         } else {
             pivot.select(index);
             ringsHidden = byPointer;
-            if (!going.running && !drawingIn)
+            if (!passage.leaving && !drawingIn)
                 return;
         }
         endSwipeIn();
-        going.stop();
-        comingIn.restart();
+        passage.arrive();
         ringsHidden = byPointer;
         // Opening put the focus there, so no tip comes up over the panel's title.
         Tips.holdBack(focusFirst());
@@ -83,7 +82,7 @@ FocusScope {
         }
         const fromLevel = within(levelHolder, Window.activeFocusItem);
         closeLevels();
-        if (level && comingIn.running) {
+        if (level && passage.arriving) {
             level.stand();
             return;
         }
@@ -106,12 +105,11 @@ FocusScope {
     }
 
     function close() {
-        if (!open || going.running)
+        if (!open || passage.leaving)
             return;
         endSwipeIn();
         drawingOut = false;
-        comingIn.stop();
-        going.start();
+        passage.leave();
     }
 
     // A swipe draws it in on "steuerung", `share` of its width, while it is away or this swipe draws it; a swipe that
@@ -138,7 +136,7 @@ FocusScope {
             close();
             return;
         }
-        comingIn.restart();
+        passage.arrive();
         focusFirst();
     }
 
@@ -149,7 +147,7 @@ FocusScope {
 
     // A swipe draws the open panel out, `share` of its width, as a finger on it does; not over an open sheet.
     function drawOut(share: real) {
-        if (!drawingOut && (!open || drawingIn || going.running || sheetOpen))
+        if (!drawingOut && (!open || drawingIn || passage.leaving || sheetOpen))
             return;
         drawingOut = true;
         pull(share * panelWidth);
@@ -163,10 +161,9 @@ FocusScope {
     }
 
     // A finger pulls it towards the trailing edge; let go past half its width it goes on out, else it comes back.
-    // ponytail: half the way alone decides, and the way back is the panel's own way in; Rekta lets a flick decide before
-    // half and goes back in the share of the time left (motion.md:83–110). Take its rule.
+    // ponytail: half the way alone decides; Rekta lets a flick decide before half (motion.md:83–110). Take its rule.
     function pull(by: real) {
-        comingIn.stop();
+        passage.halt();
         entry = 1 - Math.min(Math.max(0, by), panelWidth) / panelWidth;
     }
 
@@ -174,7 +171,7 @@ FocusScope {
         if (entry <= 0.5)
             close();
         else
-            comingIn.restart();
+            passage.arrive();
     }
 
     // Whether it shows a facet, from show() until it has gone: the facet's opener holds its open state meanwhile.
@@ -184,7 +181,7 @@ FocusScope {
 
     // Closes when that facet shows already, else shows it.
     function toggle(index: int, byPointer: bool) {
-        if (open && !going.running && currentIndex === index)
+        if (open && !passage.leaving && currentIndex === index)
             close();
         else
             show(index, byPointer);
@@ -325,36 +322,20 @@ FocusScope {
         property Item lastFocus
     }
 
-    NumberAnimation {
-        id: comingIn
+    Passage {
+        id: passage
 
-        objectName: "comingIn"
-        target: sidePanel
-        property: "entry"
-        to: 1
-        duration: Tokens.durationModerate
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
-    }
-
-    NumberAnimation {
-        id: going
-
-        objectName: "goingOut"
-        target: sidePanel
-        property: "entry"
-        to: 0
-        duration: 0.8 * Tokens.durationModerate
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeOut
-        onFinished: sidePanel.gone()
+        objectName: "passage"
+        arriveTime: Tokens.durationLong
+        leaveTime: Tokens.durationShort
+        onGone: sidePanel.gone()
     }
 
     Rectangle {
         id: panel
 
         objectName: "panel"
-        x: sidePanel.width - sidePanel.panelWidth + sidePanel.shift
+        x: sidePanel.width - sidePanel.panelWidth + (passage.arriving ? 0 : sidePanel.shift)
         width: sidePanel.panelWidth
         height: sidePanel.height
         color: Tokens.color.bg
@@ -367,7 +348,7 @@ FocusScope {
             target: null
             acceptedDevices: PointerDevice.TouchScreen
             yAxis.enabled: false
-            enabled: sidePanel.open && !going.running && !sidePanel.sheetOpen
+            enabled: sidePanel.open && !passage.leaving && !sidePanel.sheetOpen
             onActiveTranslationChanged: {
                 if (active)
                     sidePanel.pull(activeTranslation.x);
@@ -515,6 +496,16 @@ FocusScope {
                 side: place?.side ?? "above"
             }
         }
+    }
+
+    ShaderEffectSource {
+        objectName: "picture"
+        visible: passage.arriving
+        x: sidePanel.width - sidePanel.panelWidth + sidePanel.shift
+        width: panel.width
+        height: panel.height
+        sourceItem: passage.arriving ? panel : null
+        hideSource: true
     }
 
     PressHidesTips {}

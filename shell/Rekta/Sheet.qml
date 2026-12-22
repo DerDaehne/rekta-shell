@@ -2,8 +2,7 @@ import QtQuick
 
 // A sheet (states.md, "Layers"; forms.md, "A form in a sheet"; behaviour.md, `sheet()`; rekta.css:1186–1254): a short
 // question hanging from the top edge over the shading, while everything behind stays where it was. It comes 16px down
-// with a fade over duration-short and leaves the way it came in 0.8 × that. ponytail: Rekta's comes over duration-moderate
-// on ease-landing and leaves over duration-quick (motion.md:293); take them. It holds the focus
+// with a fade over duration-moderate and leaves the way it came over duration-quick (motion.md:293). It holds the focus
 // while it is open and gives it back once it has gone. Escape (a key layer), the shading and its close button are
 // close requests: while `dirty` it asks first, in its own place. The host lays it over its whole surface, above the
 // toasts, has what lies behind blurred (rekta.css:1194) and routes keys to KeyLayers.
@@ -31,7 +30,7 @@ Item {
     property bool asking: false
     // Runs from 0 to 1 as it comes in, and back to 0 as it leaves; the shading comes and goes with it (rekta.css:1195–1196,
     // rekta.js:2038–2043).
-    property real entry: 1
+    property alias entry: passage.entry
     // Set by a host that has KWin blur what lies behind and shows its whole surface by surfaceOpacity. The sheet then
     // shows by that once more, so shading and sheet show by entry, and so does KWin's blur, which goes with the square
     // of the surface's opacity: shading and blur fade as one (rekta.css:1194–1195).
@@ -44,15 +43,24 @@ Item {
     // It has gone, with the answer that closed it ("cancel" for a close request).
     signal closed(string answer)
 
+    // Called back while it leaves, it turns round and stays, its answer taken back (rekta.js comeBack()) and the focus
+    // where it was, but for a control that went with the question.
     function show() {
-        if (open)
+        if (open && !passage.leaving)
             return;
-        memo.focused = opener ?? Window.activeFocusItem;
-        memo.lastFocus = null;
-        open = true;
-        KeyLayers.opened(sheet);
-        comingIn.restart();
-        (initialFocus ?? startGuard.nextItemInFocusChain(true)).forceActiveFocus();
+        const calledBack = open;
+        if (!calledBack) {
+            memo.focused = opener ?? Window.activeFocusItem;
+            memo.lastFocus = null;
+            open = true;
+            entry = 0;
+            KeyLayers.opened(sheet);
+        }
+        passage.arrive();
+        const focused = Window.activeFocusItem;
+        const focusStays = calledBack && holds(focused) && focused.visible;
+        if (!focusStays)
+            (initialFocus ?? startGuard.nextItemInFocusChain(true)).forceActiveFocus();
     }
 
     // Escape, the shading, the close button or a cancel answer: while dirty it asks first, and while it asks, a close
@@ -61,7 +69,7 @@ Item {
         if (!open)
             return;
         // While it leaves, a request only ends the leaving at once (rekta.js:2090).
-        if (going.running)
+        if (passage.leaving)
             leave(memo.answer);
         else if (asking)
             keepEditing();
@@ -93,14 +101,13 @@ Item {
     // close while it leaves only ends the leaving at once (rekta.js:2025–2026, :2031).
     function leave(answer: string) {
         asking = false;
-        if (going.running) {
-            going.stop();
+        if (passage.leaving) {
+            passage.halt();
             gone();
             return;
         }
         memo.answer = answer;
-        comingIn.stop();
-        going.start();
+        passage.leave();
     }
 
     function gone() {
@@ -171,30 +178,12 @@ Item {
         property Item lastFocus
     }
 
-    NumberAnimation {
-        id: comingIn
+    Passage {
+        id: passage
 
-        objectName: "comingIn"
-        target: sheet
-        property: "entry"
-        from: 0
-        to: 1
-        duration: Tokens.durationShort
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
-    }
-
-    NumberAnimation {
-        id: going
-
-        objectName: "goingUp"
-        target: sheet
-        property: "entry"
-        to: 0
-        duration: 0.8 * Tokens.durationShort
-        easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeOut
-        onFinished: sheet.gone()
+        objectName: "passage"
+        arriveTime: Tokens.durationModerate
+        onGone: sheet.gone()
     }
 
     Rectangle {

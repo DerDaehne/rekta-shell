@@ -62,7 +62,7 @@ Item {
         to: 1
         duration: Tokens.durationShort
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeIn
+        easing.bezierCurve: Tokens.easeLanding
     }
 
     // Hover and press lay `hover` under the words, as on every button.
