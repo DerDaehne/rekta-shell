@@ -180,12 +180,16 @@ Item {
         height: surface.height - surface.hidden
         clip: true
 
-        ShaderEffectSource {
+        // The picture stands still in an item of its own: with a broken `y` itself it is drawn without its last line.
+        Item {
             y: -opening.y
-            width: surface.width
-            height: surface.height
-            sourceItem: surface.entry < 1 ? frame : null
-            hideSource: true
+
+            ShaderEffectSource {
+                width: surface.width
+                height: surface.height
+                sourceItem: surface.entry < 1 ? frame : null
+                hideSource: true
+            }
         }
     }
 }
