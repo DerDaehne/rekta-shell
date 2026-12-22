@@ -321,6 +321,7 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | `density` | `"comfortable"` or `"compact"` | compact |
 | `searchEscape` | `"close"` (clear the search and close the Start) or `"back"` (clear it and go back) | `"close"` |
 | `showRecent` | `false` hides "zuletzt" and reads nothing of what was opened | shown |
+| `sounds` | `false` silences the shell: notifications, a refusal, the volume set in the side panel | on |
 | `installFont` | `false` when your configuration provides Figtree itself | `true` |
 
 The module's options are the shell's defaults. Each user can set their own in

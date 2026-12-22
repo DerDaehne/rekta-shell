@@ -770,15 +770,6 @@ TestCase {
         compare(board.rows.length, 0, "the row goes as its toast would");
     }
 
-    function test_the_sound_plays_the_hint_in_the_theme_kdeglobals_names_unless_suppressed() {
-        compare(Sound.theme(""), "ocean", "Plasma's default");
-        compare(Sound.theme("[General]\nTheme=breeze\n[Sounds]\nEnable=true\nTheme[$i]=freedesktop\n"), "freedesktop");
-        compare(Sound.command({ "sound-name": "message-new-instant" }, "ocean"), ["canberra-gtk-play", "--property=canberra.xdg-theme.name=ocean", "--cache-control=volatile", "--id=message-new-instant"]);
-        compare(Sound.command({ "sound-file": "/sounds/ding.oga" }, "freedesktop"), ["canberra-gtk-play", "--property=canberra.xdg-theme.name=freedesktop", "--cache-control=volatile", "--file=/sounds/ding.oga"]);
-        compare(Sound.command({ "sound-name": "message-new-instant", "suppress-sound": true }, "ocean"), []);
-        compare(Sound.command({}, "ocean"), [], "no hint, no sound");
-    }
-
     // Both themes: a toast with a picture, a title and two lines.
     function test_contact_sheet_of_a_notification_toast_in_both_themes() {
         if (!ContactSheets.wanted)

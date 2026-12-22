@@ -196,6 +196,14 @@ TestCase {
         compare(layers.value("showRecent"), false, "a value of the wrong type is ignored");
     }
 
+    function test_the_shell_sounds_unless_the_nix_default_or_the_user_turns_it_off() {
+        compare(layers.value("sounds"), true);
+        layers.defaultsText = '{"sounds":false}';
+        compare(layers.value("sounds"), false);
+        layers.userText = '{"version":1,"sounds":true}';
+        compare(layers.value("sounds"), true);
+    }
+
     function test_other_programs_windows_stay_opaque_until_the_user_chooses_see_through_at_the_slight_step() {
         compare(layers.value("seeThrough"), "none");
         compare(layers.value("seeThroughStep"), "slight");

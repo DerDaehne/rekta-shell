@@ -82,6 +82,12 @@
       description = "Whether the Start shows \"zuletzt\", the files used last, as KDE's activity manager keeps them. False hides the section, and the shell then reads nothing of what was opened. Null leaves it shown. It takes effect with the default package once the module is enabled, as the default that a \"showRecent\" in the user's ~/.config/rekta-shell/settings.json overrides.";
     };
 
+    sounds = lib.mkOption {
+      type = lib.types.nullOr lib.types.bool;
+      default = null;
+      description = "Whether the shell sounds: a notification that shows a toast, a refusal, the volume set in the side panel. False silences the shell alone; what programs play themselves, such as the volume keys, follows Plasma's sound settings. Null leaves it on. It takes effect with the default package once the module is enabled, as the default that a \"sounds\" in the user's ~/.config/rekta-shell/settings.json overrides.";
+    };
+
     skyAccent = lib.mkOption {
       type = lib.types.nullOr (
         lib.types.enum [
@@ -151,6 +157,7 @@
         searchEscape
         showRecent
         skyAccent
+        sounds
         transparency
         ;
     };

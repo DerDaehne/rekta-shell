@@ -82,7 +82,7 @@ QtObject {
 
     // A notification without a default action was pressed, or a row that ran out: its app should come forward.
     signal appWanted(string desktopEntry, string appName)
-    // Its toast begins, so its sound hint, if any, plays now.
+    // Its toast begins, so its sound plays now.
     signal sounding(var notification)
 
     function arrive(notification: var) {

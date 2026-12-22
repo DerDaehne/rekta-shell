@@ -171,6 +171,10 @@ Item {
     signal disconnectAsked(var network)
     // A secured network joins with the password the sheet asked for.
     signal passwordChosen(var network, string password)
+    // A press that could not be carried out.
+    signal refused
+    // The volume of the output was set: a step, or the pointer let go of the slider.
+    signal volumeSet
 
     // What rises after the title as the panel comes in, the grid as one part.
     function risingParts(): var {
@@ -1210,6 +1214,7 @@ Item {
         parent: controls.sheets
         anchors.fill: parent
         onSubmitted: (network, password) => controls.passwordChosen(network, password)
+        onRefused: controls.refused()
     }
 
 
@@ -1364,6 +1369,11 @@ Item {
         // What a press does, as the button's tip; its name says what it sets too (forms.md:425–430).
         readonly property string pressWord: muted ? "ton an" : "stumm schalten"
 
+        function settled() {
+            if (kind === "output")
+                controls.volumeSet();
+        }
+
         implicitHeight: Math.max(muteButton.implicitHeight, volumeSlider.implicitHeight)
         // A change from elsewhere (a key, an app) moves the slider, as moving it ends its binding.
         onVolumeChanged: volumeSlider.value = volume
@@ -1386,6 +1396,8 @@ Item {
         Slider {
             id: volumeSlider
 
+            property bool dragged: false
+
             objectName: `${volumeControl.kind}Volume`
             anchors.verticalCenter: parent.verticalCenter
             x: muteButton.implicitWidth + Tokens.spaceM
@@ -1397,6 +1409,15 @@ Item {
             onMoved: {
                 if (volumeControl.node)
                     volumeControl.node.audio.volume = value;
+                dragged = pressed;
+                if (!pressed)
+                    volumeControl.settled();
+            }
+            onPressedChanged: {
+                if (pressed || !dragged)
+                    return;
+                dragged = false;
+                volumeControl.settled();
             }
         }
     }

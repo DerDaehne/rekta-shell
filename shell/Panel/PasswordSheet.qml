@@ -11,6 +11,7 @@ Sheet {
     property var network: null
 
     signal submitted(var network, string password)
+    signal refused
 
     function ask(forNetwork: var, from: Item) {
         network = forNetwork;
@@ -28,6 +29,7 @@ Sheet {
         if (field.text === "") {
             field.error = "passwort fehlt";
             field.refuse();
+            refused();
             return;
         }
         sheet.close("connect");

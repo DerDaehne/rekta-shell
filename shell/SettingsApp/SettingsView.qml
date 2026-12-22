@@ -41,7 +41,7 @@ FocusScope {
         },
         {
             title: "sitzung",
-            groups: ["problem melden"]
+            groups: ["klänge", "problem melden"]
         }
     ]
     readonly property int place: pivot.currentIndex
@@ -140,7 +140,8 @@ FocusScope {
             "suche": escapeField,
             "angeheftet": pinnedField,
             "kacheln": tilesField,
-            "zuletzt": recentField
+            "zuletzt": recentField,
+            "klänge": soundField
         })
     // Why the fields cannot be changed (forms.md, "Disabled controls say why"): the short cause stands beside each
     // control, as Rekta's disabled examples do, and the hint below says cause and remedy in one sentence.
@@ -653,6 +654,30 @@ FocusScope {
                 onToggled: {
                     view.settings.set("showRecent", checked);
                     checked = Qt.binding(() => view.settings.value("showRecent"));
+                }
+            }
+        }
+    }
+
+    Component {
+        id: soundField
+
+        Setting {
+            hint: "ein klang, wenn eine meldung ankommt, etwas nicht geht oder du im seitenpanel die lautstärke stellst. was programme selbst abspielen, bleibt; ihre klänge wählst du in den systemeinstellungen."
+            problem: view.problem
+            presetWord: view.settings.differs("sounds") ? (view.settings.preset("sounds") ? "an" : "aus") : ""
+
+            Toggle {
+                objectName: "sounds"
+                width: parent.width
+                disabledReason: view.disabledReason
+                label: "klänge"
+                onWord: "an"
+                offWord: "aus"
+                checked: view.settings.value("sounds")
+                onToggled: {
+                    view.settings.set("sounds", checked);
+                    checked = Qt.binding(() => view.settings.value("sounds"));
                 }
             }
         }

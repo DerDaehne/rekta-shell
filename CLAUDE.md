@@ -241,6 +241,10 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   are files of their own (`-quiet`): `canberra-gtk-play --volume` lowers the person's notification channel for good, so nothing uses it.
   `libexec/rekta-session` puts `share/rekta-session` (a `kdeglobals` with the theme) before `XDG_CONFIG_DIRS`, so the theme is the
   default of the rekta session's programs alone, and one chosen in Plasma's settings wins.
+- `shell/services/Sounds.qml` plays the shell's own sounds, a `canberra-gtk-play` process each, so nothing is loaded or connected in
+  between; `shell/Notices/SoundBoard.qml` decides (Rekta's table of silence from the tokens, the setting `sounds`, Plasma's
+  `[Sounds]`), tested without audio in `tests/tst_sound.qml`. A KDE program plays its notifyrc sound itself and tells the server nothing
+  of it, so `unless-kde-plays.sh` looks there before a figure sounds. Try sounds only against a PipeWire of your own with a null sink.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into

@@ -1325,6 +1325,19 @@ TestCase {
         verify(hintOf("showRecent").endsWith("vorgabe: aus."));
     }
 
+    function test_the_session_place_offers_the_sounds_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
+        pivot().select(3);
+        verify(groupAt("klänge"));
+        verify(control("sounds").checked);
+        control("sounds").activate();
+        compare(written().sounds, false);
+        compare(host.shell.value("sounds"), false);
+        control("sounds").activate();
+        compare(written().sounds, true);
+        host.app.defaultsText = '{"sounds":false}';
+        verify(hintOf("sounds").endsWith("vorgabe: aus."));
+    }
+
     function test_a_value_that_differs_from_the_nix_default_names_the_default_in_the_hint() {
         host.app.defaultsText = '{"searchEscape":"back","background":"solid"}';
         compare(control("searchEscape").currentIndex, 1);
@@ -1345,7 +1358,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_group_heading_once() {
-        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["problem melden"]];
+        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["klänge", "problem melden"]];
         for (let place = 0; place < headings.length; place++) {
             turnTo(place);
             compare(spoken(page(place), Accessible.Heading), headings[place]);
@@ -1353,7 +1366,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_hint_once_and_no_hint_without_words() {
-        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["kommt"]];
+        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["ein klang", "kommt"]];
         for (let place = 0; place < openings.length; place++) {
             turnTo(place);
             const hints = spoken(page(place), Accessible.StaticText);

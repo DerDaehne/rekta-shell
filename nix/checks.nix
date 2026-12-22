@@ -993,6 +993,12 @@ in
         touch $out
       '';
 
+  # A notification of a KDE program sounds once: the program plays what its notifyrc names, the shell only what it does not.
+  kde-programs-keep-their-sound = pkgs.runCommand "rekta-shell-kde-programs-keep-their-sound" { } ''
+    sh ${../tests/unless-kde-plays.sh} ${../shell/Notices/unless-kde-plays.sh}
+    touch $out
+  '';
+
   # The tests measure Rekta's own picture against Rekta's own numbers, so their copies follow the pinned Rekta.
   rekta-sky-samples = pkgs.runCommand "rekta-shell-rekta-sky-samples" { } ''
     cmp ${self.inputs.rekta-design}/site/sky.webp ${../tests/pictures/rekta-sky.webp}
@@ -1174,6 +1180,7 @@ in
             programs.rekta-shell = {
               searchEscape = "back";
               showRecent = false;
+              sounds = false;
               contrast = "more";
               transparency = "reduce";
               ground = "black";
@@ -1264,8 +1271,8 @@ in
         echo "the module names a picture without being asked to" >&2
         exit 1
       fi
-      if grep -q -e searchEscape -e showRecent -e contrast -e transparency -e '"ground"' -e skyAccent -e theme $defaults; then
-        echo "the module names a search escape, showRecent, contrast, transparency, ground, sky accent or theme without being asked to" >&2
+      if grep -q -e searchEscape -e showRecent -e sounds -e contrast -e transparency -e '"ground"' -e skyAccent -e theme $defaults; then
+        echo "the module names a search escape, showRecent, sounds, contrast, transparency, ground, sky accent or theme without being asked to" >&2
         exit 1
       fi
       # The picture sky brings its theme dusk, unless the configuration names a theme.
@@ -1290,6 +1297,7 @@ in
         (withSettings {
           searchEscape = "back";
           showRecent = false;
+          sounds = false;
           contrast = "more";
           transparency = "reduce";
           ground = "black";
@@ -1297,8 +1305,8 @@ in
           theme = "dusk";
         }).programs.rekta-shell.package
       }/share/rekta-shell/defaults.json
-      grep -qF '"searchEscape":"back"' $chosen && grep -qF '"showRecent":false' $chosen && grep -qF '"contrast":"more"' $chosen && grep -qF '"transparency":"reduce"' $chosen && grep -qF '"ground":"black"' $chosen && grep -qF '"skyAccent":"himmel"' $chosen && grep -qF '"theme":"dusk"' $chosen || {
-        echo "the search escape, showRecent, contrast, transparency, ground, sky accent or theme option is not in the package defaults" >&2
+      grep -qF '"searchEscape":"back"' $chosen && grep -qF '"showRecent":false' $chosen && grep -qF '"sounds":false' $chosen && grep -qF '"contrast":"more"' $chosen && grep -qF '"transparency":"reduce"' $chosen && grep -qF '"ground":"black"' $chosen && grep -qF '"skyAccent":"himmel"' $chosen && grep -qF '"theme":"dusk"' $chosen || {
+        echo "the search escape, showRecent, sounds, contrast, transparency, ground, sky accent or theme option is not in the package defaults" >&2
         exit 1
       }
       # With both modules on, whichever rekta-settings comes first in PATH names the same defaults.

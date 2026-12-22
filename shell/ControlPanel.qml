@@ -72,6 +72,8 @@ PanelWindow {
     signal panelClosed
     // "sitzung …": the panel goes, and the session banner is to come.
     signal sessionAsked
+    signal refused
+    signal volumeSet
 
     // Opens the panel on a screen with a facet, or closes it when that facet shows there already.
     function toggle(onScreen: ShellScreen, index: int) {
@@ -174,6 +176,8 @@ PanelWindow {
             output: surface.sink
             input: surface.source
             displays: surface.brightness.displays
+            onRefused: surface.refused()
+            onVolumeSet: surface.volumeSet()
             onBrightnessChosen: (name, value) => surface.brightness.setBrightness(name, value)
             outputs: surface.audioDevices.filter(node => node.isSink)
             inputs: surface.audioDevices.filter(node => !node.isSink)

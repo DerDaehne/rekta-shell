@@ -35,6 +35,7 @@ QtObject {
             seeThroughStep: "slight",
             showRecent: true,
             skyAccent: "rose",
+            sounds: true,
             theme: "system",
             transparency: "system"
         })

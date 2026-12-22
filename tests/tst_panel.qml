@@ -2878,6 +2878,30 @@ TestCase {
         compare(sound.microphone.audio.volume, 0.49, "the microphone the same");
     }
 
+    function test_the_outputs_volume_is_told_as_set_at_each_key_and_once_the_pointer_lets_go_the_microphones_never() {
+        const sound = giveSound(controls);
+        showSettled(0);
+        const set = createTemporaryObject(spyComponent, testCase, { target: controls, signalName: "volumeSet" });
+        const slider = control("outputVolume");
+        slider.forceActiveFocus();
+        keyClick(Qt.Key_Right);
+        keyClick(Qt.Key_Right);
+        compare(set.count, 2);
+        const at = share => slider.mapToItem(scene, slider.width * share, slider.height / 2);
+        mousePress(scene, at(0.3).x, at(0.3).y);
+        mouseMove(scene, at(0.5).x, at(0.5).y);
+        mouseMove(scene, at(0.6).x, at(0.6).y);
+        compare(set.count, 2, "nothing while the pointer holds it");
+        const held = sound.speakers.audio.volume;
+        mouseRelease(scene, at(0.6).x, at(0.6).y);
+        compare(set.count, 3);
+        compare(sound.speakers.audio.volume, held, "the device has the new volume by then");
+        sound.speakers.audio.volume = 0.2;
+        control("inputVolume").forceActiveFocus();
+        keyClick(Qt.Key_Left);
+        compare(set.count, 3, "neither a change from elsewhere nor the microphone");
+    }
+
     function test_the_button_mutes_its_device_strikes_its_glyph_through_and_rests_the_slider_whose_value_says_stumm() {
         const sound = giveSound(controls);
         sound.speakers.audio.volume = 0.62;
@@ -4397,9 +4421,11 @@ TestCase {
 
     function test_an_empty_password_is_refused_at_the_field_and_escape_leaves_the_sheet_alone_of_the_panel() {
         const networks = giveNetworks(controls);
+        const refused = createTemporaryObject(spyComponent, testCase, { target: controls, signalName: "refused" });
         showLevel("network");
         mouseClick(rowsOf("networkRows")[3]);
         keyClick(Qt.Key_Return);
+        compare(refused.count, 1);
         verify(sheet().open);
         compare(findChild(sheet(), "password").error, "passwort fehlt");
         Prefs.motion = "on";

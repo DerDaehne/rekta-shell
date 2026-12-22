@@ -144,6 +144,17 @@ ShellRoot {
         launcher: appLauncher
         // A full-screen window on the primary screen, or "nicht stören": only critical ones toast.
         quiet: running.fullScreenOn(primary.screen) || sidePanel.doNotDisturb
+        onSounding: notification => sounds.board.arrived(notification)
+    }
+
+    Sounds {
+        id: sounds
+
+        on: settingsFiles.value("sounds")
+        musicPlays: music.player !== null
+        inCall: systemState.words.microphoneInUse
+        doNotDisturb: sidePanel.doNotDisturb
+        fullScreen: running.fullScreenOn(primary.screen)
     }
 
     Sky {
@@ -244,6 +255,8 @@ ShellRoot {
                 start.takeKeyboardBack();
         }
         onSessionAsked: sessionBanner.show("")
+        onRefused: sounds.board.refused()
+        onVolumeSet: sounds.board.volumeSet()
     }
 
     SessionSurface {
