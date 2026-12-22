@@ -199,6 +199,9 @@ Item {
             return;
         }
         const before = shown;
+        // Leaving before no state holds it, so that it never hides for a moment and takes its height anew without its width.
+        if (name === "")
+            leaving = true;
         shown = name;
         if (from)
             setBy = from;
@@ -239,7 +242,6 @@ Item {
         leftHidden = turnedOn[before] && hiddenStates[before] ? before : "";
         if (holdsFocus())
             setBy?.forceActiveFocus();
-        leaving = true;
         passage.leave();
         glideRoom(false);
     }

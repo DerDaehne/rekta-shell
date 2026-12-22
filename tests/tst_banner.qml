@@ -152,6 +152,24 @@ TestCase {
         verify(opening < 0.03, `opening strays ${opening}`);
     }
 
+    function test_it_stays_visible_from_the_end_of_its_state_or_a_press_on_hide_until_its_room_has_closed() {
+        Prefs.motion = "on";
+        banner.bannerStates = Object.assign({}, banner.bannerStates, { offline: Object.assign({ hideable: true }, banner.bannerStates.offline) });
+        const changes = [];
+        banner.visibleChanged.connect(() => changes.push([banner.visible, banner.height]));
+        for (const goes of [() => banner.hide(), () => banner.set("offline", false, {})]) {
+            banner.set("offline", false, {});
+            banner.set("offline", true, {});
+            tryVerify(() => banner.entry === 1 && banner.height === banner.contentHeight, 2000);
+            changes.length = 0;
+            goes();
+            verify(banner.leaving);
+            compare(changes, []);
+            tryVerify(() => !banner.leaving, 2000);
+            compare(changes, [[false, 0]], "it hides once, its room closed");
+        }
+    }
+
     function test_a_state_that_comes_back_as_the_banner_leaves_turns_it_round_and_its_room_opens_from_the_height_it_has() {
         Prefs.motion = "on";
         banner.set("offline", true, {});

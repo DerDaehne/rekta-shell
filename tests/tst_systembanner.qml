@@ -343,6 +343,26 @@ TestCase {
         verify(!model.shows(banner, false));
     }
 
+    // A window that is not mapped has no width.
+    function test_in_a_window_as_wide_as_it_is_mapped_the_banner_never_grows_on_its_way_out() {
+        Prefs.motion = "on";
+        banner.width = Qt.binding(() => banner.visible ? testCase.width : 0);
+        const heights = [];
+        banner.heightChanged.connect(() => heights.push(banner.height));
+        for (const goes of [() => banner.hide(), () => turn({ storageFull: false })]) {
+            turn({ storageFull: false });
+            turn({ storageFull: true, storageRemedy: true });
+            tryVerify(() => banner.entry === 1 && banner.height === banner.contentHeight, 2000);
+            const whole = banner.height;
+            heights.length = 0;
+            goes();
+            verify(banner.leaving);
+            tryVerify(() => !banner.leaving, 2000);
+            verify(Math.max(...heights) <= whole, `${whole} px, then up to ${Math.max(...heights)}`);
+            compare(banner.height, 0);
+        }
+    }
+
     function test_the_status_word_keeps_saying_a_hidden_state() {
         const words = createTemporaryObject(statusWordsComponent, testCase, { offline: true, storageFull: true });
         turn({ offline: true });
