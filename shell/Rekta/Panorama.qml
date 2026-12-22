@@ -264,8 +264,9 @@ Item {
     }
 
     // Sections side by side from the inset, or stacked top to bottom (rekta.css:1641–1653, :1261–1267).
+    // One that waits to be deleted can have lost what `reading` stored, `gone` with it: the set then reads undefined.
     function relayout() {
-        if (reading.gone)
+        if (reading.gone || !reading.wired)
             return;
         const sections = sectionItems();
         row.children.forEach(wire);

@@ -1648,6 +1648,17 @@ TestCase {
         verify(findChild(panorama, "reading").inSight === undefined, "the lost list stays as it was");
     }
 
+    // Its sections may still be there as well, and one that changes its height asks for the layout.
+    function test_a_panorama_that_lost_its_bookkeeping_lays_out_no_more() {
+        const panorama = makePanorama(2);
+        const section = panorama.sectionItems()[1];
+        const x = section.x;
+        findChild(panorama, "reading").wired = undefined;
+        panorama.facetRow = true;
+        panorama.relayout();
+        compare(section.x, x);
+    }
+
     // Contact sheets
 
     function test_contact_sheets_of_a_panorama_that_fits_and_one_that_overflows_in_both_themes() {
