@@ -786,6 +786,32 @@ TestCase {
             verifyPose(item, { angle: 0, lift: 0, fade: 1 }, "at rest");
     }
 
+    function test_a_pressed_tile_called_back_as_it_turns_away_comes_up_from_where_the_turn_had_let_it() {
+        first.visible = false;
+        second.visible = true;
+        const tile = named("summary");
+        const answer = findChild(tile, "press");
+        turner.go(second, third, {
+            pressed: tile
+        });
+        turner.paused = true;
+        tryVerify(() => answer.sink === 1, 5000);
+        const turn = turnOf(turner.leavingTurns, tile);
+        // The pressed tile turns last, partly after the next place has come: the call back lies before that.
+        turner.elapsed = (turn.at + turner.handOverAt) / 2;
+        const stood = answer.sink;
+        verify(!turner.handedOver && stood > 0 && stood < 1, `premise: it is on its way up, at ${stood}`);
+        const steps = [];
+        answer.sinkChanged.connect(() => steps.push(answer.sink));
+        turner.go(third, second, {
+            back: true
+        });
+        verify(!tile.pressed);
+        compare(answer.sink, stood, "without a jump");
+        tryVerify(() => answer.sink === 0, 5000);
+        verify(steps.every((step, index) => step <= (index > 0 ? steps[index - 1] : stood)), `it only comes up: ${steps}`);
+    }
+
     function test_a_place_sent_away_as_it_arrives_turns_out_from_where_its_parts_stand() {
         turnToSecond();
         turner.elapsed = turner.handOverAt;

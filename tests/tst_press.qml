@@ -323,4 +323,19 @@ TestCase {
         mouseRelease(testCase, below.x, below.y);
         compare(parts.acted, [data.tag, "below"]);
     }
+
+    function test_pressed_again_before_a_short_tap_has_sunk_whole_it_stays_down() {
+        const sinking = face("button");
+        const answer = findChild(part("button"), "answer");
+        const finger = touchEvent(sinking);
+        finger.press(0, sinking).commit();
+        finger.release(0, sinking).commit();
+        verify(answer.lettingGo, "the tap still sinks");
+        finger.press(0, sinking).commit();
+        tryVerify(() => sinking.scale === Tokens.rowPressScale, 5000);
+        wait(50);
+        verify(answer.held && sinking.scale === Tokens.rowPressScale, "held it stays down");
+        finger.release(0, sinking).commit();
+        tryVerify(() => sinking.scale === 1, 5000);
+    }
 }
