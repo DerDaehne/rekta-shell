@@ -193,7 +193,10 @@ TestCase {
         field.error = "only digits, please";
         compare(findChild(line, "arriving").running, false);
         compare(line.opacity, 1);
+        field.refuse();
+        compare(findChild(line, "arriving").running, false, "refused again, only the field waves");
         field.error = "";
+        compare(findChild(line, "arriving").running, false, "the hint is back at once");
         field.error = "only digits";
         verify(findChild(line, "arriving").running, "a new error arrives again");
     }
