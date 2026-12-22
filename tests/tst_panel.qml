@@ -56,6 +56,7 @@ TestCase {
     property NoticeBoard board
     property Toaster toaster
     readonly property easingCurve easeBase: ({ type: Easing.Bezier, bezierCurve: Tokens.easeBase })
+    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
 
     // What lies behind the panel: a place with a title, a line and the control that opened it.
     component Behind: Rectangle {
@@ -782,12 +783,12 @@ TestCase {
         compare(findChild(findChild(findChild(side, "pivot"), "title-1"), "word").color, Tokens.color.textContrastMedium);
     }
 
-    function test_it_slides_all_the_way_in_from_the_trailing_edge_over_duration_moderate_with_ease_out() {
+    function test_it_slides_all_the_way_in_from_the_trailing_edge_over_duration_moderate_with_ease_in() {
         Prefs.motion = "on";
         const comingIn = findChild(side, "comingIn");
         compare(comingIn.duration, Tokens.durationModerate);
         compare(comingIn.easing.type, Easing.Bezier);
-        compare(comingIn.easing.bezierCurve, Tokens.easeOut);
+        compare(comingIn.easing.bezierCurve, Tokens.easeIn);
         side.show(0);
         const panel = findChild(side, "panel");
         compare(panel.x, 900, "it starts wholly beyond the trailing edge");
@@ -818,6 +819,39 @@ TestCase {
         verify(!side.open);
         compare(side.entry, 0, "wholly beyond the trailing edge again");
         compare(panel.x, 900);
+    }
+
+    // Whatever turns it round or lets it go midway, it arrives from where it stands, on ease-in.
+    function test_the_panel_arrives_on_ease_in_from_where_it_stands_data() {
+        return [{ tag: "from away", way: "show" }, { tag: "shown again while it leaves", way: "reverse" },
+            { tag: "a finger let go before half", way: "finger" }, { tag: "a swipe let go past half", way: "swipe" }];
+    }
+
+    function test_the_panel_arrives_on_ease_in_from_where_it_stands(data) {
+        if (data.way !== "show" && data.way !== "swipe")
+            showSettled(0);
+        Prefs.motion = "on";
+        const comingIn = findChild(side, "comingIn");
+        const ticks = Glide.ticks(testCase);
+        let letGo = () => side.show(0);
+        if (data.way === "reverse") {
+            side.close();
+            tryVerify(() => side.entry < 0.6, Tokens.durationModerate * 4, "on its way out");
+        } else if (data.way === "finger") {
+            letGo = pullSideways(0.4 * side.panelWidth, true);
+        } else if (data.way === "swipe") {
+            side.drawIn(0.6);
+            letGo = () => side.letGoIn();
+        }
+        const from = data.way === "show" ? 0 : side.entry;
+        const since = Date.now();
+        const steps = Glide.record(side, "entry");
+        letGo();
+        tryVerify(() => !comingIn.running && side.entry === 1, Tokens.durationModerate * 4, "it has come in");
+        const onTheWay = [{ steps, from, to: 1 }];
+        const stray = Glide.strayOf(onTheWay, Tokens.durationModerate, easeIn, since, ticks);
+        verify(stray < 0.03, `from ${from}: strays ${stray}`);
+        verify(steps.every(step => step.value >= from), "it never jumps back behind where it stood");
     }
 
     function test_shown_again_while_it_leaves_it_comes_back() {

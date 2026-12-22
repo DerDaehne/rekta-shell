@@ -5,9 +5,9 @@ import Rekta
 
 // The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1155), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
-// the trailing edge over duration-moderate with ease-out and leaves the way it came in 0.8 × that, as a sheet leaves
-// (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1183–1194) nothing beside it is shaded
-// or blocked and it arrives on ease-out. Its pivot picks a facet. Escape, its close button at the top trailing corner
+// the trailing edge over duration-moderate with ease-in and leaves the way it came in 0.8 × that with ease-out, as a sheet
+// does (motion.md, "Sheets"); unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1183–1194) nothing beside it is
+// shaded or blocked. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:432–438), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
 // first. A swipe from its host (drawIn(), drawOut()) moves it as a finger on it does. Focus starts at the first control
 // of the facet in sight, Tab and ↑ ↓ move through the controls, and once the panel has gone the focus goes back. A sheet
@@ -330,7 +330,7 @@ FocusScope {
         to: 1
         duration: Tokens.durationModerate
         easing.type: Easing.Bezier
-        easing.bezierCurve: Tokens.easeOut
+        easing.bezierCurve: Tokens.easeIn
     }
 
     NumberAnimation {
