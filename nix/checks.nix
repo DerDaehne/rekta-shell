@@ -469,8 +469,8 @@ in
   # move at those old durations; no other file may. A rectangle is square except a tile (2px) and the round parts built on
   # its radius, so any other radius is a rectangle Rekta does not draw.
   rekta-aliases-unread = pkgs.runCommand "rekta-shell-rekta-aliases-unread" { } ''
-    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\bbeadsTrack\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
-      echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, beadsTrack, rowHeight, surface2 or a soft status role)" >&2
+    if grep -rnE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bradius[SML]\b|\bbeads(Track|Spacing|Fade)\b|\bdurationBeads\b|\bturnstileAngle\b|\bfontWeightBold\b|\browHeight\b|\bsurface2\b|\b[a-z][A-Za-z]*Soft\b' ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
+      echo "the shell reads a deprecated Rekta alias (radiusS, radiusM, radiusL, a value of the beads, turnstileAngle, fontWeightBold, rowHeight, surface2 or a soft status role)" >&2
       exit 1
     fi
     readers=$(grep -rlE --include='*.qml' --include='*.js' --exclude=Tokens.qml '\bduration(Float|PivotGlide|PivotSize)\b' ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin} |
@@ -488,7 +488,7 @@ in
     touch $out
   '';
 
-  # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:266–278)
+  # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:267–279)
   # from its text: every list names ss02 or comes from Typeface, and a text that sets a family sets its list beside it.
   typeface-sets-ss02 = pkgs.runCommand "rekta-shell-typeface-sets-ss02" { } ''
     files=$(find ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')
