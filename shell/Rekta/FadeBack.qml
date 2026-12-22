@@ -38,7 +38,7 @@ QtObject {
     }
 
     // How much of the splash still shows `elapsed` ms after it closed: all of it as it closes, nothing once gone.
-    // ponytail: ease-out, as the windows once stepped back, is the shell's from before Rekta had this transition; 0.6.0
+    // ponytail: ease-out, as the windows once stepped back, is the shell's from before Rekta had this transition; Rekta
     // fades the loading screen to the ground with ease-landing (motion.md:372).
     function splashOpacity(elapsed: real): real {
         return 1 - along(0, 1, elapsed, Tokens.durationModerate, easeOut);

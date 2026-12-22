@@ -138,7 +138,8 @@ Row {
             color: Tokens.color.hover
             opacity: (button.hovered || button.pressed) && !button.disabled ? 1 : 0
 
-            // The stylesheet eases the background colour; the primary's overlay is an image and changes at once.
+            // The primary's overlay changes at once. ponytail: Rekta's fades over duration-short (rekta.css:372, :379–380,
+            // :1481); take that.
             Behavior on opacity {
                 enabled: button.variant !== "primary"
 

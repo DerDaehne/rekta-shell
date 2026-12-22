@@ -1062,7 +1062,7 @@ FocusScope {
     }
 
     // A window comes or goes: as for the pinned apps, the tiles of windows gone leave, the others glide to their places
-    // and those of new windows arrive (motion.md:351, 117); at once while the Start is hidden or turns. The pinned apps'
+    // and those of new windows arrive (motion.md:351, :234); at once while the Start is hidden or turns. The pinned apps'
     // motion is the same one, so whatever takes the Start's parts finds every tile at rest.
     function followRunning() {
         const next = running;

@@ -190,7 +190,7 @@ Item {
         radius: Tokens.radiusTile
         color: Qt.tint(tile.fillColor, tile.fillFrom)
 
-        // Hover tints a tile that opens (rekta.css:1478); it is an image in the stylesheet, so it changes at once.
+        // Hover tints a tile that opens, at once. ponytail: Rekta's fades over duration-short (rekta.css:129, :1478); take that.
         Rectangle {
             objectName: "tint"
             anchors.fill: parent
