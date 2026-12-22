@@ -547,6 +547,32 @@ TestCase {
         finger.release(0, view, 100, 100).commit();
     }
 
+    function test_any_button_held_keeps_the_settling_rows_where_they_show() {
+        const at = makeSettlingTaps();
+        const held = shiftOf(at.row);
+        mousePress(view, 100, at.y, Qt.RightButton);
+        wait(150);
+        compare(shiftOf(at.row), held);
+        mouseRelease(view, 100, at.y, Qt.RightButton);
+        tryVerify(() => !view.elastic.running);
+    }
+
+    // Qt moves the content by half of what a finger pulls past the end.
+    function test_a_pull_past_the_end_gives_as_much_as_a_wheel_asking_for_twice_what_shows() {
+        const end = view.contentHeight - view.height;
+        view.contentY = end;
+        const last = rows()[rows().length - 1];
+        view.elastic.answer(0, 40);
+        view.elastic.step(16);
+        const byWheel = shiftOf(last);
+        verify(byWheel < -1);
+        view.elastic.rest();
+        view.contentY = end + 20;
+        view.elastic.step(16);
+        compare(shiftOf(last), byWheel);
+        view.contentY = end;
+    }
+
     function test_a_press_whose_release_never_comes_leaves_nothing_shifted_data() {
         return [
             { tag: "the rows go", lose: () => Array.from(findChild(view, "column").children).find(item => item instanceof Repeater).model = 0 },
