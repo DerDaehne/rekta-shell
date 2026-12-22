@@ -138,6 +138,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         scene = createTemporaryObject(sceneComponent, testCase);
@@ -146,6 +148,7 @@ TestCase {
     }
 
     function cleanup() {
+        Prefs.contrast = "system";
         Prefs.motion = "system";
         Prefs.theme = "system";
         Prefs.density = "auto";
@@ -170,6 +173,30 @@ TestCase {
     function type(text: string) {
         for (const character of text)
             keyClick(character);
+    }
+
+    function test_the_active_option_is_tinted_alone_after_a_press_and_wears_the_ring_once_a_key_leads_there_or_under_more_contrast() {
+        const watch = createTemporaryObject(watchComponent, scene);
+        verify(watch !== null);
+        mouseClick(input(combo));
+        type(testCase.apps[0].label[0]);
+        const active = () => rows(combo)[combo.active];
+        verify(active().active);
+        const ring = () => findChild(active(), "ring").visible;
+        verify(!ring(), "its tint says it");
+        Prefs.contrast = "more";
+        verify(ring(), "the tint is too quiet alone");
+        Prefs.contrast = "normal";
+        verify(!ring());
+        keyClick(Qt.Key_Down);
+        verify(ring(), "a key led there");
+        verify(input(combo).activeFocus);
+    }
+
+    Component {
+        id: watchComponent
+
+        InputWatch {}
     }
 
     function focusAndType(of: var, text: string) {

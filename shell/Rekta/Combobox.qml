@@ -313,6 +313,7 @@ FocusScope {
 
         FocusRing {
             shown: input.activeFocus
+            caret: !input.readOnly
         }
     }
 

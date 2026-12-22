@@ -35,7 +35,7 @@ PanelWindow {
         if (name === "storage")
             host.cleanUp();
         else
-            controlPanel.openAt(primaryScreen, states.places[name], true);
+            controlPanel.openAt(primaryScreen, states.places[name]);
     }
 
     signal cleanUp
@@ -62,6 +62,8 @@ PanelWindow {
         barWords: host.barWords
         remedy: name => host.runRemedy(name)
     }
+
+    InputWatch {}
 
     Connections {
         target: host.states

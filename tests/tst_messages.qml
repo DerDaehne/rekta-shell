@@ -186,6 +186,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         time = 0;

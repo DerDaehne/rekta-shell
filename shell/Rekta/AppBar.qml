@@ -494,7 +494,7 @@ Rectangle {
     // A press on the bar lies outside the surfaces its controls opened, and the compositor leaves a popup open for a
     // press in the window it belongs to, so the bar closes them itself (states.md, "Floating surfaces": a click outside
     // closes).
-    PressHidesTips {
+    InputWatch {
         onPressed: at => bar.dismissFloats(at)
     }
 

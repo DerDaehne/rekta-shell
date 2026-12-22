@@ -351,4 +351,6 @@ FocusScope {
             }
         }
     }
+
+    InputWatch {}
 }

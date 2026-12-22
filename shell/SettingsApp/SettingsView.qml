@@ -852,4 +852,6 @@ FocusScope {
         y: place?.y ?? 0
         side: place?.side ?? "above"
     }
+
+    InputWatch {}
 }

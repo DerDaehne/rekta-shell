@@ -120,6 +120,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         scene = createTemporaryObject(sceneComponent, testCase);
@@ -585,7 +587,7 @@ TestCase {
 
     function test_everything_works_from_the_keyboard() {
         const one = givePlayer();
-        side.show(0, false);
+        side.show(0);
         verify(part("previous").activeFocus, "the focus starts at previous");
         keyClick(Qt.Key_Space);
         keyClick(Qt.Key_Tab);
@@ -602,7 +604,7 @@ TestCase {
 
     function test_with_two_players_the_keyboard_starts_at_the_select() {
         controls.choice.players = [player({ identity: "Firefox", playbackState: PlayerChoice.Paused }), player()];
-        side.show(0, false);
+        side.show(0);
         verify(part("player").activeFocus);
         keyClick(Qt.Key_Return);
         verify(part("player").expanded, "Enter opens it");
@@ -637,12 +639,13 @@ TestCase {
 
     function test_opening_the_panel_brings_no_tip_on_the_first_button_and_the_keyboard_brings_the_next_ones() {
         givePlayer();
-        side.show(0, false);
+        side.show(0);
         compare(Tips.target, null, "opened by the keyboard, the focus it sets brings no tip");
         side.close();
         tryCompare(side, "open", false);
         Tips.hide();
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         verify(part("previous").activeFocus);
         compare(Tips.target, null, "nor opened by a pointer");
         keyClick(Qt.Key_Tab);

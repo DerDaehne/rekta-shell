@@ -16,6 +16,8 @@ Tile {
     property string glyph
     // The best hit of a search, which Enter starts.
     property bool best: false
+    // Enter would take it now, the focus being in the search field.
+    property bool entered: false
     // How many unseen notifications the app has.
     property int unseen: 0
     // The count the tile shows, which follows `unseen` through the tile's news.
@@ -26,6 +28,15 @@ Tile {
     property string shownLine
 
     opens: true
+    // Its words say that Enter takes it; more contrast adds the ring, whatever led there (accessibility.md, "When the ring shows").
+    FocusRing {
+        objectName: "entryRing"
+        parent: tile
+        onFill: true
+        entry: true
+        shown: tile.entered && Prefs.moreContrast
+    }
+
     // The name is read first, then the count, then the line in sight (tiles.md:157–159; site/index.html:939).
     Accessible.name: [name, shown > 0 ? `${shown} ungelesen` : "", lineText.visible ? shownLine : ""].filter(part => part !== "").join(", ")
     Accessible.description: best ? "bester treffer" : ""

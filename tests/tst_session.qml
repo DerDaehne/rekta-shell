@@ -132,6 +132,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         asked = [];
@@ -320,6 +322,19 @@ TestCase {
         }
         sessionBanner.show("all");
         verify(button("lock").activeFocus, "all");
+    }
+
+    function test_opened_by_a_press_no_action_wears_a_ring_until_an_arrow_moves_on() {
+        KeyboardHand.pressed();
+        sessionBanner.show("");
+        verify(button("lock").activeFocus);
+        verify(!findChild(button("lock"), "ring").visible);
+        keyClick(Qt.Key_Right);
+        verify(!button("lock").activeFocus);
+        const ringed = actionNames.filter(name => findChild(button(name), "ring").visible);
+        compare(ringed.length, 1, "the arrow brings it");
+        mouseClick(findChild(sessionBanner, "banner"), 2, 2);
+        compare(actionNames.filter(name => findChild(button(name), "ring").visible).length, 0, "a press on the banner takes it");
     }
 
     function test_escape_closes_it_and_the_focus_goes_back_to_where_it_was() {

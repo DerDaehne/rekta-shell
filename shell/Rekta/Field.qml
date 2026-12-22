@@ -154,7 +154,9 @@ Column {
         }
 
         FocusRing {
+            objectName: "ring"
             shown: input.activeFocus
+            caret: !input.readOnly
         }
     }
 

@@ -95,7 +95,7 @@ TestCase {
                     OverflowTip {}
                 }
 
-                PressHidesTips {}
+                InputWatch {}
             }
 
             Tooltip {
@@ -148,6 +148,8 @@ TestCase {
     property Tooltip tooltip
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         scene = createTemporaryObject(sceneComponent, testCase);
         tooltip = findChild(scene, "tooltip");

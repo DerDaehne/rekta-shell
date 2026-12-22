@@ -73,7 +73,7 @@ Row {
     onActiveFocusChanged: {
         if (tip === "")
             return;
-        if (activeFocus && !ring.hiddenByHost)
+        if (activeFocus && KeyboardHand.brings())
             Tips.show(box, tip);
         else
             Tips.leave(box);

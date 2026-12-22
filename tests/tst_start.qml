@@ -221,6 +221,8 @@ TestCase {
     property var turner
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop|Unable to assign/);
         // Without motion unless a test is about it: the keys and their targets are the same either way.
         Prefs.motion = "off";
@@ -243,6 +245,7 @@ TestCase {
     }
 
     function cleanup() {
+        Prefs.contrast = "system";
         Prefs.ground = "normal";
         Prefs.contrast = "system";
         testCase.width = 1600;
@@ -2197,6 +2200,30 @@ TestCase {
             verify(!findChild(tile, "bestHit").visible);
         }
         compare(tiles[1].x, 2 * (Tokens.tileUnit + Tokens.spaceS), "the next hit follows the wide one");
+    }
+
+    function test_under_more_contrast_the_best_hit_wears_the_ring_while_the_line_has_the_focus_also_after_a_press() {
+        openWithApps();
+        typeNow("k");
+        const [best, next] = start.hitTiles();
+        mouseClick(findChild(start, "line"));
+        verify(!findChild(best, "entryRing").visible, "at normal contrast its words say it");
+        Prefs.contrast = "more";
+        verify(findChild(best, "entryRing").visible);
+        verify(!findChild(next, "entryRing").visible, "Enter takes only the best");
+        keyClick(Qt.Key_Down);
+        keyClick(Qt.Key_Right);
+        verify(next.activeFocus && !findChild(best, "entryRing").visible, "Enter takes the tile in focus now");
+    }
+
+    function test_under_more_contrast_the_best_row_wears_the_ring_while_the_line_has_the_focus() {
+        openWithEverything();
+        typeNow("e");
+        Prefs.contrast = "more";
+        const rings = start.searchRows().map(row => findChild(row, "entryRing").visible);
+        verify(rings.length > 1);
+        compare(rings.filter(shown => shown).length, 1);
+        verify(rings[0]);
     }
 
     function test_enter_from_the_line_starts_exactly_the_marked_best_hit_and_arrows_move_on_from_it() {

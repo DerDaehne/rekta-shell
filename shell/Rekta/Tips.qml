@@ -5,7 +5,7 @@ import QtQuick
 // the pointer has rested on its control for tip-delay, at once when focus arrives by keyboard or when moving on from
 // another tip; controls report only a mouse or pen, and a tap of a finger on a disabled app-bar control shows its
 // reason at once and leaves it standing. Escape (key layer 45), a press, scrolling or leaving hide it; a host lays
-// PressHidesTips over its window and reports scrolling with hide(). A Tooltip draws it.
+// InputWatch over its window and reports scrolling with hide(). A Tooltip draws it.
 QtObject {
     id: tips
 

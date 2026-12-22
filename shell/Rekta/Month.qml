@@ -14,8 +14,6 @@ Item {
     // The day the keys are on; its month is the one shown.
     property date cursor: today
     property var locale: Qt.locale()
-    // The ring shows on the keys' day once a key has moved it, as on a menu opened by a click.
-    property bool showsFocus: false
     property string previousWord: "previous month"
     property string nextWord: "next month"
     property string weekWord: "woche"
@@ -33,7 +31,6 @@ Item {
 
     function move(to: date) {
         cursor = to;
-        showsFocus = true;
     }
 
     // Takes a KeyEvent, or anything with its key and modifiers.
@@ -200,11 +197,10 @@ Item {
             // On the cell's edge, as rekta-core rings the keys' day (`rk__focus_ring(c, cell, 0)`,
             // core/src/controls.c:926).
             FocusRing {
+                objectName: "ring"
                 offset: 0
-                shown: month.activeFocus && month.showsFocus && Calendar.sameDay(parent.day, month.cursor)
+                shown: month.activeFocus && Calendar.sameDay(parent.day, month.cursor)
             }
         }
     }
-
-    PressHidesTips {}
 }

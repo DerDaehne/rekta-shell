@@ -151,6 +151,7 @@ Item {
         objectName: "ring"
         offset: -Geometry.focusRingInsetInRow
         shown: row.ringed
+        entry: true
         border.color: row.chosen ? Tokens.color.textOnAccent : Tokens.color.focus
     }
 

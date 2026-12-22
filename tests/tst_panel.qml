@@ -464,6 +464,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         commands = [];
@@ -1423,7 +1425,7 @@ TestCase {
     function test_closed_while_a_swipe_draws_it_in_the_same_swipe_moving_on_opens_it_no_more() {
         Prefs.motion = "on";
         side.drawIn(0.4);
-        side.toggle(0, false);
+        side.toggle(0);
         tryCompare(side, "open", false, Tokens.durationModerate * 4);
         side.drawIn(0.5);
         verify(!side.open, "the swipe moving on after the close leaves it away");
@@ -1469,7 +1471,7 @@ TestCase {
     function test_closed_while_a_swipe_draws_it_in_it_goes_and_its_letting_go_brings_it_back_no_more() {
         Prefs.motion = "on";
         side.drawIn(0.8);
-        side.toggle(0, false);
+        side.toggle(0);
         verify(findChild(side, "passage").leaving, "it goes");
         side.letGoIn();
         verify(!findChild(side, "passage").arriving, "the letting go does not bring it back");
@@ -1686,7 +1688,8 @@ TestCase {
     }
 
     function test_opened_by_a_pointer_no_control_shows_a_focus_ring_until_a_key_is_pressed() {
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         verify(control("dark").activeFocus, "the focus is on the first control all the same");
         compare(ringsShowing(control("dark")), 0);
         keyClick(Qt.Key_Tab);
@@ -1739,7 +1742,8 @@ TestCase {
 
     function test_the_activation_of_the_window_after_a_pointer_open_keeps_the_rings_away() {
         const window = createTemporaryObject(windowedComponent, testCase);
-        window.panel.show(0, true);
+        KeyboardHand.pressed();
+        window.panel.show(0);
         window.show();
         window.requestActivate();
         tryVerify(() => window.active);
@@ -1748,7 +1752,8 @@ TestCase {
     }
 
     function test_a_key_on_the_pivot_after_a_pointer_open_brings_its_ring() {
-        side.show(1, true);
+        KeyboardHand.pressed();
+        side.show(1);
         const pivot = findChild(side, "pivot");
         verify(pivot.activeFocus);
         compare(ringsShowing(pivot), 0);
@@ -1756,37 +1761,38 @@ TestCase {
         compare(ringsShowing(pivot), 1, "the arrow moved the selection, and the keyboard has a ring");
     }
 
-    function test_space_on_a_toggle_button_after_a_pointer_open_brings_the_ring() {
-        side.show(0, true);
+    function test_space_on_a_toggle_button_after_a_pointer_open_acts_and_brings_no_ring_as_it_moves_nothing() {
+        KeyboardHand.pressed();
+        side.show(0);
         control("dark").forceActiveFocus();
-        // The focus move above would bring the ring on its own; the key is what is under test.
-        side.ringsHidden = true;
         compare(ringsShowing(control("dark")), 0);
         keyClick(Qt.Key_Space);
-        compare(ringsShowing(control("dark")), 1, "the control took the key itself, and the keyboard has a ring");
+        compare(ringsShowing(control("dark")), 0);
+        keyClick(Qt.Key_Tab);
+        compare(ringsShowing(side), 1, "the next key moves the focus");
     }
 
     function test_an_arrow_on_a_slider_after_a_pointer_open_brings_the_ring() {
         giveSound(controls);
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         const slider = control("outputVolume");
         slider.forceActiveFocus();
-        // The focus move above would bring the ring on its own; the key is what is under test.
-        side.ringsHidden = true;
         compare(ringsShowing(slider), 0);
         keyClick(Qt.Key_Right);
         compare(ringsShowing(slider), 1, "the slider took the key itself, and the keyboard has a ring");
     }
 
     function test_shift_tab_after_a_pointer_open_brings_the_ring() {
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         keyClick(Qt.Key_Tab, Qt.ShiftModifier);
         verify(findChild(side, "pivot").activeFocus);
         compare(ringsShowing(findChild(side, "pivot")), 1);
     }
 
     function test_opened_by_the_keyboard_the_first_control_shows_its_focus_ring() {
-        side.show(0, false);
+        side.show(0);
         compare(ringsShowing(control("dark")), 1);
     }
 
@@ -2282,7 +2288,8 @@ TestCase {
                 giveSound(panel.controls);
                 giveDisplays(panel.controls);
                 giveBattery(panel.controls, look[1]);
-                panel.show(0, true);
+                KeyboardHand.pressed();
+                panel.show(0);
                 waitForRendering(contact);
                 grabImage(contact).save(`panel-battery-tile-sheet-${look[0]}-${theme}.png`);
                 findChild(contact, "batteryTile").forceActiveFocus();
@@ -2702,7 +2709,8 @@ TestCase {
                 giveBattery(panel.controls);
                 giveDisplays(panel.controls);
                 panel.controls.wide = frame.wide;
-                panel.show(0, true);
+                KeyboardHand.pressed();
+                panel.show(0);
             }
             waitForRendering(sheet);
             grabImage(sheet).save(`panel-sizes-sheet-${theme}.png`);
@@ -2982,6 +2990,7 @@ TestCase {
         verify(!tip.visible, "a press on the slider hides it");
         verify(sound.speakers.audio.volume < 0.5, "and the slider takes the press");
         mouseRelease(slider, slider.width / 4, slider.height / 2);
+        KeyboardHand.led();
         control("inputMute").forceActiveFocus();
         verify(tip.visible);
         const ground = findChild(side, "ground");
@@ -3603,7 +3612,8 @@ TestCase {
     function test_revealing_a_place_after_a_pointer_open_shows_no_ring_on_its_control_until_a_key() {
         const place = controls.places.doNotDisturb;
         const toggle = control("doNotDisturb");
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(place);
         verify(toggle.activeFocus, "the focus is on the switch all the same");
         compare(ringsShowing(toggle), 0, "no ring and so no tip");
@@ -3614,7 +3624,7 @@ TestCase {
     function test_revealing_a_place_after_a_keyboard_open_shows_the_ring_on_its_control_at_once() {
         const place = controls.places.doNotDisturb;
         const toggle = control("doNotDisturb");
-        side.show(0, false);
+        side.show(0);
         side.reveal(place);
         verify(toggle.activeFocus);
         compare(ringsShowing(toggle), 1);
@@ -3623,11 +3633,13 @@ TestCase {
     function test_a_second_pointer_open_of_a_place_after_closing_shows_no_ring_either() {
         const place = controls.places.doNotDisturb;
         const toggle = control("doNotDisturb");
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(place);
         side.close();
         tryVerify(() => !side.open);
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(place);
         compare(ringsShowing(toggle), 0);
     }
@@ -3743,7 +3755,8 @@ TestCase {
         keyClick(Qt.Key_Escape);
         side.close();
         tryVerify(() => !side.open);
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(findChild(controls, "sound"));
         verify(select.activeFocus);
         compare(Tips.target, null, "focus a pointer gave shows none");
@@ -4316,6 +4329,7 @@ TestCase {
         mouseClick(rowsOf("networkRows")[3]);
         verify(sheet().open);
         const close = findChild(sheet(), "close");
+        KeyboardHand.led();
         close.forceActiveFocus();
         const tip = named("tip");
         verify(tip.visible);
@@ -4664,7 +4678,7 @@ TestCase {
         giveNetworks(controls);
         const level = findChild(controls, "network");
         compare(controls.places.connections, level);
-        side.show(0, false);
+        side.show(0);
         side.reveal(controls.places.connections);
         verify(level.open, "the level of netz stands");
         verify(control("wifiSwitch").activeFocus, "the focus on wlan");
@@ -5767,7 +5781,8 @@ TestCase {
         giveAreas(true);
         controls.ownProcessId = 1000;
         Prefs.motion = "on";
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         const level = findChild(controls, "sound");
         side.reveal(level);
         verify(findChild(side, "passage").arriving, "premise: the panel is coming in");
@@ -5922,7 +5937,8 @@ TestCase {
         giveSound(controls);
         Prefs.motion = "on";
         const level = findChild(controls, "sound");
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(controls.places.sound);
         verify(findChild(side, "passage").arriving, "the panel comes in");
         verify(level.open, "with the level standing");
@@ -5932,7 +5948,8 @@ TestCase {
         side.reveal(findChild(controls, "session"));
         level.leave();
         verify(!level.open);
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(controls.places.sound);
         verify(level.open, "the open panel opens it");
         verify(growthOf(level).running && growthOf(level).item === level, "growing out of its tile");
@@ -5952,7 +5969,8 @@ TestCase {
         keyClick(Qt.Key_Return);
         verify(level.open && !growth.running);
         Prefs.motion = "on";
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(controls.places.sound);
         verify(level.open, "it stays open");
         verify(!growth.running, "and does not grow out of its tile again");
@@ -6005,7 +6023,8 @@ TestCase {
     function test_a_word_that_leads_to_a_place_while_a_level_stands_closes_that_level_and_opens_the_place() {
         giveSound(controls);
         const level = showLevel("sound");
-        side.show(0, true);
+        KeyboardHand.pressed();
+        side.show(0);
         side.reveal(controls.places.doNotDisturb);
         verify(!level.open, "the level gives way");
         verify(findChild(controls, "quiet").open, "the place's level stands");
@@ -6536,7 +6555,8 @@ TestCase {
             const levels = frames.map(frame => {
                 const panel = findChild(frame, "panel");
                 giveSound(panel.controls);
-                panel.show(0, true);
+                KeyboardHand.pressed();
+                panel.show(0);
                 verify(!findChild(panel, "scroller").interactive, "all of it in sight");
                 return findChild(panel.controls, "sound");
             });
@@ -6616,7 +6636,8 @@ TestCase {
             const panel = findChild(contact, "panel");
             giveSound(panel.controls);
             giveStreams(panel.controls);
-            panel.show(0, true);
+            KeyboardHand.pressed();
+            panel.show(0);
             panel.reveal(findChild(panel.controls, "sound"));
             waitForRendering(contact);
             tryVerify(() => shownRows(findChild(contact, "sound")).filter(row => row.objectName === "stream").length === 3);
@@ -6655,7 +6676,8 @@ TestCase {
                 panel.controls.quiet.clock = () => Date.UTC(2026, 10, 8, 13, 0);
                 panel.controls.quiet.zoneOffset = () => 60;
                 panel.controls.quiet.choose("hour");
-                panel.show(0, true);
+                KeyboardHand.pressed();
+                panel.show(0);
                 waitForRendering(contact);
                 verify(!findChild(panel, "scroller").interactive, `${theme} ${density}: no scroll`);
                 grabImage(contact).save(`panel-sheet-${theme}-${density}.png`);
@@ -6752,13 +6774,13 @@ TestCase {
         showSettled(0);
         Prefs.motion = "on";
         const passage = findChild(side, "passage");
-        side.toggle(0, false);
+        side.toggle(0);
         verify(passage.leaving);
         passage.pause();
         side.entry = 0.6;
-        side.toggle(0, false);
+        side.toggle(0);
         verify(side.open && passage.arriving, "called back");
-        side.toggle(0, false);
+        side.toggle(0);
         verify(passage.leaving, "and sent away again");
         tryVerify(() => !side.open, 2000);
     }

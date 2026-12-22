@@ -2534,6 +2534,7 @@ FocusScope {
                         unseen: start.unseen[appId] ?? 0
                         line: start.lines[appId] ?? ""
                         best: index === 0
+                        entered: best && line.activeFocus
                         columns: best ? 2 : 1
                         hasMenu: start.pinFile !== null
                         onActivated: start.press(hitTile, () => start.launchApp(hitTile.appId))
@@ -2590,6 +2591,7 @@ FocusScope {
 
                                 required property int index
 
+                                entered: best && line.activeFocus
                                 visible: madeRow.index < Math.min(group.worded, group.rows.length)
                                 onActivated: start.chooseRow(madeRow.entry)
                             }
@@ -2740,4 +2742,6 @@ FocusScope {
             }
         }
     }
+
+    InputWatch {}
 }

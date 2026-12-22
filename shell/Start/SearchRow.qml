@@ -11,6 +11,8 @@ MenuItem {
     property var entry: null
     // The best hit of the search, which Enter acts on.
     readonly property bool best: row.entry?.best === true
+    // Enter would take it now, the focus being in the search field.
+    property bool entered: false
     // As a tile that opens: the arrow keys reach it.
     readonly property bool opens: true
 
@@ -57,5 +59,13 @@ MenuItem {
         font.pixelSize: Tokens.fontSizeXs
         lineHeightFactor: Tokens.lineHeightCompact
         wrapMode: Text.NoWrap
+    }
+
+    // Its words say that Enter takes it; more contrast adds the ring, whatever led there (accessibility.md, "When the ring shows").
+    FocusRing {
+        objectName: "entryRing"
+        parent: row
+        entry: true
+        shown: row.entered && Prefs.moreContrast
     }
 }

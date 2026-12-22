@@ -26,8 +26,6 @@ FocusScope {
     readonly property alias currentIndex: pivot.currentIndex
     // From show() until it has gone; a host shows its surface while this holds.
     property bool open: false
-    // Opened by a pointer: no focus ring shows until a key is pressed (`:focus-visible`).
-    property bool ringsHidden: false
     // A text cut short in it shows whole in its tip (states.md:275–276), which its own tooltip draws.
     readonly property bool overflowTips: true
     // Where the lists of its selects float (FloatAnchor).
@@ -56,7 +54,7 @@ FocusScope {
     signal closed
 
     // Opens on a facet, or turns to it while open; while it leaves, or a swipe draws it in, it comes in.
-    function show(index: int, byPointer: bool) {
+    function show(index: int) {
         if (!open) {
             appear(index);
             // What changed while it was away takes its place first, so that the bands lie where the parts do.
@@ -64,13 +62,11 @@ FocusScope {
             arrival.rise();
         } else {
             pivot.select(index);
-            ringsHidden = byPointer;
             if (!passage.leaving && !drawingIn)
                 return;
         }
         endSwipeIn();
         passage.arrive();
-        ringsHidden = byPointer;
         // Opening put the focus there, so no tip comes up over the panel's title.
         Tips.holdBack(focusFirst());
     }
@@ -127,7 +123,7 @@ FocusScope {
             return;
         if (!open) {
             appear(0);
-            ringsHidden = true;
+            KeyboardHand.pressed();
             drawingIn = true;
         }
         entry = Math.min(Math.max(0, share), 1);
@@ -188,11 +184,11 @@ FocusScope {
     }
 
     // Closes when that facet shows already, else shows it.
-    function toggle(index: int, byPointer: bool) {
+    function toggle(index: int) {
         if (open && !passage.leaving && currentIndex === index)
             close();
         else
-            show(index, byPointer);
+            show(index);
     }
 
     // While the panel is away a new facet is simply there as it comes: the facet does not slide in.
@@ -210,11 +206,6 @@ FocusScope {
         const target = first && holds(first) && first !== closeButton ? first : pivot;
         target.forceActiveFocus(Qt.TabFocusReason);
         return target;
-    }
-
-    // The control that holds the focus tells the panel of every key before its own handlers see it, also one it takes.
-    function watchKeysOf(item: Item) {
-        item.Keys.forwardTo = [keyHook];
     }
 
     // Focus that lands in the facet's scroll or a level brings its control whole into view, ring included (rekta.css:67–68:
@@ -304,8 +295,7 @@ FocusScope {
         event.accepted = true;
     }
 
-    // Whichever control holds the focus is watched for keys, also after the window's activation moves the focus to it,
-    // and kept in view.
+    // Whichever control holds the focus is kept in view, also after the window's activation moves the focus to it.
     Connections {
         target: sidePanel.open ? sidePanel.Window.window : null
 
@@ -323,17 +313,7 @@ FocusScope {
                 sidePanel.openLevel.focusFirst();
                 return;
             }
-            sidePanel.watchKeysOf(now);
             sidePanel.revealFocus(now);
-        }
-    }
-
-    Item {
-        id: keyHook
-
-        Keys.onPressed: event => {
-            sidePanel.ringsHidden = false;
-            event.accepted = false;
         }
     }
 
@@ -530,5 +510,5 @@ FocusScope {
         headHeight: scroller.y
     }
 
-    PressHidesTips {}
+    InputWatch {}
 }

@@ -48,10 +48,15 @@ PanelWindow {
         Keys.onPressed: event => KeyLayers.dispatch(event, Window.activeFocusItem)
     }
 
+    InputWatch {}
+
     GlobalShortcut {
         name: "toast"
         text: "Go to the urgent notification"
         keys: [Qt.MetaModifier | Qt.ShiftModifier | Qt.Key_N]
-        onPressed: region.reach()
+        onPressed: {
+            KeyboardHand.led();
+            region.reach();
+        }
     }
 }

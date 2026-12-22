@@ -118,6 +118,8 @@ TestCase {
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         // No news came before this test.
         Greet.runs = new Map();
@@ -611,6 +613,7 @@ TestCase {
         compare(clicked.count, 1);
         verify(!control.activeFocus);
         verify(control.activeFocusOnTab);
+        KeyboardHand.led();
         control.forceActiveFocus();
         verify(findChild(control, "box").children.some(child => child instanceof FocusRing && child.visible));
         keyClick(Qt.Key_Space);

@@ -299,6 +299,7 @@ ShellRoot {
         sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
 
         onRequested: kind => {
+            KeyboardHand.led();
             sidePanel.close();
             sessionBanner.show(kind);
         }

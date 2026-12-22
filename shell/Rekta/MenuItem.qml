@@ -106,7 +106,7 @@ Item {
     // Focus the keyboard gives shows the whole of a cut label at once; focus a pointer gave does not (`:focus-visible`,
     // rekta.js:3499).
     onActiveFocusChanged: {
-        if (activeFocus && !ring.hiddenByHost)
+        if (activeFocus && KeyboardHand.brings())
             labelTip.show();
         else
             Tips.leave(words);
@@ -282,6 +282,7 @@ Item {
 
             objectName: "ring"
             shown: item.activeFocus || item.active
+            entry: item.active
             offset: item.inset > 0 ? -Geometry.focusRingInsetInRow : Geometry.focusRingOffset
         }
     }

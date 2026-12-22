@@ -96,11 +96,11 @@ PanelWindow {
 
     // A status word opens its place in the controls; the background word opens the menu of the background apps instead.
     // ponytail: without a background app (a capture without a tray entry) the press does nothing.
-    function openWord(word: var, byPointer: bool) {
+    function openWord(word: var) {
         if (word.opens === "storage")
             cleanUp();
         else if (word.opens !== "background")
-            controlPanel.openAt(modelData, word.opens, byPointer);
+            controlPanel.openAt(modelData, word.opens);
         else if (background.present)
             background.menu.openAt(0);
     }
@@ -129,7 +129,7 @@ PanelWindow {
             surfaces: ({ background: background.menu })
             more: panel.status.more
 
-            onActivated: (word, byPointer) => panel.openWord(word, byPointer)
+            onActivated: word => panel.openWord(word)
         }
 
         AppBarMiddle {
@@ -137,7 +137,7 @@ PanelWindow {
             parts: panel.middleLine.parts
             figuresPart: panel.middleLine.figuresPart
 
-            onTapped: panel.controlPanel.toggle(panel.modelData, 0, true)
+            onTapped: panel.controlPanel.toggle(panel.modelData, 0)
         }
 
         RunningControls {
@@ -186,7 +186,7 @@ PanelWindow {
             priority: 2
             expandable: true
             expanded: panel.controlPanel.shows(panel.modelData, 1)
-            onClicked: panel.controlPanel.toggle(panel.modelData, 1, !bell.activeFocus)
+            onClicked: panel.controlPanel.toggle(panel.modelData, 1)
         }
 
         AppBarButton {
@@ -197,7 +197,7 @@ PanelWindow {
             priority: 1
             expandable: true
             expanded: panel.controlPanel.shows(panel.modelData, 0)
-            onClicked: panel.controlPanel.toggle(panel.modelData, 0, !tune.activeFocus)
+            onClicked: panel.controlPanel.toggle(panel.modelData, 0)
         }
     }
 
@@ -392,6 +392,8 @@ PanelWindow {
             bounds: host.surface
             onPressedOutside: at => host.surface.dismiss(host.pressReason(at))
         }
+
+        InputWatch {}
 
         Component.onCompleted: {
             surface.traced = objectName;

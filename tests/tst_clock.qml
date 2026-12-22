@@ -51,6 +51,8 @@ TestCase {
 
                 AppBarButton { objectName: "controls"; icon: "tune"; text: "controls" }
             }
+
+            InputWatch {}
         }
     }
 
@@ -66,6 +68,8 @@ TestCase {
     }
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         scene = createTemporaryObject(sceneComponent, testCase);
         clock = scene.clock;
@@ -76,6 +80,10 @@ TestCase {
         Tokens.light.textOnAccent = textOnInkLight;
         Prefs.density = "auto";
         Prefs.theme = "system";
+    }
+
+    function ringedDay(): var {
+        return Array.from({ length: 42 }, (_, index) => cell(index)).find(day => findChild(day, "ring").visible)?.day;
     }
 
     function cell(index: int): var {
@@ -230,7 +238,9 @@ TestCase {
         verify(calendar.open);
         verify(!clock.activeFocus, "a click gives the clock no focus");
         verify(clock.month.activeFocus, "the month holds the keys");
-        verify(!clock.month.showsFocus, "without a ring until a key moves");
+        compare(ringedDay(), undefined, "without a ring until a key moves");
+        keyClick(Qt.Key_Right);
+        verify(Calendar.sameDay(ringedDay(), new Date(2026, 9, 21)), "the key rings the day it went to");
         compare(calendar.side, "above");
         compare(calendar.y + calendar.height, -Tokens.spaceXs, "space-xs above the clock");
         compare(Calendar.monthTitle(clock.month.cursor, clock.locale), "oktober 2026");
@@ -303,7 +313,7 @@ TestCase {
         keyClick(Qt.Key_Space);
         verify(clock.calendar.open);
         verify(clock.month.activeFocus);
-        verify(clock.month.showsFocus, "opened from the keyboard, the ring shows");
+        verify(Calendar.sameDay(ringedDay(), new Date(2026, 9, 20)), "opened from the keyboard, the ring shows");
         const at = () => clock.month.cursor;
         keyClick(Qt.Key_Right);
         verify(Calendar.sameDay(at(), new Date(2026, 9, 21)));

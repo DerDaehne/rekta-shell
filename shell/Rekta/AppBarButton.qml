@@ -163,11 +163,11 @@ Item {
         peekRun.restart();
     }
 
-    // Focus comes only from the keyboard, so the tip shows at once.
+    // Focus the keyboard gives shows the tip at once; focus a pointer gave does not (`:focus-visible`, rekta.js:3499).
     onActiveFocusChanged: {
         if (tipText === "")
             return;
-        if (activeFocus)
+        if (activeFocus && KeyboardHand.brings())
             Tips.show(box, tipText);
         else
             Tips.leave(box);

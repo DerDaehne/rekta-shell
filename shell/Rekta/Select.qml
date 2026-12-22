@@ -130,7 +130,7 @@ Item {
     // Focus the keyboard gives shows the whole of a cut choice at once; focus a pointer gave does not (`:focus-visible`,
     // rekta.js:3499).
     onActiveFocusChanged: {
-        if (activeFocus && !ring.hiddenByHost)
+        if (activeFocus && KeyboardHand.brings())
             choiceTip.show();
         else
             Tips.leave(choice);

@@ -74,19 +74,25 @@ PanelWindow {
     signal sessionAsked
 
     // Opens the panel on a screen with a facet, or closes it when that facet shows there already.
-    function toggle(onScreen: ShellScreen, index: int, byPointer: bool) {
+    function toggle(onScreen: ShellScreen, index: int) {
         if (shownOn !== onScreen) {
             shownOn = onScreen;
-            panel.show(index, byPointer);
+            panel.show(index);
             return;
         }
-        panel.toggle(index, byPointer);
+        panel.toggle(index);
+    }
+
+    // A shortcut only the compositor hears, or a command, which counts as one.
+    function toggleByKey(index: int) {
+        KeyboardHand.led();
+        toggle(primaryScreen, index);
     }
 
     // Opens "steuerung" on a screen, at a place of it (a name from Controls.places) or at the top.
-    function openAt(onScreen: ShellScreen, place: string, byPointer: bool) {
+    function openAt(onScreen: ShellScreen, place: string) {
         shownOn = onScreen;
-        panel.show(0, byPointer);
+        panel.show(0);
         panel.reveal(controls.places[place] ?? null);
     }
 
@@ -259,25 +265,25 @@ PanelWindow {
         name: "controls"
         text: "Open the controls"
         keys: [Qt.MetaModifier | Qt.Key_A]
-        onPressed: surface.toggle(surface.primaryScreen, 0, false)
+        onPressed: surface.toggleByKey(0)
     }
 
     GlobalShortcut {
         name: "notifications"
         text: "Open the notifications"
         keys: [Qt.MetaModifier | Qt.Key_N]
-        onPressed: surface.toggle(surface.primaryScreen, 1, false)
+        onPressed: surface.toggleByKey(1)
     }
 
     IpcHandler {
         target: "panel"
 
         function toggle(): void {
-            surface.toggle(surface.primaryScreen, 0, false);
+            surface.toggleByKey(0);
         }
 
         function notifications(): void {
-            surface.toggle(surface.primaryScreen, 1, false);
+            surface.toggleByKey(1);
         }
     }
 

@@ -23,7 +23,6 @@ AppBarButton {
 
     function openCalendar() {
         monthView.cursor = now;
-        monthView.showsFocus = clock.activeFocus;
         surface.open = true;
         monthView.forceActiveFocus();
     }

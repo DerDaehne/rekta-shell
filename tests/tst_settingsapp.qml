@@ -172,6 +172,8 @@ TestCase {
     property var host: null
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         host = createTemporaryObject(hostComponent, testCase);
         view = host.view;
         closeSpy.clear();
@@ -276,6 +278,16 @@ TestCase {
     function test_the_keys_work_without_the_focus_being_set_by_hand() {
         keyClick(Qt.Key_Right);
         compare(pivot().currentIndex, 1);
+    }
+
+    function test_a_press_anywhere_in_the_window_takes_the_ring_and_tab_brings_it_back() {
+        const rings = item => (item instanceof FocusRing && item.visible ? 1 : 0) + Array.from(item.children).reduce((sum, child) => sum + rings(child), 0);
+        keyClick(Qt.Key_Tab);
+        compare(rings(view), 1);
+        mouseClick(view, 2, view.height - 2);
+        compare(rings(view), 0);
+        keyClick(Qt.Key_Tab);
+        compare(rings(view), 1);
     }
 
     function test_escape_goes_back_one_place_with_the_back_turn_in_the_order_visited() {

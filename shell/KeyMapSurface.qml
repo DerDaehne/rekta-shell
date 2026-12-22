@@ -65,6 +65,8 @@ PanelWindow {
         onSurfaceOpacityChanged: surface.fadeBack.tell("setSheetOpacity", [surface.WlrLayershell.namespace, map.surfaceOpacity], "sd")
     }
 
+    InputWatch {}
+
     MetaHold {
         id: metaHold
 

@@ -164,6 +164,8 @@ TestCase {
     property var face
 
     function init() {
+        KeyboardHand.leads = true;
+        KeyboardHand.keyed = false;
         failOnWarning(/TypeError|ReferenceError|Binding loop|no pending prompt/);
         Prefs.motion = "off";
         unlockedSpy.clear();
@@ -228,6 +230,16 @@ TestCase {
         ask();
         wait(10);
         compare(responses().length, 1, "a new question is no answer");
+    }
+
+    function test_a_click_on_the_lock_screen_leaves_only_the_field_a_ring() {
+        const unlock = part("unlock");
+        unlock.forceActiveFocus();
+        verify(findChild(unlock, "ring").visible);
+        mouseClick(face, 2, 2);
+        verify(!findChild(unlock, "ring").visible);
+        input().forceActiveFocus();
+        verify(findChild(part("password"), "ring").visible, "the next key goes there");
     }
 
     function test_the_unlock_button_sends_the_password_too() {
