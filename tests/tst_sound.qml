@@ -15,7 +15,9 @@ TestCase {
     property SoundBoard board
     // The wall clock the board reads, in ms.
     property double time: 0
+    // What the board asked play-sound.sh for, and whether as a sound of the notification's own.
     property var commands: []
+    property var owned: []
     readonly property string lockerInterface: `<interface name="org.freedesktop.ScreenSaver">
         <method name="GetActive"><arg type="b" direction="out"/></method>
         <signal name="ActiveChanged"><arg type="b"/></signal>
@@ -25,9 +27,11 @@ TestCase {
         id: boardComponent
 
         SoundBoard {
-            unlessKdePlays: "/shell/unless-kde-plays.sh"
             clock: () => testCase.time
-            onRun: command => testCase.commands.push(command)
+            onRun: (sound, own) => {
+                testCase.commands.push(sound);
+                testCase.owned.push(own);
+            }
         }
     }
 
@@ -38,8 +42,20 @@ TestCase {
         DBusConnection {
             property bool active: false
 
-            handler: (path, iface, member) => member === "GetActive" ? active : undefined
+            property bool broken: false
+
+            handler: (path, iface, member) => {
+                if (broken)
+                    throw new Error("broken");
+                return active;
+            }
         }
+    }
+
+    Component {
+        id: spyComponent
+
+        SignalSpy {}
     }
 
     Component {
@@ -51,11 +67,8 @@ TestCase {
     function init() {
         time = 1000000;
         commands = [];
+        owned = [];
         board = createTemporaryObject(boardComponent, testCase);
-    }
-
-    function canberra(sound: string, theme = "rekta"): var {
-        return ["canberra-gtk-play", `--property=canberra.xdg-theme.name=${theme}`, "--cache-control=never", sound];
     }
 
     function notice(hints = {}, urgency = NoticeBoard.Normal): var {
@@ -91,7 +104,7 @@ TestCase {
             event();
             return commands;
         };
-        const expected = name => name ? [canberra(`--id=${name}`)] : [];
+        const expected = name => name ? [["rekta", name]] : [];
         compare(heard(() => board.arrived(notice())), expected(row.arrival));
         compare(heard(() => board.arrived(notice({}, NoticeBoard.Critical))), expected(row.critical));
         compare(heard(() => board.refused()), expected(row.refusal));
@@ -105,25 +118,54 @@ TestCase {
         compare(commands, [], "do not disturb silences what music makes quieter");
         board.inCall = true;
         board.arrived(notice({}, NoticeBoard.Critical));
-        compare(commands, [canberra("--id=message-attention-quiet")]);
+        compare(commands, [["rekta", "message-attention-quiet"]]);
         later();
         board.locked = true;
         board.arrived(notice({}, NoticeBoard.Critical));
         compare(commands.length, 1);
     }
 
-    function test_a_notifications_own_sound_plays_in_place_of_the_figure_and_is_silent_where_the_figure_is() {
+    function test_a_notifications_own_sound_goes_before_the_figure_and_is_silent_where_the_figure_is() {
         board.arrived(notice({ "sound-name": "message-new-email" }));
+        later();
         board.arrived(notice({ "sound-file": "/sounds/ding.oga" }));
-        compare(commands, [canberra("--id=message-new-email"), canberra("--file=/sounds/ding.oga")]);
+        compare(commands, [["rekta", "message-new-instant", "message-new-email", ""], ["rekta", "message-new-instant", "", "/sounds/ding.oga"]]);
+        compare(owned, [true, true]);
         commands = [];
+        later();
         board.musicPlays = true;
         board.arrived(notice({ "sound-name": "message-new-email" }));
-        compare(commands, [canberra("--id=message-new-email-quiet")]);
+        compare(commands, [["rekta", "message-new-instant-quiet", "message-new-email-quiet", ""]]);
+        later();
         board.inCall = true;
         board.arrived(notice({ "sound-name": "message-new-email" }));
         board.arrived(notice({ "sound-file": "/sounds/ding.oga" }));
         compare(commands.length, 1);
+    }
+
+    function test_a_burst_of_notifications_with_their_own_sound_plays_the_first_alone() {
+        for (let i = 0; i < 8; i++)
+            board.arrived(notice({ "sound-name": "message-new-email" }));
+        compare(commands.length, 1);
+        later();
+        board.arrived(notice({ "sound-name": "message-new-email" }));
+        compare(commands.length, 2);
+    }
+
+    function test_while_an_own_sound_still_plays_the_next_notification_gets_the_figure() {
+        board.ownPlays = true;
+        board.arrived(notice({ "sound-file": "/sounds/long.oga" }));
+        compare(commands, [["rekta", "message-new-instant"]]);
+        compare(owned, [false]);
+    }
+
+    function test_a_clock_set_back_does_not_keep_the_shell_silent() {
+        board.arrived(notice());
+        board.volumeSet();
+        time -= 3600000;
+        board.arrived(notice());
+        board.volumeSet();
+        compare(commands.length, 4);
     }
 
     function test_a_notification_that_asks_for_no_sound_gets_none() {
@@ -132,14 +174,18 @@ TestCase {
         compare(commands, []);
     }
 
-    function test_a_kde_programs_event_gets_the_figure_only_through_the_script_that_asks_whether_it_plays_its_own() {
+    function test_a_kde_programs_event_gets_the_figure_with_its_name_so_the_script_can_ask_whether_it_plays_its_own() {
         board.arrived(notice({ "x-kde-appname": "plasma_workspace", "x-kde-eventId": "warning" }));
-        compare(commands, [["/bin/sh", "/shell/unless-kde-plays.sh", "plasma_workspace", "warning"].concat(canberra("--id=message-new-instant"))]);
+        compare(commands, [["rekta", "message-new-instant", "", "", "plasma_workspace", "warning"]]);
+        compare(owned, [false]);
+        later();
+        board.arrived(notice({ "x-kde-appname": "trash", "x-kde-eventId": "Trash: emptied" }));
+        compare(commands[1], ["rekta", "message-new-instant", "", "", "trash", "Trash: emptied"], "an event's name holds anything");
         for (const program of ["../../etc", "a/b", "-x", ""]) {
             later();
             commands = [];
             board.arrived(notice({ "x-kde-appname": program, "x-kde-eventId": "warning" }));
-            compare(commands, [canberra("--id=message-new-instant")], `"${program}" is no program's name`);
+            compare(commands, [["rekta", "message-new-instant"]], `"${program}" is no program's name`);
         }
     }
 
@@ -189,18 +235,58 @@ TestCase {
         verify(Sound.enabled("[Other]\nEnable=false\n"));
         board.theme = "ocean";
         board.refused();
-        compare(commands, [canberra("--id=dialog-error", "ocean")]);
+        compare(commands, [["ocean", "dialog-error"]]);
+    }
+
+    function locker(properties: var): var {
+        const created = createTemporaryObject(lockerComponent, testCase, properties);
+        verify(created.own("org.freedesktop.ScreenSaver", "/ScreenSaver", testCase.lockerInterface));
+        return created;
+    }
+
+    function tell(from: var, value: var, signature = "b") {
+        verify(from.emitSignal("/ScreenSaver", "org.freedesktop.ScreenSaver", "ActiveChanged", [value], signature));
     }
 
     function test_the_lock_is_known_from_the_start_and_followed_both_ways() {
-        const locker = createTemporaryObject(lockerComponent, testCase, { active: true });
-        verify(locker.own("org.freedesktop.ScreenSaver", "/ScreenSaver", testCase.lockerInterface));
+        const screen = locker({ active: true });
         const state = createTemporaryObject(lockStateComponent, testCase);
         tryVerify(() => state.locked);
-        const tell = active => locker.emitSignal("/ScreenSaver", "org.freedesktop.ScreenSaver", "ActiveChanged", [active], "b");
-        tell(false);
+        tell(screen, false);
         tryVerify(() => !state.locked);
-        tell(true);
+        tell(screen, true);
         tryVerify(() => state.locked);
+    }
+
+    function test_a_locker_that_leaves_locks_nothing_and_the_next_one_is_asked() {
+        const screen = locker({ active: true });
+        const state = createTemporaryObject(lockStateComponent, testCase);
+        tryVerify(() => state.locked);
+        screen.destroy();
+        tryVerify(() => !state.locked);
+        locker({ active: true });
+        tryVerify(() => state.locked);
+    }
+
+    function test_a_locker_that_answers_with_an_error_locks_nothing() {
+        const screen = locker({ active: true });
+        const state = createTemporaryObject(lockStateComponent, testCase);
+        tryVerify(() => state.locked);
+        screen.broken = true;
+        state.refresh();
+        tryVerify(() => !state.locked);
+    }
+
+    function test_only_a_true_value_locks() {
+        const screen = locker({ active: false });
+        const state = createTemporaryObject(lockStateComponent, testCase);
+        const changes = createTemporaryObject(spyComponent, testCase, { target: state, signalName: "lockedChanged" });
+        const heard = createTemporaryObject(spyComponent, testCase, { target: state.bus, signalName: "received" });
+        tell(screen, "yes", "s");
+        tryVerify(() => heard.count >= 1);
+        compare(changes.count, 0);
+        tell(screen, true);
+        tryCompare(changes, "count", 1);
+        verify(state.locked);
     }
 }

@@ -44,13 +44,8 @@ function quieter(name, share) {
     return share < 1 ? `${name}-quiet` : name;
 }
 
-// Never cached: the audio server would keep a sound by its name alone, also once another theme is chosen.
-function canberra(theme, sound) {
-    return ["canberra-gtk-play", `--property=canberra.xdg-theme.name=${theme}`, "--cache-control=never"].concat(sound);
-}
-
-function figure(event, share, theme) {
-    return canberra(theme, [`--id=${quieter(names[event], share)}`]);
+function figure(event, share) {
+    return quieter(names[event], share);
 }
 
 // How long an event's figure sounds, in ms.
@@ -58,20 +53,16 @@ function lengthOf(recipe, event) {
     return Math.max(...recipe.figures[event].notes.map(note => note[0])) + recipe.decay;
 }
 
-// The sound a notification brings, by name or as a file, or [] without one. A file has no quieter form.
-function own(hints, share, theme) {
+// The sound a notification brings, as [name, file], or [] without one. A file has no quieter form.
+function own(hints, share) {
     const name = String(hints["sound-name"] ?? "");
     const file = String(hints["sound-file"] ?? "");
-    const sound = [];
-    if (name !== "")
-        sound.push(`--id=${quieter(name, share)}`);
-    if (file !== "")
-        sound.push(`--file=${file}`);
-    return sound.length > 0 ? canberra(theme, sound) : [];
+    return name || file ? [name && quieter(name, share), file] : [];
 }
 
-// The KDE event a notification tells, as [program, event], or [] for any other; both are part of file and group names.
+// The KDE event a notification tells, as [program, event], or [] for any other. The program is part of a file's name.
 function kdeEvent(hints) {
-    const event = [hints["x-kde-appname"], hints["x-kde-eventId"]].map(part => String(part ?? ""));
-    return event.every(part => /^[A-Za-z0-9_][A-Za-z0-9._ -]*$/.test(part)) ? event : [];
+    const program = String(hints["x-kde-appname"] ?? "");
+    const event = String(hints["x-kde-eventId"] ?? "");
+    return event && /^[A-Za-z0-9_][A-Za-z0-9._ -]*$/.test(program) ? [program, event] : [];
 }

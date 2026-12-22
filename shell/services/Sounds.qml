@@ -19,8 +19,18 @@ Scope {
         id: soundBoard
 
         locked: lockState.locked
-        unlessKdePlays: Quickshell.shellPath("Notices/unless-kde-plays.sh")
-        onRun: command => Quickshell.execDetached(command)
+        ownPlays: ownSound.running
+        onRun: (sound, own) => {
+            const command = ["/bin/sh", Quickshell.shellPath("Notices/play-sound.sh")].concat(sound);
+            if (own)
+                ownSound.exec(command);
+            else
+                Quickshell.execDetached(command);
+        }
+    }
+
+    Process {
+        id: ownSound
     }
 
     LockState {

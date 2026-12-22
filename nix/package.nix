@@ -10,6 +10,7 @@
   wayland-protocols,
   wayland-scanner,
   libcanberra-gtk3,
+  coreutils,
   gnugrep,
   # Settings from the Nix configuration, which the shell takes as its defaults; the user's settings.json wins over them.
   defaults ? { },
@@ -95,7 +96,7 @@ stdenv.mkDerivation {
     wrapProgram $out/bin/rekta-shell \
       --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" \
       --prefix QT_PLUGIN_PATH : ${imageFormats} \
-      --prefix PATH : ${kdePackages.libkscreen}/bin:${libcanberra-gtk3}/bin:${gnugrep}/bin
+      --prefix PATH : ${kdePackages.libkscreen}/bin:${libcanberra-gtk3}/bin:${coreutils}/bin:${gnugrep}/bin
     wrapProgram $out/bin/rekta-settings \
       --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml" \
       --prefix QT_PLUGIN_PATH : ${imageFormats}

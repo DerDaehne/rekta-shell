@@ -19,18 +19,19 @@ QtObject {
     property bool fullScreen: false
     property bool locked: false
 
-    // The script that runs a figure only where the KDE program of a notification does not play a sound itself.
-    property string unlessKdePlays: ""
+    // A notification's own sound still plays: one at a time, as nobody knows how long a stranger's lasts.
+    property bool ownPlays: false
     property var clock: () => Date.now()
 
-    // When each event's figure last played has ended.
+    // When the sound each event last made has ended; one of a notification's own counts as long as the figure.
     readonly property var ends: ({})
 
     readonly property Timer volumeAgain: Timer {
         onTriggered: board.volumeSet()
     }
 
-    signal run(var command)
+    // What play-sound.sh is to play, as its arguments; own when they name a sound the notification brings.
+    signal run(var sound, bool own)
 
     // A toast begins. The program's own sound wins, and stands where the figure would in the table.
     function arrived(notification: var) {
@@ -39,25 +40,23 @@ QtObject {
         const share = shareOf(event);
         if (share === 0 || hints["suppress-sound"])
             return;
-        const own = Sound.own(hints, share, theme);
-        if (own.length > 0) {
-            run(own);
-            return;
-        }
-        const kde = Sound.kdeEvent(hints);
-        playFigure(event, share, kde.length > 0 ? ["/bin/sh", unlessKdePlays].concat(kde) : []);
+        const own = Sound.own(hints, share);
+        if (own.length > 0)
+            play(event, share, ownPlays ? [] : own);
+        else
+            play(event, share, [], Sound.kdeEvent(hints));
     }
 
     function refused() {
         const share = shareOf("refusal");
         if (share > 0)
-            playFigure("refusal", share, []);
+            play("refusal", share);
     }
 
     // The person set the volume. The last value sounds too: one that comes while the figure sounds follows it.
     function volumeSet() {
         const share = shareOf("volume");
-        const left = (ends.volume ?? 0) - clock();
+        const left = leftOf("volume");
         if (share > 0 && left > 0) {
             volumeAgain.interval = left;
             volumeAgain.restart();
@@ -65,7 +64,7 @@ QtObject {
         }
         volumeAgain.stop();
         if (share > 0)
-            playFigure("volume", share, []);
+            play("volume", share);
     }
 
     function shareOf(event: string): real {
@@ -80,13 +79,19 @@ QtObject {
         });
     }
 
-    // ponytail: a figure that still sounds is not begun again, as two at once would be louder than the family; Rekta does
-    // not say yet what a burst sounds like.
-    function playFigure(event: string, share: real, before: var) {
-        const now = clock();
-        if (now < (ends[event] ?? 0))
+    // How long the event's sound still lasts, in ms. More than its length is left only of a clock that was set back.
+    function leftOf(event: string): real {
+        const left = (ends[event] ?? 0) - clock();
+        return left > Sound.lengthOf(Tokens.sound, event) ? 0 : Math.max(0, left);
+    }
+
+    // ponytail: an event is not heard again while it still sounds, as two at once would be louder than the family; Rekta
+    // does not say yet what a burst sounds like.
+    function play(event: string, share: real, own = [], kde = []) {
+        if (leftOf(event) > 0)
             return;
-        ends[event] = now + Sound.lengthOf(Tokens.sound, event);
-        run(before.concat(Sound.figure(event, share, theme)));
+        ends[event] = clock() + Sound.lengthOf(Tokens.sound, event);
+        const sound = [theme, Sound.figure(event, share)];
+        run(kde.length > 0 ? sound.concat("", "", kde) : sound.concat(own), own.length > 0);
     }
 }

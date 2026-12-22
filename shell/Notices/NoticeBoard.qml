@@ -82,7 +82,7 @@ QtObject {
 
     // A notification without a default action was pressed, or a row that ran out: its app should come forward.
     signal appWanted(string desktopEntry, string appName)
-    // Its toast begins, so its sound plays now.
+    // Its toast begins, so its sound plays now; a job's only when it fails.
     signal sounding(var notification)
 
     function arrive(notification: var) {
@@ -233,7 +233,9 @@ QtObject {
             open: { run: () => pressed(notification) },
             onEnd: reason => ended(record, reason)
         });
-        sounding(notification);
+        // Deliberately not Rekta's "every arrival": a job begins without a sound and sounds when it fails.
+        if (!notification.isJob || status === "error")
+            sounding(notification);
     }
 
     function pressed(notification: var) {

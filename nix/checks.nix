@@ -993,9 +993,9 @@ in
         touch $out
       '';
 
-  # A notification of a KDE program sounds once: the program plays what its notifyrc names, the shell only what it does not.
-  kde-programs-keep-their-sound = pkgs.runCommand "rekta-shell-kde-programs-keep-their-sound" { } ''
-    sh ${../tests/unless-kde-plays.sh} ${../shell/Notices/unless-kde-plays.sh}
+  # A toast sounds once: a sound of its own where there is one, what a KDE program plays itself, else Rekta's figure.
+  a-toast-sounds-once = pkgs.runCommand "rekta-shell-a-toast-sounds-once" { } ''
+    sh ${../tests/play-sound.sh} ${../shell/Notices/play-sound.sh}
     touch $out
   '';
 

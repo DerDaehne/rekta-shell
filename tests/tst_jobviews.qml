@@ -242,6 +242,16 @@ TestCase {
         verify(board.showing === row, "the failure toast is the job's");
     }
 
+    function test_a_job_begins_without_a_sound_and_sounds_once_when_it_fails() {
+        const sounding = createTemporaryObject(spyComponent, testCase, { target: board, signalName: "sounding" });
+        const { path } = copying(3);
+        verify(toaster.open !== null, "it shows as it begins");
+        compare(sounding.count, 0);
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        tryVerify(() => toaster.open?.status === "error");
+        compare(sounding.count, 1);
+    }
+
     function test_a_failure_while_toasts_are_silenced_waits_unseen_in_the_list() {
         board.quiet = true;
         const { path, job, row } = copying(3);
