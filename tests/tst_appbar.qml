@@ -17,7 +17,6 @@ TestCase {
     width: 1200
     height: 600
 
-    // The bar along the bottom of a scene, with controls of every priority around its middle.
     Component {
         id: awayBarComponent
 
@@ -29,6 +28,7 @@ TestCase {
         }
     }
 
+    // The bar along the bottom of a scene, with controls of every priority around its middle.
     Component {
         id: sceneComponent
 
@@ -1783,6 +1783,18 @@ TestCase {
                 side: place.side
             }
         }
+    }
+
+    function test_a_control_that_goes_stays_visible_until_it_has_faded_out() {
+        Prefs.motion = "on";
+        makeScene({ viewportHeight: 400 });
+        const background = named("in the background");
+        const changes = [];
+        background.visibleChanged.connect(() => changes.push(background.opacity));
+        scene.backgroundShown = false;
+        compare(changes, []);
+        tryVerify(() => !background.visible, 2000);
+        compare(changes, [0], "it hides once, faded out");
     }
 
     function test_a_control_that_comes_back_as_it_still_fades_out_turns_round_at_the_opacity_it_has() {
