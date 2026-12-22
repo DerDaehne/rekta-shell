@@ -808,6 +808,34 @@ TestCase {
         verifyPose(heading, { angle: 0, lift: 0, fade: 1 }, "let go");
     }
 
+    function test_a_rising_part_turned_round_twice_takes_the_share_left_of_its_rise_then_of_its_fade_and_the_next_turn_its_whole_time() {
+        riseSecond({ title: named("heading"), tempo: 1 });
+        const heading = named("heading");
+        turner.elapsed = turner.handOverAt;
+        const rise = turnOf(turner.arrivingTurns, heading);
+        const wholeRise = rise.duration;
+        const wholeOut = Tokens.durationShort * Turnstile.heft(rise.part.width, rise.part.height);
+        turner.elapsed = rise.at + 0.15 * wholeRise;
+        const rising = poseOf(heading);
+        verify(rising.lift / Tokens.arriveDistance > 1 - rising.fade, "premise: the rise is behind the fade");
+        turner.go(second, null, { back: true });
+        turner.paused = true;
+        const out = turnOf(turner.leavingTurns, heading);
+        fuzzyCompare(out.duration, TurnRound.timeFor(wholeOut, 1 - rising.lift / Tokens.arriveDistance), 1e-6);
+        turner.elapsed = 0.7 * out.duration;
+        const leaving = poseOf(heading);
+        verify(1 - leaving.fade > leaving.lift / Tokens.arriveDistance, "premise: now the fade is");
+        turner.go(null, second, { rise: true, title: heading });
+        turner.paused = true;
+        fuzzyCompare(turnOf(turner.arrivingTurns, heading).duration, TurnRound.timeFor(wholeRise, 1 - leaving.fade), 1e-6);
+        turner.finish();
+        turner.go(second, null, { back: true });
+        turner.paused = true;
+        turner.elapsed = 0;
+        verifyPose(heading, { angle: 0, lift: 0, fade: 1 }, "from rest");
+        fuzzyCompare(turnOf(turner.leavingTurns, heading).duration, wholeOut, 1e-6);
+    }
+
     function test_a_place_called_back_to_rise_swings_back_about_the_edge_it_was_turning_out_about() {
         first.visible = false;
         second.visible = true;

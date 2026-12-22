@@ -19,6 +19,17 @@ TestCase {
 
     // The bar along the bottom of a scene, with controls of every priority around its middle.
     Component {
+        id: awayBarComponent
+
+        AppBar {
+            width: 800
+            viewportHeight: 600
+            area: Qt.size(800, 600)
+            away: true
+        }
+    }
+
+    Component {
         id: sceneComponent
 
         Item {
@@ -792,6 +803,13 @@ TestCase {
         const stray = Glide.strayOnWay(testCase, slide, "entry", () => (bar.away = false), 1, 0.4 * Tokens.durationModerate, landing);
         verify(stray < 0.03, `strays ${stray}`);
         compare(gaps, [true, false]);
+    }
+
+    function test_a_bar_made_away_starts_out_of_sight() {
+        Prefs.motion = "on";
+        const made = createTemporaryObject(awayBarComponent, testCase);
+        verify(!made.sliding);
+        compare(made.transform[0].y, made.height);
     }
 
     function test_under_reduced_motion_the_bar_goes_and_comes_back_at_once() {
@@ -1765,5 +1783,18 @@ TestCase {
                 side: place.side
             }
         }
+    }
+
+    function test_a_control_that_comes_back_as_it_still_fades_out_turns_round_at_the_opacity_it_has() {
+        Prefs.motion = "on";
+        makeScene({ viewportHeight: 400 });
+        const background = named("in the background");
+        const fade = findChild(background, "fade");
+        scene.backgroundShown = false;
+        verify(fade.leaving, "premise");
+        fade.pause();
+        fade.entry = 0.4;
+        const stray = Glide.strayOnWay(testCase, background, "opacity", () => (scene.backgroundShown = true), 1, 0.6 * Tokens.durationShort, landing);
+        verify(stray < 0.03, `strays ${stray}`);
     }
 }

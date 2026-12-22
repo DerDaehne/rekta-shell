@@ -4249,4 +4249,19 @@ TestCase {
         compare(closedSpy.count, 1);
         verify(!start.searching);
     }
+
+    function test_called_back_after_a_launch_the_start_again_knows_the_window_that_had_the_keyboard() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openWithApps();
+        const back = start.returnTo;
+        verify(back !== "", "premise: a window had the keyboard");
+        typeNow("k");
+        keyClick(Qt.Key_Return);
+        tryVerify(() => start.phase === "closing", 2000);
+        verify(turner.running);
+        compare(start.returnTo, "", "premise: the launched app is to get it");
+        start.open();
+        compare(start.returnTo, back);
+    }
 }

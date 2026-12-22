@@ -1213,4 +1213,14 @@ TestCase {
             grabImage(scene).save(`messages-jobs-sheet-${theme}.png`);
         }
     }
+
+    function test_a_row_removed_as_it_still_arrives_leaves_in_the_share_of_duration_quick_it_shows() {
+        three();
+        openOnMessages();
+        Prefs.motion = "on";
+        const row = rows()[0];
+        row.opacity = 0.8;
+        row.leave();
+        compare(findChild(row, "goingOut").duration, 0.8 * Tokens.durationQuick);
+    }
 }

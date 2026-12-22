@@ -1081,6 +1081,15 @@ TestCase {
         }
     }
 
+    function test_a_row_removed_as_it_still_arrives_leaves_in_the_share_of_duration_quick_it_shows() {
+        Prefs.motion = "on";
+        const dolphin = row("Dolphin");
+        dolphin.arrive();
+        dolphin.arriving = 0.2;
+        dolphin.leave();
+        compare(findChild(dolphin, "goingOut").duration, 0.8 * Tokens.durationQuick);
+    }
+
     function test_a_pinned_row_fades_in_from_above_over_duration_moderate_on_ease_landing() {
         const ticks = Glide.ticks(testCase);
         Prefs.motion = "on";

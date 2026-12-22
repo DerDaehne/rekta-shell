@@ -131,6 +131,24 @@ TestCase {
         tryVerify(() => applied === 2, 1000);
     }
 
+    function test_a_row_that_goes_while_it_still_waits_for_room_stays_unseen() {
+        comeBetween();
+        const row = named("between");
+        compare(row.opacity, 0, "premise");
+        presence.change([row], [], apply, () => [], 0);
+        compare(row.opacity, 0);
+    }
+
+    function test_one_that_has_left_stays_out_of_sight_until_the_change_is_made() {
+        const row = named("row");
+        presence.change([row], [], apply, () => [], 0);
+        presence.afterLeaving.stop();
+        motionOf(row).run.complete();
+        compare(applied, 0, "premise");
+        compare(row.opacity, 0);
+        verify(motionOf(row));
+    }
+
     function test_those_that_come_arrive_a_tile_rising_from_96_percent_a_row_from_above() {
         presence.change([], [], apply, () => [named("tile"), named("row")], 2);
         compare(applied, 1, "nothing leaves, so the change is made at once");
