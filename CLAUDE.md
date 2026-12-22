@@ -234,6 +234,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   without a serial console on the kernel line, because Plymouth forces its text mode with one. `nix run .#fedora-boot-proof --
   build|proof --disk FILE [--packages 'PKG ...']` is the same for the Fedora VM: `build` compiles the RPMs in the guest, `proof`
   installs them, reboots with no theme chosen, runs `plymouth-set-default-theme -R rekta` and reboots, with a picture every half second.
+- `sounds/rekta/` is the sound theme `rekta`: Rekta's four figures as WAV files (`docs/sound.md`, "The tone"), written by
+  `scripts/generate-sounds.mjs` from the tokens' `sound` and checked in like `Tokens.qml` (`nix run .#tokens`, never edit them;
+  `tokens-drift`). A name without a file is silent only with a `<name>.disabled`: libcanberra asks the theme `freedesktop` for whatever
+  a theme lacks, `Inherits` or not, and cuts a name at its last dash. `LEVEL` in the generator is the family's one level. Quieter forms
+  are files of their own (`-quiet`): `canberra-gtk-play --volume` lowers the person's notification channel for good, so nothing uses it.
+  `libexec/rekta-session` puts `share/rekta-session` (a `kdeglobals` with the theme) before `XDG_CONFIG_DIRS`, so the theme is the
+  default of the rekta session's programs alone, and one chosen in Plasma's settings wins.
 - `session/` holds the rekta session's files: its desktop entry, the start script
   (`XDG_SESSION_DESKTOP=rekta`, then `startplasma-wayland`),
   `rekta-shell.service` and the drop-ins that skip plasmashell and pull the shell into

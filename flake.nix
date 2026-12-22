@@ -71,6 +71,10 @@
           dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
           font = "${rekta-design}/core/fonts/figtree-300.ttf";
         };
+        # The sound theme rekta, written from the tokens; sounds/ holds it checked in.
+        sounds = pkgs.callPackage ./nix/sounds.nix {
+          dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
+        };
         # The QML tests once more, keeping the contact sheets they render; never part of the flake check.
         contact-sheets = self.checks.${pkgs.stdenv.hostPlatform.system}.qml-tests.override {
           contactSheets = true;
@@ -94,6 +98,7 @@
             pkgs.callPackage ./nix/tokens-app.nix {
               dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
               plymouth-themes = self.packages.${pkgs.stdenv.hostPlatform.system}.plymouth-themes;
+              sounds = self.packages.${pkgs.stdenv.hostPlatform.system}.sounds;
             }
           );
           plymouth-shot = app (pkgs.callPackage ./nix/plymouth-shot.nix { });

@@ -1,4 +1,6 @@
 #!/bin/sh
 # The display manager sets KDE here, from DesktopNames; the user units tell the two sessions apart by this value.
 export XDG_SESSION_DESKTOP=rekta
+# Rekta's sound theme as the default of every program of this session: each of them plays its own sounds.
+export XDG_CONFIG_DIRS="@REKTA_SESSION_CONFIG_DIR@:${XDG_CONFIG_DIRS:-/etc/xdg}"
 exec @PLASMA_DBUS_RUN_SESSION_IF_NEEDED@ @STARTPLASMA_WAYLAND@

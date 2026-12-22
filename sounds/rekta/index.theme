@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=Rekta
+Comment=The sound family of Rekta Design; everything else is silent
+Directories=stereo
+Example=message
+
+[stereo]
+OutputProfile=stereo

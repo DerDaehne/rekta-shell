@@ -48,6 +48,7 @@ stdenv.mkDerivation {
       ../settings
       ../kwin
       ../lockscreen
+      ../sounds
       ../splash
       ../plugins/apps
       ../plugins/clipboard

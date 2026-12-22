@@ -1,0 +1,3 @@
+# Only a default: the theme chosen in Plasma's settings, in the user's own kdeglobals, comes before it.
+[Sounds]
+Theme=rekta

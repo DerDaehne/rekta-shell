@@ -3,9 +3,10 @@
   nodejs,
   dist,
   plymouth-themes,
+  sounds,
 }:
 
-# Regenerates the checked-in token module and the Plymouth themes from the pinned Rekta Design.
+# Regenerates the checked-in token module, the Plymouth themes and the sound theme from the pinned Rekta Design.
 writeShellApplication {
   name = "rekta-tokens";
   runtimeInputs = [ nodejs ];
@@ -20,5 +21,8 @@ writeShellApplication {
       cp -r ${plymouth-themes}/"$theme" "plymouth/$theme"
       chmod -R u+w "plymouth/$theme"
     done
+    rm -rf sounds/rekta
+    cp -r ${sounds} sounds/rekta
+    chmod -R u+w sounds/rekta
   '';
 }

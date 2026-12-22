@@ -70,7 +70,10 @@ in
         cfg.package
         (pkgs.callPackage ./backgrounds.nix { })
       ];
-      environment.pathsToLink = [ "/share/wallpapers" ];
+      environment.pathsToLink = [
+        "/share/sounds"
+        "/share/wallpapers"
+      ];
     })
 
     (lib.mkIf plymouth.enable {

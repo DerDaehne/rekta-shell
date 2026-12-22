@@ -227,6 +227,8 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %{_datadir}/rekta-settings/
 %{_datadir}/rekta-kwin/
 %{_datadir}/rekta-kded/
+%{_datadir}/rekta-session/
+%{_datadir}/sounds/rekta/
 %{_libdir}/rekta-kwin/
 %{_qt6_qmldir}/RektaShell/
 %{_datadir}/wayland-sessions/rekta.desktop

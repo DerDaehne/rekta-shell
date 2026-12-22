@@ -31,6 +31,7 @@ set(REKTA_SETTINGS_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-settings)
 set(REKTA_KWIN_DATA_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kwin)
 set(REKTA_KWIN_PLUGIN_DIR ${KDE_INSTALL_FULL_LIBDIR}/rekta-kwin/plugins)
 set(REKTA_KDED_CONFIG_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kded)
+set(REKTA_SESSION_CONFIG_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-session)
 set(REKTA_SPLASH_DIR ${KDE_INSTALL_FULL_DATADIR}/rekta-kwin/splash/rekta-splash)
 # Starts with a newline and ends a line in the starters, so an unset file leaves no blank line.
 set(REKTA_DEFAULTS_EXPORT "")
@@ -61,12 +62,15 @@ configure_file(session/systemd/plasma-kded6.service.d/rekta-session.conf
 configure_file(session/systemd/plasma-ksplash.service.d/rekta-session.conf
     ${generated}/ksplash-rekta-session.conf @ONLY)
 
-# KWin's parts live under rekta-kwin and kded's under rekta-kded, where only the rekta session looks; nothing goes into
-# share/kwin, etc/xdg or the plugin directory of Qt, which every session reads.
+# KWin's parts live under rekta-kwin, kded's under rekta-kded and what every program of the session reads under
+# rekta-session, where only the rekta session looks; nothing goes into share/kwin, etc/xdg or the plugin directory of Qt,
+# which every session reads. A sound theme in share/sounds sounds only once it is chosen, which rekta-session does.
 install(DIRECTORY shell/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-shell)
 install(DIRECTORY kwin/effects kwin/tabbox DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
 install(FILES kwin/kwinrc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/kwin)
 install(FILES session/kded5rc DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kded)
+install(FILES session/kdeglobals DESTINATION ${KDE_INSTALL_DATADIR}/rekta-session)
+install(DIRECTORY sounds/rekta DESTINATION ${KDE_INSTALL_DATADIR}/sounds)
 install(DIRECTORY lockscreen/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/plasma/shells/rekta-lockscreen)
 install(DIRECTORY splash/ DESTINATION ${KDE_INSTALL_DATADIR}/rekta-kwin/splash/rekta-splash)
 

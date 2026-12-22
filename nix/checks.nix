@@ -19,6 +19,7 @@ let
   };
   dist = self.packages.${pkgs.stdenv.hostPlatform.system}.rekta-design-dist;
   plymouth-themes = self.packages.${pkgs.stdenv.hostPlatform.system}.plymouth-themes;
+  sounds = self.packages.${pkgs.stdenv.hostPlatform.system}.sounds;
   figtreeLight = "${self.inputs.rekta-design}/core/fonts/figtree-300.ttf";
   qt = pkgs.kdePackages;
   inherit (pkgs) lib;
@@ -151,6 +152,10 @@ in
     # rekta-kwin puts this directory on the import path of the greeter, whose lock screen asks the shell through it.
     test -f lib/qt-6/qml/RektaShell/DBus/qmldir
     grep -qx '\[Module-mprisservice\]\[$i\]' share/rekta-kded/kded5rc
+    # Every program of the rekta session finds the sound theme by this default; no other session reads the directory.
+    grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-session:' libexec/rekta-session
+    test "$(sed -n '/^\[Sounds\]/,$s/^Theme=//p' share/rekta-session/kdeglobals)" = rekta
+    diff -r --no-dereference ${../sounds/rekta} share/sounds/rekta
     # rekta-ksplash hands ksplashqml this package by its path; it lies where only the rekta session looks.
     grep -qF '"${rekta-shell}/share/rekta-kwin/splash/rekta-splash"' libexec/rekta-ksplash
     grep -qF '"KPackageStructure": "Plasma/LookAndFeel"' share/rekta-kwin/splash/rekta-splash/metadata.json
@@ -973,7 +978,8 @@ in
     touch $out
   '';
 
-  # The Plymouth themes are written from the same tokens, so a token change that leaves them behind fails here too.
+  # The Plymouth themes and the sounds are written from the same tokens, so a token change that leaves them behind fails
+  # here too.
   tokens-drift =
     pkgs.runCommand "rekta-shell-tokens-drift" { nativeBuildInputs = [ pkgs.nodejs ]; }
       ''
@@ -982,6 +988,8 @@ in
           diff -r ${plymouth-themes}/$theme ${../plymouth}/$theme \
             || { echo "plymouth/$theme differs from the tokens. Regenerate it with: nix run .#tokens" >&2; exit 1; }
         done
+        diff -r --no-dereference ${sounds} ${../sounds/rekta} \
+          || { echo "sounds/rekta differs from the tokens. Regenerate it with: nix run .#tokens" >&2; exit 1; }
         touch $out
       '';
 
@@ -1025,6 +1033,8 @@ in
         REKTA_DESIGN_DIST=${dist} node --test ${../scripts}/generate-tokens.test.mjs
         REKTA_DESIGN_DIST=${dist} FIGTREE_LIGHT=${figtreeLight} PLYMOUTH_TEMPLATE=${../plymouth/rekta.script.in} \
           node --test ${../scripts}/generate-plymouth.test.mjs
+        REKTA_DESIGN_DIST=${dist} FREEDESKTOP_SOUNDS=${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop \
+          node --test ${../scripts}/generate-sounds.test.mjs
         touch $out
       '';
 
@@ -1201,6 +1211,7 @@ in
     assert lib.assertMsg (
       lib.any (package: lib.getName package == "rekta-backgrounds") enabled.environment.systemPackages
       && lib.elem "/share/wallpapers" enabled.environment.pathsToLink
+      && lib.elem "/share/sounds" enabled.environment.pathsToLink
     ) "the enabled NixOS module leaves the picture of the ground sky off the system's data path";
     assert lib.assertMsg (lib.any (
       a: !a.assertion && lib.hasInfix "plasma6" a.message
