@@ -31,6 +31,13 @@ function heard(name) {
 	return Array.from({ length: (file.length - 44) / 2 }, (_, i) => file.readInt16LE(44 + i * 2) / 32768);
 }
 
+// Names the first byte that differs: assert.deepEqual on whole files fills the memory before it says anything.
+function same(name, other) {
+	const [file, model] = [name, other].map((each) => readFileSync(sound(`${each}.wav`)));
+	assert.equal(file.length, model.length, `${name} is as long as ${other}`);
+	assert.equal(file.findIndex((byte, i) => byte !== model[i]), -1, `${name} differs from ${other} at this byte`);
+}
+
 const lengthOf = (values) => Math.round((values.length * 1000) / RATE);
 const peakOf = (values) => values.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0);
 const at = (values, from, to) => values.slice((from * RATE) / 1000, (to * RATE) / 1000);
@@ -67,6 +74,27 @@ for (const [name, length, tones] of FIGURES) {
 		}
 	});
 }
+
+// Rekta's recipe computed a second time, from the words of docs/sound.md ("The tone"), at 0.3 of its level.
+test('every sample of every file is the recipe, and the family keeps its level', () => {
+	const figures = {
+		message: [[[0, 1], [150, 1.5]], 1], 'message-new-instant-quiet': [[[0, 1], [150, 1.5]], 0.4],
+		'message-attention': [[[0, 1], [150, 1.5], [450, 1], [600, 1.5]], 1], 'message-attention-quiet': [[[0, 1], [150, 1.5], [450, 1], [600, 1.5]], 0.4],
+		'dialog-error': [[[0, 0.75], [100, 0.75]], 1], 'dialog-error-quiet': [[[0, 0.75], [100, 0.75]], 0.4],
+		'audio-volume-change': [[[0, 1]], 1],
+	};
+	const envelope = (t) => (t <= 6 ? 0.0001 * Math.exp((Math.log(5000) * t) / 6) : 0.5 * Math.exp((-Math.log(5000) * (t - 6)) / 394));
+	const wave = (t, hz) => [[1, 0.75], [2, 0.18], [3, 0.05]].reduce((sum, [n, share]) => sum + share * Math.sin((2 * Math.PI * hz * n * t) / 1000), 0);
+	for (const [name, [notes, factor]] of Object.entries(figures)) {
+		const off = heard(name).findIndex((value, i) => {
+			const t = i / 48;
+			const due = notes.filter(([start]) => t >= start && t <= start + 400).reduce((sum, [start, note]) => sum + envelope(t - start) * wave(t - start, 587 * note), 0);
+			return Math.abs(value * 32768 - due * 0.3 * factor * 32767) > 0.51;
+		});
+		assert.equal(off, -1, `${name} leaves the recipe at sample ${off}`);
+	}
+	assert.match(readFileSync(join(work, 'rekta/index.theme'), 'utf8'), /^Directories=stereo$[^]*^\[stereo\]\nOutputProfile=stereo$/m);
+});
 
 test('no sound clips, and each starts and ends in silence', () => {
 	for (const file of readdirSync(join(work, 'rekta/stereo')).filter((name) => name.endsWith('.wav'))) {
@@ -109,8 +137,13 @@ test('the names programs ask for find their figure', () => {
 		'dialog-warning': 'silent', 'trash-empty': 'silent', 'power-unplug': 'silent', 'message-sent-instant': 'silent',
 	};
 	for (const [name, figure] of Object.entries(figures)) assert.equal(answer(name), figure, name);
-	assert.deepEqual(readFileSync(sound('bell.wav')), readFileSync(sound('dialog-error.wav')));
-	assert.deepEqual(readFileSync(sound('alarm.wav')), readFileSync(sound('message.wav')));
+	same('bell', 'dialog-error');
+	same('alarm', 'message');
+	same('phone', 'message');
+	for (const name of ['message', 'message-new-email', 'alarm-clock-elapsed', 'phone-incoming-call', 'bell', 'bell-window-system', 'dialog-error-serious', 'dialog-error-critical']) {
+		const [loud, soft] = [heard(answer(name)), heard(answer(`${name}-quiet`))];
+		assert.ok(Math.abs(peakOf(soft) / peakOf(loud) - 0.4) < 0.002, name);
+	}
 });
 
 test('a recipe the generator cannot map stops it', () => {

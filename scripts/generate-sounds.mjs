@@ -18,7 +18,14 @@ const FILES = { notification: 'message', critical: 'message-attention', refusal:
 const QUIET_FILES = { notification: 'message-new-instant-quiet', critical: 'message-attention-quiet', refusal: 'dialog-error-quiet' };
 const NOT_YET = ['screenshot'];
 // The same figure under more names: a bell says no; an alarm and a call arrive.
-const ALIASES = { bell: 'dialog-error', alarm: 'message', phone: 'message' };
+const ALIASES = {
+	bell: 'dialog-error', alarm: 'message', phone: 'message',
+	// The names in use whose quiet form the cut at the last dash would lose.
+	'message-quiet': 'message-new-instant-quiet', 'message-new-email-quiet': 'message-new-instant-quiet',
+	'alarm-clock-elapsed-quiet': 'message-new-instant-quiet', 'phone-incoming-call-quiet': 'message-new-instant-quiet',
+	'bell-quiet': 'dialog-error-quiet', 'bell-window-system-quiet': 'dialog-error-quiet',
+	'dialog-error-serious-quiet': 'dialog-error-quiet', 'dialog-error-critical-quiet': 'dialog-error-quiet',
+};
 // libcanberra asks the theme freedesktop for every name a theme lacks, inherited or not (sound-theme-spec.c,
 // load_theme_data), so each name it has is silenced here. Its audio-channel and audio-test sounds stay: they are the
 // speaker test's.
