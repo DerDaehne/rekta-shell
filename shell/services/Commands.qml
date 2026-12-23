@@ -15,6 +15,8 @@ QtObject {
     required property var session
     // Shows the key map: the surface, with show().
     required property var keyMap
+    // Shows the clipboard history: the surface, with show().
+    required property var clipboard
     // The default output as PipeWire has it, or null.
     required property var sink
     // The banner of the lasting states: mayHide, shownWord, hide().
@@ -146,6 +148,14 @@ QtObject {
             readOnly: true,
             key: "?",
             run: () => commands.keyMap.show()
+        },
+        {
+            id: "clipboard",
+            text: "zwischenablage",
+            keywords: ["clipboard", "verlauf", "kopiert"],
+            description: "Opens the clipboard history for the user; tells nothing of what it holds.",
+            readOnly: true,
+            run: () => commands.clipboard.show()
         },
         {
             id: "hide-banner",

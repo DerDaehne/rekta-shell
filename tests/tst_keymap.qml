@@ -135,6 +135,17 @@ TestCase {
         verify(shownRows().includes("die steuerung öffnen: Ctrl+Alt+S"), shownRows().join("; "));
     }
 
+    function test_the_clipboard_history_s_key_is_listed_only_while_a_history_is_kept() {
+        replies = Object.assign({}, replies, {
+            "rekta-shell/clipboard": meta | 0x56
+        });
+        map.readKeys();
+        verify(!map.rows.some(row => row.text === "den zwischenablage-verlauf öffnen"));
+        map.keepsClipboard = true;
+        map.readKeys();
+        verify(shownRows().includes("den zwischenablage-verlauf öffnen: Super+V"), shownRows().join("; "));
+    }
+
     function test_a_shortcut_with_no_key_bound_has_no_row() {
         replies = Object.assign({}, replies, {
             "rekta-shell/notifications": 0

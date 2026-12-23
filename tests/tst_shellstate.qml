@@ -16,7 +16,7 @@ TestCase {
     readonly property string path: "/rekta/Actions"
     readonly property string iface: "rekta.State1"
     readonly property string properties: "org.freedesktop.DBus.Properties"
-    readonly property var everySurface: ["start", "controls", "notifications", "session", "key-map", "calendar", "background", "more"]
+    readonly property var everySurface: ["start", "controls", "notifications", "session", "key-map", "clipboard", "calendar", "background", "more"]
 
     // Every PropertiesChanged the counterpart heard in this file, and the interfaces that have owned the name: one of an
     // earlier test may still send as it goes, so only the current owner's count.

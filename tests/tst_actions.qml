@@ -92,6 +92,11 @@ TestCase {
                     testCase.calls = [...testCase.calls, "key map"];
                 }
             }
+            clipboard: QtObject {
+                function show() {
+                    testCase.calls = [...testCase.calls, "clipboard"];
+                }
+            }
             sink: QtObject {
                 property var audio: QtObject {
                     property real volume: 0.5
@@ -347,6 +352,9 @@ TestCase {
                     key: "?",
                     readOnly: true,
                     consequence: "none"
+                })], ["clipboard", described("zwischenablage", ["clipboard", "verlauf", "kopiert"], "Opens the clipboard history for the user; tells nothing of what it holds.", {
+                    readOnly: true,
+                    consequence: "none"
                 })], ["hide-banner", described("offline ausblenden", ["hide", "banner"], "Hides the banner of a lasting state the user knows (offline, storage); the app bar keeps saying the state until it ends.", {
                     available: false,
                     reason: "no banner that may be hidden stands"
@@ -511,7 +519,7 @@ TestCase {
         compare(callShell(iface, "Invoke", ["dark"]).error, "org.freedesktop.DBus.Error.InvalidArgs", "no parameters");
         compare(commands.sink.audio.volume, 0.5);
         compare(calls, []);
-        compare(listActions().length, 11, "the interface answers on");
+        compare(listActions().length, 12, "the interface answers on");
     }
 
     // What the registry holds for each desktop action, without its run().

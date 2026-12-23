@@ -25,7 +25,7 @@ QtObject {
 
     readonly property string interfaceName: "rekta.State1"
     // In the order Open lists them and the keyboard is looked for.
-    readonly property list<string> surfaceNames: ["start", "controls", "notifications", "session", "key-map", "calendar", "background", "more"]
+    readonly property list<string> surfaceNames: ["start", "controls", "notifications", "session", "key-map", "clipboard", "calendar", "background", "more"]
     readonly property var values: ({
             Version: 1,
             Dark: dark,

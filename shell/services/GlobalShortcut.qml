@@ -17,6 +17,8 @@ Scope {
     required property string text
     // Qt key combinations: Qt.Key_Meta alone, or Qt.MetaModifier | Qt.Key_Tab.
     required property list<int> keys
+    // Off, it leaves the keys to the programs; the ones the user chose stay kept in kglobalaccel.
+    property bool enabled: true
 
     signal pressed
 
@@ -35,13 +37,21 @@ Scope {
     }
 
     // Register, give the defaults, then take the keys the user chose, if any.
-    Component.onCompleted: {
+    function take() {
         const isDefault = 8;
         const setPresent = 2;
         callKGlobalAccel("doRegister", "(as)", [actionId]);
         callKGlobalAccel("setShortcut", "(asaiu)", [actionId, keys, isDefault]);
         callKGlobalAccel("setShortcut", "(asaiu)", [actionId, keys, setPresent]);
     }
+
+    // KWin may still hold them from before this start of the shell.
+    function letGo() {
+        callKGlobalAccel("setInactive", "(as)", [actionId]);
+    }
+
+    onEnabledChanged: enabled ? take() : letGo()
+    Component.onCompleted: enabled ? take() : letGo()
 
     // Only the press: kglobalaccel also tells repeats and releases, which the shell never acts on.
     // The path is the component's name with every character outside [A-Za-z0-9_] as "_".

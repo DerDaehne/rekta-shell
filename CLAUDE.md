@@ -201,6 +201,8 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   entries, bytes and pins, a removal waiting `undoWindow` in a bin that `undo()` empties back into the list, and the entry of the
   program that owned the selection offered again when that program ends, if it still stands. It never writes, logs or sends
   content; `services/Clipboard.qml` sets it from the `clipboard*` settings (off unless `clipboardHistory` is set).
+  `shell/ClipboardSurface.qml` shows it on Meta+V, a shortcut taken only while a history is kept: the palette in `shell/Clip/`, built as it
+  opens and gone once closed. Toasts, D-Bus and the log never name content; a screen reader hears at most an entry's first 60 characters.
 - `shell/services/SystemStats.qml` is the service for processor, memory, graphics and temperature: four quantities with `value`, `available`,
   `reason` and a `series` of the last 24 samples. It talks to KDE's ksystemstats (`org.kde.ksystemstats1`: `sensors`,
   `subscribe`, signal `newSensorData`) over a `RektaShell.DBus` connection of its own per look, made with `createObject` while `watching`

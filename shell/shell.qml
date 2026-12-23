@@ -132,6 +132,7 @@ ShellRoot {
         panel: sidePanel
         session: sessionBanner
         keyMap: shortcutList
+        clipboard: clipboardList
         sink: keys.sink
         banner: systemBanner
     }
@@ -268,6 +269,10 @@ ShellRoot {
         fadeBack: fadeBackEffect
         toaster: toasts.toaster
 
+        onVisibleChanged: {
+            if (visible)
+                clipboardList.hide();
+        }
         // While the session is left, the surface leaving holds the keyboard; the Start asks again once that one goes.
         onGone: {
             if (!sessionBanner.leaving)
@@ -307,6 +312,7 @@ ShellRoot {
                 return;
             shellCommands.readKeys();
             sidePanel.close();
+            clipboardList.hide();
         }
     }
 
@@ -376,6 +382,7 @@ ShellRoot {
             { name: "notifications", open: sidePanel.shownFacet === 1, keyboard: sidePanel.shownFacet === 1 && sidePanel.hasKeyboard },
             { name: "session", open: sessionBanner.visible, keyboard: sessionBanner.hasKeyboard },
             { name: "key-map", open: shortcutList.visible, keyboard: shortcutList.hasKeyboard },
+            { name: "clipboard", open: clipboardList.open, keyboard: clipboardList.hasKeyboard },
             ...[].concat(...bars.instances.map(bar => (bar as Bar).floats))
         ]
     }
@@ -413,11 +420,25 @@ ShellRoot {
         launcher: appLauncher
         primaryScreen: primary.screen
         fadeBack: fadeBackEffect
+        keepsClipboard: clipboard.enabled
 
         onAsked: {
             sidePanel.close();
             shortcutList.show();
         }
+    }
+
+    ClipboardSurface {
+        id: clipboardList
+
+        history: clipboard
+        toaster: toasts.toaster
+        launcher: appLauncher
+        primaryScreen: primary.screen
+        locked: sounds.board.locked
+
+        onOpening: sidePanel.close()
+        onClosed: start.takeKeyboardBack()
     }
 
     Toasts {

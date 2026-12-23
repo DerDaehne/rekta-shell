@@ -40,6 +40,12 @@ Sheet {
             action: "toast"
         },
         {
+            text: "den zwischenablage-verlauf öffnen",
+            component: "rekta-shell",
+            action: "clipboard",
+            unused: !keyMap.keepsClipboard
+        },
+        {
             text: "sperren",
             component: "ksmserver",
             action: "Lock Session"
@@ -62,9 +68,11 @@ Sheet {
             key: "Ctrl+Z"
         }
     ]
+    // Whether a clipboard history is kept: only then the shell takes its keys.
+    property bool keepsClipboard: false
     // The keys kglobalaccel replied, by "component/action".
     property var bound: ({})
-    readonly property var rows: shortcuts.map(shortcut => ({
+    readonly property var rows: shortcuts.filter(shortcut => !shortcut.unused).map(shortcut => ({
                 text: shortcut.text,
                 key: shortcut.key ?? bound[`${shortcut.component}/${shortcut.action}`] ?? ""
             })).filter(row => row.key !== "")
@@ -96,7 +104,7 @@ Sheet {
     }
 
     function readKeys() {
-        for (const shortcut of shortcuts.filter(shortcut => shortcut.action !== undefined)) {
+        for (const shortcut of shortcuts.filter(shortcut => shortcut.action !== undefined && !shortcut.unused)) {
             launcher.ask("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "shortcutKeys", [[shortcut.component, shortcut.action, "", ""]], "as", values => {
                 bound = Object.assign({}, bound, {
                     [`${shortcut.component}/${shortcut.action}`]: Rules.keyText(values)

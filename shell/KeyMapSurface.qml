@@ -21,6 +21,7 @@ PanelWindow {
     required property ShellScreen primaryScreen
     // KWin's fade-back, which fades the surface and its blur as the sheet tells it.
     required property FadeBackEffect fadeBack
+    property alias keepsClipboard: map.keepsClipboard
     readonly property alias hold: metaHold
     readonly property bool hasKeyboard: map.Window.active
 

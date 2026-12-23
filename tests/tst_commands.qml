@@ -57,6 +57,11 @@ TestCase {
                     testCase.calls = [...testCase.calls, "key map"];
                 }
             }
+            clipboard: QtObject {
+                function show() {
+                    testCase.calls = [...testCase.calls, "clipboard"];
+                }
+            }
             sink: QtObject {
                 property var audio: QtObject {
                     property real volume: 0.5
@@ -102,6 +107,13 @@ TestCase {
         compare(command.key, "?");
         command.run();
         compare(calls, ["key map"]);
+    }
+
+    function test_zwischenablage_opens_the_clipboard_history() {
+        compare(texts("zwisch"), ["zwischenablage"]);
+        compare(texts("clipboard"), ["zwischenablage"]);
+        Rules.commandHits(commands.list, "zwischenablage")[0].run();
+        compare(calls, ["clipboard"]);
     }
 
     function test_sperren_locks_the_session_and_the_ones_that_end_it_open_the_banner_on_their_action() {
