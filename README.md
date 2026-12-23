@@ -425,8 +425,8 @@ screenDefaultLayout=OUTPUT-1:columns,OUTPUT-2:tile
 ```
 
 **Shortcuts.** Krohnkite brings its own, for example Meta+J and Meta+K for the next window below and above. A key
-the session already uses stays with the session: Meta+L locks the screen, and Krohnkite's "Focus Right" has no key
-until you give it one in System Settings under Shortcuts, KWin.
+the session already uses stays with the session: Meta+L locks the screen, and Krohnkite's "Focus Right", which asks
+for the same key, needs another one from you, in System Settings under Shortcuts, KWin.
 
 **Known limit.** When windows are re-arranged they jump to their new places; there is no motion for it yet.
 
