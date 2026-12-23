@@ -615,6 +615,16 @@ TestCase {
         verify(detail.x + detail.width <= findChild(row, "pin").mapToItem(row, 0, 0).x);
     }
 
+    function test_a_row_on_its_way_out_takes_no_press() {
+        Prefs.motion = "on";
+        showWith(["alpha", "beta"]);
+        const row = rowOf("beta");
+        verify(row.enabled);
+        mouseClick(findChild(row, "remove"));
+        tryVerify(() => !row.enabled);
+        verify(row.visible, "it is still seen going");
+    }
+
     function test_an_entry_without_a_program_begins_with_its_time() {
         kept.activeApplication = "";
         showWith(["alpha"]);
