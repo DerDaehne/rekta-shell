@@ -188,6 +188,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
   picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in
   `tests/pictures/`, which the `rekta-sky-samples` check keeps equal to the pinned Rekta.
+- `plugins/pace/` is the module `RektaShell.Pace` (C++, QtQuick and its private API): `PaceByFrames`, once in the root of `shell/shell.qml`
+  and `settings/shell.qml`, replaces Qt Quick's animation driver by `FramePace`. Qt's threaded render loop moves animations by one timer as
+  soon as two windows show, at the rate the primary screen had when the program started (`QSGAnimationDriver`,
+  `QSGThreadedRenderLoop::startOrStopAnimationTimer`); `FramePace` steps them after each frame of a window instead, by the time that has
+  passed, so each window moves at the rate of its own screen, a changed rate included. No rate stands in the code. A timer steps them
+  only while no window draws. A new Quickshell configuration needs it too. Measure rates with `kscreen-doctor` in the nested session
+  (`output.<name>.addCustomMode.<w>.<h>.<mHz>.full`): KWin's virtual outputs start at 60 Hz.
 - `plugins/clipboard/` is the module `RektaShell.Clipboard` (C++, QtCore, QtQml and libwayland-client), built and put on the
   import path like the others: `ClipboardWatcher`, the source of the clipboard history, is a client of `ext_data_control_v1`
   (the protocol KWin 6.8 offers; code from wayland-protocols' XML through `wayland-scanner` at build time) on a connection and

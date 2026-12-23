@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Rekta
+import RektaShell.Pace
 import Settings
 import "services"
 
@@ -18,6 +19,8 @@ ShellRoot {
     Component.onCompleted: console.info(`rekta-shell ${version}`)
 
     SystemMotion {}
+
+    PaceByFrames {}
 
     // The splash fades onto the ground, the Start's surface ready over it; then the bar and the Start come in.
     SplashEnd {

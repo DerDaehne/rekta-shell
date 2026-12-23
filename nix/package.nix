@@ -54,6 +54,7 @@ stdenv.mkDerivation {
       ../plugins/apps
       ../plugins/clipboard
       ../plugins/dbus
+      ../plugins/pace
       ../plugins/picture
     ];
   };

@@ -289,6 +289,16 @@ in
       touch $out
     '';
 
+  # Without it a program moves every screen at the rate the primary one had at its start.
+  windows-move-at-their-screens-rate =
+    pkgs.runCommand "rekta-shell-windows-move-at-their-screens-rate" { }
+      ''
+        for config in rekta-shell rekta-settings; do
+          grep -qxF "    PaceByFrames {}" ${rekta-shell}/share/$config/shell.qml || { echo "$config lacks PaceByFrames"; exit 1; }
+        done
+        touch $out
+      '';
+
   # A probe with the pragmas of the shell's and the settings app's own files, run by the real Quickshell: the setting stands
   # in the process that collects, and not in what it starts, so no other app gets it.
   collects-garbage-in-one-go =

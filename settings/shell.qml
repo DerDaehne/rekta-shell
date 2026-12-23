@@ -8,6 +8,7 @@ import QtQuick.Dialogs
 import Quickshell
 import Quickshell.Io
 import Rekta
+import RektaShell.Pace
 import Settings
 import SettingsApp
 import Start
@@ -28,6 +29,8 @@ ShellRoot {
     }
 
     SystemMotion {}
+
+    PaceByFrames {}
 
     // The gate is open: the app is the one place that writes every setting, and only where a field changes one.
     SettingsFiles {

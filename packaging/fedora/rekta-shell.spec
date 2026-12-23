@@ -24,6 +24,8 @@ BuildRequires:  systemd-rpm-macros
 BuildRequires:  kf6-rpm-macros
 BuildRequires:  cmake(Qt6DBus)
 BuildRequires:  cmake(Qt6Qml)
+# The pace module takes the place of Qt Quick's animation driver, which only its private API hands out
+BuildRequires:  cmake(Qt6QuickPrivate)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(KWin)
 BuildRequires:  pkgconfig(epoxy)
