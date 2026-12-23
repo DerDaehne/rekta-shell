@@ -1,11 +1,14 @@
 #!/bin/sh
 # Keeps the newest release installable when Fedora's stable updates bring another KWin or Qt: its RPMs run only on the
-# ones their names carry. The names of the release's files are the only state. CI only, not delivered.
+# ones their names carry. The release's files are the only state: their names, and the file "rebuild-unfinished" from the
+# first change of a rebuild until its COPR build is done. CI only, not delivered.
 # Usage: ci-rebuild.sh stale                    writes tag=<tag> to $GITHUB_OUTPUT when the newest release needs a rebuild
 #        ci-rebuild.sh publish <tag> <dir>      puts the RPMs of <dir>, rebuilt from <tag>, into that release
+#        ci-rebuild.sh finish <tag>             marks the rebuild of <tag> as done, after its COPR build
 # Environment: GH_TOKEN and GH_REPO for gh; GITHUB_OUTPUT.
 set -eu
 here=$(dirname "$0")
+unfinished=rebuild-unfinished
 
 fail() {
 	echo "::error::$*"
@@ -49,6 +52,11 @@ stale() {
 	tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[].tagName')
 	[ -n "$tag" ] || fail "no release found"
 	names=$(gh release view "$tag" --json assets --jq '.assets[].name')
+	if printf '%s\n' "$names" | grep -qx "$unfinished"; then
+		echo "an earlier rebuild of release $tag did not finish"
+		echo "tag=$tag" >>"$GITHUB_OUTPUT"
+		return 0
+	fi
 	for fedora in $(printf '%s\n' "$names" | sed -n 's/^rekta-shell-[0-9].*\.fc\([0-9]*\)\.x86_64\.rpm$/\1/p' | sort -u); do
 		if is_stale "$fedora"; then
 			echo "tag=$tag" >>"$GITHUB_OUTPUT"
@@ -91,14 +99,17 @@ take() {
 	done
 }
 
-# Every step leaves the release either consistent or refused by rekta-update's checksum check, and a run that died
-# in between is finished by the next one.
+# Every step leaves the release either consistent or refused by rekta-update's checksum check. The mark goes up before
+# anything changes and old files go last, so a run that died anywhere is finished by the next one.
 publish() {
 	tag=$1
 	built=$(cd "$2" && pwd)
 	work=$(mktemp -d)
 	trap 'rm -rf "$work"' EXIT
 	gh release download "$tag" --dir "$work"
+	# files an earlier run put there but did not list yet are left out of this check
+	[ ! -e "$work/SHA256SUMS" ] || (cd "$work" && sha256sum --check --quiet --ignore-missing SHA256SUMS) ||
+		fail "release $tag holds a file that does not match its SHA256SUMS"
 	cp "$work/rekta-update" "$built/"
 	listed=$(sh "$here/ci-release-assets.sh" "$built")
 	upload=
@@ -107,9 +118,14 @@ publish() {
 	for name in $(printf '%s\n' "$listed" | grep '\.rpm$'); do
 		take "$built/$name"
 	done
-	if [ -z "$upload$remove" ]; then
+	if [ -z "$upload$remove" ] && [ ! -e "$unfinished" ]; then
 		echo "::notice::the rebuild of $tag gave nothing the release does not have"
 		return 0
+	fi
+	# never replaced once it is there: --clobber removes before it uploads
+	if [ ! -e "$unfinished" ]; then
+		echo "A rebuild of this release is under way or was broken off; the next daily run finishes it." >"$unfinished"
+		gh release upload "$tag" "$unfinished"
 	fi
 	sha256sum -- *.rpm rekta-update >SHA256SUMS
 	# shellcheck disable=SC2086 # file names without blanks
@@ -124,5 +140,6 @@ publish() {
 case ${1:-} in
 stale) stale ;;
 publish) publish "${2:?tag}" "${3:?directory holding the RPMs}" ;;
-*) fail "usage: ci-rebuild.sh stale | publish <tag> <directory holding the RPMs>" ;;
+finish) gh release delete-asset "${2:?tag}" "$unfinished" --yes ;;
+*) fail "usage: ci-rebuild.sh stale | publish <tag> <directory holding the RPMs> | finish <tag>" ;;
 esac

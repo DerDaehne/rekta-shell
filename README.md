@@ -414,8 +414,9 @@ newest release, picks the RPMs built for your Fedora version (44 or 45; for any 
 built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
 a file does not match. It says so when everything is already up to date. When Fedora's KWin or Qt
-is newer than the one the release was built against, it explains that in one sentence and changes nothing; run it
-again once a newer release is out. It sends nothing about you or your machine, only plain requests to GitHub.
+is newer than the one the release was built against, it explains that in one sentence and changes nothing; a daily
+job rebuilds the newest release for them, so run it again a day or two later. It sends nothing about you or your
+machine, only plain requests to GitHub.
 
 The RPMs are not signed, so neither `dnf` nor the script can verify who built them: the
 check is the `SHA256SUMS` of the same release, fetched over HTTPS from GitHub. That

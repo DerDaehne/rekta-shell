@@ -2086,7 +2086,7 @@ in
         if sh $script build srpms > /dev/null 2>&1; then echo "ci-copr.sh ran without a chroot" >&2; exit 1; fi
 
         # the job runs after the release or its rebuild, one at a time, for the Fedoras of the matrix, and only its step gets the secrets
-        copr=$(sed -n '/^  copr:/,$p' $workflow)
+        copr=$(sed -n '/^  copr:/,/^  # Until here/p' $workflow)
         for line in "!cancelled() && (needs.release.result == 'success' || needs.republish.outputs.published == 'true')" "needs: [releases, release, republish]" "timeout-minutes: 120" "group: copr" \
           "cancel-in-progress: false" "join(fromJSON(needs.releases.outputs.fedora), ' ')" 'for n in $FEDORA; do set -- "$@" "fedora-$n-x86_64"; done' 'sh packaging/fedora/ci-copr.sh build rpms "$@"'; do
           printf '%s\n' "$copr" | grep -F -- "$line"
@@ -2109,7 +2109,13 @@ in
         #!/bin/sh
         echo "gh $*" >> "$CALLS"
         remote=''${REMOTE:?}
+        change() {
+          [ -n "$FAKE_DIE_AT" ] || return 0
+          echo . >> "$CHANGES"
+          [ "$(wc -l < "$CHANGES")" -ne "$FAKE_DIE_AT" ] || exit 1
+        }
         case "$2" in
+        create) echo "a second release" >&2; exit 1 ;;
         list) echo v1.0 ;;
         view) ls "$remote" ;;
         download) cp "$remote"/* "$5" ;;
@@ -2119,13 +2125,19 @@ in
           for file; do [ "$file" != --clobber ] || clobber=1; done
           for file; do
             [ "$file" != --clobber ] || continue
-            if [ -e "$remote/''${file##*/}" ] && [ -z "$clobber" ]; then echo "asset exists" >&2; exit 1; fi
+            asset=''${file##*/}
+            if [ -e "$remote/''${asset:?}" ]; then
+              if [ -z "$clobber" ]; then echo "asset exists" >&2; exit 1; fi
+              change || exit 1
+              rm "''${remote:?}/''${asset:?}"
+            fi
+            change || exit 1
             cp "$file" "$remote/"
           done
           ;;
         delete-asset)
           asset=''${4:?}
-          if [ "$asset" = "$FAKE_DIE_AT" ]; then exit 1; fi
+          change || exit 1
           rm "''${remote:?}/''${asset:?}"
           ;;
         esac
@@ -2139,7 +2151,7 @@ in
         esac
         STUB
         chmod +x bin/*
-        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log REMOTE=$PWD/remote GITHUB_OUTPUT=$PWD/output FAKE_DIE_AT=
+        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log REMOTE=$PWD/remote GITHUB_OUTPUT=$PWD/output CHANGES=$PWD/changes FAKE_DIE_AT=
 
         # the RPMs of a build for one Fedora: rpms <dir> <fedora> <qt> <kwin>
         rpms() {
@@ -2163,6 +2175,7 @@ in
           : > output
           sh packaging/ci-rebuild.sh stale > stale.log
         }
+        finish() { sh packaging/ci-rebuild.sh finish v1.0; }
         needs_rebuild() { stale; grep -Fx tag=v1.0 output; }
         needs_nothing() { stale; test ! -s output; }
         build() {
@@ -2179,7 +2192,7 @@ in
         # what rekta-update relies on: one RPM of each package per Fedora, and SHA256SUMS over exactly the release's files
         whole() {
           (cd remote && sha256sum --check --quiet SHA256SUMS)
-          test "$(cd remote && ls | grep -vx SHA256SUMS | sort)" = "$(sed 's/^[0-9a-f]*  //' remote/SHA256SUMS | sort)"
+          test "$(cd remote && ls | grep -vx -e SHA256SUMS -e rebuild-unfinished | sort)" = "$(sed 's/^[0-9a-f]*  //' remote/SHA256SUMS | sort)"
           test -z "$(ls remote | grep -v src | sed 's/-[^-]*-[^-]*\.\(fc[0-9]*\)\./ \1./' | sort | uniq -d)"
           test "$(ls remote/*.src.rpm | wc -l)" = 2
         }
@@ -2199,6 +2212,9 @@ in
         publish
         grep -Fx published=true output
         whole
+        # until its COPR build is done the rebuild counts as unfinished
+        needs_rebuild
+        finish
         test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.10.fc45.x86_64.rpm
         test -e remote/rekta-shell-fonts-1.0-1.qt612.kwin6.8.10.fc45.x86_64.rpm
         test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.10.fc45.src.rpm
@@ -2221,6 +2237,7 @@ in
         whole
         test -e remote/quickshell-0.3.2-1.rekta.qt613.fc45.x86_64.rpm
         test ! -e remote/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm
+        finish
         needs_nothing
 
         # a mirror behind gives an older build, which replaces nothing
@@ -2246,17 +2263,64 @@ in
         needs_nothing
         grep -F "::notice::Fedora 45: release v1.0 was made before" stale.log
 
-        # a run that dies while it removes the old files is finished by the next one
+        # a released file that no longer matches SHA256SUMS is not listed anew
         release
+        echo damaged > remote/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm
         export KWIN45=6.8.10
         build 612
-        FAKE_DIE_AT=rekta-shell-fonts-1.0-1.qt612.kwin6.8.5.fc45.x86_64.rpm
         if publish; then exit 1; fi
-        FAKE_DIE_AT=
-        needs_rebuild
-        publish
-        whole
-        needs_nothing
+        grep -F "does not match its SHA256SUMS" publish.log
+
+        # one scheduled run as the workflow does it: check, rebuild, publish, COPR, finish
+        daily() {
+          stale || return 1
+          [ -s output ] || return 0
+          build "$qt" || return 1
+          publish || return 1
+          grep -qx published=true output || return 0
+          [ -z "$FAKE_COPR_FAILS" ] || return 1
+          echo built >> copr.log
+          finish || return 1
+        }
+        state() { ls remote; cat remote/SHA256SUMS; }
+        runs() { wc -l < copr.log; }
+        FAKE_COPR_FAILS=
+        for change in "6.8.10 6.12.1 612" "6.8.5 6.13.0 613"; do
+          read -r kwin qtbase qt <<< "$change"
+          fedora_moves() { release; export KWIN45=$kwin QT=$qtbase; : > changes; : > copr.log; }
+          fedora_moves
+          daily
+          whole
+          state > want
+
+          # whichever change of the release a run dies at, the next one ends in the same state and builds in COPR
+          step=1
+          while :; do
+            fedora_moves
+            FAKE_DIE_AT=$step
+            if daily; then break; fi
+            FAKE_DIE_AT=
+            daily
+            test "$(state)" = "$(cat want)"
+            test -s copr.log
+            before=$(runs)
+            daily
+            test "$(runs)" = "$before"
+            step=$((step + 1))
+            test $step -lt 30
+          done
+          FAKE_DIE_AT=
+          test $step -gt 9
+
+          # a COPR build that never came is made up for
+          fedora_moves
+          FAKE_COPR_FAILS=1
+          if daily; then exit 1; fi
+          FAKE_COPR_FAILS=
+          daily
+          test "$(state)" = "$(cat want)"
+          test "$(runs)" = 1
+        done
 
         # the workflow: daily and by hand, one at a time, the release's own build and install test, publishing after both
         workflow=${../.github/workflows/copr-rebuild.yml}
@@ -2268,6 +2332,11 @@ in
         for line in "if: inputs.tag != '''" "needs: [privacy, shellcheck, build, install-test]" 'sh packaging/fedora/ci-rebuild.sh publish "$TAG" rpms'; do
           printf '%s\n' "$republish" | grep -F -- "$line"
         done
+        finish=$(sed -n '/^  finish:/,$p' ${../.github/workflows/rpm.yml})
+        for line in "needs.copr.result == 'success'" "inputs.tag != '''" "needs: copr" 'sh packaging/fedora/ci-rebuild.sh finish "$TAG"'; do
+          printf '%s\n' "$finish" | grep -F -- "$line"
+        done
+        grep -F "if: startsWith(github.ref, 'refs/tags/v') && !inputs.tag" ${../.github/workflows/rpm.yml}
         test "$(grep -cF 'ref: ''${{ inputs.tag }}' ${../.github/workflows/rpm.yml})" = 2
         touch $out
       '';
