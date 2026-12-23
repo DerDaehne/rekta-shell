@@ -48,6 +48,8 @@ FocusScope {
     // Where the levels of a facet's areas stand: the panel below its head, the room the facet's scroll fills.
     readonly property Item levels: levelHolder
     readonly property AreaLevel openLevel: Array.from(levelHolder.children).find(child => (child as AreaLevel)?.open) ?? null
+    // The level the panel comes in with, also once left, until the levels close.
+    property AreaLevel arrivingLevel: null
     readonly property bool sheetOpen: Array.from(sheetHolder.children).some(child => child.open === true)
 
     // It has gone.
@@ -88,6 +90,7 @@ FocusScope {
         closeLevels();
         if (level && passage.arriving) {
             level.stand();
+            arrivingLevel = level;
             arrival.place();
             return;
         }
@@ -227,12 +230,13 @@ FocusScope {
             next.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
     }
 
-    // What rises after the title as the panel comes in, from the top: the parts of the facet, and in place of those a
-    // standing level covers, the level.
+    // What rises after the title as the panel comes in, from the top: the parts of the facet, and in place of those
+    // covered by a level it comes in with, the level. A level opened or left meanwhile changes nothing, so that no part
+    // jumps to another wave.
     function risingParts(): var {
         const facet = facets[currentIndex];
         const parts = (facet as Controls)?.risingParts() ?? (facet as Messages)?.risingParts() ?? [];
-        const level = openLevel;
+        const level = arrivingLevel;
         if (!level)
             return parts;
         return [...parts.filter(part => part.mapToItem(levelHolder, 0, 0).y < level.y), level];
@@ -251,6 +255,7 @@ FocusScope {
     // Where the panel has gone or the facet changes: the level is gone at once, a tile growing back stands, and the focus
     // stays where it is.
     function closeLevels() {
+        arrivingLevel = null;
         for (const child of levelHolder.children)
             (child as AreaLevel)?.close();
     }

@@ -299,6 +299,17 @@ TestCase {
         id: networkComponent
         FakeNetwork {}
     }
+    // What lies behind the panel, in a colour of its own.
+    Component {
+        id: behindComponent
+
+        Rectangle {
+            anchors.fill: parent
+            color: "red"
+            z: -1
+        }
+    }
+
     // An MPRIS player as Quickshell has it, playing (1 is Playing).
     Component {
         id: playerComponent
@@ -874,6 +885,94 @@ TestCase {
         const top = level.mapToItem(findChild(side, "panel"), 0, 0).y;
         fuzzyCompare(last.sourceRect.y, top - Geometry.focusRingReach, 1);
         letTheWavesEnd(bands);
+    }
+
+    // motion.md:81–94: a level opened or left meanwhile hands no part to another wave, where it would stand elsewhere at once.
+    function test_a_level_opened_from_its_tile_while_the_parts_rise_moves_none_of_them_to_another_wave() {
+        giveSound(controls);
+        testCase.height = 960;
+        scene.height = 900;
+        Prefs.motion = "on";
+        side.show(0);
+        const picture = findChild(side, "picture");
+        const tops = picture.tops.join();
+        mouseClick(control("soundTile"));
+        const level = findChild(controls, "sound");
+        tryVerify(() => level.mapToItem(side, 0, 0).y < control("dark").mapToItem(side, 0, 0).y, 1000, "premise: it grows over more than the grid");
+        picture.place();
+        verify(picture.rising, "premise: the parts still rise");
+        compare(picture.tops.join(), tops);
+        side.close();
+        tryVerify(() => !side.open);
+        side.show(0);
+        compare(picture.tops.join(), tops, "called up again without it, too");
+        findChild(side, "passage").complete();
+    }
+
+    function test_a_level_the_panel_came_in_with_and_left_while_it_rises_hands_no_part_to_another_wave() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+        side.show(0);
+        const picture = findChild(side, "picture");
+        const without = picture.tops.join();
+        const level = findChild(controls, "sound");
+        side.reveal(level);
+        const tops = picture.tops.join();
+        verify(tops !== without, "premise: the level rises as one part");
+        level.leave();
+        picture.place();
+        verify(!level.open && picture.rising);
+        compare(picture.tops.join(), tops);
+        side.close();
+        tryVerify(() => !side.open);
+        side.show(0);
+        compare(picture.tops.join(), without, "called up again without it, its parts rise on their own");
+        findChild(side, "passage").complete();
+    }
+
+    function test_as_the_facet_scrolls_while_its_parts_rise_the_title_stays_whole_in_the_first_wave() {
+        giveSound(controls);
+        scene.height = 300;
+        Prefs.motion = "on";
+        side.show(0);
+        const scroller = named("scroller");
+        scroller.contentY = 60;
+        const picture = findChild(side, "picture");
+        picture.place();
+        const panel = findChild(side, "panel");
+        verify(blockParts()[0].mapToItem(panel, 0, 0).y < scroller.y, "premise: a part has gone beneath the head");
+        compare(picture.tops[1], Math.round(scroller.y));
+        findChild(side, "passage").complete();
+    }
+
+    // How many pixels between two edges of the scene, from top to bottom, are not `color`.
+    function pixelsOtherThan(image: var, from: real, to: real, color: color): int {
+        let others = 0;
+        for (let y = 1; y < scene.height; y += 5) {
+            for (let x = Math.ceil(from) + 1; x < to - 1; x += 5)
+                others += Qt.colorEqual(image.pixel(x, y), color) ? 0 : 1;
+        }
+        return others;
+    }
+
+    function test_on_its_way_in_the_panel_shows_only_in_its_picture_which_covers_what_lies_behind_it() {
+        giveSound(controls);
+        scene.height = 620;
+        createTemporaryObject(behindComponent, side);
+        Prefs.motion = "on";
+        const bands = holdTheWaves(0);
+        bands.forEach(band => band.opacity = 0);
+        side.entry = 0.5;
+        waitForFrame(side);
+        const image = grabImage(scene);
+        const left = side.width - side.panelWidth;
+        const edge = side.width - side.panelWidth / 2;
+        const beside = pixelsOtherThan(image, left, edge, "red");
+        const within = pixelsOtherThan(image, edge, side.width, Tokens.color.bg);
+        letTheWavesEnd(bands);
+        compare(beside, 0, "the panel itself does not show where it will stand");
+        compare(within, 0, "nothing shows through before its parts have come");
     }
 
     // motion.md:294: arrive-distance over duration-long, whole after duration-short, duration-greet between two waves.
@@ -4983,6 +5082,16 @@ TestCase {
         compare(control("nowPlaying").mapToItem(scene, 0, control("nowPlaying").height).y + Tokens.spaceM, control("outputMute").parent.mapToItem(scene, 0, 0).y, "it stands on top of the block");
     }
 
+    // Whether an edge of the level runs across a part above the grid; undefined where it runs along one of the part's own,
+    // as it then cuts nothing off.
+    function isCutBy(level: var, part: var): var {
+        const top = part.mapToItem(scene, 0, 0).y;
+        const edges = [level.mapToItem(scene, 0, 0).y, level.mapToItem(scene, 0, level.height).y];
+        if (edges.some(edge => [top, top + part.height].some(own => Math.abs(edge - own) <= 1)))
+            return undefined;
+        return edges.some(edge => edge > top && edge < top + part.height);
+    }
+
     // An open level ends at the foot and, taller than the grid, reaches into what stands above it.
     function test_an_open_level_leaves_nothing_above_the_grid_showing_cut_off() {
         giveSound(controls);
@@ -4996,13 +5105,10 @@ TestCase {
             scene.height = height;
             waitForFrame(side);
             for (const part of parts) {
-                const top = part.mapToItem(scene, 0, 0).y;
-                const edges = [level.mapToItem(scene, 0, 0).y, level.mapToItem(scene, 0, level.height).y];
-                // An edge along one of the part's own cuts nothing off.
-                if (edges.some(edge => [top, top + part.height].some(own => Math.abs(edge - own) <= 1)))
+                const inPart = isCutBy(level, part);
+                if (inPart === undefined)
                     continue;
-                const inPart = edges.some(edge => edge > top && edge < top + part.height);
-                compare(part.opacity, inPart ? 0 : 1, `at ${height}: the part from ${top} beside the level at ${edges}`);
+                compare(part.opacity, inPart ? 0 : 1, `at ${height}: the part from ${part.mapToItem(scene, 0, 0).y}`);
                 if (inPart)
                     cut.push(part);
             }
@@ -5010,6 +5116,32 @@ TestCase {
         verify(cut.length > 0, "premise: some height cuts a part");
         side.reveal(null);
         verify(parts.every(part => part.opacity === 1), "back at the grid all of it shows");
+    }
+
+    function test_a_part_that_a_screen_moves_under_the_edge_of_an_open_level_hides_and_shows_again_once_it_moves_back() {
+        giveSound(controls);
+        const displays = giveDisplays(controls);
+        const level = showLevel("sound");
+        const dark = control("dark");
+        const screen = { name: "display1", title: "Monitor", brightness: 30, max: 100 };
+        let cutHeights = 0;
+        for (let height = 520; height <= 600; height += 8) {
+            scene.height = height;
+            waitForFrame(side);
+            if (isCutBy(level, dark) !== false)
+                continue;
+            displays.remove(1);
+            waitForFrame(side);
+            const cut = isCutBy(level, dark) === true;
+            if (cut)
+                compare(dark.opacity, 0, `at ${height}: moved under the edge`);
+            displays.append(screen);
+            waitForFrame(side);
+            if (cut)
+                compare(dark.opacity, 1, `at ${height}: moved back`);
+            cutHeights += cut ? 1 : 0;
+        }
+        verify(cutHeights > 0, "premise: at some height the edge comes to cut it");
     }
 
     function test_a_panel_taller_than_its_room_scrolls_as_one_with_the_grid_last_space_m_after_what_stands_above() {
