@@ -760,8 +760,9 @@ in
   jobs-wiring = pkgs.runCommand "rekta-shell-jobs-wiring" { } ''
     grep -qF 'sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""' ${../shell/services/Notifications.qml}
     grep -qF 'noticeBoard.arrive(job);' ${../shell/services/Notifications.qml}
-    grep -qF 'function play(notification: var)' ${../shell/services/Notifications.qml} || {
-      echo "Notifications.qml: play must take any notification, a job among them, not the typed Notification" >&2
+    grep -qF 'signal sounding(var notification)' ${../shell/services/Notifications.qml} \
+      && grep -qF 'function arrived(notification: var)' ${../shell/Notices/SoundBoard.qml} || {
+      echo "a sound must take any notification, a job among them, not the typed Notification" >&2
       exit 1
     }
     touch $out
