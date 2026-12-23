@@ -268,6 +268,19 @@ TestCase {
         tryVerify(() => state.locked);
     }
 
+    function test_another_program_that_leaves_the_bus_unlocks_nothing() {
+        locker({ active: true });
+        const state = createTemporaryObject(lockStateComponent, testCase);
+        tryVerify(() => state.locked);
+        const changes = createTemporaryObject(spyComponent, testCase, { target: state, signalName: "lockedChanged" });
+        const heard = createTemporaryObject(spyComponent, testCase, { target: state.bus, signalName: "received" });
+        const other = createTemporaryObject(lockerComponent, testCase);
+        verify(other.own("org.example.Other", "/Other", testCase.lockerInterface));
+        other.destroy();
+        tryVerify(() => heard.signalArguments.some(([sender, path, iface, member, args]) => args[0] === "org.example.Other" && args[2] === ""));
+        compare(changes.count, 0);
+    }
+
     function test_a_locker_that_answers_with_an_error_locks_nothing() {
         const screen = locker({ active: true });
         const state = createTemporaryObject(lockStateComponent, testCase);
