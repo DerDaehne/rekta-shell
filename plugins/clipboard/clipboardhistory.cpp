@@ -315,39 +315,42 @@ bool ClipboardHistory::copyBack(qint64 id)
     return true;
 }
 
-void ClipboardHistory::bin(std::vector<Entry> entries)
+qint64 ClipboardHistory::bin(std::vector<Entry> entries)
 {
     if (entries.empty() || m_undoWindow <= 0)
-        return;
-    m_trash.push_back({std::move(entries), QDateTime::currentMSecsSinceEpoch() + m_undoWindow});
+        return 0;
+    const qint64 removal = m_nextRemoval++;
+    m_trash.push_back({removal, std::move(entries), QDateTime::currentMSecsSinceEpoch() + m_undoWindow});
     binChanged();
+    return removal;
 }
 
-void ClipboardHistory::remove(qint64 id)
+qint64 ClipboardHistory::remove(qint64 id)
 {
     const int row = rowOf(id);
     if (row < 0)
-        return;
+        return 0;
     std::vector<Entry> removed;
     removed.push_back(extract(row));
-    bin(std::move(removed));
+    return bin(std::move(removed));
 }
 
-void ClipboardHistory::clear()
+qint64 ClipboardHistory::clear()
 {
     std::vector<Entry> removed;
     for (int row = oldestUnpinned(); row >= 0; row = oldestUnpinned())
         removed.push_back(extract(row));
-    bin(std::move(removed));
+    return bin(std::move(removed));
 }
 
-bool ClipboardHistory::undo()
+bool ClipboardHistory::undo(qint64 id)
 {
     expire();
-    if (m_trash.empty())
+    const auto found = std::find_if(m_trash.rbegin(), m_trash.rend(), [id](const Removal &removal) { return id == 0 || removal.id == id; });
+    if (found == m_trash.rend())
         return false;
-    Removal removal = std::move(m_trash.back());
-    m_trash.pop_back();
+    Removal removal = std::move(*found);
+    m_trash.erase(std::next(found).base());
     binChanged();
     bool restored = false;
     for (Entry &entry : removal.entries) {
@@ -358,6 +361,14 @@ bool ClipboardHistory::undo()
         restored = true;
     }
     return restored;
+}
+
+void ClipboardHistory::forget(qint64 id)
+{
+    if (std::erase_if(m_trash, [id](const Removal &removal) { return removal.id == id; }) == 0)
+        return;
+    returnFreedMemory();
+    binChanged();
 }
 
 bool ClipboardHistory::pin(qint64 id)

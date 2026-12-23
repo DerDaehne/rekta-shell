@@ -315,7 +315,8 @@ TestCase {
         clips.show();
         const row = rowOf("first line");
         compare(findChild(row, "words").text, "first line");
-        compare(findChild(row, "detail").text, "Program notes · vor 4 min · 4 zeilen");
+        compare(findChild(row, "program").text, "Program notes");
+        compare(findChild(row, "detail").text, " · vor 4 min · 4 zeilen");
         compare(row.Accessible.name, "text, first line, Program notes, vor 4 min, 4 zeilen");
     }
 
@@ -475,6 +476,174 @@ TestCase {
         wait(0);
         toast.undo();
         compare(kept.count, 2);
+    }
+
+    // The pointer rests on the toast until well after its window would have run out.
+    function holdPastTheWindow(toaster: Toaster, toast: Toast) {
+        wait(300);
+        mouseMove(scene, 5, 5);
+        mouseMove(toast, toast.width / 2 - 4, toast.height / 2);
+        mouseMove(toast, toast.width / 2, toast.height / 2);
+        verify(toast.held);
+        wait(toaster.undoWindow + 300);
+        compare(toaster.open, toast, "the pointer holds it");
+    }
+
+    function test_an_undo_toast_held_by_the_pointer_still_brings_the_entry_back() {
+        showWith(["alpha", "beta"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryCompare(kept, "count", 1);
+        holdPastTheWindow(part("toasts") as Toaster, undoToast());
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        tryCompare(kept, "count", 2);
+    }
+
+    function test_an_undo_handed_on_and_held_by_the_pointer_still_brings_the_whole_history_back() {
+        showWith(["alpha", "beta"]);
+        mouseClick(part("clear"));
+        tryCompare(kept, "count", 0);
+        keyClick(Qt.Key_Escape);
+        holdPastTheWindow(findChild(scene, "shellToaster") as Toaster, shellToast());
+        shellToast().undo();
+        compare(kept.count, 2);
+    }
+
+    function test_the_end_of_the_toast_frees_what_was_removed_data() {
+        return [
+            { tag: "it runs out or is sent away", end: () => (part("toasts") as Toaster).dismiss() },
+            { tag: "another toast takes its place", end: () => mouseClick(findChild(rowOf("alpha"), "pin")) },
+            { tag: "an entry is copied back", end: () => keyClick(Qt.Key_Return) },
+            { tag: "it ends in the shell's toaster", end: () => {
+                    keyClick(Qt.Key_Escape);
+                    verify(kept.undoable);
+                    (findChild(scene, "shellToaster") as Toaster).dismiss();
+                } }
+        ];
+    }
+
+    function test_the_end_of_the_toast_frees_what_was_removed(data: var) {
+        showWith(["alpha", "beta"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryCompare(kept, "count", 1);
+        tryVerify(() => activeWords() === "alpha");
+        verify(kept.undoable);
+        data.end();
+        verify(!kept.undoable);
+    }
+
+    function test_removals_one_after_the_other_share_a_toast_that_brings_all_of_them_back() {
+        showWith(["alpha", "beta", "gamma"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryVerify(() => rowOf("beta") === null);
+        mouseClick(findChild(rowOf("alpha"), "remove"));
+        tryVerify(() => rowOf("alpha") === null);
+        compare(undoToast().text, "2 einträge entfernt");
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        tryVerify(() => listed().join() === "[zuletzt],gamma,beta,alpha");
+        verify(!kept.undoable);
+    }
+
+    function test_an_undo_handed_on_outlives_a_new_removal_in_a_palette_opened_again() {
+        showWith(["alpha", "beta", "gamma"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryCompare(kept, "count", 2);
+        keyClick(Qt.Key_Escape);
+        clips.show();
+        mouseClick(findChild(rowOf("alpha"), "remove"));
+        tryCompare(kept, "count", 1);
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        tryVerify(() => listed().join() === "[zuletzt],gamma,alpha", 5000, "the palette's own offer comes first");
+        keyClick(Qt.Key_Z, Qt.ControlModifier);
+        tryVerify(() => listed().join() === "[zuletzt],gamma,beta,alpha");
+    }
+
+    function test_an_undo_handed_on_keeps_only_what_was_left_of_its_time() {
+        showWith(["alpha", "beta"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryCompare(kept, "count", 1);
+        wait(1000);
+        keyClick(Qt.Key_Escape);
+        verify(shellToast().total < 4500, `${shellToast().total} ms`);
+    }
+
+    function test_a_held_enter_that_opened_it_copies_nothing() {
+        showWith(["alpha"]);
+        clips.handleKey({
+            key: Qt.Key_Return,
+            modifiers: 0,
+            isAutoRepeat: true
+        });
+        verify(clips.open);
+    }
+
+    function test_removing_the_last_entry_makes_the_one_right_before_it_active() {
+        showWith(["alpha", "beta", "gamma"]);
+        keyClick(Qt.Key_End);
+        compare(activeWords(), "alpha");
+        removeByMenu();
+        tryVerify(() => activeWords() === "beta");
+    }
+
+    function test_a_right_click_beside_it_closes_it_too() {
+        showWith(["alpha"]);
+        mouseClick(clips, 5, 5, Qt.RightButton);
+        verify(!clips.open);
+    }
+
+    function test_the_time_and_lines_stay_whole_when_the_program_s_name_is_long_data() {
+        return [
+            { tag: "wide", w: 1000 },
+            { tag: "narrow", w: 360 }
+        ];
+    }
+
+    function test_the_time_and_lines_stay_whole_when_the_program_s_name_is_long(data: var) {
+        scene.anchors.fill = undefined;
+        scene.width = data.w;
+        scene.height = 800;
+        clips.programName = () => "A program whose name is so long that it does not fit the row of the palette at all, not even nearly";
+        showWith(["alpha\ntwo\nthree"]);
+        const row = rowOf("alpha");
+        const program = findChild(row, "program") as Text;
+        const detail = findChild(row, "detail") as Text;
+        verify(program.truncated);
+        verify(program.width > 40, "enough of the name to tell it");
+        verify(!detail.truncated, detail.text);
+        compare(detail.text, " · gerade eben · 3 zeilen");
+        verify(detail.width >= detail.implicitWidth);
+        compare(detail.x, program.x + program.width);
+        verify(detail.x + detail.width <= findChild(row, "pin").mapToItem(row, 0, 0).x);
+    }
+
+    function test_an_entry_without_a_program_begins_with_its_time() {
+        kept.activeApplication = "";
+        showWith(["alpha"]);
+        compare(findChild(rowOf("alpha"), "detail").text, "gerade eben");
+    }
+
+    function test_the_field_s_hint_ends_in_an_ellipsis_where_it_does_not_fit() {
+        scene.anchors.fill = undefined;
+        scene.width = 300;
+        scene.height = 800;
+        showWith(["alpha"]);
+        const hint = part("placeholder") as Text;
+        verify(hint.truncated);
+        compare(hint.elide, Text.ElideRight);
+    }
+
+    function test_the_times_move_on_at_the_minute() {
+        const start = new Date(2026, 0, 1, 12, 0, 59, 900);
+        let time = start;
+        copy("alpha");
+        clips.clock = () => time;
+        clips.show();
+        time = new Date(2026, 0, 1, 12, 1, 0, 0);
+        tryCompare(clips, "now", time, 1000);
+    }
+
+    function test_an_empty_history_is_said_aloud() {
+        clips.show();
+        compare(said, ["Noch nichts kopiert."]);
     }
 
     function test_clearing_keeps_the_pinned_entries_and_undo_brings_all_others_back() {

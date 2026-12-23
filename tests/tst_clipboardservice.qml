@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import ClipboardCompositor
-import Rekta
 import Settings
 import "../shell/services"
 
@@ -17,16 +16,11 @@ TestCase {
         id: compositor
     }
 
-    Toaster {
-        id: toasts
-    }
-
     Component {
         id: serviceComponent
 
         Clipboard {
             settings: Layers {}
-            toaster: toasts
         }
     }
 
@@ -43,7 +37,6 @@ TestCase {
         const service = createTemporaryObject(serviceComponent, testCase) as Clipboard;
         compare(service.enabled, false);
         compare(service.watcher.enabled, false);
-        compare(service.undoWindow, toasts.undoWindow);
     }
 
     function test_every_setting_reaches_the_history() {

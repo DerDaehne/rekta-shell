@@ -16,9 +16,9 @@ function kindWord(kind) {
     return kinds[kind] ?? "eintrag";
 }
 
-// The line under an entry: "Konsole · vor 4 min · 3 zeilen".
-function detail(program, time, lines) {
-    return [program, time, lines > 1 ? `${lines} zeilen` : ""].filter(part => part !== "").join(" · ");
+// What follows the program's name under an entry: "vor 4 min · 3 zeilen".
+function detail(time, lines) {
+    return lines > 1 ? `${time} · ${lines} zeilen` : time;
 }
 
 function shortened(text) {
@@ -30,8 +30,20 @@ function spoken(entry, time) {
     return [kindWord(entry.kind), shortened(entry.preview), entry.program, time, entry.lines > 1 ? `${entry.lines} zeilen` : "", entry.pinned ? "angeheftet" : ""].filter(part => part !== "").join(", ");
 }
 
-function undoRemoval(history) {
-    return () => history.undo();
+function removedWords(removals) {
+    return removals.length === 1 ? "eintrag entfernt" : `${removals.length} einträge entfernt`;
+}
+
+// Its undo, and what follows its end: only then does the bin let go, as a pointer can hold the toast.
+function removalToast(history, removals) {
+    return {
+        key: `clipboard-removal-${removals[0]}`,
+        undo: () => [...removals].reverse().forEach(removal => history.undo(removal)),
+        onEnd: reason => {
+            if (reason !== "merged")
+                removals.forEach(removal => history.forget(removal));
+        }
+    };
 }
 
 function undoPin(history, id) {

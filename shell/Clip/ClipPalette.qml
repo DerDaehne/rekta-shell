@@ -19,6 +19,8 @@ FocusScope {
     required property ClipboardHistory history
     // Where its own toasts end, in its x: as the shell's do.
     property alias toastEdge: toasts.trailingEdge
+    // The removals its open toast can undo, in their order.
+    property var removals: []
     // What is still to be said once it has gone, for the shell's toaster: {text, options}, or null.
     property var parting: null
     // The name of the program an entry comes from, by its desktop ID; "" for none.
@@ -187,19 +189,25 @@ FocusScope {
         if (!open)
             return;
         surface.open = false;
-        parting = copied ? { text: "kopiert", options: {} } : undoLeft();
+        parting = copied ? { text: "kopiert", options: {} } : handOverUndo();
+        toasts.dismiss();
         closed();
     }
 
     // An undo still offered stays on offer once the palette's own toasts have gone with it.
-    function undoLeft(): var {
+    function handOverUndo(): var {
         const toast = toasts.open;
         if (!toast?.undoAction)
             return null;
+        const onEnd = toast.endHandler;
+        // The offer goes on, so the end of this toast is not its end.
+        toast.endHandler = null;
         return {
             text: toast.text,
             options: {
+                key: toast.key,
                 undo: toast.undoAction,
+                onEnd: onEnd,
                 windowMs: toast.timeLeft()
             }
         };
@@ -217,9 +225,11 @@ FocusScope {
         });
     }
 
+    // Another removal joins the toast that stands for one, and its undo brings back all of them.
     function remove(key: int) {
-        history.remove(key);
-        tell("eintrag entfernt", ClipWords.undoRemoval(history));
+        const joins = removals.length > 0 && toasts.open?.key === ClipWords.removalToast(history, removals).key;
+        removals = [...(joins ? removals : []), history.remove(key)];
+        toasts.show(ClipWords.removedWords(removals), ClipWords.removalToast(history, removals));
     }
 
     function togglePin(key: int) {
@@ -233,8 +243,7 @@ FocusScope {
     }
 
     function clearAll() {
-        history.clear();
-        tell("verlauf geleert", ClipWords.undoRemoval(history));
+        toasts.show("verlauf geleert", ClipWords.removalToast(history, [history.clear()]));
     }
 
     function openMenu(key: int, at: point) {
@@ -261,9 +270,9 @@ FocusScope {
             close();
     }
 
-    // An open undo toast takes Ctrl+Z before the field undoes its own typing.
+    // An open undo toast takes Ctrl+Z before the field undoes its own typing: its own first, then the shell's.
     function passUndo(event: var): bool {
-        return toasts.isUndoKey(event) && KeyLayers.dispatch(event, input);
+        return toasts.isUndoKey(event) && (toasts.undoOnCtrlZ(event) || KeyLayers.dispatch(event, input));
     }
 
     function handleKey(event: var): bool {
@@ -414,7 +423,9 @@ FocusScope {
                         objectName: "placeholder"
                         anchors.fill: parent
                         leftPadding: input.leftPadding
+                        rightPadding: input.rightPadding
                         verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
                         visible: input.text === ""
                         text: "zwischenablage durchsuchen"
                         font: input.font

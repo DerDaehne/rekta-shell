@@ -202,7 +202,8 @@ Scroller {
 
                         objectName: "row"
                         words: slot.entry.preview
-                        detail: ClipWords.detail(slot.entry.program, time, slot.entry.lines)
+                        program: slot.entry.program
+                        detail: ClipWords.detail(time, slot.entry.lines)
                         spoken: ClipWords.spoken(slot.entry, time)
                         active: slot.key === list.host.activeKey
                         pinned: slot.entry.pinned

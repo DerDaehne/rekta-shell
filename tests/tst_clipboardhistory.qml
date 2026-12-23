@@ -379,6 +379,24 @@ TestCase {
         verify(!history.undo());
     }
 
+    function test_a_removal_can_be_undone_or_forgotten_by_its_own_number() {
+        copyText("a");
+        copyText("b");
+        copyText("c");
+        const first = history.remove(idOf(0));
+        const second = history.remove(idOf(0));
+        verify(history.undo(first));
+        compare(previews(), ["c", "a"]);
+        verify(!history.undo(first), "only once");
+        history.forget(first);
+        verify(history.undoable, "the other one still waits");
+        history.forget(second);
+        verify(!history.undoable);
+        verify(!history.undo(second));
+        compare(previews(), ["c", "a"]);
+        compare(history.remove(12345), 0);
+    }
+
     function test_a_copy_of_what_waits_in_the_bin_supersedes_it() {
         copyText("a");
         history.remove(idOf(0));

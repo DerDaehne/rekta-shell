@@ -10,7 +10,7 @@
 #include <vector>
 
 // What the clipboard held, newest first, kept in memory only and under limits: entries, bytes and the number of pinned
-// ones. Pinned entries stand first and never expire. A removed entry waits for `undoWindow` before it is gone. Nothing of
+// ones. Pinned entries stand first and never expire. A removed entry waits in a bin until it is forgotten, `undoWindow` at most. Nothing of
 // the content is written, logged or sent anywhere; only `copyBack` gives it out, as the selection.
 class ClipboardHistory : public QAbstractListModel
 {
@@ -98,12 +98,16 @@ public:
     // Makes the entry the selection, with the types it holds, and moves it up. False for an unknown entry, and while the
     // watcher is not `available`, when nothing is set.
     Q_INVOKABLE bool copyBack(qint64 id);
-    // The entry waits in the bin for `undoWindow`, then its bytes are freed.
-    Q_INVOKABLE void remove(qint64 id);
-    // Removes every unpinned entry, as one step for `undo`.
-    Q_INVOKABLE void clear();
-    // Brings back the entries of the latest removal that is still in the bin, each at its place. False when there is none.
-    Q_INVOKABLE bool undo();
+    // The entry waits in the bin until `forget`, at most for `undoWindow`; then its bytes are freed. Returns the removal, 0
+    // when nothing waits.
+    Q_INVOKABLE qint64 remove(qint64 id);
+    // Removes every unpinned entry, as one removal.
+    Q_INVOKABLE qint64 clear();
+    // Brings back the entries of a removal that is still in the bin, by default the latest, each at its place. False when
+    // there is none.
+    Q_INVOKABLE bool undo(qint64 removal = 0);
+    // Nobody can undo the removal any more: its bytes are freed now.
+    Q_INVOKABLE void forget(qint64 removal);
     // False for an unknown entry, one that is pinned, or when `maxPinned` are.
     Q_INVOKABLE bool pin(qint64 id);
     Q_INVOKABLE void unpin(qint64 id);
@@ -133,6 +137,7 @@ private:
     };
     // The entries one removal took, and when they are freed.
     struct Removal {
+        qint64 id;
         std::vector<Entry> entries;
         qint64 deadline;
     };
@@ -158,7 +163,7 @@ private:
     QVariantMap offerOf(const Entry &entry) const;
 
     Entry newEntry(Contents contents, qint64 size);
-    void bin(std::vector<Entry> entries);
+    qint64 bin(std::vector<Entry> entries);
     void forgetInBin(const Contents &contents, qint64 size);
     void binChanged();
     static void returnFreedMemory();
@@ -171,7 +176,8 @@ private:
     int m_maxEntries = 50;
     int m_maxPinned = 20;
     qint64 m_budget = 32 * 1024 * 1024;
-    int m_undoWindow = 5000;
+    // The toast that offers the undo ends it, and a pointer can hold that toast: this only bounds a forgotten one.
+    int m_undoWindow = 10 * 60 * 1000;
     QString m_activeApplication;
     QString m_applicationAtOffer;
     Source m_source = Source::None;
@@ -182,6 +188,7 @@ private:
     qint64 m_bytes = 0;
     qint64 m_nextId = 1;
     qint64 m_nextSerial = 1;
+    qint64 m_nextRemoval = 1;
     std::vector<Removal> m_trash;
     QTimer m_expiry;
 };

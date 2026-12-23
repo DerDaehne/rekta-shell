@@ -9,6 +9,8 @@ Item {
     id: row
 
     property string words
+    property string program
+    // Its time and lines, which stay whole while a long program name gives way.
     property string detail
     property string spoken
     property bool active: false
@@ -99,13 +101,27 @@ Item {
         }
 
         Meta {
+            id: source
+
+            objectName: "program"
+            x: heading.x
+            y: meta.y
+            width: Math.min(implicitWidth, heading.width - meta.width)
+            text: row.program
+            wrapMode: Text.NoWrap
+            maximumLineCount: 1
+            elide: Text.ElideRight
+            Accessible.ignored: true
+        }
+
+        Meta {
             id: meta
 
             objectName: "detail"
-            x: heading.x
+            x: source.x + source.width
             y: heading.y + heading.height
-            width: heading.width
-            text: row.detail
+            width: Math.min(implicitWidth, heading.width)
+            text: row.program !== "" ? ` · ${row.detail}` : row.detail
             wrapMode: Text.NoWrap
             maximumLineCount: 1
             elide: Text.ElideRight

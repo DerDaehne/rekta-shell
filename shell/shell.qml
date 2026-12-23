@@ -78,7 +78,6 @@ ShellRoot {
         id: clipboard
 
         settings: settingsFiles
-        toaster: toasts.toaster
         activeApplication: running.active?.appId ?? ""
     }
 
