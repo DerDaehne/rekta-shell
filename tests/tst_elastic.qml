@@ -165,6 +165,26 @@ TestCase {
         }
     }
 
+    // The rows that come into sight in a frame are shifted in that frame, however far the view went in it.
+    function test_a_second_fast_flick_moves_the_rows_that_come_into_sight_too_and_none_overlaps() {
+        view.contentY = 500;
+        const frames = [];
+        const watch = () => frames.push({ at: view.contentY, shifts: inSight() });
+        testCase.Window.window.afterAnimating.connect(watch);
+        // The second flick starts after the frames of the first, as each step of a wheel does.
+        view.flick(0, -2000);
+        wait(50);
+        view.cancelFlick();
+        wait(1);
+        view.flick(0, -6000);
+        tryVerify(() => !view.elastic.running && !view.moving);
+        testCase.Window.window.afterAnimating.disconnect(watch);
+        const farthest = Math.max(...frames.slice(1).map((frame, k) => frame.at - frames[k].at));
+        verify(farthest > 2 * Tokens.scrollGive, `${farthest} px in one frame`);
+        for (const frame of frames)
+            verify(growths(frame.shifts).every(growth => growth > -1e-6 && growth <= Tokens.scrollGap), `${growths(frame.shifts)}`);
+    }
+
     function test_the_position_and_the_layout_are_those_of_a_scroll_without_an_answer() {
         const before = rows().map(item => item.y);
         const height = view.contentHeight;

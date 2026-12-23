@@ -238,6 +238,8 @@ Item {
         property real over: 0
         // The time since, in ms.
         property real quiet: 0
+        // The time of a frame whose shifts are still to be laid, in ms.
+        property real due: 0
         // While a button or a finger is down and nothing scrolls, the rows stay where they show: one that settled away
         // from under it would lose the click.
         readonly property bool held: press.active && quiet > 0 && !elastic.view.dragging
@@ -301,7 +303,20 @@ Item {
         running: false
         paused: motion.held
         // The first frame of a scroll has no time behind it yet.
-        onTriggered: if (frameTime > 0)
-            elastic.step(frameTime * 1000)
+        onTriggered: {
+            motion.due = frameTime * 1000;
+            elastic.Window.window?.update();
+        }
+    }
+
+    // The view moves in the same round of animations, before or after this one: the shifts wait until it stands.
+    Connections {
+        function onAfterAnimating() {
+            if (motion.due > 0 && !motion.held)
+                elastic.step(motion.due);
+            motion.due = 0;
+        }
+
+        target: frames.running ? elastic.Window.window : null
     }
 }
