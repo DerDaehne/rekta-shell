@@ -303,6 +303,18 @@ TestCase {
         compare(placed("word") + word.width, row.width, "the switch stays at the end");
     }
 
+    function test_a_toggle_row_given_no_width_is_as_wide_as_its_name_and_switch_need_whatever_its_reason_below() {
+        const row = createTemporaryObject(toggleComponent, testCase, { asRow: true, label: "a name of several words" });
+        const label = findChild(row, "label");
+        const word = findChild(row, "word");
+        compare(label.lineCount, 1, "its name stands on one line");
+        compare(label.width, label.implicitWidth);
+        compare(row.width, word.mapToItem(row, word.width, 0).x, "and nothing is left over");
+        const width = row.width;
+        row.disabledReason = "a reason that is a good deal longer than the name and the switch of the row";
+        compare(row.width, width, "the reason wraps below");
+    }
+
     function test_a_press_anywhere_on_a_toggle_row_switches_it_by_mouse_and_finger_also_a_slow_one() {
         const row = findChild(createTemporaryObject(toggleRowComponent, testCase), "row");
         let on = false;
@@ -349,6 +361,8 @@ TestCase {
         const why = findChild(row, "why");
         compare(why.x, 0);
         verify(why.y >= Tokens.controlHeight, "its reason stands below the row");
+        verify(row.height > Tokens.controlHeight, "premise: it takes room of its own");
+        compare(boxOf(ring), [-reach, -reach, row.width + 2 * reach, Tokens.controlHeight + 2 * reach], "the ring stays around the row alone");
         const checked = row.checked;
         mouseMove(row, 3, 3);
         mouseClick(row, 3, 3);
