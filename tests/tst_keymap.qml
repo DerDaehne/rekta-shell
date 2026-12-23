@@ -144,6 +144,8 @@ TestCase {
         map.keepsClipboard = true;
         map.readKeys();
         verify(shownRows().includes("den zwischenablage-verlauf öffnen: Super+V"), shownRows().join("; "));
+        map.keepsClipboard = false;
+        verify(!map.rows.some(row => row.text === "den zwischenablage-verlauf öffnen"), "the key known by now goes with the history");
     }
 
     function test_a_shortcut_with_no_key_bound_has_no_row() {
