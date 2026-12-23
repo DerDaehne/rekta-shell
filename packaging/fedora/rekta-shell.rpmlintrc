@@ -1,3 +1,5 @@
 # The names of the typeface and of the project are not in rpmlint's dictionary.
 addFilter(r"spelling-error \('Figtree',")
 addFilter(r"spelling-error \('rekta',")
+# An empty file with this ending is how a sound theme keeps a name silent.
+addFilter(r"zero-length /usr/share/sounds/rekta/stereo/[a-z-]+\.disabled")

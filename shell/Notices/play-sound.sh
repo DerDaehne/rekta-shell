@@ -1,4 +1,3 @@
-#!/bin/sh
 # Plays one sound and ends: a notification's own, else the figure Rekta gives the event, so a toast never stays silent.
 #   play-sound.sh <theme> <figure> [<own name> <own file> [<KDE program> <KDE event>]]    (empty: there is none)
 theme=$1 figure=$2 name=${3-} file=${4-} program=${5-} event=${6-}
