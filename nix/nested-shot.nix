@@ -66,7 +66,8 @@ writeShellApplication {
 
     # The session's own environment only, so spectacle neither loads the desktop's plugins nor talks to its bus.
     mapfile -t session <"''${sessions[0]}"
-    env -i "''${session[@]}" QT_QPA_PLATFORM=wayland \
+    # pdeathsig: spectacle also ends when this tool is killed outright and can watch no limit any more.
+    setpriv --pdeathsig KILL env -i "''${session[@]}" QT_QPA_PLATFORM=wayland \
       ${screenshooter} --background --nonotify --fullscreen --output "$part/''${file##*/}" 9>&- &
     shooter=$!
     watch_limits
