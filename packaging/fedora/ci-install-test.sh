@@ -59,6 +59,9 @@ cmp kwin/kwinrc /usr/share/rekta-kwin/kwin/kwinrc
 # The window switcher's layout is among the session's KWin parts and not where every session's KWin looks.
 test -f /usr/share/rekta-kwin/kwin/tabbox/rekta-recent/contents/ui/main.qml
 test ! -e /usr/share/kwin/tabbox/rekta-recent
+# The shell and the settings app collect garbage in one go, which Qt needs until it has the fix.
+grep -Fx "//@ pragma DefaultEnv QV4_GC_TIMELIMIT = 0" /usr/share/rekta-shell/shell.qml
+grep -Fx "//@ pragma DefaultEnv QV4_GC_TIMELIMIT = 0" /usr/share/rekta-settings/shell.qml
 # The splash is among the session's parts too, and Plasma's list of look-and-feel packages does not show it.
 test -f /usr/share/rekta-kwin/splash/rekta-splash/contents/splash/Splash.qml
 test ! -e /usr/share/plasma/look-and-feel/rekta-splash

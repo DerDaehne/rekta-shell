@@ -161,6 +161,9 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 - The shell sets Figtree with Rekta's `ss02` on every text. Qt's `font.features` replaces the whole set, so no text writes its
   own list: it takes `Typeface.features` (or `Typeface.tabular` for figures that stand in columns), and a text that sets
   `font.family` sets its features beside it; the `typeface-sets-ss02` check fails a file that does not.
+- `shell/shell.qml` and `settings/shell.qml` set `QV4_GC_TIMELIMIT=0` with a Quickshell pragma (whole garbage collections): Qt 6.12.1 forgets
+  live objects in its stepwise ones (QTBUG-152364). The QML tests read the value from there. It goes once nixpkgs and every Fedora built for
+  have a Qt with the fix (expected in 6.12.2); a new Quickshell configuration needs it too.
 - `rekta-qmllint -I shell <files>` in the dev shell lints exactly like the flake check
   (Qt, Quickshell, the shell's modules and plasma-workspace on the import path, warnings fail).
 - `plugins/dbus/` is the shell's DBus module `RektaShell.DBus` (C++, QtDBus and QtQml only):

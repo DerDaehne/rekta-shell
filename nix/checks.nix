@@ -287,7 +287,8 @@ in
   # A probe with the pragmas of the shell's and the settings app's own files, run by the real Quickshell: the setting stands
   # in the process that collects, and not in what it starts, so no other app gets it.
   collects-garbage-in-one-go =
-    pkgs.runCommand "rekta-shell-collects-garbage-in-one-go" { nativeBuildInputs = [ rekta-shell.quickshell ]; }
+    pkgs.runCommand "rekta-shell-collects-garbage-in-one-go"
+      { nativeBuildInputs = [ rekta-shell.quickshell ]; }
       ''
         export HOME=$PWD XDG_RUNTIME_DIR=$PWD/run QT_QPA_PLATFORM=offscreen
         mkdir -m 700 run
