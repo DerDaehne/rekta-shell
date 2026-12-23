@@ -41,12 +41,19 @@ Item {
         frames.start();
     }
 
+    // A key led to `item`, which shows whole at rest: it stays whole while the answer lasts.
+    function lead(item: Item) {
+        if (frames.running)
+            motion.led = itemAt(item, 0);
+    }
+
     // Every item back where it lies, at once: for a host about to measure where they are.
     function rest() {
         frames.stop();
         for (const item of motion.items)
             letGo(item);
         motion.items = [];
+        motion.led = null;
         motion.stale = true;
         motion.travelled = motion.gap = motion.over = motion.give = 0;
     }
@@ -75,14 +82,36 @@ Item {
         const middle = position + size / 2;
         const reach = size / 2 + Tokens.scrollGive;
         const growth = motion.gap / motion.pitch;
+        const led = ledOff(middle);
+        const ledBy = ledShift(led, growth);
         for (let k = 0; k < items.length; k++) {
             const item = items[k];
             const off = item.middle - middle;
             if (Math.abs(off) - item.half <= reach)
-                shift(item, off * growth - motion.give);
+                shift(item, (off - led) * growth + ledBy);
             else if (item.shift)
                 shift(item, 0);
         }
+    }
+
+    // How far the item a key led to lies from the middle of the view; scrolled away from, it counts as at the edge it left by.
+    // ponytail: a wheel turned on after a key keeps its gaps open from there until all rests; let it go bit by bit should that show.
+    function ledOff(middle: real): real {
+        return motion.led ? within(ledRoom(), motion.led.middle - middle) : 0;
+    }
+
+    // Its shift: that of its place, as far as it stays whole in the view. All others keep their gaps to it.
+    function ledShift(off: real, growth: real): real {
+        const by = off * growth - motion.give;
+        return motion.led ? within(ledRoom(), off + by) - off : by;
+    }
+
+    function ledRoom(): real {
+        return Math.max(0, size / 2 - motion.led.half);
+    }
+
+    function within(room: real, off: real): real {
+        return Math.max(-room, Math.min(room, off));
     }
 
     // Items far from the view never get a shift of their own. An item may be gone since it was measured, and with it its
@@ -226,6 +255,8 @@ Item {
         id: motion
 
         property var items: []
+        // Where the item a key led to lies, if one did.
+        property var led: null
         // The items or their places may be others than those measured.
         property bool stale: true
         // The view moves by a wheel, or is about to.

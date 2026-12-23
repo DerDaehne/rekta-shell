@@ -43,6 +43,7 @@ FocusScope {
         const from = view.contentY;
         view.positionViewAtIndex(active, ListView.Contain);
         answering.answer(view.contentY - from, (index - active) * Tokens.controlHeight);
+        answering.lead(view.itemAtIndex(active));
     }
 
     // Where a key moves the active row, a page being the rows in view less one (rekta.js:4142–4143); undefined for a

@@ -311,6 +311,79 @@ TestCase {
         compare(list.chosen, -1, "moving chooses nothing");
     }
 
+    // Where a row shows in the view, its shift included.
+    function topOf(index: int): real {
+        return row(index).mapToItem(view, 0, 0).y;
+    }
+
+    // How far the row farthest off its place is.
+    function farthestShift(): real {
+        const shifts = list.rows.map((_, i) => row(i) ? Math.abs(topOf(i) + view.contentY - row(i).y) : 0);
+        return Math.max(...shifts);
+    }
+
+    // One frame of 16 ms without the event loop, in which the active row shows whole; returns how far the rows are moved.
+    function stepWithActiveRowWhole(what: string): real {
+        list.elastic.step(16);
+        const top = topOf(list.active);
+        verify(top >= 0 && top + Tokens.controlHeight <= view.height, `${what}: row ${list.active} whole in view at ${top}`);
+        return farthestShift();
+    }
+
+    function test_the_row_a_key_led_to_stays_whole_in_view_while_the_gaps_stretch_and_the_end_gives_data() {
+        return [
+            { tag: "to the last row", keys: [Qt.Key_End] },
+            { tag: "to the first row", start: 39, keys: [Qt.Key_Home] },
+            { tag: "page by page down", keys: [Qt.Key_PageDown, Qt.Key_PageDown, Qt.Key_PageDown] },
+            { tag: "page by page up", start: 39, keys: [Qt.Key_PageUp, Qt.Key_PageUp, Qt.Key_PageUp] },
+            { tag: "on past the last row and a page back", start: 39, keys: [Qt.Key_Down, Qt.Key_Down, Qt.Key_PageUp] },
+            { tag: "on past the first row and a page back", keys: [Qt.Key_Up, Qt.Key_Up, Qt.Key_PageDown] }
+        ];
+    }
+
+    function test_the_row_a_key_led_to_stays_whole_in_view_while_the_gaps_stretch_and_the_end_gives(data) {
+        Prefs.motion = "on";
+        list.moveTo(data.start ?? 0);
+        list.elastic.rest();
+        const shifts = data.keys.map(key => {
+            list.moveTo(list.target(key));
+            return stepWithActiveRowWhole("as the key lands");
+        });
+        verify(Math.max(...shifts) > 0.3, `premise: the rows moved, by ${shifts}`);
+        for (let i = 0; i < 100 && list.elastic.running; i++)
+            stepWithActiveRowWhole(`${i} frames on`);
+        verify(!list.elastic.running, "all at rest");
+        compare(farthestShift(), 0);
+    }
+
+    // The list goes on by the wheel after a key: the row the key led to leaves the view and draws no other along.
+    function test_scrolled_away_from_the_row_a_key_led_to_the_rows_stay_within_the_gaps_of_a_view() {
+        Prefs.motion = "on";
+        list.moveTo(20);
+        for (let i = 0; i < 20; i++) {
+            view.contentY -= 16;
+            list.elastic.answer(-16, -16);
+            list.elastic.step(8);
+        }
+        verify(20 * Tokens.controlHeight > view.contentY + view.height, "premise: out of view");
+        const most = view.height / Tokens.controlHeight * Tokens.scrollGap;
+        verify(farthestShift() > 1 && farthestShift() <= most, `${farthestShift()} of ${most}`);
+    }
+
+    function test_once_all_is_at_rest_a_wheel_opens_the_gaps_from_the_middle_again() {
+        Prefs.motion = "on";
+        list.moveTo(12);
+        for (let i = 0; i < 100 && list.elastic.running; i++)
+            list.elastic.step(16);
+        verify(!list.elastic.running);
+        view.contentY -= 16;
+        list.elastic.answer(-16, -16);
+        list.elastic.step(8);
+        const shiftOf = index => topOf(index) + view.contentY - row(index).y;
+        verify(shiftOf(11) > 0.2, `a row low in the view moves down: ${shiftOf(11)}`);
+        verify(shiftOf(3) < -0.2, `one high in it moves up: ${shiftOf(3)}`);
+    }
+
     function test_enter_and_space_press_and_choose_the_active_row() {
         list.forceActiveFocus();
         keyClick(Qt.Key_Down);
