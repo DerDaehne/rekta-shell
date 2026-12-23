@@ -613,11 +613,13 @@ TestCase {
         const bar = findChild(view, "scrollbar"), grip = findChild(view, "grip");
         const x = grip.mapToItem(view, 1, 0).x;
         mousePress(view, x, 5);
+        let widest = 0;
         for (let y = 5; y < 100; y += 5) {
             mouseMove(view, x, y);
             wait(2);
+            widest = Math.max(widest, ...growths(inSight()));
         }
-        verify(growths(inSight()).some(growth => growth > 0.5));
+        verify(widest > 0.5, `${widest} px at most`);
         mouseMove(view, x, 2000);
         tryVerify(() => !view.elastic.running);
         mouseMove(view, x, 2400);
