@@ -259,10 +259,8 @@ QtObject {
     readonly property real liveMorePadding: 2
     readonly property real arriveDrop: 8
 
-    // The Start is a place called up many times an hour, so it turns at half the pace of a place change, `called ? 0.5
-    // : 1` (motion.md:147; rekta.js:615), and the windows step back and forward with it. Every time and stagger of its
-    // rising and turning is its token's times this; the distance a part rises is not halved.
-    // ponytail: Rekta keeps the stagger whole (rekta.js:588); take duration-greet as it is.
+    // The Start is a place called up many times an hour, so the windows step back and forward behind it at half the pace of
+    // a place change, `called ? 0.5 : 1` (motion.md:147; rekta.js:615).
     readonly property real startTempo: 0.5
 
     // enter(): a row arrives from `translateY(-6px)` (rekta.js:4595); leave(): a row drifts to `translateX(12px)`

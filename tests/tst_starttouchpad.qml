@@ -161,7 +161,7 @@ TestCase {
         const from = start.openingAt;
         start.letFingerGo();
         compare(start.phase, "returning");
-        compare(lastTold(windowsInSpy), [from, -1], "KWin's windows run back the same way");
+        compare(lastTold(windowsInSpy), [200, -1], "KWin's windows come forward the way they went, in their own time");
         tryCompare(start, "phase", "closed", 2000);
         compare(keyboardSpy.count, 0, "the Start never asked for the keyboard");
         compare(calls, []);
@@ -198,8 +198,8 @@ TestCase {
         start.followSwipeOut(0.25);
         compare(start.phase, "followingOut");
         fuzzyCompare(start.closingAt, 0.25 * start.closingTime, 1e-6);
-        fuzzyCompare(turner.elapsed, Math.min(start.closingAt, turner.handOverAt), 1e-6);
-        compare(lastTold(windowsOutSpy), [Math.max(0, start.closingAt - turner.handOverAt), 0]);
+        fuzzyCompare(turner.elapsed, start.closingAt, 1e-6);
+        compare(lastTold(windowsOutSpy), [start.closingAt, 0]);
         start.followSwipeOut(1);
         compare(start.closingAt, start.closingTime, "KWin's whole swipe is the whole closing");
         verify(start.holdsKeyboard);

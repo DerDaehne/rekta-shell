@@ -10,11 +10,11 @@ import State
 // "läuft", a tile for each open window, the most recent first, then "angeheftet", the pinned apps, then "heute", what
 // plays and the newest notifications (Today), then "zuletzt", the files used last (Recent); "alle apps" is a
 // panorama of the installed apps A–Z, a section for each initial, where a typed letter jumps to the next app it
-// starts. It opens once the windows are three quarters of their way back (Rekta's hand-over between places), its
-// parts rising in reading order, the pivot ahead, and closes turning them out about the leading edge: back with Escape,
-// or forward after a press, the pressed tile last. While it turns in, its tiles take keys and presses; while it turns out,
-// none. A letter typed in the start place searches, and so does what a calculation starts with: what is typed becomes
-// the title, "suche" beside it, and the apps that match stand below as tiles, the other kinds as rows. Until then the
+// starts. It opens as the windows step back, its parts rising in waves from front to back, the pivot with the first
+// section, and closes with all of them sinking away at once as the windows come forward: back with Escape, or forward
+// after a press, the pressed tile last. While it comes, its tiles take keys and presses; while it goes, none. A letter
+// typed in the start place searches, and so does what a calculation starts with: what is typed becomes the title,
+// "suche" beside it, and the apps that match stand below as tiles, the other kinds as rows. Until then the
 // start place shows Rekta's search field, "suchen", at the end of the pivot's row (stacked, under it), the way in for
 // a pointer, a finger and an on-screen keyboard. The title is a line edited as a field is; Escape there closes the
 // Start. An app's tile has a context menu that pins or unpins the app and, in "angeheftet", sizes its tile; each change
@@ -93,7 +93,7 @@ FocusScope {
     property PlayerChoice playerChoice: null
     // "zuletzt" shows; off, it is not there and nothing reads the files used.
     property bool showRecent: true
-    // closed, opening (the glass comes, then the parts turn in), open, or closing (the parts turn out, the glass goes); or
+    // closed, opening (the glass comes and the parts rise), open, or closing (the parts and the glass go); or
     // following a finger that swipes it open, and returning when the finger let go short of half its way; from open,
     // followingOut a finger that draws it down, and returningIn when that finger let go short of half its way.
     property string phase: "closed"
@@ -105,18 +105,22 @@ FocusScope {
     readonly property bool takesInput: shown && phase !== "closing" && phase !== "returning"
     // A finger has taken the closing along: the Start keeps the keyboard and its focus, but takes no keys or presses.
     readonly property bool fingerCloses: phase === "followingOut" || phase === "returningIn"
-    // From open() to the hand-over, when the glass starts to go. KWin's fade-back steps the windows back when the
-    // surface takes the keyboard and brings them forward when it gives it back; the surface, glass and blur, fades
-    // along with them. A finger taking the closing along keeps it. Read from the phase itself: `wanted` and
-    // `fingerCloses` change one after the other, and the keyboard must not drop between them.
-    readonly property bool holdsKeyboard: wanted || phase === "followingOut" || phase === "returningIn" || (phase === "closing" && !glassOut.running)
+    // From open() to close(). KWin's fade-back steps the windows back when the surface takes the keyboard and brings
+    // them forward when it gives it back; the surface, glass and blur, fades along with them. A finger taking the
+    // closing along keeps it. Read from the phase itself: `wanted` and `fingerCloses` change one after the other, and
+    // the keyboard must not drop between them.
+    readonly property bool holdsKeyboard: wanted || phase === "followingOut" || phase === "returningIn"
+    // A full-screen window lies beneath: the surface has to rise above it before that window gets the keyboard back.
+    property bool overFullScreen: false
     // A window was asked to take the keyboard back, and KWin has not yet taken it from the Start, for a moment at most:
     // KWin may refuse that window.
     property bool handingBack: false
     // Leaving, or handing the keyboard back, and its surface still has it. Once it has not, KWin has handed it on, and
     // has closed every grabbing popup as it did. Without a window to hand it to, it is over once the Start has closed.
     readonly property bool leavesWithKeyboard: Window.active && (phase === "closing" || handingBack)
-    readonly property bool turning: turner.running || waitForWindows.running
+    readonly property bool turning: turner.running
+    // A full-screen window keeps the Start's surface unmapped, and so without a size, until it opens.
+    readonly property bool sized: width > 0 && height > 0
     readonly property var running: Rules.recentFirst(windows)
     // The windows as "läuft" shows them: `running` once its change has been made.
     property var shownRunning: []
@@ -184,7 +188,7 @@ FocusScope {
     // The opening a finger takes along, in ms since it began: where it stands, and its end, the last part landed.
     property real openingAt: 0
     property real openingTime: 0
-    // The same for the closing back a finger takes along; its windows come forward from the hand-over on.
+    // The same for the closing back a finger takes along.
     property real closingAt: 0
     property real closingTime: 0
     // The way the windows are on: from where to where, 0 in front and 1 all the way back, and since when (windowsSetOff).
@@ -193,8 +197,6 @@ FocusScope {
             to: 0,
             since: 0
         })
-    // Where they stood as the Start set out to open.
-    property real windowsFrom: 0
 
     signal closed
     // Another program took the keyboard from the leaving Start before it handed it back. KWin closes every grabbing popup
@@ -249,7 +251,7 @@ FocusScope {
         return overflows && !gutterFits ? Math.max(4, units - 1) : units;
     }
 
-    // An opening a finger has taken along goes on from where it stands, and so does the Start while its parts turn out.
+    // An opening a finger has taken along goes on from where it stands, and so does the Start while its parts go.
     function open() {
         if (wanted || fingerCloses)
             return;
@@ -262,21 +264,25 @@ FocusScope {
             return;
         }
         setOut("opening");
-        // The parts wait until the windows are three quarters of their way back, as the next place waits for the last
-        // part leaving.
-        if (waitForWindows.interval > 0)
-            waitForWindows.restart();
-        else
+        if (sized)
             turnIn();
     }
 
-    // Called back while its parts turn out: they come in again from where they stand, the search and the focus as they were.
-    // The windows are still all the way back, held there where a finger let the closing go.
+    // Called back while its parts go: they come in again from where they stand, the search and the focus as they were,
+    // and the windows turn round.
     function comeBack() {
+        // KWin turns them round as the surface asks for the keyboard anew, but not when it never saw the surface let go.
         if (fingerClock.running)
-            windowsOutAt(0, -1);
+            windowsOutAt(closingAt, -1);
+        glassOut.stop();
+        surfaceRises.stop();
+        windowsSetOff(windowsStand(), 1, 0);
         phase = "opening";
-        returnTo = returnTo || (keyboardOwner()?.uuid ?? "");
+        returnTo = keyboardOwner()?.uuid ?? returnTo;
+        // The window asked to take the keyboard back passes through (hadKeyboard).
+        if (handingBack)
+            hadKeyboard = false;
+        handingBack = false;
         turnIn();
     }
 
@@ -284,11 +290,11 @@ FocusScope {
     function setOut(how: string) {
         quietly(() => turner.finish());
         endSearch();
-        returnTo = keyboardOwner()?.uuid ?? "";
+        returnTo = keyboardOwner()?.uuid ?? returnTo;
         hadKeyboard = false;
         handingBack = false;
-        windowsFrom = windowsStand();
-        windowsSetOff(windowsFrom, how === "opening" ? 1 : 0, 0);
+        surfaceRises.stop();
+        windowsSetOff(windowsStand(), how === "opening" ? 1 : 0, 0);
         panorama.goTo(0, false, true);
         appsPanorama.goTo(0, false, true);
         phase = how;
@@ -319,7 +325,7 @@ FocusScope {
     // The opening where the finger has taken it, once its parts are planned. They are as the Start has its size: under a
     // full-screen window its surface maps only as the finger comes.
     function standWithFinger() {
-        if (phase !== "following" || width <= 0 || height <= 0)
+        if (phase !== "following" || !sized)
             return;
         if (!turner.running)
             planFollowing();
@@ -327,7 +333,7 @@ FocusScope {
         windowsAt(openingAt, 0);
     }
 
-    // Let go past half its way, the opening goes on from where it stands; short of it, it runs back to its beginning.
+    // Let go past half its way, the opening goes on from where it stands; short of it, the Start goes again.
     function letFingerGo() {
         const past = fingerShare >= 0.5;
         fingerShare = 0;
@@ -347,14 +353,12 @@ FocusScope {
         turnIn();
         turner.paused = true;
         turner.keepsLanded = true;
-        openingTime = waitForWindows.interval + Math.max(0, ...turner.arrivingTurns.map(turn => turn.at + turn.duration));
+        openingTime = turner.endOf(turner.arrivingTurns);
     }
 
-    // The opening `time` ms after it began: the parts turn in from when the windows are three quarters of their way
-    // back.
     function showAt(time: real) {
         openingAt = time;
-        turner.elapsed = Math.max(0, time - waitForWindows.interval);
+        turner.elapsed = time;
     }
 
     // On in its own times, and the Start takes the keyboard as after Meta. Let go before its parts were planned, it
@@ -368,16 +372,18 @@ FocusScope {
         phase = "opening";
         windowsSetOff(0, 1, openingAt);
         windowsAt(openingAt, 1);
-        runFinger(openingAt, 1, false);
+        runFinger(turner.elapsed, 1, false);
     }
 
-    // Back the same way in the same times; the Start never takes the keyboard.
+    // The windows come forward the way they went, and the parts go with the glass as they show; the Start never takes the
+    // keyboard.
     function runBack() {
         if (!turner.running) {
             returned();
             return;
         }
         phase = "returning";
+        openingAt = Math.min(openingAt, FadeBack.duration);
         windowsAt(openingAt, -1);
         runFinger(openingAt, -1, false);
     }
@@ -397,7 +403,10 @@ FocusScope {
             fingerClock.stop();
             return;
         }
-        showAt(Math.min(openingTime, Math.max(0, time)));
+        if (fingerClock.pace > 0)
+            showAt(Math.min(openingTime, time));
+        else
+            openingAt = Math.max(0, time);
         if (fingerClock.pace > 0 && openingAt >= openingTime)
             landFinger();
         else if (fingerClock.pace < 0 && openingAt <= 0)
@@ -438,7 +447,7 @@ FocusScope {
         if (phase !== "followingOut")
             return;
         showClosingAt(fingerShare * closingTime);
-        windowsOutAt(windowsComeAt(), 0);
+        windowsOutAt(closingAt, 0);
     }
 
     // Let go past half its way, the closing goes on from where it stands; short of it, it runs back to the open Start.
@@ -455,8 +464,8 @@ FocusScope {
         }
     }
 
-    // The windows set off behind the Start, `elapsed` ms ago: KWin's fade-back moves them, and the Start keeps count here so
-    // that one turned round waits only for the rest of their way.
+    // The windows set off behind the Start, `elapsed` ms ago: KWin's fade-back moves them, and the Start keeps count here to
+    // stay until they are in front again.
     // ponytail: counted from the Start's own change, a frame or two before KWin moves them; have the fade-back tell where
     // they stand should the difference ever show.
     function windowsSetOff(from: real, to: real, elapsed: real) {
@@ -475,65 +484,48 @@ FocusScope {
         return Math.max(0, FadeBack.wayTime(windowsWay.from, windowsWay.to) - (Date.now() - windowsWay.since));
     }
 
-    // The parts stand ready to turn out as Escape turns them, held at whatever moment the finger names.
+    // The parts stand ready to go as after Escape, held at whatever moment the finger names.
     function planClosing() {
         phase = "followingOut";
         turnOut(true, null);
         turner.paused = true;
         turner.keepsLanded = true;
-        closingTime = turner.handOverAt + FadeBack.duration;
+        closingTime = Math.max(turner.handOverAt, FadeBack.duration);
     }
 
-    // The closing `time` ms after it began: from the hand-over on the parts are gone and the windows come forward.
     function showClosingAt(time: real) {
         closingAt = time;
-        turner.elapsed = Math.min(time, turner.handOverAt);
-        body.opacity = time < turner.handOverAt ? 1 : 0;
+        turner.elapsed = time;
     }
 
-    function windowsComeAt(): real {
-        return Math.max(0, closingAt - turner.handOverAt);
-    }
-
-    // On in its own times; once the parts are out, the glass goes and the keyboard goes back as after Escape.
+    // On in its own times, the windows and the keyboard as after Escape.
     function goOut() {
         phase = "closing";
+        windowsSetOff(1, 0, closingAt);
+        windowsOutAt(closingAt, 1);
         runFinger(closingAt, 1, true);
-        if (closingAt >= turner.handOverAt)
-            partsGone();
+        makeWay();
     }
 
     // Back the same way in the same times; the Start stays open with the keyboard and the focus it had.
     function runBackIn() {
         phase = "returningIn";
-        windowsOutAt(windowsComeAt(), -1);
+        windowsOutAt(closingAt, -1);
         runFinger(closingAt, -1, true);
     }
 
     function closingTick(time: real) {
         showClosingAt(Math.min(closingTime, Math.max(0, time)));
-        if (fingerClock.pace > 0 && closingAt >= turner.handOverAt)
-            partsGone();
+        if (fingerClock.pace > 0 && closingAt >= closingTime)
+            landFinger();
         else if (fingerClock.pace < 0 && closingAt <= 0)
             stayed();
-    }
-
-    // The windows come forward from where they stand, and the glass goes with them for the rest of their way.
-    function partsGone() {
-        fingerClock.stop();
-        windowsSetOff(1, 0, windowsComeAt());
-        windowsOutAt(windowsComeAt(), 1);
-        turner.paused = false;
-        turner.keepsLanded = false;
-        turner.finish();
-        body.opacity = 1;
     }
 
     function stayed() {
         fingerClock.stop();
         quietly(() => turner.drop());
         turner.paused = false;
-        body.opacity = 1;
         phase = "open";
     }
 
@@ -556,14 +548,27 @@ FocusScope {
         return null;
     }
 
-    // The Start's own turns, in and out, and the change between its places run at its tempo: it is a place called up, so
-    // its parts rise, the pivot ahead of the rest, and turn out about the leading edge (motion.md:147).
+    // A place called up (motion.md, "Place called up"): the Start rises over the windows and sinks away again.
     function turnIn() {
         turn(null, body, {
-            tempo: Geometry.startTempo,
-            rise: true,
-            title: pivot
+            waves: waves,
+            arrives: Qt.vector2d(0, Tokens.arriveDistance)
         });
+    }
+
+    // What `place` shows, in waves from front to back, whatever shows first being first: the pivot with the first
+    // section, each section after it a wave later, four waves at most, and the search field and the strip with the
+    // third. A section goes by its scroller: a layer on itself would come between the sections of its panorama.
+    function waves(place: Item): var {
+        if (place === body && searching)
+            return [[searchTitle, results]];
+        const inApps = place === appsPlace || (place === body && pivot.currentIndex !== 0);
+        const all = [place === body ? [pivot] : [], [], inApps ? [appsStrip] : [searchField, strip], []];
+        if (inApps && letterSections.length === 0)
+            all[0].push(appsState);
+        const sections = (inApps ? appsPanorama : panorama).sectionItems().filter(section => turner.shows(section));
+        sections.forEach((section, k) => all[Math.min(k, Geometry.greetSteps)].push(section.scroller));
+        return all;
     }
 
     // `pressed` is the tile that was pressed to leave; without one the Start goes back the way it came.
@@ -585,11 +590,8 @@ FocusScope {
         phase = "closing";
         if (!options.back)
             returnTo = "";
-        if (waitForWindows.running) {
-            waitForWindows.stop();
-            partsOut();
-            return;
-        }
+        windowsSetOff(windowsStand(), 0, 0);
+        makeWay();
         turnOut(options.back, options.pressed);
     }
 
@@ -597,7 +599,8 @@ FocusScope {
         turn(body, null, {
             back: back,
             pressed: pressed,
-            tempo: Geometry.startTempo
+            waves: waves,
+            leaves: Qt.vector2d(0, Tokens.nudgeDistance)
         });
     }
 
@@ -637,30 +640,34 @@ FocusScope {
     }
 
     function landed() {
-        if (phase === "closing") {
-            partsOut();
-            return;
-        }
-        if (phase === "opening")
+        if (phase === "closing")
+            hideOnceGone();
+        else if (phase === "opening")
             phase = "open";
     }
 
-    // The parts are out: the glass goes, and the keyboard goes back, as KWin hands it on only when a surface goes and the
-    // Start's stays mapped. Not earlier: the activated window moves to the front of "läuft", whose tiles are then made
-    // anew and would stand still amid the turn. Not at all once another surface has taken the keyboard from the leaving
-    // Start, or the side panel is on its way to take it: the hand-back would take it from that surface again.
-    function partsOut() {
-        // Where a finger let them go they are on their way already.
-        if (windowsWay.to !== 0)
-            windowsSetOff(windowsStand(), 0, 0);
+    // Closed once both the parts and the glass have gone.
+    function hideOnceGone() {
+        if (!turner.running && !glassOut.running)
+            hide();
+    }
+
+    // The windows come forward with the glass as the parts go, and the keyboard goes back, as KWin hands it on only when a
+    // surface goes and the Start's stays mapped. Not once another surface has taken the keyboard from the Start, or the
+    // side panel is on its way to take it: the hand-back would take it from that surface again.
+    function makeWay() {
         glassOut.interval = Math.round(windowsLeft());
         if (glassOut.interval > 0)
             glassOut.restart();
+        if (overFullScreen && !Tokens.reducedMotion)
+            surfaceRises.restart();
         else
-            hide();
+            handKeyboardBack();
+    }
+
+    function handKeyboardBack() {
         if (returnTo !== "" && Window.active && !panelOpen)
             giveKeyboardBack();
-        returnTo = "";
     }
 
     // To the window that had it; when that one has closed or been minimised meanwhile, to the most recent window that
@@ -693,16 +700,22 @@ FocusScope {
 
     function goToPlace(index: int) {
         forgetTileFocus();
+        // To "alle apps" the start place goes towards the leading edge and the apps follow it; back, the mirror.
+        const forward = (index === 0 ? 1 : -1) * (start.LayoutMirroring.enabled ? -1 : 1);
         turn(index === 0 ? appsPlace : startPlace, index === 0 ? startPlace : appsPlace, {
             back: index === 0,
-            tempo: Geometry.startTempo
+            waves: waves,
+            leaves: Qt.vector2d(forward * Tokens.arriveDistance, 0),
+            arrives: Qt.vector2d(-forward * Tokens.arriveDistance, 0)
         });
     }
 
     function hide() {
         phase = "closed";
+        returnTo = "";
         pivot.currentIndex = 0;
         endSearch();
+        followRunning();
         closed();
     }
 
@@ -791,7 +804,7 @@ FocusScope {
             giveWayToHits(matched);
     }
 
-    // A Start that turns out shows no hits that come late: what is still to make stops, and a closed Start ends the search.
+    // A Start that goes shows no hits that come late: what is still to make stops, and a closed Start ends the search.
     function makeMore(matched: var, rows: var) {
         if (hitsFollow.waitsFor === "rows" && !turning)
             showWhenMade(matched, rows, false);
@@ -1126,8 +1139,12 @@ FocusScope {
     // motion is the same one, so whatever takes the Start's parts finds every tile at rest.
     function followRunning() {
         const next = running;
-        // The same windows in the same order, as when KWin restacks them: nothing comes, goes or moves.
-        if (Rules.steps(runningTiles().map(tile => tile.uuid), next.map(window => window.uuid)).length === 0) {
+        const from = runningTiles().map(tile => tile.uuid);
+        const to = next.map(window => window.uuid);
+        // The same windows in the same order, as when KWin restacks them: nothing comes, goes or moves. Nor while the Start
+        // goes, when the window that takes the keyboard back comes to the front: its tile moves once the Start is closed.
+        const onlyReordered = from.length === to.length && from.every(uuid => to.includes(uuid));
+        if (Rules.steps(from, to).length === 0 || (phase === "closing" && onlyReordered)) {
             shownRunning = next;
             return;
         }
@@ -1315,7 +1332,7 @@ FocusScope {
         (hitTiles()[0] ?? searchRows()[0])?.activated();
     }
 
-    // A row of the search was chosen: it acts and the Start turns out forward, with no tile pressed.
+    // A row of the search was chosen: it acts and the Start goes forward, with no tile pressed.
     function chooseRow(row: var) {
         row.run();
         leave({
@@ -1336,9 +1353,7 @@ FocusScope {
         return rows.concat(waysOutColumn.children.filter(isRow));
     }
 
-    // A press ends a turn still running before it acts, as a navigation does (rekta.js turn.leave()).
     function press(tile: Tile, act: var) {
-        quietly(() => turner.finish());
         act();
         close(tile);
     }
@@ -1666,9 +1681,8 @@ FocusScope {
         return true;
     }
 
-    // Typing shows the search at once: a turn still running, or the parts still waiting to turn in, ends in its end
-    // state first, as a navigation that comes while a turn runs finishes it (rekta.js:396–397, :713–714). What is typed
-    // goes in at the line's caret.
+    // Typing shows the search at once: a turn still running ends in its end state first, as a navigation that comes
+    // while a turn runs finishes it (rekta.js:396–397, :713–714). What is typed goes in at the line's caret.
     function typeOn(text: string) {
         bringPlaceIn();
         turner.finish();
@@ -1739,7 +1753,7 @@ FocusScope {
         return event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
     }
 
-    // Every key goes while the Start turns in, as a navigation always does: typing, to search or to jump, ends the turn,
+    // Every key goes while the Start comes, as a navigation always does: typing, to search or to jump, ends the turn,
     // arrows move the focus while it runs on, and Enter on a tile ends it and acts. Escape in a search closes the Start
     // at once unless searchEscape says back; the other ways back clear the search first.
     function useKey(event: KeyEvent): bool {
@@ -1776,15 +1790,11 @@ FocusScope {
         return !searching && placePanorama.visible && placePanorama.pageKey(event, false);
     }
 
-    // A key for the tiles finds the chosen place in view: the parts waiting for the windows turn in now, and a place
-    // change still turning the last place out ends, as a navigation ends it (navigation.md:109–111).
+    // A key for the tiles finds the chosen place in view: a place change still taking the last place out ends, as a
+    // navigation ends it (navigation.md:109–111).
     function bringPlaceIn() {
-        if (waitForWindows.running) {
-            waitForWindows.stop();
-            turnIn();
-        } else if (turner.running && !turner.handedOver) {
+        if (turner.running && !turner.handedOver)
             turner.finish();
-        }
     }
 
     focus: true
@@ -1807,7 +1817,7 @@ FocusScope {
         handingBack = false;
     }
     // A window took the keyboard from the open Start, one that came or one brought forward from elsewhere: the Start
-    // turns out forward, as after a choice in it, and the window keeps the keyboard.
+    // goes forward, as after a choice in it, and the window keeps the keyboard.
     // ponytail: Rekta has no rule for a place called up whose focus another program takes; forward until it gives one.
     onWindowHasKeyboardChanged: {
         if (windowHasKeyboard && hadKeyboard)
@@ -1815,6 +1825,10 @@ FocusScope {
                 back: false,
                 pressed: null
             });
+    }
+    onSizedChanged: {
+        if (sized && phase === "opening" && !turner.running)
+            turnIn();
     }
     onWidthChanged: {
         menu.close(false);
@@ -1867,20 +1881,26 @@ FocusScope {
         onTriggered: start.handingBack = false
     }
 
-    // The glass goes as the windows come forward from the hand-over, for the rest of their way; then the Start empties.
+    // The glass goes as the windows come forward, for the rest of their way; then the Start empties.
     Timer {
         id: glassOut
 
         objectName: "glassOut"
-        onTriggered: start.hide()
+        onTriggered: start.hideOnceGone()
     }
 
-    Timer {
-        id: waitForWindows
+    // KWin raises a full-screen window over the Start's layer the moment it has the keyboard, and the surface tells KWin its
+    // new layer only with the next frame: the hand-back waits for the frame after it.
+    FrameAnimation {
+        id: surfaceRises
 
-        objectName: "waitForWindows"
-        interval: Math.round(FadeBack.stepBackTime(Tokens.turnOverlap, start.windowsFrom))
-        onTriggered: start.turnIn()
+        objectName: "surfaceRises"
+        onTriggered: {
+            if (currentFrame < 2)
+                return;
+            stop();
+            start.handKeyboardBack();
+        }
     }
 
     // Runs the opening or the closing a finger has let go on or back from where it stood.
@@ -2331,6 +2351,8 @@ FocusScope {
             // Loading, the line runs along the region's top; without apps a sentence where the content would start says so
             // (states.md, "Data states"; rekta.css:1017). Both stand where the first section would.
             Item {
+                id: appsState
+
                 x: appsPanorama.inset
                 y: appsPanorama.y + Tokens.spaceXl
                 width: Math.min(start.sixUnits, appsPanorama.width - 2 * appsPanorama.inset)

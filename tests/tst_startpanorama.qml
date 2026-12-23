@@ -407,14 +407,13 @@ TestCase {
         compare(Frames.pastTheLimit(watch.frames), []);
     }
 
-    function test_pinned_keeps_its_width_while_the_start_waits_hidden_for_the_windows() {
+    function test_pinned_has_its_width_from_the_first_moment_of_the_opening() {
         Prefs.motion = "on";
         makeStart(2000, 900, {
             pinned: appsPinned(40)
         });
         start.open();
-        verify(!named("running").visible, "the parts wait hidden");
-        compare(named("pinned").width, unit(6), "as wide as with running beside it");
+        compare(named("pinned").bodyWidth, unit(6), "as wide as with running beside it");
     }
 
     function test_running_tiles_are_two_units_wide_one_to_a_row() {

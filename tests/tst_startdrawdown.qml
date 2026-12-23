@@ -115,8 +115,8 @@ TestCase {
         return Array.from(windowsSpy.signalArguments[windowsSpy.count - 1]);
     }
 
-    function rotationOf(item: Item): var {
-        return Array.from(item.transform).find(transform => (transform as Rotation) !== null) ?? null;
+    function liftOf(item: Item): var {
+        return (Array.from(item.transform).find(transform => (transform as Translate) !== null) as Translate)?.y ?? null;
     }
 
     // A finger set down at (x, y) and moved by (dx, dy) in ten steps; returns its letting go.
@@ -157,11 +157,6 @@ TestCase {
         return start.height * 0.75;
     }
 
-    // The time Escape's closing back has its parts gone.
-    function handOver(): real {
-        return turner.handOverAt;
-    }
-
     function drawnTo(share: real): var {
         return draw(glassX(), 40, 0, share * wholeWay);
     }
@@ -174,14 +169,13 @@ TestCase {
     function test_the_closing_a_finger_takes_along_has_the_parts_and_times_of_the_one_escape_plays() {
         start.close(null);
         turner.paused = true;
-        const escape = turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]);
-        const escapeTime = turner.handOverAt + FadeBack.duration;
+        const escape = turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.fade]);
         turner.finish();
         start = makeStart({});
         const finger = drawnTo(0.1);
         compare(start.phase, "followingOut");
-        compare(turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]), escape);
-        compare(start.closingTime, escapeTime);
+        compare(turner.leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.fade]), escape);
+        compare(start.closingTime, 200, "the windows' time, the parts gone after 150");
         verify(turner.back, "back, the way it came");
         finger.letGo();
     }
@@ -192,23 +186,22 @@ TestCase {
         const quarter = closingAtFinger();
         fuzzyCompare(quarter, start.closingTime / 4, start.closingTime / wholeWay, "a quarter of the way is a quarter of the time");
         fuzzyCompare(start.closingAt, quarter, 1e-6);
-        fuzzyCompare(turner.elapsed, Math.min(quarter, handOver()), 1e-6);
-        compare(lastToldWindows(), [Math.max(0, start.closingAt - handOver()), 0], "KWin holds the windows, and the glass, there");
+        fuzzyCompare(turner.elapsed, quarter, 1e-6);
+        compare(lastToldWindows(), [start.closingAt, 0], "KWin holds the windows, and the glass, there");
         verify(start.holdsKeyboard);
         compare(keyboardSpy.count, 0);
         wait(60);
         fuzzyCompare(start.closingAt, quarter, 1e-6, "it stays with the finger");
         finger.to(glassX(), 40 + wholeWay * 1.2);
         compare(start.closingAt, start.closingTime, "held at its end past half the screen");
-        compare(named("body").opacity, 0, "the parts are gone as after Escape's hand-over");
-        compare(lastToldWindows(), [start.closingTime - handOver(), 0]);
+        verify(turner.leavingTurns.every(turn => turn.part.item.opacity === 0), "the parts are gone");
+        compare(lastToldWindows(), [200, 0]);
         const parts = turner.leavingTurns.length;
         finger.to(glassX(), 40);
         compare(start.closingAt, 0);
-        compare(named("body").opacity, 1);
         compare(turner.turning.length, parts, "no part let go on the way");
         const first = turner.leavingTurns[0].part.item;
-        compare(rotationOf(first).angle, 0);
+        compare(liftOf(first), 0);
         compare(first.opacity, 1);
         compare(lastToldWindows(), [0, 0]);
         finger.letGo();
@@ -220,34 +213,14 @@ TestCase {
         const letGo = Date.now();
         finger.letGo();
         compare(start.phase, "closing");
-        if (from >= handOver()) {
-            compare(lastToldWindows(), [from - handOver(), 1], "KWin's windows go on from there");
-            verify(!start.holdsKeyboard, "the glass goes from there");
-        }
+        compare(lastToldWindows(), [from, 1], "KWin's windows go on from there");
+        verify(!start.holdsKeyboard);
+        fuzzyCompare(named("glassOut").interval, 200 - from, 10, "the glass goes with them");
         tryCompare(start, "phase", "closed", 2000);
         const took = Date.now() - letGo;
         verify(took < start.closingTime - from + 200, `the rest of its way, not all of it: ${took} ms for ${start.closingTime - from}`);
         compare(calls, ["activate konsole"]);
         verify(!named("body").visible);
-        compare(named("body").opacity, 1, "whole again for the next opening");
-    }
-
-    function test_let_go_past_half_before_the_hand_over_the_parts_turn_out_on_and_from_there_windows_and_glass_come() {
-        const finger = drawnTo(0.505);
-        if (start.closingAt >= handOver())
-            skip("the hand-over comes before half the way");
-        const told = windowsSpy.count;
-        finger.letGo();
-        compare(start.phase, "closing");
-        verify(start.holdsKeyboard, "the parts still turn out, the windows wait");
-        compare(windowsSpy.count, told);
-        tryVerify(() => !start.holdsKeyboard, 1000);
-        const [time, pace] = lastToldWindows();
-        compare(pace, 1);
-        verify(time < 50, `the windows set off at the hand-over: ${time}`);
-        fuzzyCompare(named("glassOut").interval, FadeBack.duration - time, 5, "the glass goes with them");
-        tryCompare(start, "phase", "closed", 2000);
-        compare(calls, ["activate konsole"]);
     }
 
     function test_let_go_short_of_half_the_same_way_runs_back_and_the_start_stands_open_with_its_keyboard_and_focus() {
@@ -260,7 +233,7 @@ TestCase {
         const letGo = Date.now();
         finger.letGo();
         compare(start.phase, "returningIn");
-        compare(lastToldWindows(), [Math.max(0, from - handOver()), -1], "KWin's windows run back the same way");
+        compare(lastToldWindows(), [from, -1], "KWin's windows run back the same way");
         tryCompare(start, "phase", "open", 2000);
         const took = Date.now() - letGo;
         verify(took < from + 200, `in the time it had come: ${took} ms for ${from}`);
@@ -270,10 +243,8 @@ TestCase {
         compare(calls, []);
         verify(tile.activeFocus, "the focus is where it was");
         verify(named("body").visible);
-        compare(named("body").opacity, 1);
         verify(!turner.running);
-        compare(rotationOf(tile), null, "the parts are at rest");
-        compare(lastToldWindows()[0], 0);
+        compare(liftOf(named("pinned").scroller), null, "the parts are at rest");
     }
 
     function test_a_finger_drawing_the_start_down_keeps_its_input_until_the_closing_runs_on_by_itself() {
@@ -297,19 +268,21 @@ TestCase {
         compare(start.phase, "closing");
     }
 
-    function test_meta_while_the_let_go_closing_turns_out_brings_the_start_back_and_kwin_s_windows_stay_back() {
-        const finger = drawnTo(0.505);
-        if (start.closingAt >= handOver())
-            skip("the hand-over comes before half the way");
-        finger.letGo();
+    function test_meta_while_the_let_go_closing_runs_on_brings_the_start_and_kwin_s_windows_back_from_there() {
+        drawnTo(0.505).letGo();
         compare(start.phase, "closing");
+        const pinned = named("pinned").scroller;
+        const stood = pinned.opacity;
+        verify(stood > 0 && stood < 1, `premise: ${stood}`);
         start.toggle();
         compare(start.phase, "opening");
-        compare(lastToldWindows(), [0, -1], "held all the way back");
+        const [time, pace] = lastToldWindows();
+        compare(pace, -1, "KWin's windows run back");
+        verify(time >= 100 && time <= 200, `from where they are: ${time}`);
         verify(start.holdsKeyboard);
+        verify(Math.abs(pinned.opacity - stood) < 0.4);
         tryCompare(start, "phase", "open", 2000);
-        compare(named("body").opacity, 1);
-        compare(calls, [], "no window got the keyboard");
+        compare(pinned.opacity, 1);
         start.close(null);
         tryCompare(start, "phase", "closed", 2000);
     }
@@ -446,7 +419,6 @@ TestCase {
         Prefs.motion = "off";
         const finger = drawnTo(0.8);
         compare(start.phase, "open");
-        compare(named("body").opacity, 1);
         compare(windowsSpy.count, 0);
         finger.letGo();
         tryCompare(start, "phase", "closed", 100);

@@ -89,8 +89,8 @@ what you see on screen.
 ### The Start
 
 - **Opens on Meta**, or with a swipe up from the bottom edge of a touch screen, or three
-  fingers up on a touchpad. Your windows step back, and the Start rises in
-  from the title down; it follows your finger when you swipe.
+  fingers up on a touchpad. Your windows step back as the Start rises in,
+  section after section from the front; it follows your finger when you swipe.
 - **One panorama, scrolled sideways:** running windows, pinned apps, "heute" (what is
   playing and the newest notifications) and "zuletzt" (files you opened lately). A strip
   at the top shows where you are and takes you there.
@@ -149,7 +149,7 @@ what you see on screen.
 ### Motion with meaning
 
 - Every movement follows Rekta's motion rules: places turn in and out like pages, the
-  Start rises in row by row, new rows arrive and old ones leave, tiles peek when their
+  Start rises in section by section, new rows arrive and old ones leave, tiles peek when their
   news changes, and virtual desktops turn like a turnstile.
 - Small KWin effects carry the motion that belongs to the windows: they step back behind
   the Start, turn with the desktops, and a held Meta key is noticed.

@@ -6,17 +6,20 @@ import Rekta
 import Start
 import "Landing.js" as Landing
 
-// How the Start's parts move: they rise in reading order, the pivot ahead, on the way in from the windows; they turn out
-// about Rekta's leading edge on the way out, and between its places. The Start here is 1600 × 900 with three pinned apps,
-// no window.
+// How the Start's parts move, in figures of their own: they rise in waves from front to back as it opens, sink away
+// together as it closes, and between its places the one page wipes out and the other in. The Start here has room for its
+// four sections side by side unless a test says otherwise.
 TestCase {
     id: testCase
 
     name: "StartTurn"
     visible: true
     when: windowShown
-    width: 1600
+    width: 3000
     height: 900
+
+    readonly property var easeLanding: [0.1, 0.9, 0.2, 1]
+    readonly property var easeOut: [0.4, 0, 0.5, 1]
 
     function fakeApp(name: string): var {
         return {
@@ -29,14 +32,31 @@ TestCase {
         };
     }
 
+    function fakeWindow(title: string, lastActivated: int): var {
+        return {
+            uuid: title,
+            title: title,
+            icon: "",
+            lastActivated: lastActivated,
+            stackingOrder: 0,
+            active: false,
+            minimized: false,
+            activate: () => {}
+        };
+    }
+
     Component {
         id: startComponent
 
         StartPlace {
-            width: testCase.width
+            width: 2200
             height: testCase.height
-            windows: []
+            windows: [testCase.fakeWindow("notes", 2), testCase.fakeWindow("mail", 1)]
             pinned: [testCase.fakeApp("systemsettings"), testCase.fakeApp("dolphin"), testCase.fakeApp("konsole")]
+            // Each letter has enough apps for a section of its own.
+            apps: [].concat(...["a", "b", "c", "d", "e", "f"].map(letter => Array.from({
+                        length: 8
+                    }, (_, k) => testCase.fakeApp(`${letter}${k}`))))
         }
     }
 
@@ -46,6 +66,7 @@ TestCase {
 
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        Prefs.motion = "on";
         start = createTemporaryObject(startComponent, testCase);
         turner = findChild(start, "turn");
     }
@@ -59,299 +80,432 @@ TestCase {
         return findChild(start, name);
     }
 
+    // What moves for a section is all it holds, heading and tiles.
+    function part(name: string): var {
+        const item = named(name);
+        return item.scroller ?? item;
+    }
+
     function openNow() {
         Prefs.motion = "off";
         start.open();
-        Prefs.motion = "system";
+        Prefs.motion = "on";
         waitForRendering(start);
     }
 
-    function verifyRising(turns: var) {
-        verify(turns.length > 0);
-        for (const turn of turns) {
-            compare(turn.rises, true, turn.part.item.objectName);
-            compare(rotationOf(turn.part.item), null, ` never turns`);
-        }
+    function openHeld() {
+        start.open();
+        turner.paused = true;
     }
 
-    function verifyTurningOutAboutTheLeadingEdge(turns: var) {
-        verify(turns.length > 0);
-        for (const turn of turns) {
-            compare(turn.axis, Qt.vector3d(0, 1, 0), turn.part.item.objectName);
-            fuzzyCompare(turn.duration, Geometry.startTempo * Tokens.durationShort * Turnstile.heft(turn.part.width, turn.part.height), 1e-9, turn.part.item.objectName);
-        }
+    function closeHeld() {
+        openNow();
+        start.close(null);
+        turner.paused = true;
     }
 
-    function rotationOf(item: Item): var {
-        return Array.from(item.transform).find(transform => (transform as Rotation) !== null) ?? null;
+    function changeHeld(index: int) {
+        named("pivot").select(index);
+        turner.paused = true;
     }
 
-    function liftOf(item: Item): real {
-        return (Array.from(item.transform).find(transform => (transform as Translate) !== null) as Translate)?.y ?? 0;
-    }
-
-    function turnOf(turns: var, item: Item): var {
-        return turns.find(turn => turn.part.item === item);
+    function shiftOf(item: Item): point {
+        const shift = Array.from(item.transform).find(transform => (transform as Translate) !== null) as Translate;
+        return Qt.point(shift?.x ?? 0, shift?.y ?? 0);
     }
 
     function pinnedTiles(): var {
         return findChild(named("pinned"), "grid").children.filter(item => (item as Tile) !== null);
     }
 
-    // The section heads in the order they stand, front to back.
-    function headings(turns: var): var {
-        return turns.filter(turn => turn.part.item.objectName === "heading").sort((a, b) => a.part.x - b.part.x).map(turn => turn.part.item);
+    function letterSections(): var {
+        return named("appsPanorama").sectionItems().filter(section => section.mapToItem(start, 0, 0).x < start.width).map(section => section.scroller);
     }
 
-    // The Start opening, its parts planned and held where they wait to turn in.
-    function holdTheOpening() {
-        Prefs.motion = "on";
+    function verifyAt(item: Item, time: real, x: real, y: real, opacity: real) {
+        turner.elapsed = time;
+        const name = `${item.objectName || item} at ${time} ms`;
+        const shift = shiftOf(item);
+        verify(Math.abs(shift.x - x) < 0.3 && Math.abs(shift.y - y) < 0.3, `${name}: ${shift.x} ${shift.y} instead of ${x} ${y}`);
+        verify(Math.abs(item.opacity - opacity) < 0.02, `${name}: ${item.opacity} instead of ${opacity}`);
+    }
+
+    // `item` waits `x`, `y` px away and clear until `at`, then comes over 600 ms and is whole after 250.
+    function verifyArrives(item: Item, at: real, x: real, y: real) {
+        verifyAt(item, 0, x, y, 0);
+        verifyAt(item, at, x, y, 0);
+        for (const time of [30, 125, 250, 400]) {
+            const left = 1 - Landing.at(time / 600, easeLanding);
+            verifyAt(item, at + time, x * left, y * left, Landing.at(Math.min(1, time / 250), easeLanding));
+        }
+        turner.elapsed = at + 595;
+        verify(turner.turning.some(part => part.item === item), `${item.objectName} has not landed at 595 ms`);
+        turner.elapsed = at + 600;
+        verify(!turner.turning.some(part => part.item === item), `${item.objectName} landed at 600 ms`);
+        verifyAt(item, at + 600, 0, 0, 1);
+    }
+
+    // `item` goes `x`, `y` px from `at` on and is gone 150 ms later.
+    function verifyLeaves(item: Item, at: real, x: real, y: real) {
+        verifyAt(item, at, 0, 0, 1);
+        for (const time of [50, 100, 140]) {
+            const way = Landing.at(time / 150, easeOut);
+            verifyAt(item, at + time, x * way, y * way, 1 - way);
+        }
+    }
+
+    function test_opening_every_part_rises_from_front_to_back_in_waves_of_75_ms_data() {
+        return [
+            { tag: "the pivot", part: "pivot", at: 0 },
+            { tag: "the running windows, first", part: "running", at: 0 },
+            { tag: "the pinned apps, second", part: "pinned", at: 75 },
+            { tag: "today, third", part: "today", at: 150 },
+            { tag: "the search field with the third", part: "searchField", at: 150 },
+            { tag: "recent, fourth", part: "recent", at: 225 }
+        ];
+    }
+
+    function test_opening_every_part_rises_from_front_to_back_in_waves_of_75_ms(data) {
+        openHeld();
+        verifyArrives(part(data.part), data.at, 0, 32);
+    }
+
+    function test_opening_the_strip_of_sections_comes_with_the_third_wave() {
+        start.width = 1300;
+        openHeld();
+        verify(named("sectionStrip").visible, "premise: a section reaches out of the window");
+        verifyArrives(part("sectionStrip"), 150, 0, 32);
+    }
+
+    function test_without_windows_the_pinned_apps_stand_first_and_come_first() {
+        start.windows = [];
+        openHeld();
+        verifyArrives(part("pinned"), 0, 0, 32);
+        start.close(null);
+        turner.finish();
+    }
+
+    function test_without_windows_what_follows_the_pinned_apps_moves_up_a_wave() {
+        start.windows = [];
+        openHeld();
+        verifyArrives(part("today"), 75, 0, 32);
+    }
+
+    function test_a_narrow_start_comes_from_top_to_bottom() {
+        start.width = 600;
+        start.height = 1600;
+        openHeld();
+        verify(named("pinned").mapToItem(start, 0, 0).y > named("running").mapToItem(start, 0, 0).y, "premise: stacked");
+        const at = name => turner.arrivingTurns.find(turn => turn.part.item === part(name))?.at ?? name;
+        compare(["pivot", "running", "pinned", "today", "searchField"].map(at), [0, 0, 75, 150, 150]);
+    }
+
+    function test_the_start_moves_from_its_first_frame_and_stands_825_ms_after_meta() {
         start.open();
-        tryVerify(() => turner.running, 2000);
+        verify(turner.running);
+        verify(named("body").visible);
         turner.paused = true;
+        turner.elapsed = 1000 / 240;
+        verify(shiftOf(part("pivot")).y < 32 && part("pivot").opacity > 0);
+        turner.elapsed = 824;
+        compare(start.phase, "opening");
+        turner.elapsed = 825;
+        compare(start.phase, "open");
     }
 
-    function test_opening_the_pivot_rises_at_once_then_the_search_field_the_strip_and_the_rest_a_greet_step_apart_after_75_percent_of_the_pivot() {
-        start.width = 1200;
-        holdTheOpening();
-        const turns = turner.arrivingTurns;
-        verifyRising(turns);
-        const startOf = item => turnOf(turns, item).at - turner.handOverAt;
-        compare(startOf(named("pivot")), 0);
-        compare(startOf(named("searchField")), 262.5, "a row of its own by its top, below the titles'");
-        compare(startOf(named("sectionStrip")), 300);
-        compare(headings(turns).map(startOf), [337.5, 337.5, 337.5], "four steps at most: the rest go with the fourth");
-        compare(pinnedTiles().map(startOf), [337.5, 337.5, 337.5]);
-    }
-
-    function test_opening_no_part_starts_before_a_part_in_a_row_above_it() {
-        holdTheOpening();
-        const turns = turner.arrivingTurns;
-        for (const lower of turns) {
-            const overtaken = turns.find(upper => Turnstile.rowOf(upper.part) < Turnstile.rowOf(lower.part) && upper.at > lower.at);
-            verify(!overtaken, overtaken ? `${lower.part.item} starts before ${overtaken.part.item}` : "");
+    function test_a_section_moves_as_one_so_its_tiles_keep_still_in_it() {
+        openHeld();
+        turner.elapsed = 100;
+        for (const tile of pinnedTiles()) {
+            compare(shiftOf(tile), Qt.point(0, 0));
+            compare(tile.opacity, 1);
         }
-    }
-
-    function test_opening_each_part_rises_32_px_over_300_ms_and_is_whole_after_125_whatever_its_size() {
-        holdTheOpening();
-        for (const turn of turner.arrivingTurns) {
-            const name = turn.part.item.objectName;
-            compare(turn.duration, 300, name);
-            compare(turn.fade, 125, name);
-            compare(liftOf(turn.part.item), Tokens.arriveDistance, name);
-        }
-    }
-
-    function test_nothing_but_the_pivot_moves_until_262_5_ms_and_then_the_next_part_follows() {
-        start.width = 1200;
-        holdTheOpening();
-        const others = turner.arrivingTurns.filter(turn => turn.part.item !== named("pivot"));
-        for (let time = 0; time < 262.5; time += 1000 / 240) {
-            turner.elapsed = turner.handOverAt + time;
-            for (const turn of others)
-                compare(liftOf(turn.part.item), Tokens.arriveDistance, `${turn.part.item.objectName} at ${time} ms`);
-        }
-        verify(liftOf(named("pivot")) < Tokens.arriveDistance, "the pivot has been rising");
-        turner.elapsed = turner.handOverAt + 262.5 + 1000 / 240;
-        verify(liftOf(named("searchField")) < Tokens.arriveDistance, "the search field has begun");
-        compare(liftOf(named("sectionStrip")), Tokens.arriveDistance);
-    }
-
-    function test_opening_waits_79_ms_for_the_windows_and_shows_nothing_of_the_start_until_then() {
-        Prefs.motion = "on";
-        start.open();
-        compare(named("waitForWindows").interval, 79);
-        verify(named("waitForWindows").running);
-        verify(!named("body").visible);
-        tryVerify(() => turner.running, 2000);
-        compare(turner.handOverAt, 0, "nothing to leave: the first part rises in the first frame");
+        compare(turner.turning.length, 6, "the pivot, the search field and four sections");
     }
 
     // Two boxes {x, y, width, height} overlap by more than a rounding error.
-    function overlap(a: var, b: var): bool {
+    function overlap(a: rect, b: rect): bool {
         const apart = 0.5;
         return a.x + a.width > b.x + apart && b.x + b.width > a.x + apart && a.y + a.height > b.y + apart && b.y + b.height > a.y + apart;
     }
 
-    // The box a part is drawn in, its lift included.
-    function drawnBox(item: Item): var {
-        const corners = [[0, 0], [item.width, 0], [0, item.height], [item.width, item.height]].map(([x, y]) => item.mapToItem(null, x, y));
-        const xs = corners.map(corner => corner.x);
-        const ys = corners.map(corner => corner.y);
-        return {
-            x: Math.min(...xs),
-            y: Math.min(...ys),
-            width: Math.max(...xs) - Math.min(...xs),
-            height: Math.max(...ys) - Math.min(...ys)
-        };
-    }
-
-    // Two parts cross when, in one frame of the opening, the boxes they are drawn in overlap though their boxes at rest
-    // do not: a part rising through the one above it, or a later one over an earlier one.
-    function test_opening_no_two_parts_ever_cross_in_any_frame() {
-        holdTheOpening();
-        const turns = turner.arrivingTurns;
-        const end = Math.max(...turns.map(turn => turn.at + turn.duration));
-        const apartAtRest = [];
-        turns.forEach((a, index) => apartAtRest.push(...turns.slice(index + 1).filter(b => !overlap(a.part, b.part)).map(b => [a, b])));
-        verify(apartAtRest.length > 40, `${apartAtRest.length} pairs`);
-        for (let time = turner.handOverAt; time <= end; time += 1000 / 60) {
+    function test_opening_a_stacked_start_no_section_ever_rises_through_the_one_above_it() {
+        start.width = 600;
+        start.height = 1600;
+        openHeld();
+        const sections = named("panorama").sectionItems().filter(section => turner.arrivingTurns.some(turn => turn.part.item === section.scroller));
+        const boxes = () => sections.map(section => section.scroller.mapToItem(start, Qt.rect(0, 0, section.width, section.height)));
+        for (let time = 0; time < 825; time += 1000 / 60) {
             turner.elapsed = time;
-            const crossing = apartAtRest.find(([a, b]) => overlap(drawnBox(a.part.item), drawnBox(b.part.item)));
-            verify(!crossing, crossing ? `${crossing[0].part.item} and ${crossing[1].part.item} at ${time - turner.handOverAt} ms` : "");
+            const drawn = boxes();
+            for (let k = 1; k < drawn.length; k++)
+                verify(!overlap(drawn[k - 1], drawn[k]), `${sections[k].objectName} at ${time} ms`);
         }
     }
 
-    function test_the_start_rests_716_5_ms_after_meta_79_for_the_windows_and_637_5_for_the_parts() {
-        holdTheOpening();
-        const end = Math.max(...turner.arrivingTurns.map(turn => turn.at + turn.duration - turner.handOverAt));
-        compare(end, 637.5);
-        compare(named("waitForWindows").interval + end, 716.5);
+    function test_closing_every_part_sinks_16_px_and_fades_at_once_in_150_ms_data() {
+        return ["pivot", "searchField", "running", "pinned", "today", "recent"].map(part => ({
+                    tag: part,
+                    part: part
+                }));
     }
 
-    function test_closed_back_the_parts_turn_out_about_the_leading_edge() {
-        openNow();
-        keyClick(Qt.Key_Escape);
-        verify(turner.back);
-        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
-        compare(turner.handOverAt, Turnstile.nextPlaceAt(turner.leavingTurns));
+    function test_closing_every_part_sinks_16_px_and_fades_at_once_in_150_ms(data) {
+        closeHeld();
+        verifyLeaves(part(data.part), 0, 0, 16);
+        turner.elapsed = 149;
+        verify(named("body").visible);
+        turner.elapsed = 150;
+        verify(!named("body").visible);
+        compare(start.phase, "closing", "the glass still goes");
     }
 
-    function test_after_a_tile_press_the_parts_turn_out_forward_and_the_pressed_tile_last() {
-        openNow();
-        const pressed = pinnedTiles()[1];
-        mouseClick(pressed);
-        verify(!turner.back);
-        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
-        compare(turner.leavingTurns[turner.leavingTurns.length - 1].part.item, pressed);
-        verify(turner.leavingTurns.every(turn => turn.at <= turnOf(turner.leavingTurns, pressed).at));
+    function test_closing_the_windows_and_the_keyboard_go_in_the_same_moment_as_the_parts() {
+        closeHeld();
+        verify(!start.holdsKeyboard, "KWin brings the windows forward as the surface lets the keyboard go");
+        verify(named("glassOut").running);
+        turner.paused = false;
+        tryCompare(start, "phase", "closed", 1000);
     }
 
     // As the Start steps aside for an app started elsewhere.
-    function test_left_forward_without_a_tile_the_parts_turn_out_about_the_leading_edge() {
+    function test_left_forward_without_a_tile_the_start_goes_as_it_closes_back() {
         openNow();
         start.leave({
             back: false,
             pressed: null
         });
-        verify(!turner.back);
-        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
+        turner.paused = true;
+        verifyLeaves(part("pinned"), 0, 0, 16);
     }
 
-    function test_a_finger_takes_every_part_s_rise_on_monotonically_and_back_the_same_way() {
-        Prefs.motion = "on";
-        const way = start.screenHeight / 2;
-        const steps = 20;
-        const lifts = [];
-        for (let step = 0; step <= steps; step++) {
-            start.followFinger(way * step / steps);
-            lifts.push(turner.arrivingTurns.map(turn => liftOf(turn.part.item)));
-        }
-        verify(turner.arrivingTurns.length > 5, `${turner.arrivingTurns.length} parts`);
-        compare(lifts[0].every(lift => lift === Tokens.arriveDistance), true, "all wait in their first pose");
-        compare(lifts[steps].every(lift => lift === 0), true, "all at rest at the end of the way");
-        for (let step = 1; step <= steps; step++)
-            verify(lifts[step].every((lift, index) => lift <= lifts[step - 1][index]), `on at step ${step}`);
-        for (let step = steps; step >= 0; step--) {
-            start.followFinger(way * step / steps);
-            compare(turner.arrivingTurns.map(turn => liftOf(turn.part.item)), lifts[step], `back at step ${step}`);
-        }
-        start.letFingerGo();
+    function test_a_pressed_tile_sinks_first_and_leaves_a_wave_after_everything_else_or_once_it_has_sunk() {
+        openNow();
+        const [first, pressed, last] = pinnedTiles();
+        pressed.activated();
+        turner.paused = true;
+        const own = turner.leavingTurns.find(turn => turn.part.item === pressed);
+        verify(own.at >= 95 && own.at <= 100, `it sinks for 100 ms: ${own.at}`);
+        verifyLeaves(first, 0, 0, 16);
+        verifyLeaves(last, 0, 0, 16);
+        verifyLeaves(part("today"), 0, 0, 16);
+        verifyLeaves(pressed, own.at, 0, 16);
+        verify(turner.leavingTurns.every(turn => turn === own || turn.at === 0));
     }
 
-    function test_a_press_on_a_tile_ends_the_rise_with_every_part_at_rest_data() {
+    function test_a_press_while_the_start_comes_takes_every_part_down_from_where_it_shows() {
+        openHeld();
+        turner.elapsed = 125;
+        const pressed = pinnedTiles()[2];
+        const pinned = part("pinned");
+        const today = part("today");
+        const stood = [shiftOf(pinned).y, pinned.opacity];
+        verify(stood[0] > 1 && stood[1] > 0.1 && stood[1] < 1, `premise: ${stood}`);
+        compare(today.opacity, 0, "premise: not there yet");
+        mouseClick(pressed);
+        turner.paused = true;
+        turner.elapsed = 0;
+        compare(pinned.opacity, 1, "its tiles carry on for it");
+        compare([shiftOf(pressed).y, pressed.opacity], stood);
+        compare([shiftOf(pinnedTiles()[0]).y, pinnedTiles()[0].opacity], stood);
+        turner.elapsed = 60;
+        compare(today.opacity, 0, "what had not come does not show on the way out");
+    }
+
+    function test_escape_while_the_start_comes_takes_each_part_down_from_where_it_shows_and_never_up() {
+        openHeld();
+        turner.elapsed = 125;
+        const parts = ["pivot", "running", "pinned", "today", "recent"].map(part);
+        const pose = item => [shiftOf(item).y, item.opacity];
+        const stood = parts.map(pose);
+        start.toggle();
+        turner.paused = true;
+        turner.elapsed = 0;
+        compare(parts.map(pose), stood, "without a jump");
+        let before = stood;
+        for (let time = 10; time < 150; time += 10) {
+            turner.elapsed = time;
+            const now = parts.map(pose);
+            now.forEach(([lift, fade], k) => verify(lift >= before[k][0] && fade <= before[k][1], `${parts[k].objectName} at ${time} ms: ${lift} ${fade}`));
+            before = now;
+        }
+        compare(start.phase, "closing");
+    }
+
+    function test_meta_while_the_start_goes_brings_each_part_up_from_where_it_shows() {
+        closeHeld();
+        turner.elapsed = 75;
+        const pinned = part("pinned");
+        const stood = [shiftOf(pinned).y, pinned.opacity];
+        verify(stood[1] > 0.1 && stood[1] < 0.9, `premise: ${stood}`);
+        start.toggle();
+        compare(start.phase, "opening");
+        verify(start.holdsKeyboard);
+        verify(!named("glassOut").running);
+        turner.paused = true;
+        turner.elapsed = 0;
+        compare([shiftOf(pinned).y, pinned.opacity], stood, "without a jump");
+        turner.elapsed = 20;
+        verify(shiftOf(pinned).y < stood[0] && pinned.opacity > stood[1], "on at once, no wave waits");
+        turner.paused = false;
+        tryCompare(start, "phase", "open", 1000);
+    }
+
+    function test_to_all_apps_the_start_page_wipes_32_px_to_the_left_while_the_pivot_stands() {
+        openNow();
+        changeHeld(1);
+        for (const part of ["running", "pinned", "today", "recent", "searchField"])
+            verifyLeaves(testCase.part(part), 0, -32, 0);
+        compare(shiftOf(part("pivot")), Qt.point(0, 0));
+        compare(part("pivot").opacity, 1);
+        turner.elapsed = 149;
+        verify(!named("apps").visible, "one after the other");
+    }
+
+    function test_to_all_apps_its_sections_come_from_the_right_from_front_to_back_once_the_start_page_has_gone_data() {
         return [
-            {
-                tag: "before its part has started",
-                time: 0
-            },
-            {
-                tag: "in the middle of the rise",
-                time: 320
-            }
+            { tag: "first", section: 0, at: 150 },
+            { tag: "second", section: 1, at: 225 },
+            { tag: "third", section: 2, at: 300 },
+            { tag: "fourth", section: 3, at: 375 },
+            { tag: "the fifth with the fourth", section: 4, at: 375 }
         ];
     }
 
-    function test_a_press_on_a_tile_ends_the_rise_with_every_part_at_rest(data) {
-        holdTheOpening();
-        const items = turner.arrivingTurns.map(turn => turn.part.item);
-        turner.elapsed = turner.handOverAt + data.time;
-        waitForRendering(start);
-        mouseClick(pinnedTiles()[2]);
-        verify(turner.leavingTurns.length > 0, "turning out after the press");
-        for (const item of items)
-            compare(liftOf(item), 0, item.objectName);
+    function test_to_all_apps_its_sections_come_from_the_right_from_front_to_back_once_the_start_page_has_gone(data) {
+        start.width = 3000;
+        openNow();
+        changeHeld(1);
+        turner.elapsed = 150;
+        verify(named("apps").visible && !named("startPlace").visible);
+        const sections = letterSections();
+        verify(sections.length >= 5, `premise: ${sections.length} sections`);
+        const section = sections[data.section];
+        verifyAt(section, data.at, 32, 0, 0);
+        const left = 1 - Landing.at(100 / 600, easeLanding);
+        verifyAt(section, data.at + 100, 32 * left, 0, Landing.at(100 / 250, easeLanding));
+        turner.elapsed = data.at + 599;
+        verify(turner.turning.some(part => part.item === section));
+        turner.elapsed = data.at + 600;
+        verify(!turner.turning.some(part => part.item === section));
     }
 
-    // A finger takes the opening to `share` of its way: every part stands where its plan puts it at that moment.
-    function test_a_finger_at_0_half_and_the_whole_way_leaves_every_part_on_its_plan() {
+    function test_back_to_start_the_apps_wipe_to_the_right_and_the_start_page_comes_from_the_left() {
+        openNow();
+        Prefs.motion = "off";
+        named("pivot").select(1);
         Prefs.motion = "on";
-        for (const share of [0, 0.5, 1]) {
-            start.followFinger(start.screenHeight / 2 * share);
-            const time = share * start.openingTime - named("waitForWindows").interval;
-            for (const turn of turner.arrivingTurns) {
-                const name = `${turn.part.item.objectName} at ${share}`;
-                const liftAt = moment => Tokens.arriveDistance * (1 - Landing.at(Math.min(1, Math.max(0, (moment - turn.at) / turn.duration)), Tokens.easeLanding));
-                const fadeAt = moment => Landing.at(Math.min(1, Math.max(0, (moment - turn.at) / turn.fade)), Tokens.easeLanding);
-                const frame = 1000 / 240;
-                const lift = liftOf(turn.part.item);
-                const fade = turn.part.item.opacity;
-                verify(lift <= liftAt(time - frame) + 1e-6 && lift >= liftAt(time + frame) - 1e-6, `${name}: lift ${lift}`);
-                verify(fade >= fadeAt(time - frame) - 1e-6 && fade <= fadeAt(time + frame) + 1e-6, `${name}: fade ${fade}`);
+        changeHeld(0);
+        verifyLeaves(letterSections()[0], 0, 32, 0);
+        turner.elapsed = 150;
+        verifyAt(part("running"), 150, -32, 0, 0);
+        verifyAt(part("pinned"), 225, -32, 0, 0);
+        verifyAt(part("pinned"), 325, -32 * (1 - Landing.at(100 / 600, easeLanding)), 0, Landing.at(100 / 250, easeLanding));
+    }
+
+    function test_mirrored_the_start_page_wipes_to_the_right_and_the_apps_come_from_the_left() {
+        start.LayoutMirroring.enabled = true;
+        openNow();
+        changeHeld(1);
+        verifyLeaves(part("pinned"), 0, 32, 0);
+        turner.elapsed = 150;
+        verifyAt(letterSections()[0], 150, -32, 0, 0);
+    }
+
+    function test_a_change_of_place_called_back_brings_the_page_back_from_where_it_shows() {
+        openNow();
+        changeHeld(1);
+        turner.elapsed = 75;
+        const pinned = part("pinned");
+        const stood = [shiftOf(pinned).x, pinned.opacity];
+        verify(stood[0] < -1 && stood[1] < 1, `premise: ${stood}`);
+        changeHeld(0);
+        turner.elapsed = 0;
+        compare([shiftOf(pinned).x, pinned.opacity], stood);
+        turner.elapsed = 30;
+        verify(shiftOf(pinned).x > stood[0] && pinned.opacity > stood[1]);
+        verify(!named("apps").visible);
+    }
+
+    function test_closed_amid_a_change_of_place_the_page_that_had_not_come_does_not_flash() {
+        openNow();
+        changeHeld(1);
+        turner.elapsed = 75;
+        start.close(null);
+        turner.paused = true;
+        for (const time of [0, 50, 100]) {
+            turner.elapsed = time;
+            for (const section of letterSections())
+                compare(section.opacity, 0, `at ${time} ms`);
+        }
+    }
+
+    function test_the_changes_of_place_run_in_real_frames_in_their_own_time() {
+        openNow();
+        for (const index of [1, 0]) {
+            const started = Date.now();
+            named("pivot").select(index);
+            tryVerify(() => !turner.running, 5000);
+            const took = Date.now() - started;
+            verify(took >= 975 - 50 && took <= 975 + 300, `${took} ms for 150 + 225 + 600`);
+        }
+    }
+
+    function test_a_finger_takes_every_part_through_its_wave_over_the_whole_way_and_back() {
+        const way = start.screenHeight / 2;
+        start.followFinger(1);
+        compare(start.openingTime, 825);
+        const parts = [["pivot", 0], ["running", 0], ["pinned", 75], ["today", 150], ["searchField", 150], ["recent", 225]];
+        for (const share of [0, 0.2, 0.5, 1, 0.5, 0]) {
+            start.followFinger(way * share);
+            for (const [name, at] of parts) {
+                const time = share * 825 - at;
+                const left = 1 - Landing.at(Math.min(1, Math.max(0, time / 600)), easeLanding);
+                verifyAt(part(name), share * 825, 0, 32 * left, Landing.at(Math.min(1, Math.max(0, time / 250)), easeLanding));
             }
         }
-        start.letFingerGo();
     }
 
-    function test_a_change_of_place_inside_the_start_turns_about_rekta_s_leading_edge_and_rises_nowhere() {
+    function test_the_window_that_takes_the_keyboard_back_leaves_its_tile_where_it_is_until_the_start_has_closed() {
         openNow();
-        keyClick(Qt.Key_Right);
-        verify(turner.running);
-        for (const turn of turner.leavingTurns) {
-            compare(turn.axis, Qt.vector3d(0, 1, 0));
-            compare(turn.rises, undefined);
-        }
+        const order = () => start.runningTiles().map(tile => tile.uuid);
+        compare(order(), ["notes", "mail"]);
+        start.close(null);
+        start.windows = [fakeWindow("notes", 2), fakeWindow("mail", 3)];
+        compare(order(), ["notes", "mail"]);
+        tryCompare(start, "phase", "closed", 1000);
+        compare(order(), ["mail", "notes"]);
     }
 
-    // Sampled per frame: the change between start and "alle apps" is a change between two places called up (motion.md:147).
-    function test_a_change_of_place_inside_the_start_turns_at_half_pace_in_real_frames() {
-        openNow();
-        keyClick(Qt.Key_Right);
-        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
-        const started = Date.now();
-        tryVerify(() => !turner.running, 5000);
-        const took = Date.now() - started;
-        const plannedEnd = Math.max(...turner.arrivingTurns.map(turn => turn.at + turn.duration));
-        verify(took >= plannedEnd - 50 && took <= plannedEnd + 150, `${took} ms for a plan of ${plannedEnd}`);
-    }
-
-    function test_a_change_of_place_back_to_start_turns_at_half_pace_in_real_frames() {
-        openNow();
-        keyClick(Qt.Key_Right);
-        tryVerify(() => !turner.running, 5000);
-        keyClick(Qt.Key_Left);
-        verify(turner.back);
-        verifyTurningOutAboutTheLeadingEdge(turner.leavingTurns);
-        const started = Date.now();
-        tryVerify(() => !turner.running, 5000);
-        const took = Date.now() - started;
-        const plannedEnd = Math.max(...turner.arrivingTurns.map(turn => turn.at + turn.duration));
-        verify(took >= plannedEnd - 50 && took <= plannedEnd + 150, `${took} ms for a plan of ${plannedEnd}`);
-    }
-
-    function test_under_reduced_motion_the_start_stands_open_at_once_and_closes_at_once() {
-        Prefs.motion = "off";
-        compare(named("waitForWindows").interval, 0);
+    function test_a_start_without_a_size_waits_for_it_and_then_rises() {
+        start.width = 0;
         start.open();
         verify(!turner.running);
+        start.width = 2200;
+        verify(turner.running);
+        turner.paused = true;
+        verifyArrives(part("pinned"), 75, 0, 32);
+    }
+
+    function test_under_reduced_motion_the_start_stands_open_at_once_changes_its_place_at_once_and_closes_at_once() {
+        Prefs.motion = "off";
+        start.open();
         compare(start.phase, "open");
-        for (const tile of pinnedTiles()) {
-            compare(liftOf(tile), 0);
-            compare(tile.opacity, 1);
-        }
-        keyClick(Qt.Key_Escape);
+        verifyResting();
+        named("pivot").select(1);
+        verify(!turner.running && named("apps").visible);
+        named("pivot").select(0);
+        verify(!turner.running && named("startPlace").visible);
+        verifyResting();
+        start.close(null);
+        compare(start.phase, "closed");
+    }
+
+    function verifyResting() {
         verify(!turner.running);
-        tryCompare(start, "phase", "closed", 1000);
+        for (const name of ["pivot", "searchField", "running", "pinned", "today", "recent"]) {
+            compare(shiftOf(part(name)), Qt.point(0, 0), name);
+            compare(part(name).opacity, 1, name);
+        }
     }
 }

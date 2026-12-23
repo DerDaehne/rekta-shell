@@ -104,11 +104,6 @@ TestCase {
         return findChild(start, name);
     }
 
-    // The windows three quarters back, when the parts start to turn in.
-    function partsWait(): real {
-        return named("waitForWindows").interval;
-    }
-
     function lastLanding(turns: var): real {
         return Math.max(...turns.map(turn => turn.at + turn.duration));
     }
@@ -143,15 +138,14 @@ TestCase {
     function test_half_the_screen_s_height_up_is_the_whole_opening_and_a_quarter_up_is_halfway() {
         start.followFinger(wholeWay / 2);
         compare(start.phase, "following");
-        verify(start.openingTime > partsWait());
         fuzzyCompare(start.openingAt, start.openingTime / 2, 1e-6);
-        fuzzyCompare(turner.elapsed, Math.max(0, start.openingTime / 2 - partsWait()), 1e-6);
+        fuzzyCompare(turner.elapsed, start.openingTime / 2, 1e-6);
         compare(lastToldWindows(), [start.openingAt, 0], "KWin holds the windows, and with them the glass, there");
         wait(60);
-        fuzzyCompare(turner.elapsed, Math.max(0, start.openingTime / 2 - partsWait()), 1e-6, "it stays with the finger");
+        fuzzyCompare(turner.elapsed, start.openingTime / 2, 1e-6, "it stays with the finger");
         start.followFinger(wholeWay);
         compare(start.openingAt, start.openingTime);
-        compare(turner.elapsed, start.openingTime - partsWait());
+        compare(turner.elapsed, start.openingTime);
         verify(!start.holdsKeyboard, "the window under the finger keeps the keyboard");
     }
 
@@ -165,13 +159,13 @@ TestCase {
         start.open();
         tryVerify(() => turner.running, 2000);
         turner.paused = true;
-        const meta = turner.arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]);
-        const metaTime = partsWait() + lastLanding(turner.arrivingTurns);
+        const meta = turner.arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.fade]);
+        const metaTime = lastLanding(turner.arrivingTurns);
         turner.finish();
         start = makeStart();
         waitForRecent();
         start.followFinger(1);
-        compare(turner.arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.originY]), meta);
+        compare(turner.arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.fade]), meta);
         compare(start.openingTime, metaTime);
     }
 
@@ -180,7 +174,7 @@ TestCase {
         const parts = turner.arrivingTurns.length;
         compare(turner.turning.length, parts, "landed, every part is still held");
         const first = turner.arrivingTurns[0];
-        fingerAt(partsWait() + first.at + first.duration / 2);
+        fingerAt(first.at + first.duration / 2);
         const lift = liftOf(first.part.item);
         verify(lift > 0 && lift < Tokens.arriveDistance, `halfway up again: ${lift}`);
         fingerAt(0);
@@ -231,17 +225,19 @@ TestCase {
         const from = start.openingAt;
         const parts = turner.arrivingTurns.length;
         const seen = watchTimes();
+        const lifts = turner.arrivingTurns.map(turn => liftOf(turn.part.item));
         const letGo = Date.now();
         start.letFingerGo();
         compare(start.phase, "returning");
-        compare(lastToldWindows(), [from, -1], "KWin's windows run back the same way");
+        compare(turner.arrivingTurns.map(turn => liftOf(turn.part.item)), lifts, "the parts go with the glass as they show");
+        compare(lastToldWindows(), [Math.min(from, 200), -1], "KWin's windows come forward the way they went");
         tryCompare(start, "phase", "closed", 2000);
         const took = Date.now() - letGo;
         verify(seen.length > 1);
         for (let i = 1; i < seen.length; i++)
             verify(seen[i].at <= seen[i - 1].at, "only ever back");
         verify(seen.slice(0, -1).every(moment => moment.held === parts), "not one part let go before the end");
-        verify(took < from + 200, `in the time it had come: ${took} ms for ${from}`);
+        verify(took < 400, "in the 200 ms the windows take");
         compare(keyboardSpy.count, 0, "the Start never asked for the keyboard");
         compare(calls, [], "and gave no window the keyboard");
         verify(!named("body").visible);
@@ -277,9 +273,11 @@ TestCase {
         start.letFingerGo();
         wait(30);
         const at = start.openingAt;
+        const shown = turner.elapsed;
         start.toggle();
         compare(start.phase, "opening");
         compare(lastToldWindows(), [at, 1]);
+        verify(turner.elapsed >= shown, "the parts go on from where they show");
         tryCompare(start, "phase", "open", 2000);
     }
 
@@ -345,9 +343,9 @@ TestCase {
         start.followFinger(wholeWay * 0.8);
         start.letFingerGo();
         compare(start.phase, "opening");
-        verify(named("waitForWindows").running, "the parts wait for the windows, as after Meta");
         verify(start.holdsKeyboard);
         start.width = testCase.width;
+        verify(turner.running && !turner.paused, "the parts come in their own time, as after Meta");
         tryCompare(start, "phase", "open", 3000);
     }
 
@@ -382,6 +380,6 @@ TestCase {
         compare(start.phase, "opening");
         start.toggle();
         tryCompare(start, "phase", "closed", 3000);
-        compare(start.windowsStand(), 0, "in front again, so the next opening waits its whole way");
+        compare(start.windowsStand(), 0, "in front again");
     }
 }

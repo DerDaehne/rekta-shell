@@ -25,18 +25,6 @@ TestCase {
         compare(FadeBack.progress(0, 1, Tokens.durationModerate / 2), 1);
     }
 
-    function test_with_ease_in_the_windows_are_three_quarters_of_their_way_back_78_9_ms_into_their_200_and_all_the_way_at_200() {
-        fuzzyCompare(FadeBack.stepBackTime(0.75, 0), 78.91, 0.01);
-        fuzzyCompare(FadeBack.progress(0, 1, 78.91), 0.75, 1e-3);
-        fuzzyCompare(FadeBack.stepBackTime(1, 0), 200, 1e-6);
-        fuzzyCompare(FadeBack.stepBackTime(0, 0), 0, 1e-6);
-    }
-
-    function test_under_reduced_motion_the_windows_are_three_quarters_back_at_once() {
-        Tokens.reducedMotion = true;
-        compare(FadeBack.stepBackTime(0.75, 0), 0);
-    }
-
     function test_the_start_s_tempo_is_fixed_and_nothing_can_set_it() {
         verify(!("startTempo" in FadeBack));
     }
@@ -61,14 +49,6 @@ TestCase {
         compare(FadeBack.progress(0.4, 0, 100), 0);
         fuzzyCompare(FadeBack.leaveProgress(0.8, 0, 160), 0.8 * (1 - easeIn.valueForProgress(0.5)), 1e-9, "the same as the session is left, 160 of 0.8 × 400 ms");
         compare(FadeBack.leaveProgress(0.8, 0, 320), 0);
-    }
-
-    function test_turned_round_the_windows_are_three_quarters_back_after_the_rest_of_their_way_to_there_and_at_once_past_it() {
-        const wait = FadeBack.stepBackTime(0.75, 0.5);
-        verify(wait > 0 && wait < 78.91, `${wait}`);
-        fuzzyCompare(FadeBack.progress(0.5, 1, wait), 0.75, 1e-6);
-        compare(FadeBack.stepBackTime(0.75, 0.75), 0);
-        compare(FadeBack.stepBackTime(0.75, 1), 0);
     }
 
     function test_they_stay_where_they_arrived() {

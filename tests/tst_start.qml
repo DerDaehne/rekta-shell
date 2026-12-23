@@ -205,6 +205,13 @@ TestCase {
     }
 
     SignalSpy {
+        id: swapSpy
+
+        target: testCase.Window.window
+        signalName: "frameSwapped"
+    }
+
+    SignalSpy {
         id: closedSpy
 
         signalName: "closed"
@@ -467,14 +474,45 @@ TestCase {
         verify(!start.wanted);
     }
 
-    function test_closing_without_a_press_gives_the_keyboard_back_to_the_window_that_had_it_once_the_parts_are_out() {
+    function test_closing_without_a_press_gives_the_keyboard_back_to_the_window_that_had_it_at_once() {
         Prefs.motion = "on";
         start.windows = windowsWithTheDocsActive();
         openNow();
         keyClick(Qt.Key_Escape);
-        compare(calls, [], "not while its tiles still turn");
+        compare(calls, ["activate Rekta Design — docs"]);
+        tryVerify(() => closedSpy.count === 1, 3000);
+        compare(calls.length, 1);
+    }
+
+    function test_over_a_full_screen_window_the_keyboard_goes_back_only_once_the_surface_has_risen_above_it() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        start.overFullScreen = true;
+        openNow();
+        let framesBefore = -1;
+        start.windows.forEach(window => window.activate = () => {
+            framesBefore = swapSpy.count;
+            calls = [...calls, `activate ${window.title}`];
+        });
+        keyClick(Qt.Key_Escape);
+        swapSpy.clear();
+        compare(calls, [], "not before a frame has told KWin the new layer");
+        tryVerify(() => calls.length === 1, 1000);
+        verify(framesBefore >= 1, `a frame was shown before: ${framesBefore}`);
+        verify(turner.running, "while the parts still go");
         tryVerify(() => closedSpy.count === 1, 3000);
         compare(calls, ["activate Rekta Design — docs"]);
+    }
+
+    function test_over_a_full_screen_window_called_back_at_once_the_start_keeps_the_keyboard() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        start.overFullScreen = true;
+        openNow();
+        keyClick(Qt.Key_Escape);
+        start.toggle();
+        tryVerify(() => start.phase === "open", 3000);
+        compare(calls, []);
     }
 
     function test_a_window_that_minimises_itself_while_the_start_is_open_stays_minimised_and_the_most_recent_shown_window_gets_the_keyboard() {
@@ -992,87 +1030,13 @@ TestCase {
         compare(named("pivot").currentIndex, 0);
     }
 
-    function test_the_parts_turn_in_once_the_windows_are_three_quarters_of_their_way_back_79_ms_into_their_200() {
+    function test_the_parts_come_with_the_glass_and_wait_for_no_window() {
         Prefs.motion = "on";
-        const started = Date.now();
         start.open();
         verify(start.shown);
-        verify(!turner.running, "first only the glass");
-        verify(!named("body").visible);
-        compare(named("waitForWindows").interval, 79);
-        tryVerify(() => turner.running, 2000);
-        verify(Date.now() - started >= 79 - 2);
-        verify(turner.arrivingTurns.length > 0);
+        verify(turner.running);
+        verify(named("body").visible);
         tryVerify(() => start.phase === "open", 3000);
-    }
-
-    // The turns against Rekta's plan for the same parts from `from`: each part's time and the starts after `from` are
-    // `pace` of Rekta's. The starts are compared as a set: parts alike in row, place and heft may swap their order.
-    function verifyPace(turns: var, rektaDuration: real, from: real, pace: real) {
-        const rekta = Turnstile.plan(turns.map(turn => turn.part), rektaDuration, from);
-        verify(turns.length > 0);
-        for (const turn of turns)
-            fuzzyCompare(turn.duration, pace * rekta.find(planned => planned.part === turn.part).duration, 1e-9, "times");
-        const starts = plan => plan.map(turn => turn.at - from).sort((a, b) => a - b);
-        const rektaStarts = starts(rekta);
-        starts(turns).forEach((at, index) => fuzzyCompare(at, pace * rektaStarts[index], 1e-9, "starts"));
-    }
-
-    function test_the_start_s_parts_rise_at_half_rekta_s_pace_by_its_rise_plan_the_distance_whole() {
-        Prefs.motion = "on";
-        start.open();
-        tryVerify(() => turner.running, 2000);
-        const turns = turner.arrivingTurns;
-        const from = turner.handOverAt;
-        const title = turns.find(turn => turn.part.item === named("pivot")).part;
-        const rekta = Turnstile.risePlan(turns.map(turn => turn.part), title, from, false);
-        verify(turns.length > 0);
-        for (const turn of turns) {
-            const planned = rekta.find(other => other.part === turn.part);
-            fuzzyCompare(turn.duration, 0.5 * planned.duration, 1e-9, "time");
-            fuzzyCompare(turn.fade, 0.5 * planned.fade, 1e-9, "fade");
-            fuzzyCompare(turn.at - from, 0.5 * (planned.at - from), 1e-9, "start");
-        }
-    }
-
-    function test_closed_the_start_s_parts_turn_out_at_half_rekta_s_pace() {
-        Prefs.motion = "on";
-        openNow();
-        keyClick(Qt.Key_Escape);
-        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 0.5);
-    }
-
-    function test_after_a_tile_press_the_start_turns_out_at_half_rekta_s_pace_the_pressed_tile_once_its_press_is_through() {
-        Prefs.motion = "on";
-        openNow();
-        const pressed = tilesIn("pinned")[0];
-        mouseClick(pressed);
-        const others = turner.leavingTurns.filter(turn => turn.part.item !== pressed);
-        const last = turner.leavingTurns.find(turn => turn.part.item === pressed);
-        verifyPace(others, Tokens.durationShort, 0, 0.5);
-        fuzzyCompare(last.duration, Turnstile.plan([last.part], Tokens.durationShort, 0)[0].duration / 2, 1e-9);
-        verify(last.at >= Tokens.durationPress - 20, "the press keeps its own time");
-    }
-
-    function test_a_change_of_place_inside_the_start_turns_at_half_rekta_s_pace_both_places_being_called_up() {
-        Prefs.motion = "on";
-        openNow();
-        keyClick(Qt.Key_Right);
-        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 0.5);
-        tryVerify(() => turner.arrivingTurns.length > 0, 3000);
-        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
-    }
-
-    function test_a_change_of_place_back_to_start_turns_at_half_rekta_s_pace_too() {
-        Prefs.motion = "on";
-        openNow();
-        keyClick(Qt.Key_Right);
-        tryVerify(() => !turner.running, 3000);
-        keyClick(Qt.Key_Left);
-        verify(turner.back);
-        verifyPace(turner.leavingTurns, Tokens.durationShort, 0, 0.5);
-        tryVerify(() => turner.arrivingTurns.length > 0 && turner.arrivingTurns[0].part.item.visible, 3000);
-        verifyPace(turner.arrivingTurns, Tokens.durationModerate, turner.handOverAt, 0.5);
     }
 
     // KWin's fade-back fades the whole surface, glass and blur together; a glass that faded itself would stand at p².
@@ -1089,23 +1053,34 @@ TestCase {
         verify(glassWhole());
     }
 
-    function test_the_start_empties_half_a_moderate_after_the_hand_over_with_the_glass_whole_until_then() {
+    function test_the_start_empties_200_ms_after_it_is_closed_with_the_glass_whole_until_then() {
         Prefs.motion = "on";
         openNow();
         tryVerify(() => start.windowsStand() === 1, 2000, "the windows are all the way back");
         keyClick(Qt.Key_Escape);
-        turner.paused = true;
-        turner.elapsed = turner.handOverAt;
-        verify(!start.holdsKeyboard);
-        fuzzyCompare(findChild(start, "glassOut").interval, Tokens.durationModerate / 2, 5);
-        const glassOut = findChild(start, "glassOut");
+        const glassOut = named("glassOut");
+        fuzzyCompare(glassOut.interval, 200, 5);
         verify(glassOut.running);
+        turner.finish();
+        verify(!named("body").visible);
         verify(glassWhole(), "the windows come forward under it as KWin fades it");
-        compare(closedSpy.count, 0);
+        compare(closedSpy.count, 0, "the parts are out before the windows are in front");
         glassOut.stop();
         glassOut.triggered();
         compare(closedSpy.count, 1);
-        verify(!findChild(start, "glass").visible);
+        verify(!named("glass").visible);
+    }
+
+    function test_a_pressed_tile_still_on_its_way_keeps_the_start_until_it_has_gone_too() {
+        Prefs.motion = "on";
+        openNow();
+        mouseClick(tilesIn("pinned")[0]);
+        turner.paused = true;
+        named("glassOut").stop();
+        named("glassOut").triggered();
+        compare(closedSpy.count, 0);
+        turner.finish();
+        compare(closedSpy.count, 1);
     }
 
     function test_escape_turns_the_start_out_back_the_way_it_came() {
@@ -1133,31 +1108,14 @@ TestCase {
         verify(others.every(turn => turn.at <= last.at));
     }
 
-    function test_the_glass_goes_once_the_last_part_is_three_quarters_out() {
-        Prefs.motion = "on";
-        openNow();
-        keyClick(Qt.Key_Escape);
-        turner.paused = true;
-        turner.elapsed = turner.handOverAt - 1;
-        compare(findChild(start, "glassOut").running, false);
-        turner.elapsed = turner.handOverAt;
-        verify(findChild(start, "glassOut").running);
-        turner.paused = false;
-    }
-
-    function test_the_start_holds_the_keyboard_from_opening_until_the_hand_over() {
+    function test_the_start_holds_the_keyboard_from_opening_until_it_is_closed() {
         Prefs.motion = "on";
         verify(!start.holdsKeyboard);
         start.open();
         verify(start.holdsKeyboard, "the windows step back as it takes the keyboard");
         tryVerify(() => start.phase === "open", 3000);
         keyClick(Qt.Key_Escape);
-        turner.paused = true;
-        turner.elapsed = turner.handOverAt - 1;
-        verify(start.holdsKeyboard, "the parts turn out in front of the windows");
-        turner.elapsed = turner.handOverAt;
-        verify(!start.holdsKeyboard, "the windows come forward from the hand-over");
-        turner.paused = false;
+        verify(!start.holdsKeyboard, "the windows come forward at once");
         tryVerify(() => closedSpy.count === 1, 3000);
         verify(!start.holdsKeyboard);
     }
@@ -1172,9 +1130,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         verify(start.leavesWithKeyboard, "from the moment it leaves");
         turner.paused = true;
-        turner.elapsed = turner.handOverAt;
         compare(calls, ["activate Rekta Design — docs"]);
-        verify(start.leavesWithKeyboard, "past the hand-over, until KWin acts on it");
         const glassOut = findChild(start, "glassOut");
         glassOut.stop();
         createTemporaryObject(otherSurface, testCase);
@@ -1182,6 +1138,7 @@ TestCase {
         compare(start.phase, "closing");
         verify(!start.leavesWithKeyboard, "the window has the keyboard");
         compare(takenSpy.count, 0, "the Start handed it on itself");
+        turner.finish();
         glassOut.triggered();
         start.Window.window.requestActivate();
         tryVerify(() => start.Window.active, 2000);
@@ -1216,38 +1173,39 @@ TestCase {
         verify(start.Window.active, "KWin never took the keyboard");
     }
 
-    // A press into another program as the Start leaves: KWin gives that program the keyboard before the Start hands it on.
-    function test_another_program_taking_the_keyboard_from_the_leaving_start_before_its_hand_back_is_told() {
+    function test_another_program_taking_the_keyboard_from_a_start_that_leaves_for_an_app_is_told() {
         Prefs.motion = "on";
         start.windows = windowsWithTheDocsActive();
         openNow();
         tryVerify(() => start.Window.active, 2000);
-        keyClick(Qt.Key_Escape);
+        mouseClick(tilesIn("pinned")[0]);
+        calls = [];
         turner.paused = true;
         verify(start.leavesWithKeyboard);
         createTemporaryObject(otherSurface, testCase);
         tryVerify(() => !start.Window.active, 2000);
         compare(takenSpy.count, 1);
         verify(!start.leavesWithKeyboard);
-        compare(calls, [], "no hand-back yet");
+        compare(calls, [], "no window is asked for it");
         turner.paused = false;
         start.Window.window.requestActivate();
         tryVerify(() => start.Window.active, 2000);
     }
 
-    // The side panel opened as the Start turns out: KWin gives it the keyboard before the parts are out.
-    function test_a_surface_that_took_the_keyboard_from_the_leaving_start_keeps_it_when_the_parts_are_out() {
+    // The side panel opened as the Start goes: KWin gives it the keyboard before the parts are out.
+    function test_a_surface_that_takes_the_keyboard_as_the_start_leaves_keeps_it_when_the_parts_are_out() {
         Prefs.motion = "on";
         start.windows = windowsWithTheDocsActive();
         openNow();
         tryVerify(() => start.Window.active, 2000);
         keyClick(Qt.Key_Escape);
+        compare(calls, ["activate Rekta Design — docs"], "asked before the surface came");
         turner.paused = true;
         const surface = createTemporaryObject(otherSurface, testCase);
         tryVerify(() => !start.Window.active, 2000);
         turner.paused = false;
         tryVerify(() => closedSpy.count === 1, 3000);
-        compare(calls, [], "the surface has the keyboard, so no window is asked for it");
+        compare(calls.length, 1, "no window is asked for it again");
         verify(surface.visible);
         start.Window.window.requestActivate();
         tryVerify(() => start.Window.active, 2000);
@@ -1260,8 +1218,8 @@ TestCase {
         start.windows = windowsWithTheDocsActive();
         openNow();
         tryVerify(() => start.Window.active, 2000);
-        keyClick(Qt.Key_Escape);
         start.panelOpen = true;
+        keyClick(Qt.Key_Escape);
         tryVerify(() => closedSpy.count === 1, 3000);
         verify(start.Window.active, "the panel has not taken the keyboard yet");
         compare(calls, [], "the panel is about to take it, so no window is asked for it");
@@ -1315,7 +1273,7 @@ TestCase {
         fuzzyCompare(named("glassOut").interval, gone * FadeBack.duration, 8, "in the share of their time they had gone");
     }
 
-    function test_opened_again_while_the_windows_come_forward_the_parts_wait_only_for_the_rest_of_their_way_back() {
+    function test_opened_again_with_its_parts_out_while_the_windows_still_come_forward_it_comes_at_once() {
         Prefs.motion = "on";
         openNow();
         tryVerify(() => start.windowsStand() === 1, 2000);
@@ -1327,9 +1285,9 @@ TestCase {
         verify(stand > 0.1 && stand < 0.75, `premise: ${stand}`);
         start.open();
         verify(!named("glassOut").running);
-        verify(named("waitForWindows").running);
-        fuzzyCompare(named("waitForWindows").interval, FadeBack.stepBackTime(Tokens.turnOverlap, stand), 4);
-        verify(named("waitForWindows").interval < 70, "not all of the 79 ms");
+        verify(turner.running);
+        verify(start.windowsStand() >= stand, "the windows turn round from where they are");
+        tryVerify(() => start.windowsStand() === 1, 2000, "and go all the way back again");
         tryVerify(() => start.phase === "open", 3000);
     }
 
@@ -1349,7 +1307,21 @@ TestCase {
         compare(start.returnTo, back);
         verify(start.holdsKeyboard);
         tryVerify(() => start.phase === "open", 3000);
+        tryVerify(() => start.windowsStand() === 1, 2000, "the windows step back again");
         compare(named("typed").text, "k");
+    }
+
+    function test_called_back_as_a_window_was_asked_to_take_the_keyboard_it_stays_open_when_that_window_gets_it() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        keyClick(Qt.Key_Escape);
+        compare(calls, ["activate Rekta Design — docs"], "premise");
+        start.toggle();
+        start.windowHasKeyboard = true;
+        verify(start.wanted, "the window passes through");
+        start.windowHasKeyboard = false;
+        tryVerify(() => start.phase === "open", 3000);
     }
 
     // Pinned apps alone, which say whether the turn still ran when they were launched.
@@ -1366,7 +1338,7 @@ TestCase {
         start.open();
         tryVerify(() => turner.running, 2000);
         turner.paused = true;
-        turner.elapsed = turner.handOverAt + 20;
+        turner.elapsed = 20;
     }
 
     function test_the_start_opens_with_no_tile_in_focus_so_none_shows_a_ring_or_holds_its_news() {
@@ -1385,12 +1357,11 @@ TestCase {
         start.pinned = pinnedAppsThatTellTheTurn();
         const opened = Date.now();
         start.open();
-        verify(findChild(start, "waitForWindows").running, "the parts still wait for the windows");
         keyClick(Qt.Key_Down);
-        verify(turner.running, "the parts come in at once and turn on");
+        verify(turner.running, "the parts come on");
         verify(tilesIn("pinned")[0].activeFocus);
         keyClick(Qt.Key_Return);
-        compare(calls, ["launch systemsettings"]);
+        compare(calls, ["launch systemsettings amid the turn"]);
         verify(!start.wanted);
         verify(Date.now() - opened < 400, `${Date.now() - opened} ms`);
     }
@@ -1405,7 +1376,7 @@ TestCase {
         tryVerify(() => named("apps").visible && !start.turning, 3000);
     }
 
-    function test_arrows_move_the_focus_while_the_start_turns_in_and_enter_ends_the_turn_and_launches_once() {
+    function test_arrows_move_the_focus_while_the_start_turns_in_and_enter_launches_once() {
         Prefs.motion = "on";
         holdTheOpeningTurn();
         const pinned = tilesIn("pinned");
@@ -1415,11 +1386,11 @@ TestCase {
         verify(pinned[1].activeFocus);
         verify(turner.arrivingTurns.length > 0 && start.phase === "opening", "the turn runs on");
         keyClick(Qt.Key_Return);
-        compare(calls, ["launch dolphin"], "after the turn ended");
+        compare(calls, ["launch dolphin amid the turn"]);
         compare(turner.pressedTile, pinned[1], "it turns out forward with the tile last");
         verify(!turner.back);
         keyClick(Qt.Key_Return);
-        compare(calls, ["launch dolphin"], "once");
+        compare(calls, ["launch dolphin amid the turn"], "once");
         turner.paused = false;
         tryVerify(() => closedSpy.count === 1, 3000);
     }
@@ -1433,28 +1404,27 @@ TestCase {
         verify(!tile.pressed, "no press shows while it turns, as rekta.js press() shows none");
         compare(calls, []);
         keyRelease(Qt.Key_Space);
-        compare(calls, ["launch systemsettings"]);
+        compare(calls, ["launch systemsettings amid the turn"]);
         turner.paused = false;
     }
 
-    function test_a_press_while_the_start_turns_in_ends_the_turn_and_launches_once_the_tile_sinking_only_then_in_its_centre() {
+    function test_a_press_while_the_start_comes_launches_once_the_tile_sinking_only_then_in_its_centre() {
         Prefs.motion = "on";
         holdTheOpeningTurn();
         const tile = tilesIn("pinned")[2];
-        const turn = turner.arrivingTurns.find(planned => planned.part.item === tile);
-        turner.elapsed = turn.at + turn.duration / 2;
+        turner.elapsed = 300;
         verify(turner.running);
         // The grid has laid the tiles out where the press lands.
         waitForRendering(start);
         mousePress(tile, tile.width * 0.6, tile.height * 0.4);
         verify(!tile.pressed, "no press shows while it turns, as rekta.js press() shows none");
         mouseRelease(tile, tile.width * 0.6, tile.height * 0.4);
-        compare(calls, ["launch konsole"], "after the turn ended");
+        compare(calls, ["launch konsole amid the turn"]);
         compare(turner.pressedTile, tile);
         verify(tile.pressed);
         compare(Qt.point(tile.pressX, tile.pressY), Qt.point(0, 0));
         mouseClick(tilesIn("pinned")[0]);
-        compare(calls, ["launch konsole"], "once");
+        compare(calls, ["launch konsole amid the turn"], "once");
         turner.paused = false;
     }
 
@@ -1523,14 +1493,14 @@ TestCase {
         verify(letterTile(0).activeFocus);
     }
 
-    function test_closing_during_the_opening_ends_that_turn_and_goes_out() {
+    function test_closed_during_the_opening_the_start_goes_out_from_where_it_is() {
         Prefs.motion = "on";
         start.open();
         tryVerify(() => turner.running, 2000);
         keyClick(Qt.Key_Escape);
         verify(!start.wanted);
-        verify(turner.leavingTurns.length > 0, "it turns out from where it is");
-        verify(!findChild(start, "glassOut").running, "the glass waits for the parts to turn out");
+        verify(turner.leavingTurns.length > 0, "it goes from where it is");
+        verify(findChild(start, "glassOut").running, "the glass goes with the parts");
         tryVerify(() => closedSpy.count === 1, 3000);
     }
 
@@ -1563,7 +1533,7 @@ TestCase {
         keyClick(Qt.Key_Escape);
         start.open();
         verify(start.wanted);
-        verify(!named("waitForWindows").running, "the windows are still back: nothing waits");
+        verify(!named("glassOut").running);
         tryVerify(() => start.phase === "open", 3000);
         compare(closedSpy.count, 0);
         verify(glassWhole());
@@ -1737,7 +1707,7 @@ TestCase {
         compare(sentence.mapToItem(place, 0, 0), Qt.point(top.x, top.y + Tokens.spaceM), "the sentence where the content would start");
     }
 
-    function test_pressing_an_app_launches_it_once_and_turns_the_start_out_forward_at_half_rekta_s_pace_with_it_last() {
+    function test_pressing_an_app_launches_it_once_and_the_start_goes_forward_with_it_last() {
         Prefs.motion = "on";
         openOnAllApps(["ark", "Blender", "konsole"]);
         const pressed = letterTile(1);
@@ -1749,8 +1719,6 @@ TestCase {
         const others = turner.leavingTurns.filter(turn => turn.part.item !== pressed);
         const last = turner.leavingTurns.find(turn => turn.part.item === pressed);
         verify(others.every(turn => turn.at <= last.at), "the pressed tile last");
-        verifyPace(others, Tokens.durationShort, 0, 0.5);
-        fuzzyCompare(last.duration, Turnstile.plan([last.part], Tokens.durationShort, 0)[0].duration / 2, 1e-9);
         mouseClick(letterTile(2));
         compare(calls, ["launch Blender"], "once");
         tryVerify(() => closedSpy.count === 1, 3000);
@@ -1764,22 +1732,18 @@ TestCase {
         compare(calls, ["launch ark"]);
     }
 
-    function test_going_to_alle_apps_turns_each_tile_in_view_as_one_part() {
+    function test_going_to_alle_apps_moves_its_sections_in_view_whole_and_none_beyond_the_edge() {
         Prefs.motion = "on";
-        start.apps = appNames(60).map(name => installedApp(name));
+        start.apps = [].concat(...["a", "b", "c", "d", "e", "f", "g", "h"].map(letter => Array.from({ length: 30 }, (_, i) => installedApp(`${letter}${i}`))));
         openNow();
         named("pivot").select(1);
         tryVerify(() => turner.arrivingTurns.length > 0, 3000);
-        const parts = turner.arrivingTurns.map(turn => turn.part.item);
+        const parts = turner.arrivingTurns.map(turn => turn.part.item).filter(item => item !== named("appsStrip"));
         tryVerify(() => !start.turning, 3000);
-        const tiles = start.letterTiles();
-        const shown = tiles.filter(tile => tile.mapToItem(null, 0, 0).x < start.width);
-        verify(shown.length > 0 && shown.length < tiles.length);
-        verify(shown.every(tile => parts.includes(tile)), "each tile in the window");
-        verify(tiles.every(tile => shown.includes(tile) || !parts.includes(tile)), "none beyond its edge");
-        verify(!parts.includes(named("appsPanorama")) && named("appsPanorama").sectionItems().every(section => !parts.includes(section)), "the panorama and its sections are scrollers, not parts");
-        named("pivot").select(0);
-        verify(turner.leavingTurns.some(turn => turn.part.item === letterTile(0)), "and turn out the same way");
+        const sections = named("appsPanorama").sectionItems();
+        const shown = sections.filter(section => section.mapToItem(null, 0, 0).x < start.width);
+        verify(shown.length > 1 && shown.length < sections.length, `premise: ${shown.length} of ${sections.length}`);
+        compare(parts, shown.map(section => section.scroller));
     }
 
     function test_under_reduced_motion_alle_apps_stands_at_once() {
@@ -2575,8 +2539,7 @@ TestCase {
         verify(!start.turning, "the opening stands at its end");
         compare(start.phase, "open");
         verify(start.holdsKeyboard, "the windows stay back");
-        const earliestLanding = named("waitForWindows").interval + Geometry.startTempo * Tokens.heftMin * Tokens.durationModerate;
-        tryVerify(() => named("results").visible, earliestLanding);
+        tryVerify(() => named("results").visible, 600);
         compare(named("typed").text, "k");
         compare(hitNames(), ["Kate", "Konsole", "KWrite"]);
     }
@@ -2595,7 +2558,7 @@ TestCase {
         turner.paused = false;
         verify(!turner.running);
         compare(start.phase, "open");
-        verify(parts.every(part => Array.from(part.transform).every(transform => (transform as Rotation) === null)), "turned all the way in");
+        verify(parts.every(part => Array.from(part.transform).every(transform => (transform as Translate) === null)), "risen all the way");
         compare(named("typed").text, "k");
         compare(shownOpacity(named("typed")), 1, "the title stands at once");
         hitsFollowed();
@@ -2964,8 +2927,8 @@ TestCase {
             const rising = findChild(sheet, "turn");
             tryVerify(() => rising.running, 2000);
             rising.paused = true;
-            for (const time of [0, 75, 225, 300, 450, 640]) {
-                rising.elapsed = rising.handOverAt + time;
+            for (const time of [0, 60, 120, 240, 400, 825]) {
+                rising.elapsed = time;
                 waitForRendering(backdrop);
                 grabImage(backdrop).save(`start-rise-${theme}-${time}.png`);
             }
@@ -3120,7 +3083,7 @@ TestCase {
                 openingFrame(sheet, 3, 1),
                 closingFrame(sheet, 4, 0),
                 closingFrame(sheet, 5, 0.5),
-                openingFrame(sheet, 0, -1)
+                openingFrame(sheet, 0, 0.1)
             ];
             waitForRendering(sheet);
             grabImage(sheet).save(`start-turn-sheet-${theme}.png`);
@@ -3137,15 +3100,11 @@ TestCase {
         return Math.max(...turns.map(turn => turn.at + turn.duration));
     }
 
-    // Opens a frame's Start and holds its turn at a share of its length; below 0, halfway to the parts' start.
+    // Opens a frame's Start and holds its turn at a share of its length.
     function openingFrame(sheet: var, index: int, share: real): var {
         const place = placeOf(sheet, index);
         const turner = findChild(place, "turn");
         place.open();
-        if (share < 0) {
-            wait(findChild(place, "waitForWindows").interval / 2);
-            return turner;
-        }
         tryVerify(() => turner.running, 2000);
         turner.paused = true;
         turner.elapsed = share * lengthOf(turner.arrivingTurns);

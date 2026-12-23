@@ -77,7 +77,7 @@ PanelWindow {
             askingAgain = true;
     }
 
-    // An app started from elsewhere, such as the session banner, comes to the front: the Start turns out forward, as
+    // An app started from elsewhere, such as the session banner, comes to the front: the Start goes forward, as
     // after a choice in it.
     function stepAside() {
         place.leave({
@@ -142,6 +142,7 @@ PanelWindow {
         searchEscape: surface.searchEscape
         showRecent: surface.showRecent
         screenHeight: surface.height
+        overFullScreen: surface.handsToFullScreen
         starts: appStarts.starts
         unseen: surface.notices.unseenByApp
         lines: Rules.playingLines(surface.media.player, surface.media.appId)

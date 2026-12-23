@@ -4,7 +4,7 @@ import QtQuick
 // The timing of a place change (motion.md:146): when each part of a place starts to turn, how long it takes, the point
 // it turns about and the perspective it turns in. A part is a rectangle {x, y, width, height} on the screen; `clip`,
 // when given, is the box {x, y, width, height} that clips it, otherwise the screen's top left. It turns around the
-// leading edge of that box as Rekta's parts do. A place called up does not turn in: its parts rise (risePlan).
+// leading edge of that box as Rekta's parts do.
 QtObject {
     // How heavy a part is against Rekta's reference tile, heft-reference square (motion.md:155–156), whatever size the
     // product's tiles are: light parts turn first and quickest, heavy ones later and slower.
@@ -49,12 +49,10 @@ QtObject {
         return parts.map(part => Tokens.turnstilePerspective + Tokens.turnstileReach * far.get(rowOf(part)));
     }
 
-    // Parts at one place keep the order they come in, as the web's stable sort keeps the page's; V4's sort may not. In a
-    // mirrored place the front is the right (rekta.js:583–586).
-    function inReadingOrder(parts: var, mirrored: var): var {
+    // Parts at one place keep the order they come in, as the web's stable sort keeps the page's; V4's sort may not.
+    function inReadingOrder(parts: var): var {
         const indexOf = new Map(parts.map((part, index) => [part, index]));
-        const fromFront = (a, b) => mirrored ? (b.x + b.width) - (a.x + a.width) : a.x - b.x;
-        return parts.slice().sort((a, b) => (rowOf(a) - rowOf(b)) || fromFront(a, b) || (indexOf.get(a) - indexOf.get(b)));
+        return parts.slice().sort((a, b) => (rowOf(a) - rowOf(b)) || (a.x - b.x) || (indexOf.get(a) - indexOf.get(b)));
     }
 
     // Every part in its order with its start (ms after `from`) and its time, `duration` being the token's time for a
@@ -82,22 +80,6 @@ QtObject {
                 perspective: perspectives[index]
             };
         });
-    }
-
-    // A place called up rises (motion.md:147; rekta.js:583–593): each part rises over duration-long, in reading order
-    // duration-greet apart, four steps at most (the rest go with the fourth), and fades in over duration-short. The title,
-    // when it is one of the parts, goes ahead alone: the others begin when it is turn-overlap through. Every turn names
-    // its `fade` time; the pace is the caller's.
-    function risePlan(parts: var, title: var, from: real, mirrored: var): var {
-        const ordered = inReadingOrder(parts, mirrored);
-        const lead = ordered.includes(title) ? Tokens.turnOverlap * Tokens.durationLong : 0;
-        return ordered.map((part, index) => ({
-                    part: part,
-                    at: from + (part === title ? 0 : Math.min(index, Geometry.greetSteps) * Tokens.durationGreet + lead),
-                    duration: Tokens.durationLong,
-                    fade: Tokens.durationShort,
-                    rises: true
-                }));
     }
 
     // The pressed tile goes last, in a row of its own: when the last of the others starts, and not before `notBefore`
