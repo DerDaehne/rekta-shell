@@ -566,12 +566,15 @@ FocusScope {
 
     // What `place` shows, in waves from front to back, whatever shows first being first: the pivot with the first
     // section, each section after it a wave later, four waves at most, and the search field and the strip with the
-    // third. A section goes by its scroller: a layer on itself would come between the sections of its panorama.
+    // third. Stacked, the field stands under the title and comes with it. A section goes by its scroller: a layer on
+    // itself would come between the sections of its panorama.
     function waves(place: Item): var {
         if (place === body && searching)
             return [[searchTitle, results]];
         const inApps = place === appsPlace || (place === body && appsPlace.visible);
-        const all = [place === body ? [pivot] : [], [], inApps ? [appsStrip] : [searchField, strip], []];
+        const all = [place === body ? [pivot] : [], [], inApps ? [appsStrip] : [strip], []];
+        if (!inApps)
+            all[panorama.sideways ? 2 : 0].push(searchField);
         if (inApps && letterSections.length === 0)
             all[0].push(appsState);
         const sections = (inApps ? appsPanorama : panorama).sectionItems().filter(section => turner.shows(section));

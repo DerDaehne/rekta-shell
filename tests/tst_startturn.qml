@@ -191,13 +191,73 @@ TestCase {
         verifyArrives(part("today"), 75, 0, 32);
     }
 
-    function test_a_narrow_start_comes_from_top_to_bottom() {
+    function makeNarrow() {
         start.width = 600;
         start.height = 1600;
+    }
+
+    function verifyShowsAsTheTitle(item: Item) {
+        const title = part("pivot");
+        verify(title.opacity > 0.1 && title.opacity < 0.99, `premise: ${title.opacity}`);
+        compare([shiftOf(item).y, item.opacity], [shiftOf(title).y, title.opacity]);
+    }
+
+    function test_a_narrow_start_comes_from_top_to_bottom() {
+        makeNarrow();
         openHeld();
         verify(named("pinned").mapToItem(start, 0, 0).y > named("running").mapToItem(start, 0, 0).y, "premise: stacked");
         const at = name => turner.arrivingTurns.find(turn => turn.part.item === part(name))?.at ?? name;
-        compare(["pivot", "running", "pinned", "today", "searchField"].map(at), [0, 0, 75, 150, 150]);
+        compare(["pivot", "running", "pinned", "today", "searchField"].map(at), [0, 0, 75, 150, 0]);
+    }
+
+    function test_in_a_narrow_start_the_search_field_rises_with_the_title_above_it() {
+        makeNarrow();
+        openHeld();
+        verifyArrives(part("searchField"), 0, 0, 32);
+    }
+
+    function test_in_a_narrow_start_the_strip_of_sections_still_comes_with_the_third_wave() {
+        makeNarrow();
+        start.height = 700;
+        openHeld();
+        verify(named("sectionStrip").visible, "premise");
+        verifyArrives(part("sectionStrip"), 150, 0, 32);
+    }
+
+    function test_back_to_a_narrow_start_the_search_field_comes_first_from_the_left() {
+        makeNarrow();
+        openNow();
+        Prefs.motion = "off";
+        named("pivot").select(1);
+        Prefs.motion = "on";
+        changeHeld(0);
+        turner.elapsed = 150;
+        verifyAt(part("searchField"), 150, -32, 0, 0);
+        verifyAt(part("searchField"), 250, -32 * (1 - Landing.at(100 / 600, easeLanding)), 0, Landing.at(100 / 250, easeLanding));
+    }
+
+    function test_turned_round_twice_on_its_way_the_search_field_of_a_narrow_start_stays_with_the_title() {
+        makeNarrow();
+        openHeld();
+        const field = part("searchField");
+        turner.elapsed = 40;
+        verifyShowsAsTheTitle(field);
+        start.close(null);
+        turner.paused = true;
+        turner.elapsed = 20;
+        verifyShowsAsTheTitle(field);
+        start.toggle();
+        turner.paused = true;
+        turner.elapsed = 20;
+        verifyShowsAsTheTitle(field);
+    }
+
+    function test_a_finger_takes_the_search_field_of_a_narrow_start_along_with_the_title_and_back() {
+        makeNarrow();
+        for (const share of [0.04, 0.08, 0.04]) {
+            start.followFinger(start.screenHeight / 2 * share);
+            verifyShowsAsTheTitle(part("searchField"));
+        }
     }
 
     function test_the_start_moves_from_its_first_frame_and_stands_825_ms_after_meta() {
@@ -230,8 +290,7 @@ TestCase {
     }
 
     function test_opening_a_stacked_start_no_section_ever_rises_through_the_one_above_it() {
-        start.width = 600;
-        start.height = 1600;
+        makeNarrow();
         openHeld();
         const sections = named("panorama").sectionItems().filter(section => turner.arrivingTurns.some(turn => turn.part.item === section.scroller));
         const boxes = () => sections.map(section => section.scroller.mapToItem(start, Qt.rect(0, 0, section.width, section.height)));
