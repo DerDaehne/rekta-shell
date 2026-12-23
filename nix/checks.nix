@@ -1552,7 +1552,7 @@ in
         echo uncommitted-change >> README.md
         git ls-files | sort > "$TMPDIR/tracked"
         rekta-fedora-source-iso "$TMPDIR/out.iso"
-        xorriso -indev "$TMPDIR/out.iso" -find /src -type f 2>/dev/null \
+        xorriso -indev "$TMPDIR/out.iso" -find /src -not -type d 2>/dev/null \
           | sed "s|^'/src/||; s|'\$||" | sort > "$TMPDIR/listed"
         diff "$TMPDIR/tracked" "$TMPDIR/listed"
         if grep -Fx -e CLAUDE.local.md -e .privacy-patterns -e stray-untracked.txt "$TMPDIR/listed"; then echo "untracked file in the ISO" >&2; exit 1; fi
