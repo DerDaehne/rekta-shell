@@ -1390,6 +1390,22 @@ TestCase {
         compare(calls, []);
     }
 
+    function test_called_back_without_the_keyboard_and_closed_again_the_start_hands_it_back_when_it_comes() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        keyClick(Qt.Key_Escape);
+        turner.paused = true;
+        const other = giveTheKeyboardToAnotherSurface();
+        calls = [];
+        verify(turner.running, "premise");
+        start.toggle();
+        start.toggle();
+        compare(calls, []);
+        giveTheStartTheKeyboard(other);
+        tryCompare(testCase, "calls", ["activate Rekta Design — docs"], 1000);
+    }
+
     function test_closed_after_another_surface_took_the_keyboard_the_start_never_hands_it_back() {
         start.windows = windowsWithTheDocsActive();
         openNow();

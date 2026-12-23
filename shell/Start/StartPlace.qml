@@ -1824,11 +1824,10 @@ FocusScope {
     }
     Window.onActiveChanged: {
         if (Window.active) {
-            if (!holdsKeyboard && !surfaceRises.running)
+            if (!surfaceRises.running)
                 handKeyboardBack();
             return;
         }
-        owedTo = "";
         if (phase === "closing" && !handingBack)
             keyboardTaken();
         handingBack = false;
