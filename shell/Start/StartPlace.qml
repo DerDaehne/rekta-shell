@@ -2548,6 +2548,9 @@ FocusScope {
             Column {
                 id: rowsColumn
 
+                // The focus ring travels within it (KeyboardHand).
+                readonly property bool ringGroup: true
+
                 objectName: "rows"
                 y: hitsGrid.y + hitsGrid.height + (start.tilesShown > 0 ? Tokens.spaceL : 0)
                 width: start.searchWidth

@@ -28,6 +28,9 @@ import QtQuick
 Rectangle {
     id: bar
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     // The controls, the middle and the centre item, in their order along the bar.
     default property alias content: strip.data
     // One of the content items, centred in the bar.

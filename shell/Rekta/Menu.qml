@@ -8,6 +8,9 @@ import QtQuick
 FloatSurface {
     id: menu
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     // What opened it; the focus goes back there.
     property Item control
 

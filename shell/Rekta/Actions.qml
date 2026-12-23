@@ -6,6 +6,9 @@ import QtQuick
 Item {
     id: actions
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     default property alias controls: row.data
     // Why the buttons that cannot act now cannot, in their order.
     readonly property string why: {

@@ -17,6 +17,9 @@ import State
 Column {
     id: today
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     property NoticeBoard board: null
     property PlayerChoice choice: null
     // The open windows, for a player that cannot raise its own: {appId, activate()}.

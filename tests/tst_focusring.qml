@@ -134,6 +134,37 @@ TestCase {
     }
 
     Component {
+        id: groupsComponent
+
+        Item {
+            property alias one: one
+            property alias two: two
+            property alias other: other
+            property alias watch: watch
+
+            width: 600
+            height: 300
+
+            Actions {
+                y: 20
+                width: 600
+
+                Button { id: one; text: "one" }
+                Button { id: two; text: "a longer two" }
+            }
+
+            Actions {
+                y: 200
+                width: 600
+
+                Button { id: other; text: "other" }
+            }
+
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
         id: listComponent
 
         LongList {
@@ -151,6 +182,8 @@ TestCase {
 
     function init() {
         KeyboardHand.leads = true;
+        KeyboardHand.fresh = false;
+        KeyboardHand.lastRing = null;
         KeyboardHand.keyed = false;
         Prefs.contrast = "normal";
     }
@@ -296,6 +329,88 @@ TestCase {
         verify(ringOf(scene.first).visible);
         KeyboardHand.pressed();
         verify(!ringOf(scene.first).visible);
+    }
+
+    function traveller(scene: Item): Item {
+        return findChild(scene.watch, "traveller");
+    }
+
+    function test_within_a_group_the_ring_travels_to_the_next_control_over_duration_press_and_the_focus_is_there_at_once() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        scene.one.forceActiveFocus();
+        const start = ringOf(scene.one).mapToItem(scene, 0, 0);
+        const end = ringOf(scene.two).mapToItem(scene, 0, 0);
+        const seen = [];
+        traveller(scene).xChanged.connect(() => seen.push(traveller(scene).x));
+        keyPress(Qt.Key_Tab);
+        verify(scene.two.activeFocus);
+        verify(traveller(scene).visible);
+        compare(ringOf(scene.two).opacity, 0, "one ring, not two");
+        keyRelease(Qt.Key_Tab);
+        tryVerify(() => !traveller(scene).visible, 1000);
+        compare(ringOf(scene.two).opacity, 1, "it has landed");
+        verify(seen.some(x => x > start.x + 1 && x < end.x - 1), `on its way: ${seen}`);
+        fuzzyCompare(seen[seen.length - 1], end.x, 0.01);
+    }
+
+    function test_enter_acts_on_the_new_control_while_its_ring_is_still_on_its_way() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        const clicks = [];
+        scene.two.clicked.connect(() => clicks.push("two"));
+        scene.one.forceActiveFocus();
+        keyPress(Qt.Key_Tab);
+        verify(traveller(scene).visible);
+        keyClick(Qt.Key_Return);
+        compare(clicks, ["two"]);
+        keyRelease(Qt.Key_Tab);
+    }
+
+    function test_the_ring_jumps_between_groups_on_a_held_key_and_under_reduced_motion() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        scene.two.forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        verify(scene.other.activeFocus);
+        verify(!traveller(scene).visible, "between groups");
+        scene.one.forceActiveFocus();
+        KeyboardHand.fresh = false;
+        scene.two.forceActiveFocus();
+        verify(!traveller(scene).visible, "a key held or none");
+        scene.one.forceActiveFocus();
+        Prefs.motion = "off";
+        keyClick(Qt.Key_Tab);
+        verify(scene.two.activeFocus && !traveller(scene).visible, "reduced motion");
+        compare(ringOf(scene.two).opacity, 1);
+        Prefs.motion = "system";
+    }
+
+    function test_a_press_ends_the_way_of_a_ring_at_once() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        scene.one.forceActiveFocus();
+        keyPress(Qt.Key_Tab);
+        verify(traveller(scene).visible);
+        mousePress(scene, 590, 290);
+        verify(!traveller(scene).visible);
+        mouseRelease(scene, 590, 290);
+        keyRelease(Qt.Key_Tab);
+    }
+
+    function test_an_arrow_in_a_long_list_moves_the_ring_of_its_rows_and_not_that_of_the_list() {
+        const list = createTemporaryObject(listComponent, testCase);
+        list.forceActiveFocus();
+        const watch = Array.from(list.children).find(child => child instanceof InputWatch);
+        let ways = 0;
+        KeyboardHand.travels.connect(() => ways++);
+        KeyboardHand.fresh = true;
+        list.focus = false;
+        list.forceActiveFocus();
+        compare(ways, 0, "coming in, the ring of the list and that of its row are simply there");
+        keyPress(Qt.Key_Down);
+        compare(list.active, 1);
+        const travelling = findChild(watch, "traveller");
+        verify(travelling.visible);
+        compare(travelling.to, ringOf(list.scroller.itemAtIndex(1)));
+        keyRelease(Qt.Key_Down);
+        tryVerify(() => !travelling.visible, 1000);
     }
 
     function test_contact_sheet_of_rings_on_every_status_fill_and_neutral_ground() {

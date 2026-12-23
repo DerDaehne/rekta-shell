@@ -11,6 +11,9 @@ import QtQuick
 Item {
     id: grid
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     // The columns sideways. The tiles take at least one: in none a tile would look for a place forever.
     property int columns: 4
     // The tiles in the order they take their cells; null for the order of its children. A Repeater whose model moves

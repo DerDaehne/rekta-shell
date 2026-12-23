@@ -257,6 +257,9 @@ Scroller {
             Column {
                 id: list
 
+                // The focus ring travels within it (KeyboardHand).
+                readonly property bool ringGroup: true
+
                 objectName: "rows"
                 width: parent.width
                 spacing: Tokens.spaceM

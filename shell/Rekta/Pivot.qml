@@ -9,6 +9,9 @@ import QtQuick
 Item {
     id: pivot
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     property list<string> titles
     property int currentIndex: 0
     // "nav" picks the place, "facet" a facet of it.

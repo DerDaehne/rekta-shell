@@ -10,6 +10,9 @@ import QtQuick
 FocusScope {
     id: list
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     // {text, icon} for each row; icon is an image URL, empty for none.
     property var rows: []
     property bool loading: false

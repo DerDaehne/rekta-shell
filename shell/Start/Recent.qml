@@ -16,6 +16,9 @@ import RektaShell.DBus
 Column {
     id: recent
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     // Off, there is no model: nothing reads what was used.
     property bool active: true
     // The Start shows: the activity manager is asked again whenever this turns true.

@@ -5,6 +5,8 @@ import QtQuick
 // "Focus on fills"). It is the keyboard's and never stands for "chosen" ("When the ring shows"): KeyboardHand decides for
 // every ring, and a control only says when it has the focus.
 Rectangle {
+    id: ring
+
     property bool onFill: false
     // The text colour on the fill; only used on a fill.
     property color ink: Tokens.color.textPrimary
@@ -20,10 +22,19 @@ Rectangle {
     // Like CSS outline-offset: where the ring starts, outward from the edge (negative: inside).
     property real offset: onFill ? -Geometry.focusRingInsetOnFill : Geometry.focusRingOffset
 
+    // It is on its way here from the last control of the group: InputWatch draws it until it lands.
+    property bool travelling: false
+    readonly property bool stands: shown && (KeyboardHand.leads || outlastsPress)
+
     anchors.fill: parent
     anchors.margins: -(offset + border.width)
     z: 1
-    visible: shown && (KeyboardHand.leads || outlastsPress)
+    visible: stands
+    opacity: travelling ? 0 : 1
+    onStandsChanged: {
+        if (stands)
+            KeyboardHand.ringStands(ring);
+    }
     color: "transparent"
     border.width: Geometry.focusRingWidth
     border.color: onFill ? ink : Tokens.color.focus

@@ -12,6 +12,9 @@ import QtQuick
 Item {
     id: segments
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     property list<string> options
     property int currentIndex: 0
     // The field's word, read before the choice.

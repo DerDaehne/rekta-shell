@@ -11,6 +11,9 @@ import QtQuick
 Item {
     id: rows
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     property alias model: repeater.model
     // A SortableRow.
     property alias delegate: repeater.delegate

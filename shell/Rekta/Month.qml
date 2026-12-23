@@ -10,6 +10,9 @@ import QtQuick
 Item {
     id: month
 
+    // The focus ring travels within it (KeyboardHand).
+    readonly property bool ringGroup: true
+
     property date today: new Date()
     // The day the keys are on; its month is the one shown.
     property date cursor: today
