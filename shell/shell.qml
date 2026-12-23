@@ -435,9 +435,14 @@ ShellRoot {
         launcher: appLauncher
         primaryScreen: primary.screen
         locked: sounds.board.locked
+        sheetOpen: sessionBanner.visible || shortcutList.hasKeyboard
 
         onOpening: sidePanel.close()
-        onClosed: start.takeKeyboardBack()
+        // Not from a surface that took the palette's place.
+        onClosed: {
+            if (!clipboardList.open && !sessionBanner.visible && !shortcutList.visible && sidePanel.shownFacet < 0)
+                start.takeKeyboardBack();
+        }
     }
 
     Toasts {

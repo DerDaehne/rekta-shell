@@ -847,11 +847,28 @@ in
   readable-state-wiring = pkgs.runCommand "rekta-shell-readable-state-wiring" { } ''
     shell=${../shell/shell.qml}
     grep -qF "shellState: readableState" $shell
-    for name in start controls notifications session key-map; do
+    for name in start controls notifications session key-map clipboard; do
       grep -qF "{ name: \"$name\", open: " $shell || { echo "shell.qml: ShellState must read the surface $name" >&2; exit 1; }
     done
     grep -qF "...[].concat(...bars.instances.map(bar => (bar as Bar).floats))" $shell
     grep -qF "readonly property var floats: [menuPopup, backgroundPopup, calendarPopup].map(" ${../shell/Bar.qml}
+    touch $out
+  '';
+
+  # Wiring no unit test can instantiate: the clipboard palette opens on no locked screen and over no sheet, goes when another surface takes
+  # the keyboard, and gives it back to the Start only once its window has gone and no such surface stands.
+  clipboard-surface-wiring = pkgs.runCommand "rekta-shell-clipboard-surface-wiring" { } ''
+    surface=${../shell/ClipboardSurface.qml}
+    shell=${../shell/shell.qml}
+    if ! grep -A3 -xF "    onHasKeyboardChanged: {" $surface | grep -A1 -xF "        if (!hasKeyboard)" | grep -qxF "            hide();" ||
+      ! grep -qxF "            Component.onDestruction: Qt.callLater(surface.closed)" $surface ||
+      [ "$(grep -cE '\bclosed\(\)' $surface)" != 0 ] ||
+      ! grep -qxF "        locked: sounds.board.locked" $shell ||
+      ! grep -qxF "        sheetOpen: sessionBanner.visible || shortcutList.hasKeyboard" $shell ||
+      ! grep -A1 -xF "            if (!clipboardList.open && !sessionBanner.visible && !shortcutList.visible && sidePanel.shownFacet < 0)" $shell | grep -qxF "                start.takeKeyboardBack();"; then
+      echo "ClipboardSurface.qml, shell.qml: the palette must go with the keyboard and hand it on once its window has gone" >&2
+      exit 1
+    fi
     touch $out
   '';
 

@@ -23,6 +23,8 @@ Scope {
     required property ShellScreen primaryScreen
     // The session is locked: nothing opens, and what is open goes.
     required property bool locked
+    // A sheet holds the keyboard; it is modal, so nothing opens over it.
+    required property bool sheetOpen
     readonly property bool open: loader.active
     readonly property bool hasKeyboard: palette?.Window.active ?? false
     // While it is open.
@@ -30,10 +32,11 @@ Scope {
 
     // About to open, so whatever holds the keyboard gives way.
     signal opening
+    // The surface is off the screen, so the keyboard is free.
     signal closed
 
     function show() {
-        if (open || locked || primaryScreen === null)
+        if (open || locked || sheetOpen || primaryScreen === null)
             return;
         opening();
         loader.active = true;
@@ -68,13 +71,17 @@ Scope {
             const parting = palette.parting;
             palette = null;
             loader.active = false;
-            closed();
             // Building a toast takes some frames, which would keep the keyboard from the program.
             if (parting)
                 Qt.callLater(() => toaster.show(parting.text, parting.options));
         });
     }
 
+    // Another surface of the shell took the keyboard: without it the palette would stand dead and hold every press.
+    onHasKeyboardChanged: {
+        if (!hasKeyboard)
+            hide();
+    }
     onLockedChanged: {
         if (locked)
             hide();
@@ -117,6 +124,8 @@ Scope {
             WlrLayershell.namespace: "dock"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // The loader deletes the window later than it lets go of it, and only then does KWin hand the keyboard on.
+            Component.onDestruction: Qt.callLater(surface.closed)
 
             ClipPalette {
                 id: clips
