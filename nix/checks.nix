@@ -168,7 +168,7 @@ in
     fi
     grep -qF 'QT_PLUGIN_PATH="${rekta-shell}/lib/rekta-kwin/plugins' libexec/rekta-kwin
     grep -qF 'XDG_DATA_DIRS="${rekta-shell}/share/rekta-kwin:' libexec/rekta-kwin
-    grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kwin/kwin:' libexec/rekta-kwin
+    grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kwin/kwin$tiling:' libexec/rekta-kwin
     grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kded:' libexec/rekta-kded
     # rekta-kwin puts this directory on the import path of the greeter, whose lock screen asks the shell through it.
     test -f lib/qt-6/qml/RektaShell/DBus/qmldir
