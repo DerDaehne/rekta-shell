@@ -931,7 +931,7 @@ TestCase {
             const contact = createTemporaryObject(sceneComponent, testCase);
             const shown = player({ trackArtUrl: testCase.cover, canGoPrevious: false });
             contact.panel.controls.choice.players = [shown];
-            contact.panel.show(0, true);
+            contact.panel.show(0);
             tryCompare(findChild(contact, "cover"), "status", Image.Ready);
             waitForRendering(contact);
             grabImage(contact).save(`nowplaying-sheet-${theme}.png`);

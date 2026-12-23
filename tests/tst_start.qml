@@ -2917,6 +2917,17 @@ TestCase {
         });
     }
 
+    function test_a_press_anywhere_in_the_start_takes_the_ring_and_an_arrow_brings_it_back() {
+        openWithApps();
+        const rings = item => (item instanceof FocusRing && item.visible ? 1 : 0) + Array.from(item.children).reduce((sum, child) => sum + rings(child), 0);
+        keyClick(Qt.Key_Tab);
+        compare(rings(start), 1);
+        mouseClick(start, 2, start.height - 2);
+        compare(rings(start), 0);
+        keyClick(Qt.Key_Tab);
+        compare(rings(start), 1);
+    }
+
     function test_contact_sheet() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");

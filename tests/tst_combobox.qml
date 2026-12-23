@@ -193,6 +193,13 @@ TestCase {
         verify(input(combo).activeFocus);
     }
 
+    function test_the_field_of_a_combobox_keeps_its_ring_after_a_click() {
+        createTemporaryObject(watchComponent, scene);
+        mouseClick(input(combo));
+        verify(input(combo).activeFocus);
+        verify(Array.from(input(combo).parent.children).some(child => child instanceof FocusRing && child.visible));
+    }
+
     Component {
         id: watchComponent
 
