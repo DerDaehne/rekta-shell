@@ -22,6 +22,7 @@ Scope {
 
     // A toast begins.
     signal sounding(var notification)
+    signal workFailed
 
     // ponytail: counted when the notifications change; a change of the desktop entries alone recounts at the next one.
     // The desktop file ID of the app a notification comes from: the entry its hint names, else the one its name fits.
@@ -78,5 +79,6 @@ Scope {
 
         onAppWanted: (desktopEntry, appName) => notifications.bringForward(desktopEntry, appName)
         onSounding: notification => notifications.sounding(notification)
+        onWorkFailed: notifications.workFailed()
     }
 }

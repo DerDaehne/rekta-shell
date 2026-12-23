@@ -74,6 +74,31 @@ TestCase {
         DBusConnection {}
     }
 
+    // What the shell plays of the board, as the names of the sounds.
+    Component {
+        id: soundsComponent
+
+        SoundBoard {
+            id: sounds
+
+            property list<string> heard: []
+
+            onRun: sound => heard.push(sound[1])
+
+            readonly property Connections wiring: Connections {
+                target: testCase.board
+
+                function onSounding(notification) {
+                    sounds.arrived(notification);
+                }
+
+                function onWorkFailed() {
+                    sounds.refused();
+                }
+            }
+        }
+    }
+
     Component {
         id: spyComponent
 
@@ -242,14 +267,43 @@ TestCase {
         verify(board.showing === row, "the failure toast is the job's");
     }
 
-    function test_a_job_begins_without_a_sound_and_sounds_once_when_it_fails() {
-        const sounding = createTemporaryObject(spyComponent, testCase, { target: board, signalName: "sounding" });
-        const { path } = copying(3);
-        verify(toaster.open !== null, "it shows as it begins");
-        compare(sounding.count, 0);
+    function test_a_job_begins_and_ends_well_without_a_sound_and_its_failure_sounds_once_as_a_refusal_data() {
+        return [
+            { tag: "calm", situation: "", toasts: true, heard: ["dialog-error"] },
+            { tag: "do not disturb", situation: "doNotDisturb", toasts: false, heard: ["dialog-error"] },
+            { tag: "full screen", situation: "fullScreen", toasts: false, heard: ["dialog-error"] },
+            { tag: "call", situation: "inCall", toasts: true, heard: ["dialog-error-quiet"] },
+            { tag: "locked", situation: "locked", toasts: true, heard: [] },
+            { tag: "switched off", situation: "on", value: false, toasts: true, heard: [] }
+        ];
+    }
+
+    function test_a_job_begins_and_ends_well_without_a_sound_and_its_failure_sounds_once_as_a_refusal(data) {
+        const sounds = createTemporaryObject(soundsComponent, testCase);
+        if (data.situation)
+            sounds[data.situation] = data.value ?? true;
+        board.quiet = !data.toasts;
+        const { path, job } = copying(3);
+        const fine = requestView(3);
+        update(fine, { title: "Kopieren" });
+        tryVerify(() => board.rows.length === 2);
+        const doneJob = board.rows[0].notification;
+        terminate(fine, 0, "");
+        tryCompare(doneJob, "status", "success");
+        compare(sounds.heard, [], "neither the start nor a good end");
         terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
-        tryVerify(() => toaster.open?.status === "error");
-        compare(sounding.count, 1);
+        tryCompare(job, "status", "error");
+        compare(sounds.heard, data.heard);
+        compare(toaster.open?.status === "error", data.toasts, "the toast stays held back as before");
+    }
+
+    function test_a_job_taken_out_of_the_list_fails_without_a_sound() {
+        const failed = createTemporaryObject(spyComponent, testCase, { target: board, signalName: "workFailed" });
+        const { path, job, row } = copying(3);
+        board.remove([row]);
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        tryCompare(job, "status", "error");
+        compare(failed.count, 0);
     }
 
     function test_a_failure_while_toasts_are_silenced_waits_unseen_in_the_list() {

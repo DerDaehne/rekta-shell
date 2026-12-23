@@ -82,8 +82,10 @@ QtObject {
 
     // A notification without a default action was pressed, or a row that ran out: its app should come forward.
     signal appWanted(string desktopEntry, string appName)
-    // Its toast begins, so its sound plays now; a job's only when it fails.
+    // Its toast begins, so its sound plays now.
     signal sounding(var notification)
+    // A job failed: what the person asked for is not done, whether or not a toast may say so.
+    signal workFailed
 
     function arrive(notification: var) {
         const hints = notification.hints ?? {};
@@ -233,8 +235,8 @@ QtObject {
             open: { run: () => pressed(notification) },
             onEnd: reason => ended(record, reason)
         });
-        // Deliberately not Rekta's "every arrival": a job begins without a sound and sounds when it fails.
-        if (!notification.isJob || status === "error")
+        // Work with progress begins silent (Rekta: docs/sound.md, from 0.7.1 on); fail() gives its failure a sound.
+        if (!notification.isJob)
             sounding(notification);
     }
 
@@ -289,10 +291,11 @@ QtObject {
     }
 
     // A job that failed says so in a toast with the error fill, naming what failed and why (states.md:41–47), unless toasts
-    // are silenced; one taken out of the list stays quiet.
+    // are silenced; its sound is a refusal's and comes either way. One taken out of the list stays quiet.
     function fail(record: var) {
         if (!rows.includes(record))
             return;
+        workFailed();
         if (silenced(record.notification)) {
             collect(record);
             return;

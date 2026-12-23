@@ -145,6 +145,7 @@ ShellRoot {
         // A full-screen window on the primary screen, or "nicht stören": only critical ones toast.
         quiet: running.fullScreenOn(primary.screen) || sidePanel.doNotDisturb
         onSounding: notification => sounds.board.arrived(notification)
+        onWorkFailed: sounds.board.refused()
     }
 
     Sounds {
