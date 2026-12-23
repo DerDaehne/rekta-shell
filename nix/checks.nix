@@ -1738,7 +1738,7 @@ in
           printf backgrounds$n > rekta-shell-backgrounds-1.0-1.fc$n.noarch.rpm
           printf fonts$n > rekta-shell-fonts-1.0-1.fc$n.noarch.rpm
           printf extra$n > rekta-shell-extra-1.0-1.fc$n.noarch.rpm
-          printf tiling$n > rekta-shell-tiling-1.0-1.fc$n.noarch.rpm
+          printf tiling$n > rekta-shell-tiling-krohnkite-1.0-1.fc$n.noarch.rpm
           printf debuginfo$n > rekta-shell-debuginfo-1.0-1.fc$n.x86_64.rpm
           printf debugsource$n > rekta-shell-debugsource-1.0-1.fc$n.x86_64.rpm
           printf source$n > rekta-shell-1.0-1.fc$n.src.rpm
@@ -1759,7 +1759,7 @@ in
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
-          rekta-shell-tiling) have=''${FAKE_INSTALLED_TILING:-} ;;
+          rekta-shell-tiling-krohnkite) have=''${FAKE_INSTALLED_TILING:-} ;;
           quickshell) have=''${FAKE_INSTALLED_QS:-''${FAKE_INSTALLED:+0.3.2-1.rekta.qt612.fc45}} ;;
           *) have=''${FAKE_INSTALLED:-} ;;
           esac
@@ -1843,16 +1843,21 @@ in
           if grep "up to date" out.log; then exit 1; fi
           dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
+        # A rekta-update installed before this package existed takes every sub-package whose name is one word: this one has two,
+        # so no update switches tiling on.
+        tiling=$(sed -n "s/^%package \(tiling.*\)/rekta-shell-\1/p" ${../packaging/fedora/rekta-shell.spec})
+        test "$tiling" = rekta-shell-tiling-krohnkite
+        if echo "$tiling-1.0-1.fc45.noarch.rpm" | grep -E "^rekta-shell(-[a-z][a-z0-9]*)?-[0-9]"; then exit 1; fi
         # the package that switches tiling on comes only when asked for, and from then on with every update
         : > dnf.log
         sh $update --yes --tiling
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --tiling
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         : > dnf.log
         FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_TILING=0.9-1 sh $update --yes
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force

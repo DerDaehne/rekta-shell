@@ -18,7 +18,9 @@ mkdir -p "$top/SOURCES"
 spectool --get-files --directory "$top/SOURCES" "$quickshell_spec"
 rpmbuild -ba --define "_topdir $top" "$quickshell_spec"
 # The sources beside the checkout's own tarball: the tiling script and its licence.
-for source in 1 2; do spectool --get-files --source "$source" --directory "$top/SOURCES" "$spec"; done
+rpmspec --parse "$spec" | sed -n 's/^Source[1-9]: *//p' | while read -r url; do
+	curl --fail --silent --show-error --location --retry 2 --output "$top/SOURCES/${url##*/}" "${url%%#*}" || exit 1
+done
 git archive --prefix="rekta-shell-$version/" -o "$top/SOURCES/rekta-shell-$version.tar.gz" HEAD
 rpmbuild -ba --define "_topdir $top" "$spec"
 

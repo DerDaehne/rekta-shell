@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs or updates every RPM (rekta-shell and the Quickshell it needs) of the newest GitHub release that was built for
 # this Fedora version, pre-releases included. Usage: rekta-update [--tiling] [--force] [--yes] | --help
-#   --tiling  install rekta-shell-tiling too, which makes the rekta session tile its windows; later runs keep it up to date
+#   --tiling  install rekta-shell-tiling-krohnkite too, which makes the rekta session tile its windows; later runs keep it up to date
 #   --force   install the release again even when it is installed
 #   --yes     let dnf answer its questions with yes
 # Downloads run as you; only dnf runs through sudo. The RPMs are not signed: each file is checked against the
@@ -46,7 +46,7 @@ dnf_root() {
 usage() {
 	echo "Usage: rekta-update [--tiling] [--force] [--yes]"
 	echo "Installs or updates every package of the newest GitHub release built for your Fedora version: rekta-shell and the Quickshell it needs."
-	echo "  --tiling  install rekta-shell-tiling too, which makes the rekta session tile its windows; later runs keep it up to date"
+	echo "  --tiling  install rekta-shell-tiling-krohnkite too, which makes the rekta session tile its windows; later runs keep it up to date"
 	echo "  --force   install the release again even when it is installed"
 	echo "  --yes     let dnf answer its questions with yes"
 	echo "The environment variable REKTA_UPDATE_API is for tests only."
@@ -84,13 +84,13 @@ built_fedoras() {
 
 # One name per line: every binary RPM of rekta-shell, its sub-packages and Quickshell for this Fedora version and architecture.
 select_names() {
-	asset_names | grep -E "^(rekta-shell(-[a-z][a-z0-9]*)?|quickshell)-[0-9][^/]*\.fc$fedora\.($arch|noarch)\.rpm\$" |
+	asset_names | grep -E "^(rekta-shell(-[a-z][a-z0-9]*)*|quickshell)-[0-9][^/]*\.fc$fedora\.($arch|noarch)\.rpm\$" |
 		grep -vE -- '-debug(info|source)-[0-9]' | sort || true
 }
 
-# Leaves out rekta-shell-tiling, whose installation switches tiling on, unless it is asked for or installed.
+# Leaves out rekta-shell-tiling-krohnkite, whose installation switches tiling on, unless it is asked for or installed.
 without_unasked_tiling() {
-	if [ -n "$tiling" ] || [ -n "$(installed_version rekta-shell-tiling)" ]; then cat; else sed '/^rekta-shell-tiling-/d'; fi
+	if [ -n "$tiling" ] || [ -n "$(installed_version rekta-shell-tiling-krohnkite)" ]; then cat; else sed '/^rekta-shell-tiling-krohnkite-/d'; fi
 }
 
 # Sets names to the RPMs to install; stops before any download when the release has none for this system.

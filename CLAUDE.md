@@ -282,7 +282,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   `lib/systemd/user`).
 - Tiling is an option of the rekta session (Krohnkite, off by default): the switch is the file `kwin/tiling/kwinrc`, installed as
   `share/rekta-kwin/kwin-tiling/kwinrc` only by `programs.rekta-shell.tiling.enable` (with `tiling.settings` appended as
-  `[Script-krohnkite]`) and by the RPM `rekta-shell-tiling`; `rekta-kwin` puts that directory on `XDG_CONFIG_DIRS` where it exists.
+  `[Script-krohnkite]`) and by the RPM `rekta-shell-tiling-krohnkite`; `rekta-kwin` puts that directory on `XDG_CONFIG_DIRS` where it exists.
   The RPM takes the script from its project's release, pinned by sha256 in the spec (change version and both sums together, and
   read the new file first), without the parts that write into the home directory; NixOS takes `kdePackages.krohnkite`.
   Installing the RPM switches tiling on, so `rekta-update` skips it unless `--tiling` is given or it is installed. `nix run
@@ -464,7 +464,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
-- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` (`-tiling` only with `--tiling` or when installed) and `quickshell` RPM of
+- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` (`-tiling-krohnkite` only with `--tiling` or when installed) and `quickshell` RPM of
   the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
   `SHA256SUMS` and installs them in one `dnf --refresh` call: dnf's solver alone decides on KWin, Qt and Plasma, the
   script has no checks of its own for them and only explains a refusal; `allow_downgrade=False` keeps dnf from downgrading them. For a Fedora the release has no RPMs for

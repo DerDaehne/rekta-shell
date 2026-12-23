@@ -43,7 +43,7 @@ rekta-shell — provenance notice
    protocol files it carries
 
 5. Krohnkite (Fedora RPM)
-   The release's `rekta-shell-tiling` RPM holds the KWin script Krohnkite 0.9.11.1 as its project released it
+   The release's `rekta-shell-tiling-krohnkite` RPM holds the KWin script Krohnkite 0.9.11.1 as its project released it
    (packaging/fedora/rekta-shell.spec names the file and its SHA-256), without its icon installer and its diagnostics
    script; the icons are installed by the package. Its licence text lies in the package.
    Krohnkite: https://codeberg.org/anametologin/Krohnkite

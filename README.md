@@ -394,8 +394,8 @@ Tiling is a way of working, not a part of Rekta, so it is off until you ask for 
 stays as it is. Programs' windows are tiled; dialogs, full-screen windows and the shell's own surfaces are not.
 
 - **NixOS:** `programs.rekta-shell.tiling.enable = true;`
-- **Fedora:** install the package `rekta-shell-tiling`: run `rekta-update --tiling` once, later runs keep it up to date.
-  `sudo dnf remove rekta-shell-tiling` goes back.
+- **Fedora:** install the package `rekta-shell-tiling-krohnkite`: run `rekta-update --tiling` once, later runs keep it up to date.
+  `sudo dnf remove rekta-shell-tiling-krohnkite` goes back.
 
 Either takes effect at the next login. To switch it off for one user, put `krohnkiteEnabled=false` under `[Plugins]` in
 `~/.config/kwinrc`. The other way round, a `krohnkiteEnabled=true` there tiles Plasma too, as in every session; remove
@@ -440,7 +440,7 @@ get 0.3.2 as well. If you enabled the Quickshell COPR before, switch it off with
 
 **With the script.** `rekta-update` installs every package (quickshell, rekta-shell, rekta-shell-backgrounds,
 rekta-shell-fonts, rekta-shell-plymouth and any the project adds later) of the newest release that was built for your Fedora
-version, pre-releases included, and later updates them. `rekta-shell-tiling` comes only with `--tiling`, see [Tiling](#tiling). Download it from the
+version, pre-releases included, and later updates them. `rekta-shell-tiling-krohnkite` comes only with `--tiling`, see [Tiling](#tiling). Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
 
@@ -487,7 +487,7 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
    sudo dnf install ./quickshell*.fc45.x86_64.rpm ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
-   (use `fc44` on Fedora 44). Leave `rekta-shell-tiling` out of the directory unless you want [tiling](#tiling): installing it switches it on. The RPMs are not signed, so `dnf` does not verify them; the checksum is the check.
+   (use `fc44` on Fedora 44). Leave `rekta-shell-tiling-krohnkite` out of the directory unless you want [tiling](#tiling): installing it switches it on. The RPMs are not signed, so `dnf` does not verify them; the checksum is the check.
 
    Until the first release is tagged, and to try the state of `main` between
    releases, download the workflow artifact of a build of `main` instead (it

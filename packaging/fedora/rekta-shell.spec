@@ -13,7 +13,7 @@ Summary:        Desktop shell for KDE Plasma 6 that follows Rekta Design
 License:        MIT AND CC-BY-4.0
 URL:            https://github.com/DerDaehne/rekta-shell
 Source0:        https://github.com/DerDaehne/rekta-shell/archive/v%{tag_version}/rekta-shell-%{safe_version}.tar.gz
-# The KWin script of the sub-package tiling, as its project releases it, and its licence, which the release leaves out
+# The KWin script of the sub-package tiling-krohnkite, as its project releases it, and its licence, which the release leaves out
 %global krohnkite_version 0.9.11.1
 Source1:        https://codeberg.org/anametologin/Krohnkite/releases/download/%{krohnkite_version}/krohnkite-%{krohnkite_version}.kwinscript
 Source2:        https://codeberg.org/anametologin/Krohnkite/raw/tag/%{krohnkite_version}/LICENSE#/krohnkite-LICENSE
@@ -49,7 +49,7 @@ BuildRequires:  kwin
 BuildRequires:  kf6-kded
 BuildRequires:  plasma-workspace
 BuildRequires:  desktop-file-utils
-# The KWin script of the sub-package tiling is a zip
+# The KWin script of the sub-package tiling-krohnkite is a zip
 BuildRequires:  unzip
 # The QML tests
 BuildRequires:  qt6-qtdeclarative-devel
@@ -133,7 +133,7 @@ package chooses no theme: pick one with
 "plymouth-set-default-theme -R rekta", and go back with
 "plymouth-set-default-theme -R <your old theme>".
 
-%package tiling
+%package tiling-krohnkite
 Summary:        Tiling windows in the rekta session, with the KWin script Krohnkite
 License:        MIT
 BuildArch:      noarch
@@ -142,7 +142,7 @@ Requires:       hicolor-icon-theme
 # Fedora has no package of the script; this one holds it
 Provides:       bundled(krohnkite) = %{krohnkite_version}
 
-%description tiling
+%description tiling-krohnkite
 Installing this package makes the rekta session tile its windows with the KWin
 script Krohnkite; removing it goes back. The Plasma session finds the script
 in its list of KWin scripts, switched off.
@@ -297,7 +297,7 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %license backgrounds/LICENSE
 %{_datadir}/wallpapers/rekta-sky/
 
-%files tiling
+%files tiling-krohnkite
 %license krohnkite/LICENSE
 %{_datadir}/rekta-kwin/kwin-tiling/
 %{_datadir}/kwin/scripts/krohnkite/

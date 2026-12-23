@@ -117,22 +117,22 @@ plymouth-set-default-theme rekta
 test "$(plymouth-set-default-theme)" = rekta
 # Tiling: the script and its licence come with the package, unchanged but for the icon installer, and KWin's command gets the
 # switch only in the rekta session and only while the package is installed.
-rpm -V rekta-shell-tiling
-test "$(rpm -q --qf '%{arch}' rekta-shell-tiling)" = noarch
-rpm -q --qf '%{license}\n' rekta-shell-tiling | grep -Fx MIT
-rpm -qL rekta-shell-tiling | grep -Fx /usr/share/licenses/rekta-shell-tiling/LICENSE
-grep -F 'MIT License' /usr/share/licenses/rekta-shell-tiling/LICENSE
-rpm -q --requires rekta-shell-tiling | grep -Fx "rekta-shell = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
+rpm -V rekta-shell-tiling-krohnkite
+test "$(rpm -q --qf '%{arch}' rekta-shell-tiling-krohnkite)" = noarch
+rpm -q --qf '%{license}\n' rekta-shell-tiling-krohnkite | grep -Fx MIT
+rpm -qL rekta-shell-tiling-krohnkite | grep -Fx /usr/share/licenses/rekta-shell-tiling-krohnkite/LICENSE
+grep -F 'MIT License' /usr/share/licenses/rekta-shell-tiling-krohnkite/LICENSE
+rpm -q --requires rekta-shell-tiling-krohnkite | grep -Fx "rekta-shell = $(rpm -q --qf '%{version}-%{release}' rekta-shell)"
 grep -F '"Id": "krohnkite"' /usr/share/kwin/scripts/krohnkite/metadata.json
 test -f /usr/share/kwin/scripts/krohnkite/contents/code/script.js
 test ! -e /usr/share/kwin/scripts/krohnkite/contents/ui/iconinstaller.qml
-if rpm -q --requires rekta-shell-tiling | grep -i python; then exit 1; fi
-if rpm -q --requires rekta-shell | grep -F rekta-shell-tiling; then exit 1; fi
+if rpm -q --requires rekta-shell-tiling-krohnkite | grep -i python; then exit 1; fi
+if rpm -q --requires rekta-shell | grep -F rekta-shell-tiling-krohnkite; then exit 1; fi
 cmp kwin/tiling/kwinrc /usr/share/rekta-kwin/kwin-tiling/kwinrc
 kwin_config_dirs() { env -u XDG_CONFIG_DIRS XDG_SESSION_DESKTOP="$1" /usr/libexec/rekta-kwin printenv XDG_CONFIG_DIRS || true; }
 test "$(kwin_config_dirs rekta)" = /usr/share/rekta-kwin/kwin:/usr/share/rekta-kwin/kwin-tiling:/etc/xdg
 test -z "$(kwin_config_dirs KDE)"
-rpm -e rekta-shell-tiling
+rpm -e rekta-shell-tiling-krohnkite
 test ! -e /usr/share/rekta-kwin/kwin-tiling
 test ! -e /usr/share/kwin/scripts/krohnkite
 test "$(kwin_config_dirs rekta)" = /usr/share/rekta-kwin/kwin:/etc/xdg
