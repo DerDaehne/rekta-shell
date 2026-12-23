@@ -466,7 +466,7 @@ TestCase {
     function init() {
         KeyboardHand.leads = true;
         KeyboardHand.keyed = false;
-        failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        failOnWarning(/TypeError|ReferenceError|Binding loop|Unable to assign \[undefined\]/);
         Prefs.motion = "off";
         commands = [];
         locksAsked = 0;

@@ -331,8 +331,12 @@ Item {
     // (states.md:234–236), and the stream's volume.
     // Read from the list itself: a property derived from it may not have followed yet when the rows are made.
     function streamLook(node: var): var {
+        const words = numberedWords(inRowOrder(playing))[node.id];
+        // A row's node may not have followed a change of the streams yet: one that has left has no look.
+        if (words === undefined)
+            return null;
         return {
-            words: numberedWords(inRowOrder(playing))[node.id],
+            words,
             icon: streamIcon(node),
             volume: Math.min(1, node.audio.volume),
             muted: node.audio.muted
