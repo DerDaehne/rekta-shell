@@ -55,7 +55,7 @@ FocusScope {
     }
     // Without a history there is nothing to search.
     readonly property bool searches: empty !== "off" && empty !== "unavailable"
-    readonly property real rowHeight: Math.max(Tokens.controlHeight, 2 * Tokens.spaceS + Math.ceil(Tokens.fontSizeS * Tokens.lineHeightCompact + Tokens.fontSizeXxs * Tokens.lineHeightBody))
+    readonly property real entryHeight: Math.max(Tokens.controlHeight, 2 * Tokens.spaceS + Math.ceil(Tokens.fontSizeS * Tokens.lineHeightCompact + Tokens.fontSizeXxs * Tokens.lineHeightBody))
     // Where the pointer last was in the window; null until it is seen.
     property var pointer: null
     // Rows come and go without motion: while filtering, as Rekta's list is written anew, and as the palette opens.

@@ -134,7 +134,7 @@ Scroller {
                 property real leaving: 0
 
                 width: column.width
-                height: isLabel ? content.implicitHeight : list.host.rowHeight
+                height: isLabel ? content.implicitHeight : list.host.entryHeight
                 visible: {
                     if (going)
                         return true;
