@@ -193,7 +193,8 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   soon as two windows show, at the rate the primary screen had when the program started (`QSGAnimationDriver`,
   `QSGThreadedRenderLoop::startOrStopAnimationTimer`); `FramePace` steps them right before each frame of a window instead, by an even beat it
   keeps per screen (one interval a frame, an eighth of the difference to the clock made up for), so each window moves at the rate of its
-  own screen, a changed rate included, and a frame that begins late makes no uneven step. No rate stands in the code. A timer steps them
+  own screen, a changed rate included, and a frame that begins late makes no uneven step. No window begins a frame while the render thread still draws its last one (`WindowFrames`),
+  so with screens of different rates in motion each window still draws once a refresh. No rate stands in the code. A timer steps them
   only while no window draws. A new Quickshell configuration needs it too. Measure rates with `kscreen-doctor` in the nested session
   (`output.<name>.addCustomMode.<w>.<h>.<mHz>.full`): KWin's virtual outputs start at 60 Hz.
 - `plugins/clipboard/` is the module `RektaShell.Clipboard` (C++, QtCore, QtQml and libwayland-client), built and put on the

@@ -46,8 +46,11 @@ rpm -V rekta-shell
 qt_minor=$(rpm -q --qf '%{version}' qt6-qtbase | cut -d. -f2)
 rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E "^0\.3\.2-1\.rekta\.qt6${qt_minor}\.fc[0-9]+\$"
 quickshell --version | grep -F 'Quickshell 0.3.2'
-rpm -q --requires quickshell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
-if rpm -q --requires quickshell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
+# So was the shell, whose module RektaShell.Pace reaches into Qt Quick's render loop.
+for package in quickshell rekta-shell; do
+	rpm -q --requires "$package" | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
+	if rpm -q --requires "$package" | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
+done
 # No third-party repository is in play.
 if dnf -q repolist --all | grep -i copr; then exit 1; fi
 # The release names the Qt and the KWin it was built for, which tells a rebuild from the build it replaces.

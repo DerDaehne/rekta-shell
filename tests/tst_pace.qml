@@ -20,7 +20,17 @@ TestCase {
     // Holds every second frame up, as a busy machine would.
     property bool busy: false
 
+    property int frames: 0
+
     PaceByFrames {}
+
+    Connections {
+        target: testCase.Window.window
+
+        function onAfterAnimating() {
+            testCase.frames++;
+        }
+    }
 
     function stepped() {
         const now = Date.now();
@@ -56,6 +66,19 @@ TestCase {
         id: unseen
 
         property real value: 0
+        property double changedAt: 0
+
+        onValueChanged: changedAt = changedAt || Date.now()
+    }
+
+    NumberAnimation {
+        id: unseenFade
+
+        target: unseen
+        property: "value"
+        from: 0
+        to: 1
+        duration: 200
     }
 
     SequentialAnimation {
@@ -78,7 +101,8 @@ TestCase {
         const begun = Date.now();
         move.start();
         tryCompare(move, "running", false);
-        verify(Date.now() - begun >= 550, "it takes its duration, however many frames it gets");
+        const took = Date.now() - begun;
+        verify(took >= 550, `600 ms took ${took} ms`);
         compare(box.x, 150);
         const soon = steps.filter((time, i) => i > 0 && time - steps[i - 1] <= 12);
         verify(soon.length > steps.length / 2, `${soon.length} of ${steps.length} steps came sooner than Qt's timer ticks`);
@@ -97,9 +121,43 @@ TestCase {
         verify(apart <= 1.5, `steps differ by ${apart.toFixed(1)} ms from one to the next: ${passed.map(ms => ms.toFixed(0))}`);
     }
 
-    function test_an_animation_that_draws_nothing_runs_to_its_end() {
+    function test_an_animation_that_draws_nothing_takes_its_duration() {
+        const begun = Date.now();
         unseenMove.start();
         tryCompare(unseenMove, "running", false);
+        const took = Date.now() - begun;
         compare(unseen.value, 1);
+        verify(took >= 290 && took < 400, `300 ms took ${took} ms`);
+    }
+
+    function test_an_animation_takes_its_first_step_at_once() {
+        const waited = [];
+        for (let i = 0; i < 9; i++) {
+            wait(50);
+            unseen.value = 0;
+            unseen.changedAt = 0;
+            const begun = Date.now();
+            unseenFade.start();
+            tryVerify(() => unseen.changedAt > 0, 1000);
+            waited.push(unseen.changedAt - begun);
+            unseenFade.stop();
+        }
+        // Waiting looks after timers every 10 ms only.
+        verify(median(waited) <= 15, `the first steps came after ${waited} ms`);
+    }
+
+    // The render thread tells with these two signals when it draws; offscreen nothing else sends them.
+    function test_a_window_begins_no_frame_while_its_last_one_is_drawn() {
+        frames = 0;
+        move.start();
+        tryVerify(() => testCase.frames > 2);
+        testCase.Window.window.beforeFrameBegin();
+        frames = 0;
+        wait(100);
+        const whileDrawing = frames;
+        testCase.Window.window.afterFrameEnd();
+        compare(whileDrawing, 0);
+        tryVerify(() => testCase.frames > 3, 200, "the frame it was asked for meanwhile comes once the last one is drawn");
+        move.stop();
     }
 }
