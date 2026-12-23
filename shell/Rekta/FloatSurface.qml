@@ -25,6 +25,8 @@ Item {
     property size area: Qt.size(Window.width, Window.height)
     // Runs from 0 to 1 as it comes in.
     property real entry: 1
+    // The room above and below its rows; none in a palette, whose field starts at the edge (rekta.css:1180).
+    property real padding: Tokens.spaceXs
     // What is still hidden of its height, on the side away from its control.
     readonly property real hidden: (1 - entry) * Tokens.floatReveal * height
     readonly property alias border: frame.border
@@ -162,8 +164,8 @@ Item {
                 id: column
 
                 width: scroller.width
-                topPadding: Tokens.spaceXs
-                bottomPadding: Tokens.spaceXs
+                topPadding: surface.padding
+                bottomPadding: surface.padding
             }
         }
     }

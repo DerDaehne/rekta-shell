@@ -74,6 +74,7 @@ Tooltip 1.0 Tooltip.qml
 OverflowTip 1.0 OverflowTip.qml
 InputWatch 1.0 InputWatch.qml
 singleton KeyboardHand 1.0 KeyboardHand.qml
+Press 1.0 Press.qml
 PressOutside 1.0 PressOutside.qml
 singleton Turnstile 1.0 Turnstile.qml
 singleton TurnRound 1.0 TurnRound.qml
@@ -108,7 +109,6 @@ Backdrop 1.0 Backdrop.qml
 LongList 1.0 LongList.qml
 internal ListRow ListRow.qml
 Tint 1.0 Tint.qml
-internal Press Press.qml
 Reveal 1.0 Reveal.js
 Scroller 1.0 Scroller.qml
 Elastic 1.0 Elastic.qml

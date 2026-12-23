@@ -127,6 +127,11 @@ QtObject {
     readonly property real floatMaxSize: 384
     readonly property real floatMaxHeightShare: 0.6
     readonly property real floatBorder: 1
+    // `.rk-palette { width: min(40rem, calc(100% - 2 * var(--rk-space-m))); max-height: min(28rem, 70dvh) }`
+    // (rekta.css:1180)
+    readonly property real paletteWidth: 640
+    readonly property real paletteMaxHeight: 448
+    readonly property real paletteMaxHeightShare: 0.7
     // `@keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)) } }`, 4px from below
     // when above its control (rekta.css:1144; the tip :658–659).
     readonly property real floatShift: 4
