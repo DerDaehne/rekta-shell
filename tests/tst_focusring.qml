@@ -176,6 +176,192 @@ TestCase {
         }
     }
 
+    component Stop: Rectangle {
+        width: 60
+        height: 20
+        FocusRing {}
+    }
+
+    Component {
+        id: thirdComponent
+
+        Button { text: "three" }
+    }
+
+    Component {
+        id: columnComponent
+
+        Item {
+            property alias one: one
+            property alias two: two
+            property alias watch: watch
+
+            width: 600
+            height: 300
+
+            Item {
+                readonly property bool ringGroup: true
+
+                Rectangle { id: one; x: 20; y: 20; width: 50; height: 20; FocusRing { objectName: "ring" } }
+                Rectangle { id: two; x: 120; y: 90; width: 170; height: 45; FocusRing { objectName: "ring" } }
+            }
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
+        id: tippedComponent
+
+        Item {
+            readonly property bool overflowTips: true
+            property alias away: away
+            property alias button: button
+            property alias appbarbutton: appbarbutton
+            property alias menuitem: menuitem
+            property alias select: select
+
+            width: 600
+            height: 400
+
+            Item { id: away }
+            Button { id: button; text: "one"; tip: "its tip" }
+            AppBarButton { id: appbarbutton; y: 300; text: "one"; tip: "its tip" }
+            MenuItem { id: menuitem; y: 100; width: 120; text: "a label far too long for its row" }
+            Select { id: select; y: 150; width: 120; options: [{ text: "a choice far too long for its box" }]; currentIndex: 0 }
+            InputWatch {}
+        }
+    }
+
+    Component {
+        id: menuGroup
+
+        Item {
+            property alias one: one
+            property alias two: two
+            property alias watch: watch
+
+            width: 600
+            height: 300
+            Menu {
+                open: true
+                MenuItem { id: one; text: "one" }
+                MenuItem { id: two; text: "two" }
+            }
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
+        id: tilesGroup
+
+        Item {
+            property alias one: one
+            property alias two: two
+            property alias watch: watch
+
+            width: 600
+            height: 300
+            TileGrid {
+                Tile { id: one }
+                Tile { id: two }
+            }
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
+        id: facetsGroup
+
+        Item {
+            property alias one: one
+            property alias two: two
+            property alias watch: watch
+
+            width: 600
+            height: 300
+            Facets {
+                width: 600
+                height: 300
+                Item {
+                    Stop { id: one }
+                    Stop { id: two; y: 100 }
+                }
+            }
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
+        id: monthComponent
+
+        Item {
+            property alias month: month
+            property alias watch: watch
+
+            width: 600
+            height: 400
+            Month { id: month; today: new Date(2026, 9, 20) }
+            InputWatch { id: watch }
+        }
+    }
+
+    Component {
+        id: surfaceComponent
+
+        Window {
+            property alias one: one
+
+            width: 600
+            height: 300
+
+            Button { id: one; focus: true; text: "one" }
+            InputWatch {}
+        }
+    }
+
+    Component {
+        id: forwardingComponent
+
+        Item {
+            id: forwarding
+
+            property alias passing: passing
+            property var passedOn: []
+
+            width: 600
+            height: 300
+
+            Item {
+                id: receiver
+
+                Keys.onPressed: event => forwarding.passedOn.push(event.key)
+            }
+            Item { id: passing; Keys.forwardTo: [receiver] }
+            InputWatch {}
+        }
+    }
+
+    Component {
+        id: scopeComponent
+
+        Item {
+            property alias away: away
+            property alias scope: scope
+            property alias inner: inner
+
+            width: 600
+            height: 300
+
+            Item { id: away }
+            FocusScope {
+                id: scope
+
+                Button { id: inner; focus: true; text: "one"; tip: "its tip" }
+            }
+            InputWatch {}
+        }
+    }
+
     function ringOf(control: Item): Item {
         return findChild(control, "ring");
     }
@@ -331,7 +517,7 @@ TestCase {
         verify(!ringOf(scene.first).visible);
     }
 
-    function traveller(scene: Item): Item {
+    function traveller(scene: var): var {
         return findChild(scene.watch, "traveller");
     }
 
@@ -411,6 +597,241 @@ TestCase {
         compare(travelling.to, ringOf(list.scroller.itemAtIndex(1)));
         keyRelease(Qt.Key_Down);
         tryVerify(() => !travelling.visible, 1000);
+    }
+
+    function test_a_second_key_takes_the_ring_on_from_where_it_is_and_not_from_the_control_between() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        const third = createTemporaryObject(thirdComponent, scene.one.parent);
+        const way = traveller(scene);
+        scene.one.forceActiveFocus();
+        keyClick(Qt.Key_Tab);
+        tryVerify(() => way.way > 0.2, 500, "under way", 1);
+        const between = ringOf(scene.two).mapToItem(scene, 0, 0).x;
+        const seen = way.x;
+        verify(seen < between - 2, "premise: not there yet");
+        keyPress(Qt.Key_Tab);
+        verify(third.activeFocus);
+        const run = Array.from(way.data).find(child => child instanceof NumberAnimation);
+        run.pause();
+        way.way = 1;
+        way.way = 0;
+        fuzzyCompare(way.x, seen, 0.01, "it turns to the next control from where it is");
+        run.resume();
+        keyRelease(Qt.Key_Tab);
+        tryCompare(ringOf(third), "opacity", 1);
+    }
+
+    function test_the_way_takes_duration_press_and_both_axes_and_sizes_go_with_it() {
+        const scene = createTemporaryObject(columnComponent, testCase);
+        const way = traveller(scene);
+        scene.one.forceActiveFocus();
+        const a = ringOf(scene.one).mapToItem(scene, 0, 0, ringOf(scene.one).width, ringOf(scene.one).height);
+        const b = ringOf(scene.two).mapToItem(scene, 0, 0, ringOf(scene.two).width, ringOf(scene.two).height);
+        KeyboardHand.fresh = true;
+        scene.two.forceActiveFocus();
+        const run = Array.from(way.data).find(child => child instanceof NumberAnimation);
+        compare(run.duration, 100);
+        run.pause();
+        way.way = 0.5;
+        for (const [now, from, to] of [[way.x, a.x, b.x], [way.y, a.y, b.y], [way.width, a.width, b.width], [way.height, a.height, b.height]]) {
+            verify(Math.abs(to - from) > 2, "premise: the two ends differ");
+            fuzzyCompare(now, (from + to) / 2, 0.01);
+        }
+    }
+
+    function test_only_the_window_of_the_control_draws_the_way() {
+        const other = createTemporaryObject(windowComponent, testCase);
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        KeyboardHand.fresh = true;
+        scene.one.forceActiveFocus();
+        scene.two.forceActiveFocus();
+        verify(traveller(scene).visible);
+        const watch = Array.from(other.scene.children).find(child => child instanceof InputWatch);
+        compare(findChild(watch, "traveller").to, null);
+    }
+
+    function test_once_the_key_is_up_a_focus_the_program_moves_makes_no_way() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        scene.one.forceActiveFocus();
+        keyClick(Qt.Key_A);
+        scene.two.forceActiveFocus();
+        verify(ringOf(scene.two).visible);
+        verify(!traveller(scene).visible);
+    }
+
+    function test_any_button_of_a_mouse_takes_the_ring_data() {
+        return [{ tag: "right", button: Qt.RightButton }, { tag: "middle", button: Qt.MiddleButton }];
+    }
+
+    function test_any_button_of_a_mouse_takes_the_ring(data) {
+        const scene = createTemporaryObject(sceneComponent, testCase);
+        scene.first.forceActiveFocus();
+        verify(ringOf(scene.first).visible);
+        mousePress(scene, 1, 1, data.button);
+        verify(!ringOf(scene.first).visible);
+        mouseRelease(scene, 1, 1, data.button);
+    }
+
+    function test_a_key_that_moves_brings_the_ring_and_a_bare_one_or_a_letter_does_not_data() {
+        const moving = ["Tab", "Backtab", "Up", "Down", "Left", "Right", "Home", "End", "PageUp", "PageDown"];
+        const other = ["Shift", "Control", "Alt", "AltGr", "Meta", "CapsLock"];
+        return moving.map(key => ({ tag: key, brings: true, keyed: true })).concat(other.map(key => ({ tag: key, brings: false, keyed: false })), [{ tag: "A", brings: false, keyed: true }]);
+    }
+
+    function test_a_key_that_moves_brings_the_ring_and_a_bare_one_or_a_letter_does_not(data) {
+        KeyboardHand.pressed();
+        KeyboardHand.hear(Qt[`Key_${data.tag}`]);
+        compare(KeyboardHand.leads, data.brings);
+        compare(KeyboardHand.keyed, data.keyed);
+    }
+
+    function test_a_window_that_comes_back_after_a_press_and_a_letter_shows_no_tip_either() {
+        const window = createTemporaryObject(windowComponent, testCase);
+        const first = window.scene.first;
+        first.tip = "its tip";
+        window.requestActivate();
+        tryVerify(() => window.active);
+        first.forceActiveFocus();
+        tryVerify(() => first.activeFocus);
+        mouseClick(first);
+        KeyboardHand.hear(Qt.Key_A);
+        testCase.Window.window.requestActivate();
+        tryVerify(() => !first.activeFocus);
+        window.requestActivate();
+        tryVerify(() => first.activeFocus);
+        verify(!ringOf(first).visible);
+        compare(Tips.target, null, "no ring, so no tip");
+    }
+
+    function test_a_key_the_program_answers_by_moving_the_focus_brings_the_tip_with_the_ring() {
+        const scene = createTemporaryObject(sceneComponent, testCase);
+        scene.second.tip = "its tip";
+        scene.first.clicked.connect(() => scene.second.forceActiveFocus());
+        scene.first.forceActiveFocus();
+        mouseClick(scene, 1, 1);
+        keyClick(Qt.Key_Return);
+        verify(ringOf(scene.second).visible);
+        compare(Tips.text, "its tip");
+        verify(Tips.target !== null);
+        Tips.hide();
+    }
+
+    function test_focus_the_program_gives_after_a_press_shows_no_tip_and_after_a_key_it_does_data() {
+        return ["button", "appbarbutton", "menuitem", "select"].map(name => ({ tag: name }));
+    }
+
+    function test_focus_the_program_gives_after_a_press_shows_no_tip_and_after_a_key_it_does(data) {
+        const scene = createTemporaryObject(tippedComponent, testCase);
+        const control = scene[data.tag];
+        KeyboardHand.pressed();
+        control.forceActiveFocus();
+        verify(control.activeFocus);
+        compare(Tips.target, null, "after a press");
+        scene.away.forceActiveFocus();
+        KeyboardHand.led();
+        control.forceActiveFocus();
+        verify(Tips.target !== null, "after a key");
+        Tips.hide();
+    }
+
+    function test_only_a_menu_and_a_grid_of_tiles_are_groups_the_facets_of_a_panel_are_none_data() {
+        return [
+            { tag: "menu", make: menuGroup, group: true },
+            { tag: "tiles", make: tilesGroup, group: true },
+            { tag: "facets", make: facetsGroup, group: false }
+        ];
+    }
+
+    function test_only_a_menu_and_a_grid_of_tiles_are_groups_the_facets_of_a_panel_are_none(data) {
+        const scene = createTemporaryObject(data.make, testCase);
+        KeyboardHand.fresh = true;
+        scene.one.forceActiveFocus();
+        scene.two.forceActiveFocus();
+        verify(scene.two.activeFocus);
+        compare(traveller(scene).visible, data.group);
+    }
+
+    function test_an_arrow_in_a_month_moves_the_ring_to_the_next_day_in_view() {
+        const scene = createTemporaryObject(monthComponent, testCase);
+        scene.month.forceActiveFocus();
+        keyPress(Qt.Key_Right);
+        verify(traveller(scene).visible);
+        keyRelease(Qt.Key_Right);
+    }
+
+    function test_a_ring_turned_in_one_group_and_gone_to_another_starts_there_from_its_own_control() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        const more = createTemporaryObject(thirdComponent, scene.other.parent);
+        const way = traveller(scene);
+        KeyboardHand.fresh = true;
+        scene.one.forceActiveFocus();
+        scene.two.forceActiveFocus();
+        verify(way.visible, "premise: under way in the first group");
+        scene.other.forceActiveFocus();
+        more.forceActiveFocus();
+        compare(way.from, ringOf(scene.other));
+        compare(way.turned, null);
+    }
+
+    function test_a_ring_sets_out_only_from_the_control_the_focus_leaves_data() {
+        return [{ tag: "through one without a ring" }, { tag: "after a press", pressed: true }];
+    }
+
+    function test_a_ring_sets_out_only_from_the_control_the_focus_leaves(data) {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        KeyboardHand.fresh = true;
+        scene.one.forceActiveFocus();
+        verify(ringOf(scene.one).visible);
+        if (data.pressed)
+            KeyboardHand.pressed();
+        scene.forceActiveFocus();
+        KeyboardHand.hear(Qt.Key_A);
+        scene.two.forceActiveFocus();
+        verify(ringOf(scene.two).visible);
+        verify(!traveller(scene).visible);
+    }
+
+    function test_an_item_that_passes_its_keys_on_still_does_so_once_the_watch_hears_them() {
+        const scene = createTemporaryObject(forwardingComponent, testCase);
+        scene.passing.forceActiveFocus();
+        KeyboardHand.pressed();
+        keyClick(Qt.Key_Down);
+        compare(scene.passedOn, [Qt.Key_Down]);
+        verify(KeyboardHand.leads, "and the watch hears it too");
+    }
+
+    function test_focus_that_comes_into_a_scope_brings_the_tip_only_with_the_ring_data() {
+        return [{ tag: "a press alone", key: false }, { tag: "a letter the program answers", key: true }];
+    }
+
+    function test_focus_that_comes_into_a_scope_brings_the_tip_only_with_the_ring(data) {
+        const scene = createTemporaryObject(scopeComponent, testCase);
+        scene.away.forceActiveFocus();
+        KeyboardHand.pressed();
+        if (data.key)
+            KeyboardHand.hear(Qt.Key_A);
+        scene.scope.forceActiveFocus();
+        verify(scene.inner.activeFocus);
+        compare(ringOf(scene.inner).visible, data.key);
+        compare(Tips.target !== null, data.key);
+        Tips.hide();
+    }
+
+    function test_a_surface_a_key_opens_again_after_a_press_wears_the_ring_as_the_first_time() {
+        const surface = createTemporaryObject(surfaceComponent, testCase);
+        for (const time of ["first", "second"]) {
+            KeyboardHand.pressed();
+            KeyboardHand.hear(Qt.Key_Question);
+            surface.show();
+            surface.requestActivate();
+            surface.one.forceActiveFocus();
+            tryVerify(() => surface.one.activeFocus);
+            verify(ringOf(surface.one).visible, time);
+            testCase.Window.window.requestActivate();
+            tryVerify(() => !surface.one.activeFocus);
+            surface.hide();
+            tryVerify(() => !surface.visible);
+        }
     }
 
     function test_contact_sheet_of_rings_on_every_status_fill_and_neutral_ground() {

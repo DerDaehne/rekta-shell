@@ -12,9 +12,6 @@ import QtQuick
 Item {
     id: facets
 
-    // The focus ring travels within it (KeyboardHand).
-    readonly property bool ringGroup: true
-
     property Pivot facetStrip
     property int currentIndex: facetStrip ? facetStrip.currentIndex : 0
     property int previousIndex: 0

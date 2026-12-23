@@ -37,13 +37,10 @@ QtObject {
     function pressed() {
         leads = false;
         keyed = false;
-        fresh = false;
-        lastRing = null;
     }
 
     function led() {
         leads = true;
-        keyed = true;
     }
 
     function hear(key: int) {
@@ -54,14 +51,12 @@ QtObject {
             leads = true;
     }
 
+    // Told before the controls hear of it, so the ring of the control left still shows; one that does not is no start.
     function focusMoved() {
+        if (!lastRing?.visible)
+            lastRing = null;
         if (keyed)
             leads = true;
-    }
-
-    // Whether focus that arrives now came by key: an item hears of its focus before its window does.
-    function brings(): bool {
-        return leads || keyed;
     }
 
     function listenTo(item: Item) {

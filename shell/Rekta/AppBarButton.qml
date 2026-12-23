@@ -167,7 +167,7 @@ Item {
     onActiveFocusChanged: {
         if (tipText === "")
             return;
-        if (activeFocus && KeyboardHand.brings())
+        if (activeFocus && KeyboardHand.leads)
             Tips.show(box, tipText);
         else
             Tips.leave(box);

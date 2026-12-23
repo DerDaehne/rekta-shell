@@ -1040,6 +1040,64 @@ TestCase {
         letTheWavesEnd(bands);
     }
 
+    // The ring on its way stands in the picture the panel shows of itself, so it rises with the part it stands on.
+    function test_a_ring_on_its_way_rises_with_the_part_it_stands_on() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+        const bands = holdTheWaves(0);
+        const way = ringOnItsWay();
+        const left = side.width - side.panelWidth;
+        waitForFrame(side);
+        const standing = grabImage(side);
+        const band = bands[3];
+        const from = band.y;
+        band.risen = 0.5;
+        waitForFrame(side);
+        const rising = grabImage(side);
+        const lift = Tokens.arriveDistance / 2;
+        const at = way.mapToItem(side, way.width / 2, 1);
+        verify(at.x > left && at.y > from, "premise: it is on its way in the band");
+        fuzzyCompare(standing.pixel(at.x, at.y), Tokens.color.focus, 1);
+        fuzzyCompare(rising.pixel(at.x, at.y + lift), Tokens.color.focus, 1, "as far below its place as the part");
+        verify(!Qt.colorEqual(rising.pixel(at.x, at.y), Tokens.color.focus), "and none is left at its place");
+        keyRelease(Qt.Key_Right);
+        letTheWavesEnd(bands);
+    }
+
+    // From the first tile of the grid to the next, held half its way.
+    function ringOnItsWay(): var {
+        control("soundTile").forceActiveFocus();
+        keyPress(Qt.Key_Right);
+        const way = findChild(side, "traveller");
+        verify(way.visible);
+        Array.from(way.data).find(child => child instanceof NumberAnimation).pause();
+        way.way = 0.5;
+        return way;
+    }
+
+    function test_a_ring_on_its_way_lands_where_the_tile_stands_after_the_grid_has_grown() {
+        giveSound(controls);
+        giveBattery(controls);
+        testCase.height = 960;
+        scene.height = 900;
+        Prefs.motion = "on";
+        side.show(0);
+        findChild(side, "passage").complete();
+        const way = ringOnItsWay();
+        const ring = way.to;
+        const panel = findChild(side, "panel");
+        const before = ring.mapToItem(panel, 0, 0).x;
+        giveBluetooth(controls);
+        waitForFrame(side);
+        const now = ring.mapToItem(panel, 0, 0);
+        verify(Math.abs(now.x - before) > 10, "premise: its tile stands elsewhere");
+        way.way = 1;
+        fuzzyCompare(way.x, now.x, 0.01);
+        fuzzyCompare(way.y, now.y, 0.01);
+        keyRelease(Qt.Key_Right);
+    }
+
     function test_a_press_meets_a_part_where_it_will_stand_before_it_has_risen_data() {
         return [{ tag: "mouse", finger: false }, { tag: "finger", finger: true }];
     }

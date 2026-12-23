@@ -106,7 +106,7 @@ Item {
     // Focus the keyboard gives shows the whole of a cut label at once; focus a pointer gave does not (`:focus-visible`,
     // rekta.js:3499).
     onActiveFocusChanged: {
-        if (activeFocus && KeyboardHand.brings())
+        if (activeFocus && KeyboardHand.leads)
             labelTip.show();
         else
             Tips.leave(words);

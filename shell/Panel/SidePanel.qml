@@ -510,5 +510,7 @@ FocusScope {
         headHeight: scroller.y
     }
 
-    InputWatch {}
+    InputWatch {
+        ground: panel
+    }
 }

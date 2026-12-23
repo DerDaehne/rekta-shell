@@ -9,6 +9,9 @@ Item {
     readonly property Item focused: Window.activeFocusItem
     // The control that last had the focus: a window that comes back only hands it back.
     property Item lastFocus: null
+    // What the ring under way is drawn on. A host that shows a picture of itself as it comes in puts it into that picture,
+    // so the ring moves with the part it stands on.
+    property Item ground: watch
 
     // Each press, at `at` in its parent, for a host that has more to do on it.
     signal pressed(point at)
@@ -42,13 +45,17 @@ Item {
 
         property FocusRing from: null
         property FocusRing to: null
+        // Where a ring turned on its way was, which it goes on from (rekta.js travel(), :5140).
+        property var turned: null
         property real way: 0
 
         function start(from: FocusRing, to: FocusRing) {
             // Every window's watch hears of it.
             if (to.Window.window !== watch.Window.window)
                 return;
+            const stood = going.running && from === traveller.to ? { x, y, width, height } : null;
             land();
+            turned = stood;
             traveller.from = from;
             traveller.to = to;
             to.travelling = true;
@@ -59,7 +66,7 @@ Item {
             going.stop();
             if (to)
                 to.travelling = false;
-            from = to = null;
+            from = to = turned = null;
         }
 
         function follow() {
@@ -67,8 +74,8 @@ Item {
                 land();
                 return;
             }
-            const a = from.mapToItem(watch, 0, 0, from.width, from.height);
-            const b = to.mapToItem(watch, 0, 0, to.width, to.height);
+            const a = turned ?? from.mapToItem(parent, 0, 0, from.width, from.height);
+            const b = to.mapToItem(parent, 0, 0, to.width, to.height);
             const between = (start, end) => start + (end - start) * way;
             x = between(a.x, b.x);
             y = between(a.y, b.y);
@@ -77,6 +84,8 @@ Item {
         }
 
         objectName: "traveller"
+        parent: watch.ground
+        z: watch.z
         visible: going.running && to !== null && to.stands
         color: "transparent"
         border.width: to?.border.width ?? 0
@@ -94,6 +103,15 @@ Item {
             easing.type: Easing.Bezier
             easing.bezierCurve: Tokens.easeBase
             onFinished: traveller.land()
+        }
+    }
+
+    // A surface that shows again is a new one: focus on the same control as before is a fresh move.
+    Connections {
+        target: watch.Window.window
+
+        function onVisibleChanged() {
+            watch.lastFocus = null;
         }
     }
 
