@@ -442,8 +442,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 - Build, install test, `rekta-update` and the Fedora VM use only `fedora` and `updates`, never `updates-testing`: it
   carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
   Qt minor that comes after a release is not met by it: `rekta-update` says so in one sentence and changes nothing
-  until a release built against that Qt is out. Whether `dnf upgrade` holds Qt back until then is untried (a scheduled
-  rebuild at Fedora's Qt jumps is not set up yet).
+  until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of
@@ -481,6 +480,17 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   secrets stand only in the one step's `env`; the script writes `~/.config/copr` itself (mode 600) and never prints a value.
   `ci-copr-builds-quickshell-before-rekta-shell` proves it with stand-ins for `dnf` and `copr-cli`. A failure in the job
   leaves the release as it is.
+- A release runs only on the KWin and Qt minor it was built against, and rekta-shell's `Release` names both
+  (`1.qt<minor>.kwin<version>%{?dist}`), so a rebuild of the same sources is a newer package for dnf and still sorts below
+  the next release. `.github/workflows/copr-rebuild.yml` (daily and "Run workflow") keeps the newest GitHub release
+  installable without anyone releasing: `packaging/fedora/ci-rebuild.sh stale` compares the names of its files with what
+  `fedora` and `updates` offer (the only state), and when they differ calls `rpm.yml` with the release's tag, which builds
+  that tag's sources and runs the same install test; only then `ci-rebuild.sh publish` puts the newer RPMs into the
+  release, renews `SHA256SUMS` and removes what they replace, and the `copr` job follows. It needs no COPR secrets. A new
+  KWin series (6.8 to 6.9) needs a new spec: it only warns. A release from before the names carried the mark is left
+  alone. `release.sh` does not count this workflow's runs. `ci-rebuild-replaces-what-fedora-left-behind` proves it with
+  stand-ins for `gh` and `docker`. ponytail: a failed rebuild is tried again every day, and a failed COPR build of a
+  rebuild is re-run by hand ("Re-run failed jobs"). GitHub switches scheduled workflows off after 60 days without activity.
 - The shell knows its version from the spec's `Version` alone: CMake takes the base for `project(VERSION)` and the
   tag-form string for `REKTA_VERSION`, which the starters use for `rekta-shell --version` and put into the
   environment; the shell logs `rekta-shell <version>` at start and offers it as the property `ShellVersion` of

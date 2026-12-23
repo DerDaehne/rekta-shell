@@ -4,7 +4,10 @@ Version:        0.1.5^20261222.1433git082e33a
 %global tag_version %(echo %{version} | tr '^' + | sed 's/git/./')
 # The build directory and tarball keep to characters QUrl leaves alone: it encodes the "^" of a snapshot, so a path holding one no longer names the file
 %global safe_version %(echo %{version} | sed 's/[^A-Za-z0-9._-]/./g')
-Release:        1%{?dist}
+# A release runs only on the KWin and the Qt minor it was built against, and names both: a rebuild of the same sources
+# against newer ones is then a newer package for dnf, which otherwise would hold KWin back.
+%global qt_tag %(echo %{?_qt6_version} | cut -d. -f1,2 | tr -d .)
+Release:        1.qt%{qt_tag}%{?_kwin_version:.kwin%{_kwin_version}}%{?dist}
 Summary:        Desktop shell for KDE Plasma 6 that follows Rekta Design
 
 License:        MIT AND CC-BY-4.0

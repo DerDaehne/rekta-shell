@@ -11,9 +11,9 @@ for rpm in *.rpm; do
 	*) set -- "$@" "$rpm" ;;
 	esac
 done
-# The newest Fedora release sorts last, in each package's names.
+# The newest Fedora release, by its number: the releases before it differ in their Qt and KWin.
 for package in quickshell rekta-shell; do
-	for srpm in "$package"-[0-9]*.src.rpm; do :; done
+	srpm=$(printf '%s\n' "$package"-[0-9]*.src.rpm | sed 's/.*\.fc\([0-9]*\)\.src\.rpm$/\1 &/' | sort -n | tail -n 1 | cut -d' ' -f2-)
 	set -- "$@" "$srpm"
 done
 sha256sum "$@" rekta-update >SHA256SUMS

@@ -1890,6 +1890,8 @@ in
         *'--requires quickshell') cat "$FAKE_REQUIRES" ;;
         *'--requires rekta-shell') exit 1 ;;
         *'%{release}'*quickshell) echo "0.3.2-1.rekta.qt''${FAKE_QT_TAG-612}.fc45" ;;
+        *'%{release}'*rekta-shell) echo "''${FAKE_SHELL_RELEASE-1.qt''${FAKE_QT_TAG-612}.kwin6.8.5.fc45}" ;;
+        *'%{version}'*kwin-libs) printf '%s' 6.8.5 ;;
         *'--qf'*quickshell) echo "''${FAKE_FEDORA_QS:-0.2.1}" ;;
         *'%{version}'*qt6-qtbase) printf '%s' "''${FAKE_QT:-6.12.1}" ;;
         esac
@@ -1949,6 +1951,9 @@ in
         FAKE_QT_TAG= refused "its release names no Qt"
         FAKE_VERSION="Quickshell 0.2.1" refused "it prints another version"
         FAKE_REPOS=$PWD/repos.copr refused "a COPR is listed"
+        FAKE_SHELL_RELEASE=1.fc45 refused "the shell names no Qt and no KWin"
+        FAKE_SHELL_RELEASE=1.qt612.kwin6.8.4.fc45 refused "the shell names another KWin"
+        FAKE_SHELL_RELEASE=1.qt611.kwin6.8.5.fc45 refused "the shell names another Qt"
 
         # a Fedora whose Quickshell is not 0.2 has nothing to replace: the test stops before installing and says so
         FAKE_FEDORA_QS=0.3.2 run
@@ -2080,14 +2085,190 @@ in
         calls_nothing
         if sh $script build srpms > /dev/null 2>&1; then echo "ci-copr.sh ran without a chroot" >&2; exit 1; fi
 
-        # the job runs for release tags after the release, one at a time, for the Fedoras of the matrix, and only its step gets the secrets
+        # the job runs after the release or its rebuild, one at a time, for the Fedoras of the matrix, and only its step gets the secrets
         copr=$(sed -n '/^  copr:/,$p' $workflow)
-        for line in "if: startsWith(github.ref, 'refs/tags/v')" "needs: [releases, release]" "timeout-minutes: 120" "group: copr" \
+        for line in "!cancelled() && (needs.release.result == 'success' || needs.republish.outputs.published == 'true')" "needs: [releases, release, republish]" "timeout-minutes: 120" "group: copr" \
           "cancel-in-progress: false" "join(fromJSON(needs.releases.outputs.fedora), ' ')" 'for n in $FEDORA; do set -- "$@" "fedora-$n-x86_64"; done' 'sh packaging/fedora/ci-copr.sh build rpms "$@"'; do
           printf '%s\n' "$copr" | grep -F -- "$line"
         done
         test "$(printf '%s\n' "$copr" | grep -c 'secrets\.')" = 2
         if printf '%s\n' "$copr" | sed -n '/- name: Build in COPR/q;p' | grep -F 'secrets.'; then exit 1; fi
+        touch $out
+      '';
+
+  # The daily rebuild: it runs when Fedora offers another KWin patch or Qt minor than the newest release names, only warns
+  # for another KWin series, puts only newer builds into the release, leaves it whole for rekta-update at every step, and
+  # does nothing the second time. gh is a stand-in that keeps the release in a directory, docker one that answers for Fedora.
+  ci-rebuild-replaces-what-fedora-left-behind =
+    pkgs.runCommand "rekta-shell-ci-rebuild-replaces-what-fedora-left-behind" { }
+      ''
+        mkdir -p bin packaging remote built
+        cp ${../packaging/fedora/ci-rebuild.sh} packaging/ci-rebuild.sh
+        cp ${../packaging/fedora/ci-release-assets.sh} packaging/ci-release-assets.sh
+        cat > bin/gh <<'STUB'
+        #!/bin/sh
+        echo "gh $*" >> "$CALLS"
+        remote=''${REMOTE:?}
+        case "$2" in
+        list) echo v1.0 ;;
+        view) ls "$remote" ;;
+        download) cp "$remote"/* "$5" ;;
+        upload)
+          shift 3
+          clobber=
+          for file; do [ "$file" != --clobber ] || clobber=1; done
+          for file; do
+            [ "$file" != --clobber ] || continue
+            if [ -e "$remote/''${file##*/}" ] && [ -z "$clobber" ]; then echo "asset exists" >&2; exit 1; fi
+            cp "$file" "$remote/"
+          done
+          ;;
+        delete-asset)
+          asset=''${4:?}
+          if [ "$asset" = "$FAKE_DIE_AT" ]; then exit 1; fi
+          rm "''${remote:?}/''${asset:?}"
+          ;;
+        esac
+        STUB
+        cat > bin/docker <<'STUB'
+        #!/bin/sh
+        echo "docker $*" >> "$CALLS"
+        case "$*" in
+        *fedora:44*) printf 'kwin-libs %s\nqt6-qtbase %s\n' "$KWIN44" "$QT" ;;
+        *) printf 'kwin-libs 6.8.3\nkwin-libs %s\nqt6-qtbase %s\n' "$KWIN45" "$QT" ;;
+        esac
+        STUB
+        chmod +x bin/*
+        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log REMOTE=$PWD/remote GITHUB_OUTPUT=$PWD/output FAKE_DIE_AT=
+
+        # the RPMs of a build for one Fedora: rpms <dir> <fedora> <qt> <kwin>
+        rpms() {
+          for package in rekta-shell-1.0 rekta-shell-fonts-1.0; do touch "$1/$package-1.qt$3.kwin$4.fc$2.x86_64.rpm"; done
+          echo "$2 $3" > "$1/quickshell-0.3.2-1.rekta.qt$3.fc$2.x86_64.rpm"
+          touch "$1/rekta-shell-1.0-1.qt$3.kwin$4.fc$2.src.rpm" "$1/quickshell-0.3.2-1.rekta.qt$3.fc$2.src.rpm"
+        }
+        release() {
+          rm -rf ./remote ./built
+          mkdir remote built
+          rpms built 44 612 6.8.5
+          rpms built 45 612 6.8.5
+          echo update > built/rekta-update
+          sh packaging/ci-release-assets.sh built > assets 2> /dev/null
+          while read -r name; do cp "built/$name" remote/; done < assets
+          rm -rf ./built
+          mkdir built
+          export KWIN44=6.8.5 KWIN45=6.8.5 QT=6.12.1
+        }
+        stale() {
+          : > output
+          sh packaging/ci-rebuild.sh stale > stale.log
+        }
+        needs_rebuild() { stale; grep -Fx tag=v1.0 output; }
+        needs_nothing() { stale; test ! -s output; }
+        build() {
+          rm -rf ./built
+          mkdir built
+          rpms built 44 "$1" "$KWIN44"
+          rpms built 45 "$1" "$KWIN45"
+        }
+        publish() {
+          : > output
+          : > calls.log
+          sh packaging/ci-rebuild.sh publish v1.0 built > publish.log
+        }
+        # what rekta-update relies on: one RPM of each package per Fedora, and SHA256SUMS over exactly the release's files
+        whole() {
+          (cd remote && sha256sum --check --quiet SHA256SUMS)
+          test "$(cd remote && ls | grep -vx SHA256SUMS | sort)" = "$(sed 's/^[0-9a-f]*  //' remote/SHA256SUMS | sort)"
+          test -z "$(ls remote | grep -v src | sed 's/-[^-]*-[^-]*\.\(fc[0-9]*\)\./ \1./' | sort | uniq -d)"
+          test "$(ls remote/*.src.rpm | wc -l)" = 2
+        }
+
+        release
+        whole
+        needs_nothing
+        grep -Fx "nothing to rebuild for release v1.0" stale.log
+        grep -F "registry.fedoraproject.org/fedora:44 dnf" calls.log
+        grep -F "registry.fedoraproject.org/fedora:45 dnf" calls.log
+
+        # a new KWin patch on one Fedora: its rekta-shell is replaced, the other Fedora's and Quickshell stay as they are
+        export KWIN45=6.8.10
+        needs_rebuild
+        build 612
+        echo rebuilt > built/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm
+        publish
+        grep -Fx published=true output
+        whole
+        test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.10.fc45.x86_64.rpm
+        test -e remote/rekta-shell-fonts-1.0-1.qt612.kwin6.8.10.fc45.x86_64.rpm
+        test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.10.fc45.src.rpm
+        test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.5.fc44.x86_64.rpm
+        test ! -e remote/rekta-shell-1.0-1.qt612.kwin6.8.5.fc45.x86_64.rpm
+        test "$(cat remote/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm)" = "45 612"
+        # nothing is published twice
+        needs_nothing
+        publish
+        test ! -s output
+        grep -F "gave nothing the release does not have" publish.log
+        if grep -E "release (upload|delete-asset)" calls.log; then exit 1; fi
+
+        # a new Qt minor
+        release
+        export QT=6.13.0
+        needs_rebuild
+        build 613
+        publish
+        whole
+        test -e remote/quickshell-0.3.2-1.rekta.qt613.fc45.x86_64.rpm
+        test ! -e remote/quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm
+        needs_nothing
+
+        # a mirror behind gives an older build, which replaces nothing
+        release
+        export KWIN45=6.8.4
+        build 612
+        publish
+        test ! -s output
+        test -e remote/rekta-shell-1.0-1.qt612.kwin6.8.5.fc45.x86_64.rpm
+        test ! -e remote/rekta-shell-1.0-1.qt612.kwin6.8.4.fc45.x86_64.rpm
+
+        # another KWin series needs a new spec
+        release
+        export KWIN44=6.9.0 KWIN45=6.9.0
+        needs_nothing
+        grep -F "::warning::Fedora 45 has KWin 6.9.0, release v1.0 is written for KWin 6.8" stale.log
+
+        # a release made before releases named their KWin is left alone, or it would be rebuilt every day
+        release
+        rm ./remote/rekta-shell-*
+        touch remote/rekta-shell-1.0-1.fc45.x86_64.rpm
+        export KWIN45=6.8.10
+        needs_nothing
+        grep -F "::notice::Fedora 45: release v1.0 was made before" stale.log
+
+        # a run that dies while it removes the old files is finished by the next one
+        release
+        export KWIN45=6.8.10
+        build 612
+        FAKE_DIE_AT=rekta-shell-fonts-1.0-1.qt612.kwin6.8.5.fc45.x86_64.rpm
+        if publish; then exit 1; fi
+        FAKE_DIE_AT=
+        needs_rebuild
+        publish
+        whole
+        needs_nothing
+
+        # the workflow: daily and by hand, one at a time, the release's own build and install test, publishing after both
+        workflow=${../.github/workflows/copr-rebuild.yml}
+        for line in "- cron:" "workflow_dispatch:" "group: copr-rebuild" "run: sh packaging/fedora/ci-rebuild.sh stale" \
+          "if: needs.check.outputs.tag != '''" "uses: ./.github/workflows/rpm.yml" "secrets: inherit"; do
+          grep -F -- "$line" $workflow
+        done
+        republish=$(sed -n '/^  republish:/,/^  copr:/p' ${../.github/workflows/rpm.yml})
+        for line in "if: inputs.tag != '''" "needs: [privacy, shellcheck, build, install-test]" 'sh packaging/fedora/ci-rebuild.sh publish "$TAG" rpms'; do
+          printf '%s\n' "$republish" | grep -F -- "$line"
+        done
+        test "$(grep -cF 'ref: ''${{ inputs.tag }}' ${../.github/workflows/rpm.yml})" = 2
         touch $out
       '';
 
@@ -2266,8 +2447,8 @@ in
                 chmod +x scripts/release.sh
                 printf '#!/bin/sh\nexit 0\n' > scripts/scan-secrets.sh && chmod +x scripts/scan-secrets.sh
                 printf 'notes\n' > "$TMPDIR/notes"
-                # gh as a stand-in that reports every workflow green
-                printf '#!/bin/sh\nprintf "privacy completed success\\nnix completed success\\nrpm completed success\\n"\n' > "$TMPDIR/gh"
+                # gh as a stand-in that reports every workflow green, and a failed rebuild of the last release, which does not count
+                printf '#!/bin/sh\nprintf "privacy completed success\\nnix completed success\\nrpm completed success\\ncopr-rebuild completed failure\\n"\n' > "$TMPDIR/gh"
                 chmod +x "$TMPDIR/gh"; export PATH=$TMPDIR:$PATH
                 git add -A && git commit -qm base && git remote add origin ../origin.git && git push -q origin main
 
@@ -2311,6 +2492,19 @@ in
                 newer "$third" "$second"
                 newer "$newbase" "$third"
                 newer 0.1.6 "$third"
+
+                # a release names the Qt and the KWin it was built against, and a rebuild of it sorts above what it replaces
+                # and below the next release, whatever that one was built against
+                rpmspec -P --define "_qt6_version 6.12.1" --define "_kwin_version 6.8.10" packaging/fedora/rekta-shell.spec 2>/dev/null > "$TMPDIR/expanded"
+                grep -Ex 'Release:[[:space:]]+1\.qt612\.kwin6\.8\.10' "$TMPDIR/expanded"
+                for fc in fc44 fc45; do
+                  newer $first-1.qt612.kwin6.8.5.$fc $first-1.$fc
+                  newer $first-1.qt613.kwin6.8.5.$fc $first-1.qt612.kwin6.8.5.$fc
+                  newer $first-1.qt610.kwin6.8.5.$fc $first-1.qt69.kwin6.8.5.$fc
+                  newer $first-1.qt612.kwin6.8.5.$fc $first-1.qt612.kwin6.8.4.$fc
+                  newer $first-1.qt612.kwin6.8.10.$fc $first-1.qt612.kwin6.8.9.$fc
+                  newer $second-1.qt612.kwin6.8.4.$fc $first-1.qt613.kwin6.8.10.$fc
+                done
 
                 # our Quickshell replaces a third-party build of its version and of the 0.2 series, and gives way to the next one
                 # and a rebuild against a newer Qt (its minor is in the release) replaces the one before it, minors compared as numbers
@@ -2367,6 +2561,16 @@ in
         SHA256SUMS"
                 test "$(wc -l < SHA256SUMS)" -eq 9
                 sha256sum --check SHA256SUMS >/dev/null
+                cd ..
+
+                # the SRPM of the newest Fedora, by number, even when an older one was built against a newer KWin
+                mkdir srpm && cd srpm
+                touch quickshell-0.3.2-1.rekta.qt613.fc44.src.rpm quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm \
+                  rekta-shell-1.0-1.qt612.kwin6.8.6.fc44.src.rpm rekta-shell-1.0-1.qt612.kwin6.8.5.fc45.src.rpm
+                printf update > rekta-update
+                sh ${../packaging/fedora/ci-release-assets.sh} . > "$TMPDIR/assets" 2>/dev/null
+                test "$(grep src "$TMPDIR/assets")" = "quickshell-0.3.2-1.rekta.qt612.fc45.src.rpm
+        rekta-shell-1.0-1.qt612.kwin6.8.5.fc45.src.rpm"
                 cd ..
 
                 # the matrix builds and tests Fedora 44 and 45, builds copy every Quickshell and rekta-shell package but the debug ones, and a release waits for every run

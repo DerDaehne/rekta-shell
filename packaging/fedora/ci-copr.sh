@@ -12,9 +12,9 @@ fail() {
 	exit 1
 }
 
-# Sets newest_srpm to the file of the newest Fedora release, which sorts last, as in ci-release-assets.sh.
+# Sets newest_srpm to the file of the newest Fedora release, by its number, as in ci-release-assets.sh.
 find_srpm() {
-	for newest_srpm in "$1/$2"-[0-9]*.src.rpm; do :; done
+	newest_srpm=$(printf '%s\n' "$1/$2"-[0-9]*.src.rpm | sed 's/.*\.fc\([0-9]*\)\.src\.rpm$/\1 &/' | sort -n | tail -n 1 | cut -d' ' -f2-)
 	[ -e "$newest_srpm" ] || fail "no $2 SRPM in $1"
 }
 

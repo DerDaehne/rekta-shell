@@ -5,6 +5,12 @@ on:
     branches: [main]
     tags: ['v*']
   pull_request:
+  # copr-rebuild.yml: builds the sources of a release again and puts the RPMs into that release
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -45,6 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.tag }}
       - run: sh packaging/fedora/ci-build.sh out
       - name: Name the artifact
         id: name
@@ -70,6 +77,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.tag }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: rekta-shell-*-fc${{ matrix.fedora }}-*
@@ -109,11 +117,39 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "$GITHUB_REF_NAME" --notes-from-tag "${flags[@]}" "${assets[@]}"
 
-  # Builds the release's SRPMs in the project's COPR once the release stands; without credentials it only says so.
+  # The rebuild of a release, from copr-rebuild.yml: the new RPMs replace those built for the older KWin or Qt.
+  republish:
+    if: inputs.tag != ''
+    needs: [privacy, shellcheck, build, install-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: rekta-shell-*
+          path: rpms
+          merge-multiple: true
+      - id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sh packaging/fedora/ci-safe-names.sh rpms
+          sh packaging/fedora/ci-rebuild.sh publish "$TAG" rpms
+
+  # Builds the release's SRPMs in the project's COPR once the release or its rebuild stands; without credentials it only
+  # says so.
   # A failure here leaves the release as it is.
   copr:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [releases, release]
+    if: ${{ !cancelled() && (needs.release.result == 'success' || needs.republish.outputs.published == 'true') }}
+    needs: [releases, release, republish]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     concurrency:

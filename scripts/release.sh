@@ -56,6 +56,8 @@ check_ci_green() {
 	sha=$(git rev-parse HEAD)
 	runs=$(gh run list --commit "$sha" --limit 50 --json name,status,conclusion \
 		--jq '.[] | "\(.name) \(.status) \(.conclusion)"')
+	# the daily rebuild of the last release runs on main's head but says nothing about it
+	runs=$(sed '/^copr-rebuild /d' <<<"$runs")
 	! grep -qv ' completed success$' <<<"$runs" || die "workflows of $sha are not all green: $runs"
 	for name in $required_workflows; do
 		grep -q "^$name completed success$" <<<"$runs" || die "workflow $name has no green run for $sha"

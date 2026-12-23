@@ -1,0 +1,41 @@
+# Rebuilds the newest release when Fedora's stable updates have another KWin or Qt than its RPMs were built for, and
+# publishes only what passed the same build and install test as the release. Runs daily; by hand: "Run workflow".
+name: copr-rebuild
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copr-rebuild
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.stale.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: stale
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: sh packaging/fedora/ci-rebuild.sh stale
+
+  rebuild:
+    needs: check
+    if: needs.check.outputs.tag != ''
+    uses: ./.github/workflows/rpm.yml
+    with:
+      tag: ${{ needs.check.outputs.tag }}
+    # the release job gets this to change the release; every other job of rpm.yml stays read-only
+    permissions:
+      contents: write
+    secrets: inherit
