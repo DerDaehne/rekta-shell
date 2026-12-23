@@ -484,13 +484,15 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   (`1.qt<minor>.kwin<version>%{?dist}`), so a rebuild of the same sources is a newer package for dnf and still sorts below
   the next release. `.github/workflows/copr-rebuild.yml` (daily and "Run workflow") keeps the newest GitHub release
   installable without anyone releasing: `packaging/fedora/ci-rebuild.sh stale` compares the names of its files with what
-  `fedora` and `updates` offer (the only state), and when they differ calls `rpm.yml` with the release's tag, which builds
+  `fedora` and `updates` offer, and when they differ calls `rpm.yml` with the release's tag, which builds
   that tag's sources and runs the same install test; only then `ci-rebuild.sh publish` puts the newer RPMs into the
-  release, renews `SHA256SUMS` and removes what they replace, and the `copr` job follows. It needs no COPR secrets. A new
+  release, renews `SHA256SUMS` and removes what they replace, and the `copr` job follows. From the first change until the
+  COPR build is done the release holds the file `rebuild-unfinished` (`ci-rebuild.sh finish` removes it): while it is there
+  the next run does the rebuild again, so a run that broke off anywhere is finished. It needs no COPR secrets. A new
   KWin series (6.8 to 6.9) needs a new spec: it only warns. A release from before the names carried the mark is left
   alone. `release.sh` does not count this workflow's runs. `ci-rebuild-replaces-what-fedora-left-behind` proves it with
-  stand-ins for `gh` and `docker`. ponytail: a failed rebuild is tried again every day, and a failed COPR build of a
-  rebuild is re-run by hand ("Re-run failed jobs"). GitHub switches scheduled workflows off after 60 days without activity.
+  stand-ins for `gh` and `docker`. ponytail: a failed rebuild or COPR build is tried again every day, without a limit.
+  GitHub switches scheduled workflows off after 60 days without activity.
 - The shell knows its version from the spec's `Version` alone: CMake takes the base for `project(VERSION)` and the
   tag-form string for `REKTA_VERSION`, which the starters use for `rekta-shell --version` and put into the
   environment; the shell logs `rekta-shell <version>` at start and offers it as the property `ShellVersion` of
