@@ -5,8 +5,11 @@
 # lock screen asks the shell with. Set here, the package name reaches the greeter alone; in the user manager the
 # logout greeter would look for it too and find nothing.
 if [ "${XDG_SESSION_DESKTOP:-}" = rekta ]; then
+  # Installed only with the tiling option.
+  tiling=":@REKTA_KWIN_DATA_DIR@/kwin-tiling"
+  [ -d "${tiling#:}" ] || tiling=
   export XDG_DATA_DIRS="@REKTA_KWIN_DATA_DIR@:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
-  export XDG_CONFIG_DIRS="@REKTA_KWIN_DATA_DIR@/kwin:${XDG_CONFIG_DIRS:-/etc/xdg}"
+  export XDG_CONFIG_DIRS="@REKTA_KWIN_DATA_DIR@/kwin$tiling:${XDG_CONFIG_DIRS:-/etc/xdg}"
   export QT_PLUGIN_PATH="@REKTA_KWIN_PLUGIN_DIR@${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
   export QML_IMPORT_PATH="@REKTA_SHELL_DIR@:@REKTA_QML_DIR@${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
   export QT_QUICK_CONTROLS_STYLE=org.kde.desktop

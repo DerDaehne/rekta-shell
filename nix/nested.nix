@@ -74,13 +74,14 @@ writeShellApplication {
   text = ''
     usage() {
       echo "usage: rekta-nested [--window] [--outputs N] [--size WIDTHxHEIGHT] [--background solid|rekta|sky] [--touch-edges]" >&2
-      echo "                    [--state FILE [--wait-ready] [--timeout SECONDS]] [--a11y] [--kwinrc FILE]" >&2
+      echo "                    [--state FILE [--wait-ready] [--timeout SECONDS]] [--a11y] [--kwinrc FILE] [--tiling]" >&2
       echo "  --touch-edges  let KWin take touch screen edges (it then also runs global shortcuts, on the session's own bus)" >&2
       echo "  --state FILE   keep the session's state as JSON in FILE while the session runs (not directly in /tmp or \$TMPDIR)" >&2
       echo "  --wait-ready   run the session detached and return once its shell and effects stand (needs --state)" >&2
       echo "  --timeout S    stop the session if it is not ready after S seconds (default 120)" >&2
       echo "  --a11y         add an accessibility bus of the session's own, for AT-SPI probes" >&2
       echo "  --kwinrc FILE  start with FILE as the session's own ~/.config/kwinrc, to see what a person's KWin settings do" >&2
+      echo "  --tiling       tile the windows with Krohnkite, as the tiling option does" >&2
       exit 2
     }
 
@@ -95,6 +96,7 @@ writeShellApplication {
     timeout=120
     a11y=false
     kwinrc=""
+    tiling=false
     original_args=("$@")
     while [ $# -gt 0 ]; do
       case "$1" in
@@ -108,6 +110,7 @@ writeShellApplication {
         --timeout) timeout="''${2:?}"; shift 2 ;;
         --a11y) a11y=true; shift ;;
         --kwinrc) kwinrc="$(realpath "''${2:?}")"; shift 2 ;;
+        --tiling) tiling=true; shift ;;
         *) usage ;;
       esac
     done
@@ -185,6 +188,13 @@ writeShellApplication {
     # The rekta session's KWin parts, laid out as in the package and added as their own XDG dirs: effects under
     # rekta-kwin/kwin/effects, the kwinrc defaults (beneath the user's own) in rekta-kwin/kwin.
     ln -s "$kwin_dir" "$home/rekta-kwin/kwin"
+    config_dirs="$home/rekta-kwin/kwin"
+    tiling_data="" tiling_qml=""
+    if [ "$tiling" = true ]; then
+      config_dirs="$config_dirs:${../kwin/tiling}"
+      tiling_data=":${kdePackages.krohnkite}/share"
+      tiling_qml=":${kdePackages.plasma-workspace}/lib/qt-6/qml"
+    fi
     session=(
       PATH="${
         lib.makeBinPath [
@@ -203,9 +213,9 @@ writeShellApplication {
       XDG_STATE_HOME="$home/.local/state"
       XDG_CACHE_HOME="$home/.cache"
       XDG_RUNTIME_DIR="$home/runtime"
-      XDG_CONFIG_DIRS="$home/rekta-kwin/kwin"
+      XDG_CONFIG_DIRS="$config_dirs"
       # The backgrounds as the modules install them, so the ground "sky" is there.
-      XDG_DATA_DIRS="$home/rekta-kwin:${kdePackages.kwin}/share:${rekta-shell}/share:${rekta-backgrounds}/share"
+      XDG_DATA_DIRS="$home/rekta-kwin:${kdePackages.kwin}/share:${rekta-shell}/share:${rekta-backgrounds}/share$tiling_data"
       LANG="''${LANG:-C.UTF-8}"
       # The rekta session's name, which the shell checks before it takes over names of Plasma's.
       XDG_SESSION_DESKTOP=rekta
@@ -350,7 +360,7 @@ writeShellApplication {
     echo "rekta-nested: shell from $shell_dir, HOME $home"
     # The effects and the window switcher take their values from the shell's Rekta module, and KWin's animation speed
     # through KDE's Kirigami units; the switcher reads the shell's look through its D-Bus module, as libexec/rekta-kwin has it.
-    env -i "''${session[@]}" "''${host_display[@]}" QML_IMPORT_PATH="$shell_dir:${rekta-shell}/lib/qt-6/qml" QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
+    env -i "''${session[@]}" "''${host_display[@]}" QML_IMPORT_PATH="$shell_dir:${rekta-shell}/lib/qt-6/qml$tiling_qml" QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
       QT_PLUGIN_PATH=${rekta-shell}/lib/rekta-kwin/plugins kwin_wayland "''${backend[@]}" --socket "$socket" \
       --width "''${size%x*}" --height "''${size#*x}" --output-count "$outputs" \
       --no-lockscreen "''${global_shortcuts[@]}" --no-kactivities \

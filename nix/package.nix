@@ -14,6 +14,8 @@
   gnugrep,
   # Settings from the Nix configuration, which the shell takes as its defaults; the user's settings.json wins over them.
   defaults ? { },
+  # The tiling option: null leaves it out, a set switches Krohnkite on in the rekta session with these [Script-krohnkite] keys.
+  tiling ? null,
 }:
 
 # The QML is written against Quickshell 0.3; a new minor or major must be adopted on purpose.
@@ -31,6 +33,16 @@ let
   sameQt = lib.all (qtLibrary: lib.elem (lib.getDev qtLibrary) quickshell.buildInputs) qtLibraries;
   defaultsFile = "${placeholder "out"}/share/rekta-shell/defaults.json";
   imageFormats = "${kdePackages.qtimageformats}/lib/qt-6/plugins";
+  # KConfig reads a backslash as an escape and a line as one entry.
+  krohnkiteSettings =
+    settings:
+    lib.generators.toINI {
+      mkKeyValue = lib.generators.mkKeyValueDefault {
+        mkValueString =
+          value:
+          lib.replaceStrings [ "\\" "\n" ] [ "\\\\" "\\n" ] (lib.generators.mkValueStringDefault { } value);
+      } "=";
+    } { Script-krohnkite = settings; };
 in
 assert lib.assertMsg sameQt
   "rekta-shell's modules are built against another Qt than Quickshell ${quickshell.version}";
@@ -91,6 +103,10 @@ stdenv.mkDerivation {
   postInstall = ''
     ${lib.optionalString (defaults != { }) ''
       echo ${lib.escapeShellArg (builtins.toJSON defaults)} > ${defaultsFile}
+    ''}
+    ${lib.optionalString (tiling != null) ''
+      install -Dm644 ${../kwin/tiling/kwinrc} $out/share/rekta-kwin/kwin-tiling/kwinrc
+      echo ${lib.escapeShellArg (krohnkiteSettings tiling)} >> $out/share/rekta-kwin/kwin-tiling/kwinrc
     ''}
     # Only this wrapper lets the shell start apps for real; run from a checkout it only logs them. Qt reads the picture of
     # the ground "sky", a WebP, only through the plugin of qtimageformats, which Quickshell does not bring.

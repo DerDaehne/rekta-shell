@@ -20,11 +20,34 @@ in
       type = lib.types.package;
       # Built with this system's nixpkgs, so Quickshell shares Qt with its Plasma.
       default = pkgs.callPackage ./with-version.nix {
-        rekta-shell = pkgs.callPackage ./package.nix { defaults = shared.defaultsOf cfg; };
+        rekta-shell = pkgs.callPackage ./package.nix {
+          defaults = shared.defaultsOf cfg;
+          tiling = if cfg.tiling.enable then cfg.tiling.settings else null;
+        };
         suffix = cfg.versionSuffix;
       };
       defaultText = lib.literalExpression "rekta-shell built with this system's pkgs";
       description = "The rekta-shell package; it carries the session, its user units and the plasmashell drop-in.";
+    };
+
+    tiling = {
+      enable = lib.mkEnableOption "tiling in the rekta session with the KWin script Krohnkite; the Plasma session stays as it is, and krohnkiteEnabled=false under [Plugins] in a user's own ~/.config/kwinrc turns it off again. It takes effect with the default package once the module is enabled";
+
+      settings = lib.mkOption {
+        type = lib.types.attrsOf (
+          lib.types.oneOf [
+            lib.types.bool
+            lib.types.int
+            lib.types.float
+            lib.types.str
+          ]
+        );
+        default = { };
+        example = {
+          screenGapBetween = 4;
+        };
+        description = "Krohnkite's own settings, the keys of [Script-krohnkite] in kwinrc, such as gaps or the layout of an output, in the rekta session alone; Krohnkite's contents/config/main.xml lists them. A key in the user's own ~/.config/kwinrc wins. Empty keeps Krohnkite's defaults, which leave no gap.";
+      };
     };
 
     plymouth = {
@@ -69,7 +92,8 @@ in
       environment.systemPackages = [
         cfg.package
         (pkgs.callPackage ./backgrounds.nix { })
-      ];
+      ]
+      ++ lib.optional cfg.tiling.enable pkgs.kdePackages.krohnkite;
       environment.pathsToLink = [
         "/share/sounds"
         "/share/wallpapers"

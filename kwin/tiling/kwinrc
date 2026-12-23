@@ -1,0 +1,5 @@
+# The switch of the tiling option: this file is installed as rekta-kwin/kwin-tiling/kwinrc only with it, and
+# libexec/rekta-kwin puts it on XDG_CONFIG_DIRS only in the rekta session. The key is not locked, so
+# krohnkiteEnabled=false in the person's own ~/.config/kwinrc turns tiling off again.
+[Plugins]
+krohnkiteEnabled=true
