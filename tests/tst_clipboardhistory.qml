@@ -388,6 +388,7 @@ TestCase {
         verify(history.undo(first));
         compare(previews(), ["c", "a"]);
         verify(!history.undo(first), "only once");
+        verify(!history.undo(0), "0 is no removal, not the latest");
         history.forget(first);
         verify(history.undoable, "the other one still waits");
         history.forget(second);

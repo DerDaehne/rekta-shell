@@ -557,6 +557,29 @@ TestCase {
         tryVerify(() => listed().join() === "[zuletzt],gamma,beta,alpha");
     }
 
+    function test_removing_what_is_gone_leaves_an_earlier_removal_alone() {
+        showWith(["alpha", "beta"]);
+        mouseClick(findChild(rowOf("beta"), "remove"));
+        tryCompare(kept, "count", 1);
+        keyClick(Qt.Key_Escape);
+        wait(50);
+        clips.show();
+        clips.remove(987654);
+        compare(undoToast(), null, "nothing was removed, so nothing is said");
+        compare(kept.count, 1);
+        verify(kept.undoable);
+    }
+
+    function test_copying_back_reads_nothing_anew_as_it_closes() {
+        showWith(["alpha", "beta"]);
+        keyClick(Qt.Key_Down);
+        const before = clips.entries;
+        keyClick(Qt.Key_Return);
+        verify(!clips.open);
+        wait(50);
+        verify(clips.entries === before);
+    }
+
     function test_an_undo_handed_on_keeps_only_what_was_left_of_its_time() {
         showWith(["alpha", "beta"]);
         mouseClick(findChild(rowOf("beta"), "remove"));

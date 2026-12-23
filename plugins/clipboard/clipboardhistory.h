@@ -103,9 +103,10 @@ public:
     Q_INVOKABLE qint64 remove(qint64 id);
     // Removes every unpinned entry, as one removal.
     Q_INVOKABLE qint64 clear();
-    // Brings back the entries of a removal that is still in the bin, by default the latest, each at its place. False when
-    // there is none.
-    Q_INVOKABLE bool undo(qint64 removal = 0);
+    // Brings back the entries of the latest removal that is still in the bin, each at its place. False when there is none.
+    Q_INVOKABLE bool undo();
+    // The same for one removal; for 0, which is none, nothing.
+    Q_INVOKABLE bool undo(qint64 removal);
     // Nobody can undo the removal any more: its bytes are freed now.
     Q_INVOKABLE void forget(qint64 removal);
     // False for an unknown entry, one that is pinned, or when `maxPinned` are.

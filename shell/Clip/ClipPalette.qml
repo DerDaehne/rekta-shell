@@ -227,8 +227,12 @@ FocusScope {
 
     // Another removal joins the toast that stands for one, and its undo brings back all of them.
     function remove(key: int) {
+        const removal = history.remove(key);
+        // The entry had gone already.
+        if (removal === 0)
+            return;
         const joins = removals.length > 0 && toasts.open?.key === ClipWords.removalToast(history, removals).key;
-        removals = [...(joins ? removals : []), history.remove(key)];
+        removals = [...(joins ? removals : []), removal];
         toasts.show(ClipWords.removedWords(removals), ClipWords.removalToast(history, removals));
     }
 

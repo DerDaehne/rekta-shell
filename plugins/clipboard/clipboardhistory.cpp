@@ -343,10 +343,15 @@ qint64 ClipboardHistory::clear()
     return bin(std::move(removed));
 }
 
+bool ClipboardHistory::undo()
+{
+    return !m_trash.empty() && undo(m_trash.back().id);
+}
+
 bool ClipboardHistory::undo(qint64 id)
 {
     expire();
-    const auto found = std::find_if(m_trash.rbegin(), m_trash.rend(), [id](const Removal &removal) { return id == 0 || removal.id == id; });
+    const auto found = std::find_if(m_trash.rbegin(), m_trash.rend(), [id](const Removal &removal) { return removal.id == id; });
     if (found == m_trash.rend())
         return false;
     Removal removal = std::move(*found);
