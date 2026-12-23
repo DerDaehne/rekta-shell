@@ -755,16 +755,14 @@ in
   '';
 
   # Wiring no unit test can instantiate: the jobs of programs come to the board only in the rekta session (tst_jobviews.qml
-  # holds what JobViews does), and the board sounds them as it sounds a notification, which a typed `Notification`
-  # argument would turn into null.
+  # holds what JobViews does), and what the board says of a toast and of a failed job reaches the shell's sounds.
   jobs-wiring = pkgs.runCommand "rekta-shell-jobs-wiring" { } ''
     grep -qF 'sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""' ${../shell/services/Notifications.qml}
     grep -qF 'noticeBoard.arrive(job);' ${../shell/services/Notifications.qml}
-    grep -qF 'signal sounding(var notification)' ${../shell/services/Notifications.qml} \
-      && grep -qF 'function arrived(notification: var)' ${../shell/Notices/SoundBoard.qml} || {
-      echo "a sound must take any notification, a job among them, not the typed Notification" >&2
-      exit 1
-    }
+    grep -qF 'onSounding: notification => notifications.sounding(notification)' ${../shell/services/Notifications.qml}
+    grep -qF 'onWorkFailed: notifications.workFailed()' ${../shell/services/Notifications.qml}
+    grep -qF 'onSounding: notification => sounds.board.arrived(notification)' ${../shell/shell.qml}
+    grep -qF 'onWorkFailed: sounds.board.refused()' ${../shell/shell.qml}
     touch $out
   '';
 
