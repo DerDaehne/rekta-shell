@@ -2117,8 +2117,16 @@ in
         case "$2" in
         create) echo "a second release" >&2; exit 1 ;;
         list) echo v1.0 ;;
-        view) ls "$remote" ;;
-        download) cp "$remote"/* "$5" ;;
+        view)
+          case "$*" in
+          *starter*) cat "$STARTERS" ;;
+          *) ls "$remote" ;;
+          esac
+          ;;
+        download)
+          if [ -s "$STARTERS" ]; then echo "an asset cannot be downloaded" >&2; exit 1; fi
+          cp "$remote"/* "$5"
+          ;;
         upload)
           shift 3
           clobber=
@@ -2139,6 +2147,7 @@ in
           asset=''${4:?}
           change || exit 1
           rm "''${remote:?}/''${asset:?}"
+          sed -i "/^$asset\$/d" "$STARTERS"
           ;;
         esac
         STUB
@@ -2151,7 +2160,8 @@ in
         esac
         STUB
         chmod +x bin/*
-        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log REMOTE=$PWD/remote GITHUB_OUTPUT=$PWD/output CHANGES=$PWD/changes FAKE_DIE_AT=
+        export PATH=$PWD/bin:$PATH CALLS=$PWD/calls.log REMOTE=$PWD/remote GITHUB_OUTPUT=$PWD/output CHANGES=$PWD/changes STARTERS=$PWD/starters FAKE_DIE_AT=
+        : > starters
 
         # the RPMs of a build for one Fedora: rpms <dir> <fedora> <qt> <kwin>
         rpms() {
@@ -2300,6 +2310,8 @@ in
             FAKE_DIE_AT=$step
             if daily; then break; fi
             FAKE_DIE_AT=
+            # new files come first and old ones go last: what SHA256SUMS lists is there at every step
+            if [ -e remote/SHA256SUMS ]; then (cd remote && sha256sum --check --quiet SHA256SUMS); fi
             daily
             test "$(state)" = "$(cat want)"
             test -s copr.log
@@ -2318,8 +2330,21 @@ in
           if daily; then exit 1; fi
           FAKE_COPR_FAILS=
           daily
+          # the release was whole already, so it keeps its SHA256SUMS all the time
+          if grep -F "SHA256SUMS --clobber" calls.log; then exit 1; fi
           test "$(state)" = "$(cat want)"
           test "$(runs)" = 1
+
+          # an upload that GitHub left empty gives way to the real file
+          fedora_moves
+          FAKE_DIE_AT=3
+          if daily; then exit 1; fi
+          FAKE_DIE_AT=
+          empty=rekta-shell-1.0-1.qt$qt.kwin$kwin.fc45.x86_64.rpm
+          : > "remote/$empty"
+          echo "$empty" > starters
+          daily
+          test "$(state)" = "$(cat want)"
         done
 
         # the workflow: daily and by hand, one at a time, the release's own build and install test, publishing after both
@@ -2329,11 +2354,12 @@ in
           grep -F -- "$line" $workflow
         done
         republish=$(sed -n '/^  republish:/,/^  copr:/p' ${../.github/workflows/rpm.yml})
-        for line in "if: inputs.tag != '''" "needs: [privacy, shellcheck, build, install-test]" 'sh packaging/fedora/ci-rebuild.sh publish "$TAG" rpms'; do
+        for line in "if: inputs.tag != '''" "needs: [privacy, shellcheck, build, install-test]" 'sh packaging/fedora/ci-rebuild.sh publish "$TAG" rpms' \
+          "contents: write" "sh packaging/fedora/ci-safe-names.sh rpms"; do
           printf '%s\n' "$republish" | grep -F -- "$line"
         done
         finish=$(sed -n '/^  finish:/,$p' ${../.github/workflows/rpm.yml})
-        for line in "needs.copr.result == 'success'" "inputs.tag != '''" "needs: copr" 'sh packaging/fedora/ci-rebuild.sh finish "$TAG"'; do
+        for line in "needs.copr.result == 'success'" "inputs.tag != '''" "needs: copr" "contents: write" 'sh packaging/fedora/ci-rebuild.sh finish "$TAG"'; do
           printf '%s\n' "$finish" | grep -F -- "$line"
         done
         grep -F "if: startsWith(github.ref, 'refs/tags/v') && !inputs.tag" ${../.github/workflows/rpm.yml}

@@ -99,6 +99,13 @@ take() {
 	done
 }
 
+# GitHub can leave an empty asset in the state "starter" when an upload breaks off. It holds its name against a new upload.
+remove_broken_uploads() {
+	for broken in $(gh release view "$1" --json assets --jq '.assets[] | select(.state == "starter") | .name'); do
+		gh release delete-asset "$1" "$broken" --yes
+	done
+}
+
 # Every step leaves the release either consistent or refused by rekta-update's checksum check. The mark goes up before
 # anything changes and old files go last, so a run that died anywhere is finished by the next one.
 publish() {
@@ -106,6 +113,7 @@ publish() {
 	built=$(cd "$2" && pwd)
 	work=$(mktemp -d)
 	trap 'rm -rf "$work"' EXIT
+	remove_broken_uploads "$tag"
 	gh release download "$tag" --dir "$work"
 	# files an earlier run put there but did not list yet are left out of this check
 	[ ! -e "$work/SHA256SUMS" ] || (cd "$work" && sha256sum --check --quiet --ignore-missing SHA256SUMS) ||
@@ -127,10 +135,14 @@ publish() {
 		echo "A rebuild of this release is under way or was broken off; the next daily run finishes it." >"$unfinished"
 		gh release upload "$tag" "$unfinished"
 	fi
-	sha256sum -- *.rpm rekta-update >SHA256SUMS
+	sha256sum -- *.rpm rekta-update >sums
 	# shellcheck disable=SC2086 # file names without blanks
 	[ -z "$upload" ] || gh release upload "$tag" $upload
-	gh release upload "$tag" SHA256SUMS --clobber
+	# --clobber leaves the release without the file for a moment, so an unchanged one stays
+	if ! cmp -s sums SHA256SUMS; then
+		mv sums SHA256SUMS
+		gh release upload "$tag" SHA256SUMS --clobber
+	fi
 	for old in $remove; do
 		gh release delete-asset "$tag" "$old" --yes
 	done
