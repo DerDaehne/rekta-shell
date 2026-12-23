@@ -6057,6 +6057,19 @@ TestCase {
         return findChild(level, "growth");
     }
 
+    // The animation timer's ticks, and its time as a growth started last (watchStarts).
+    property var growthTicks: []
+    property real growthStart: 0
+
+    function lastTick(): real {
+        return growthTicks[growthTicks.length - 1].time;
+    }
+
+    function watchStarts(growth: var) {
+        growthTicks = Glide.ticks(testCase);
+        growth.run.started.connect(() => testCase.growthStart = testCase.lastTick());
+    }
+
     // The box an item shows in `frame`, its transforms included.
     function shownBox(item: var, frame: var): rect {
         return item.mapToItem(frame, 0, 0, item.width, item.height);
@@ -6096,12 +6109,13 @@ TestCase {
         return frames;
     }
 
-    // The growth started on `box` in `fill`, and the item shows the box of the share it has reached: one frame may
-    // already have gone by.
+    // The growth, watched by watchStarts, started on `box` in `fill`, and the item shows the box of the share it has reached:
+    // no more than the timer has gone since. Frames may have gone by, and Qt counts from the tick before the start.
     function verifyStart(growth: var, item: var, frame: var, box: rect, fill: color, what: string) {
         verify(boxesApart(growth.from, box) < 0.01, `${what}: it starts on ${box}, not ${growth.from}`);
         verify(coloursApart(growth.fill, fill) < 1 / 255, `${what}: in ${fill}, not ${growth.fill}`);
-        verify(growth.elapsed < 0.1, `${what}: only just begun`);
+        const gone = (lastTick() - growthStart) / growth.duration;
+        verify(growth.elapsed <= gone + 0.01, `${what}: only just begun, at ${growth.elapsed} of its time after ${gone}`);
         verify(boxesApart(shownBox(item, frame), boxBetween(box, growth.to, growth.progress)) < 0.5, `${what}: shown there`);
     }
 
@@ -6132,6 +6146,7 @@ TestCase {
         const level = findChild(controls, "sound");
         const levels = findChild(side, "levels");
         const growth = growthOf(level);
+        watchStarts(growth);
         const dark = control("dark");
         const scroller = named("scroller");
         scroller.contentY = Math.max(0, scroller.contentHeight - scroller.height);
@@ -6183,6 +6198,7 @@ TestCase {
         verify(level.open);
         Prefs.motion = "on";
         const growth = growthOf(level);
+        watchStarts(growth);
         const grid = ton.parent;
         const rest = Qt.rect(ton.x, ton.y, ton.width, ton.height);
         const levelBox = shownBox(level, grid);
@@ -6229,6 +6245,7 @@ TestCase {
         const levels = findChild(side, "levels");
         const grid = ton.parent;
         const growth = growthOf(level);
+        watchStarts(growth);
         ton.forceActiveFocus(Qt.TabFocusReason);
         keyClick(Qt.Key_Return);
         verify(growth.running);
@@ -6457,6 +6474,7 @@ TestCase {
         const levels = findChild(side, "levels");
         const grid = tile.parent;
         const growth = growthOf(level);
+        watchStarts(growth);
         tile.forceActiveFocus(Qt.TabFocusReason);
         const name = tile.Accessible.name;
         const levelName = level.Accessible.name;
