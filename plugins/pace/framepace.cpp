@@ -4,6 +4,7 @@
 #include <QPointer>
 #include <QQuickWindow>
 #include <QScreen>
+#include <private/qquickwindow_p.h>
 #include <private/qsgrenderloop_p.h>
 
 using namespace std::chrono_literals;
@@ -35,8 +36,16 @@ FramePace::FramePace(QObject *parent)
     connect(&m_withoutFrames, &QTimer::timeout, this, &FramePace::advance);
 }
 
+qint64 FramePace::elapsed() const
+{
+    return qint64(m_now / 1e6);
+}
+
 void FramePace::start()
 {
+    m_clock.start();
+    m_now = 0;
+    m_beats.clear();
     // A little longer than a frame of the slowest screen, so that it never comes between two frames.
     m_withoutFrames.start(std::chrono::ceil<std::chrono::milliseconds>(slowestFrame() * 5 / 4));
     QAnimationDriver::start();
@@ -51,13 +60,18 @@ void FramePace::stop()
 
 void FramePace::advance()
 {
-    m_due = false;
+    stepTo(m_clock.nsecsElapsed());
+}
+
+void FramePace::stepTo(double time)
+{
     if (!isRunning()) {
         return;
     }
     m_withoutFrames.start();
     // A window that came since shows in one of the next frames.
     followAll();
+    m_now = std::max(m_now, time);
     advanceAnimation();
 }
 
@@ -65,24 +79,44 @@ void FramePace::followAll()
 {
     const auto windows = QGuiApplication::allWindows();
     for (QWindow *window : windows) {
-        if (auto *quick = qobject_cast<QQuickWindow *>(window)) {
-            follow(quick);
+        if (qobject_cast<QQuickWindow *>(window) && !window->property("followsPace").toBool()) {
+            window->setProperty("followsPace", true);
+            window->installEventFilter(this);
         }
     }
 }
 
-// The signal comes right before the window hands its scene over, too late to change it: the step waits until then.
-void FramePace::follow(QQuickWindow *window)
+bool FramePace::eventFilter(QObject *watched, QEvent *event)
 {
-    connect(window, &QQuickWindow::afterAnimating, this, &FramePace::frameBegun, Qt::UniqueConnection);
+    if (event->type() != QEvent::UpdateRequest || !isRunning()) {
+        return false;
+    }
+    auto *window = static_cast<QQuickWindow *>(watched);
+    stepTo(beatOf(window));
+    // Drawing clears what the step has changed, so the next frame is asked for once this one is on its way.
+    if (isRunning() && QQuickWindowPrivate::get(window)->dirtyItemList) {
+        QMetaObject::invokeMethod(window, &QWindow::requestUpdate, Qt::QueuedConnection);
+    }
+    return false;
 }
 
-void FramePace::frameBegun()
+// A frame begins a little early or late, as busy as the machine is, but shows at an even pace. So each one counts as one
+// interval of its screen, and an eighth of what the clock says otherwise is made up for. The interval itself follows
+// more slowly, for a screen whose rate varies. Only after a real pause does the beat start anew.
+double FramePace::beatOf(const QQuickWindow *window)
 {
-    if (isRunning() && !m_due) {
-        m_due = true;
-        QMetaObject::invokeMethod(this, &FramePace::advance, Qt::QueuedConnection);
+    Beat &beat = m_beats[window->screen()];
+    const double begun = m_clock.nsecsElapsed();
+    const double late = begun - beat.time - beat.interval;
+    if (beat.interval == 0 || late > 1.5 * beat.interval) {
+        beat = {begun, 1e9 / rateOf(window->screen()), {window}};
+    } else if (beat.drawn.contains(window)) {
+        beat = {beat.time + beat.interval + late / 8, beat.interval + late / 256, {window}};
+    } else {
+        // Another window of the same frame.
+        beat.drawn.insert(window);
     }
+    return beat.time;
 }
 
 PaceByFrames::PaceByFrames(QObject *parent)

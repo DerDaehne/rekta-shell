@@ -16,8 +16,22 @@ TestCase {
     visible: true
 
     property var steps: []
+    property var places: []
+    // Holds every second frame up, as a busy machine would.
+    property bool busy: false
 
     PaceByFrames {}
+
+    function stepped() {
+        const now = Date.now();
+        steps.push(now);
+        places.push(box.x);
+        while (busy && steps.length % 2 === 0 && Date.now() - now < 7) {}
+    }
+
+    function median(values: var): real {
+        return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
+    }
 
     Rectangle {
         id: box
@@ -25,7 +39,7 @@ TestCase {
         width: 20
         height: 20
         color: "black"
-        onXChanged: testCase.steps.push(Date.now())
+        onXChanged: testCase.stepped()
     }
 
     NumberAnimation {
@@ -68,6 +82,19 @@ TestCase {
         compare(box.x, 150);
         const soon = steps.filter((time, i) => i > 0 && time - steps[i - 1] <= 12);
         verify(soon.length > steps.length / 2, `${soon.length} of ${steps.length} steps came sooner than Qt's timer ticks`);
+    }
+
+    function test_steps_stay_even_when_frames_begin_late() {
+        steps = [];
+        places = [];
+        busy = true;
+        move.start();
+        tryCompare(move, "running", false);
+        busy = false;
+        const pixelsPerMs = 150 / move.duration;
+        const passed = places.slice(1).map((x, i) => (x - places[i]) / pixelsPerMs);
+        const apart = median(passed.slice(1).map((ms, i) => Math.abs(ms - passed[i])));
+        verify(apart <= 1.5, `steps differ by ${apart.toFixed(1)} ms from one to the next: ${passed.map(ms => ms.toFixed(0))}`);
     }
 
     function test_an_animation_that_draws_nothing_runs_to_its_end() {
