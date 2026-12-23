@@ -1,9 +1,10 @@
 #pragma once
 
+#include "beat.h"
+
 #include <QAnimationDriver>
 #include <QElapsedTimer>
 #include <QHash>
-#include <QSet>
 #include <QTimer>
 #include <QtQml/qqmlregistration.h>
 #include <atomic>
@@ -30,29 +31,18 @@ public:
 
     void advance() override;
     qint64 elapsed() const override;
-    // Moves the animations on to the frame this window is about to draw. Returns how many steps they took so far.
-    quint64 advanceFor(const QQuickWindow *window);
+    // Moves the animations on to the frame this window is about to draw.
+    void advanceFor(const QQuickWindow *window);
 
 protected:
     void start() override;
 
 private:
-    // The frames of a screen as an even beat, in nanoseconds since the start.
-    struct Beat {
-        double time = 0;
-        double interval = 0;
-        qreal rate = 0;
-        QSet<const QQuickWindow *> drawn;
-        bool onScreen = false;
-    };
-
     void followAll();
     void stepTo(double time);
-    double beatOf(const QQuickWindow *window);
 
     QElapsedTimer m_clock;
     double m_now = 0;
-    quint64 m_steps = 0;
     QHash<const QScreen *, Beat> m_beats;
     // Moves them on while no window draws: before the first frame, during a delay, or with every window covered.
     QTimer m_withoutFrames;
@@ -78,8 +68,6 @@ private:
     FramePace *m_pace;
     // Written by the render thread.
     std::atomic_bool m_drawing = false;
-    quint64 m_step = 0;
-    bool m_moves = false;
     bool m_nextWanted = false;
 };
 

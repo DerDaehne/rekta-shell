@@ -58,10 +58,10 @@ void FramePace::advance()
     stepTo(m_clock.nsecsElapsed());
 }
 
-quint64 FramePace::advanceFor(const QQuickWindow *window)
+void FramePace::advanceFor(const QQuickWindow *window)
 {
-    stepTo(beatOf(window));
-    return m_steps;
+    const QScreen *screen = window->screen();
+    stepTo(m_beats[screen].frame(window, m_clock.nsecsElapsed(), rateOf(screen)));
 }
 
 void FramePace::stepTo(double time)
@@ -69,14 +69,18 @@ void FramePace::stepTo(double time)
     if (!isRunning()) {
         return;
     }
+    // Animations count whole milliseconds, so less would move nothing and the window would ask for no further frame.
+    if (qint64(time / 1e6) <= elapsed()) {
+        if (!m_withoutFrames.isActive()) {
+            m_withoutFrames.start(1ms);
+        }
+        return;
+    }
     // A little longer than a frame of the slowest screen, so that it never comes between two frames.
     m_withoutFrames.start(std::chrono::ceil<std::chrono::milliseconds>(slowestFrame() * 5 / 4));
     // A window that came since shows in one of the next frames.
     followAll();
-    if (time > m_now) {
-        m_now = time;
-        ++m_steps;
-    }
+    m_now = time;
     advanceAnimation();
 }
 
@@ -90,29 +94,6 @@ void FramePace::followAll()
             new WindowFrames(quickWindow, this);
         }
     }
-}
-
-// A frame begins a little early or late, as busy as the machine is, but shows at an even pace. So each one counts as one
-// interval of its screen, and an eighth of what the clock says otherwise is made up for. The interval itself follows
-// more slowly, for a screen whose rate varies. Only after a real pause, or once the screen has another rate, does the
-// beat start anew: from the second frame on, as the first one begins at once and only the next waits for the screen.
-double FramePace::beatOf(const QQuickWindow *window)
-{
-    Beat &beat = m_beats[window->screen()];
-    const double begun = m_clock.nsecsElapsed();
-    const double late = begun - beat.time - beat.interval;
-    const qreal rate = rateOf(window->screen());
-    if (beat.rate != rate || late > 1.5 * beat.interval) {
-        beat = {begun, 1e9 / rate, rate, {window}, false};
-    } else if (!beat.drawn.contains(window) && late < -beat.interval / 2) {
-        // Another window of the same frame.
-        beat.drawn.insert(window);
-    } else if (!beat.onScreen) {
-        beat = {begun, beat.interval, rate, {window}, true};
-    } else {
-        beat = {beat.time + beat.interval + late / 8, beat.interval + late / 256, rate, {window}, true};
-    }
-    return beat.time;
 }
 
 WindowFrames::WindowFrames(QQuickWindow *window, FramePace *pace)
@@ -136,14 +117,9 @@ bool WindowFrames::eventFilter(QObject *, QEvent *event)
         m_nextWanted = true;
         return true;
     }
-    const quint64 step = m_pace->advanceFor(m_window);
-    // No step since the last frame, because another screen's frame was ahead, says nothing about this window.
-    if (step != m_step) {
-        m_step = step;
-        m_moves = QQuickWindowPrivate::get(m_window)->dirtyItemList;
-    }
+    m_pace->advanceFor(m_window);
     // Drawing clears what the step has changed, so the next frame is asked for once this one is on its way.
-    m_nextWanted = m_moves && m_pace->isRunning();
+    m_nextWanted = m_pace->isRunning() && QQuickWindowPrivate::get(m_window)->dirtyItemList;
     // For a render loop that draws without telling when.
     QMetaObject::invokeMethod(this, &WindowFrames::askForNext, Qt::QueuedConnection);
     return false;

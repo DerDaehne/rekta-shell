@@ -11,7 +11,7 @@ qt_standard_project_setup(REQUIRES 6.8)
 qt_add_qml_module(rektashellpace
     URI RektaShell.Pace
     PLUGIN_TARGET rektashellpace
-    SOURCES framepace.cpp framepace.h
+    SOURCES beat.h framepace.cpp framepace.h
 )
 target_link_libraries(rektashellpace PRIVATE Qt6::Gui Qt6::Quick Qt6::QuickPrivate)
 

@@ -39,6 +39,12 @@ TestCase {
         while (busy && steps.length % 2 === 0 && Date.now() - now < 7) {}
     }
 
+    // Until the frame asked for just before is due, while the animation is still on its way to start.
+    function holdUp() {
+        const begun = Date.now();
+        while (Date.now() - begun < 8) {}
+    }
+
     function median(values: var): real {
         return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
     }
@@ -79,6 +85,16 @@ TestCase {
         from: 0
         to: 1
         duration: 200
+    }
+
+    NumberAnimation {
+        id: unseenLast
+
+        target: unseen
+        property: "value"
+        from: 0
+        to: 1
+        duration: 400
     }
 
     SequentialAnimation {
@@ -130,16 +146,39 @@ TestCase {
         verify(took >= 290 && took < 400, `300 ms took ${took} ms`);
     }
 
-    function test_an_animation_takes_its_first_step_at_once() {
+    // Offscreen the frames come faster than the screen claims, so they leave the animations ahead of the clock.
+    function test_an_animation_goes_on_once_the_window_draws_no_more() {
+        unseen.value = 0;
+        move.start();
+        unseenLast.start();
+        frames = 0;
+        tryVerify(() => testCase.frames > 10);
+        move.stop();
+        tryCompare(unseenLast, "running", false, 2000);
+        compare(unseen.value, 1);
+    }
+
+    function test_an_animation_takes_its_first_step_at_once_data() {
+        return [
+            { tag: "in a window at rest", frameDue: false },
+            { tag: "with a frame of the window due at the same moment", frameDue: true }
+        ];
+    }
+
+    function test_an_animation_takes_its_first_step_at_once(data) {
         const waited = [];
         for (let i = 0; i < 9; i++) {
             wait(50);
             unseen.value = 0;
             unseen.changedAt = 0;
+            if (data.frameDue) {
+                testCase.Window.window.requestUpdate();
+                Qt.callLater(testCase.holdUp);
+            }
             const begun = Date.now();
             unseenFade.start();
             tryVerify(() => unseen.changedAt > 0, 1000);
-            waited.push(unseen.changedAt - begun);
+            waited.push(unseen.changedAt - begun - (data.frameDue ? 8 : 0));
             unseenFade.stop();
         }
         // Waiting looks after timers every 10 ms only.

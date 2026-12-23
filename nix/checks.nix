@@ -299,6 +299,12 @@ in
         touch $out
       '';
 
+  # The rules a screen's beat keeps for several windows, which offscreen tests cannot tell apart: there all windows draw at once.
+  pace-beat = pkgs.runCommandCC "rekta-shell-pace-beat" { } ''
+    $CXX -std=c++20 -Wall -Wextra -Werror -I ${../plugins/pace} ${../tests/pace_beat_test.cpp} -o test
+    ./test > $out || { cat $out >&2; exit 1; }
+  '';
+
   # A probe with the pragmas of the shell's and the settings app's own files, run by the real Quickshell: the setting stands
   # in the process that collects, and not in what it starts, so no other app gets it.
   collects-garbage-in-one-go =
