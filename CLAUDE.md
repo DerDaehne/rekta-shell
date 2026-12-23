@@ -443,15 +443,16 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   built against it is installed; `ci-install-test.sh` checks the pin.
 - Build, install test, `rekta-update` and the Fedora VM use only `fedora` and `updates`, never `updates-testing`: it
   carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
-  Qt minor that comes after a release is not met by it: `rekta-update` says so in one sentence and changes nothing
+  Qt minor that comes after a release is not met by it: `rekta-update` then changes nothing
   until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of
   the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
-  `SHA256SUMS`, the KWin and Qt pins on each, and installs them in one dnf call. For a Fedora the release has no RPMs for
+  `SHA256SUMS` and installs them in one `dnf --refresh` call: dnf's solver alone decides on KWin, Qt and Plasma, the
+  script has no checks of its own for them and only explains a refusal. For a Fedora the release has no RPMs for
   it says which it has, in one sentence, exit 1, before any RPM is downloaded. `rekta-update-checks-before-dnf`
-  proves this with stubs (44, 45, 43, an invented sub-package, an older Quickshell, a Qt other than the release's).
+  proves this with stubs (44, 45, 43, an invented sub-package, an older Quickshell, a system without Qt, a refusal by dnf).
 - Every push to `main` leaves the RPM and SRPM as a workflow artifact named
   `rekta-shell-<version>-fc<release>-<sha7>` (30 days; pull requests 7 days):
   `gh run download <run-id> -n <artifact name>`.

@@ -1620,9 +1620,9 @@ in
 
   # rekta-update picks every rekta-shell and Quickshell RPM of the release that matches the system's Fedora version (and none else),
   # checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
-  # gives up on a stalled server with a message, replaces an older Quickshell, stops with one sentence on a Qt it was not built for,
+  # gives up on a stalled server with a message, replaces an older Quickshell, leaves KWin and Qt to dnf's solver and explains its refusal in one sentence,
   # and leaves a newer installed version alone.
-  # rpm, dnf, uname, sudo and id are stand-ins that log; curl reads the release from files.
+  # rpm, dnf, uname, sudo and id are stand-ins that log (rpm names a missing package on stdout, as the real one does); curl reads the release from files.
   # The release holds a sub-package the script has never heard of (extra), debug and source packages, and two Fedora versions.
   rekta-update-checks-before-dnf =
     pkgs.runCommand "rekta-shell-rekta-update-checks-before-dnf"
@@ -1658,24 +1658,19 @@ in
         #!/bin/sh
         case "$*" in
         "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
-        "-q --requires quickshell") [ -z "''${FAKE_QS_PIN:-}" ] || echo "libQt6Qml.so.6(Qt_6.''${FAKE_QS_PIN}_PRIVATE_API)(64bit)" ;;
-        -qp*--requires*) case "$*" in
-          *quickshell-0*) [ -z "''${FAKE_QT_PIN:-}" ] || echo "libQt6Qml.so.6(Qt_6.''${FAKE_QT_PIN}_PRIVATE_API)(64bit)"; exit 0 ;;
-          *rekta-shell-extra*) pin=''${FAKE_PIN_EXTRA:-} ;;
-          *) pin=''${FAKE_PIN:-} ;;
-          esac
-          [ -z "$pin" ] || echo "kwin-libs(x86-64) = $pin" ;;
+        -qp*--requires*) printf 'kwin-libs(x86-64) = 6.8.4\nlibQt6Qml.so.6(Qt_6.12_PRIVATE_API)(64bit)\n' ;;
         -qp*) case "$*" in *quickshell-0*) printf 0.3.2-1.rekta.qt612.fc45 ;; *) printf 1.0-1 ;; esac ;;
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
           quickshell) have=''${FAKE_INSTALLED_QS:-''${FAKE_INSTALLED:+0.3.2-1.rekta.qt612.fc45}} ;;
-          qt6-qtbase) have=''${FAKE_QT:-6.12.1} ;;
           *) have=''${FAKE_INSTALLED:-} ;;
           esac
           [ "$have" != none ] || have=
-          [ -n "$have" ] && printf '%s' "$have" || exit 1 ;;
+          [ -n "$have" ] || { echo "package $last is not installed"; exit 1; }
+          printf '%s' "$have" ;;
         --eval*) set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
+          case $2 in [a-z]*) echo 1; exit ;; esac # rpm ranks a word below any number
           if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -n1)" = "$1" ]; then echo -1; else echo 1; fi ;;
         esac
         STUB
@@ -1683,8 +1678,12 @@ in
         cat > bin/dnf <<'STUB'
         #!/bin/sh
         echo "''${SUDO:+sudo }dnf $*" >> "$DNF_LOG"
-        case "$*" in *repoquery*) echo "''${FAKE_AVAILABLE:-}" ;; esac
         for a; do case $a in /*) test -f "$a" || exit 1 ;; esac; done
+        case "''${FAKE_DNF:-ok}:$*" in
+        ok:*) ;;
+        unsolvable:*) echo "Failed to resolve the transaction:" >&2; exit 1 ;;
+        *) echo "Operation aborted by the user." >&2; exit 1 ;;
+        esac
         STUB
         printf '#!/bin/sh\nexec env SUDO=1 "$@"\n' > bin/sudo
         printf '#!/bin/sh\necho "''${FAKE_UID:-1000}"\n' > bin/id
@@ -1706,20 +1705,20 @@ in
         sh $update --yes
         dnf_calls > got
         cat > want <<WANT
-        sudo dnf -y install $pkgs45
+        sudo dnf -y --refresh install $pkgs45
         WANT
         diff want got
         : > dnf.log
         sh $update
-        dnf_calls | grep -Fx "sudo dnf install $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf --refresh install $pkgs45"
         : > dnf.log
         FAKE_UID=0 sh $update --yes
-        dnf_calls | grep -Fx "dnf -y install $pkgs45"
+        dnf_calls | grep -Fx "dnf -y --refresh install $pkgs45"
 
         # on Fedora 44 the same release gives the fc44 files and nothing of fc45
         : > dnf.log
         FAKE_FEDORA=44 sh $update --yes
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs44"
+        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs44"
         if dnf_calls | grep -F "fc45"; then exit 1; fi
 
         : > dnf.log
@@ -1729,18 +1728,18 @@ in
         # an installed older version is updated with install, every file, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
         if grep "up to date" out.log; then exit 1; fi
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
         # one older sub-package is enough to update, and one that is not installed yet comes with the update
         for extra in 0.9-1 none; do
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_EXTRA=$extra sh $update --yes > out.log
           if grep "up to date" out.log; then exit 1; fi
-          dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
+          dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
         done
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
-        dnf_calls | grep -Fx "sudo dnf -y reinstall $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf -y --refresh reinstall $pkgs45"
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
@@ -1761,7 +1760,7 @@ in
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=$qs sh $update --yes > out.log
           if grep "up to date" out.log; then exit 1; fi
-          dnf_calls | grep -Fx "sudo dnf -y install $pkgs45"
+          dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
         done
         # a newer Quickshell is kept with one sentence while the older rekta-shell is installed without it
         pkgs45_without_qs=''${pkgs45#quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm }
@@ -1770,47 +1769,28 @@ in
         test "$(sed -n 1p out.log)" = "quickshell 0.3.3-1.fc45 is newer than the release's 0.3.2-1.rekta.qt612.fc45; kept."
         grep "rekta-shell 0.9-1 is installed" out.log
         test ! -s error.log
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45_without_qs"
+        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45_without_qs"
         # a kept Quickshell alone does not make an update due
         : > dnf.log
         FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes | grep "already up to date"
         test ! -s dnf.log
-        # a kept Quickshell built for another Qt than the system's is named in one sentence on stderr, the update goes on
         : > dnf.log
-        FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 FAKE_QS_PIN=11 sh $update --yes > out.log 2> error.log
-        test "$(cat error.log)" = "the installed quickshell was built for Qt 6.11 but the system has Qt 6.12, so the shell will not start until a matching quickshell is installed."
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45_without_qs"
-        : > dnf.log
+        # on a system with nothing of the release and no Qt at all, the one dnf call is all there is: no question about KWin or Qt before it
+        sh $update --yes 2> error.log
+        test ! -s error.log
+        test "$(wc -l < dnf.log)" -eq 1
 
-        # Quickshell runs only on the Qt it was built against: the system's Qt, or an older one that the repositories can bring up, is fine
-        for qt in "6.11.2 6.11.2" "6.10.3 6.11.2" "6.11.2 6.12.1"; do
-          set -- $qt
-          : > dnf.log
-          FAKE_QT_PIN=11 FAKE_QT=$1 FAKE_AVAILABLE=$2 sh $update --yes
-          grep -F "sudo dnf -y install" dnf.log
-        done
-        # any other Qt ends with one sentence, nothing changed (6.11 must not match 6.110, and a newer system Qt is never downgraded)
-        for qt in "6.12.1 6.12.1" "6.12.1 6.11.2" "6.10.3 6.12.1" "6.10.3 6.110.1"; do
-          set -- $qt
-          : > dnf.log
-          if FAKE_QT_PIN=11 FAKE_QT=$1 FAKE_AVAILABLE=$2 sh $update --yes 2> error.log; then exit 1; fi
-          test "$(cat error.log)" = "rekta-update: release v1.0 was built for Qt 6.11, which your system does not have and your repositories do not offer (Fedora's Qt has moved on). Nothing was changed; run rekta-update again once a release for your Qt is out."
-          grep -v repoquery dnf.log && exit 1
-        done
+        # when dnf refuses, its solver is asked once more without changing anything, and the sentence names the cause only if it was the solver
         : > dnf.log
-
-        # the pin must match a whole version: 6.8.90 does not offer 6.8.9
-        FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.90 sh $update --yes 2> error.log && exit 1
-        grep "built for KWin 6.8.9" error.log
-        grep -v repoquery dnf.log && exit 1
+        if FAKE_DNF=unsolvable sh $update --yes > out.log 2> error.log; then exit 1; fi
+        test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than your repositories offer: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
+        if grep "is installed" out.log; then exit 1; fi
+        test "$(dnf_calls)" = "sudo dnf -y --refresh install $pkgs45
+        sudo dnf --assumeno install $pkgs45"
         : > dnf.log
-        FAKE_PIN=6.8.9 FAKE_AVAILABLE=6.8.9 sh $update --yes
-        grep -F "sudo dnf -y install" dnf.log
-        : > dnf.log
-        # the pin of every selected file counts, not only the main package's
-        if FAKE_PIN_EXTRA=6.8.9 FAKE_AVAILABLE=6.8.90 sh $update --yes 2> error.log; then exit 1; fi
-        grep "built for KWin 6.8.9" error.log
-        grep -v repoquery dnf.log && exit 1
+        if FAKE_DNF=declined sh $update > out.log 2> error.log; then exit 1; fi
+        test "$(tail -n 1 error.log)" = "rekta-update: dnf did not install release v1.0; its messages above say why."
+        if grep "is installed" out.log; then exit 1; fi
         : > dnf.log
 
         # every download goes through the one guarded curl call, with all its flags; the other Fedora's, source and debug files stay on the server

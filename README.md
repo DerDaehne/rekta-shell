@@ -413,8 +413,9 @@ command `rekta-update`; `rekta-update --force` installs the newest release again
 newest release, picks the RPMs built for your Fedora version (44 or 45; for any other it names the
 built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
-a file does not match. It says so when everything is already up to date. When Fedora's KWin or Qt
-is newer than the one the release was built against, it explains that in one sentence and changes nothing; a daily
+a file does not match. It says so when everything is already up to date. All RPMs go to `dnf` in one call, which also
+brings KWin, Qt and Plasma up to what the release needs. When that cannot be done, for example because Fedora's KWin or Qt
+is newer than the one the release was built against, `dnf` names the reason and nothing is changed; a daily
 job rebuilds the newest release for them, so run it again a day or two later. It sends nothing about you or your
 machine, only plain requests to GitHub.
 
@@ -469,8 +470,8 @@ they were built for its own version, down to the patch release. When Fedora
 publishes a newer KWin, `dnf upgrade` keeps KWin at the installed version
 until a rekta-shell RPM built against the new KWin is installed. The `quickshell` RPM likewise uses Qt's private API and runs only on the Qt
 minor it was built against (its requirement `Qt_6.N_PRIVATE_API` and its release, `qt612` for Qt 6.12, say which). After a Qt minor
-that Fedora publishes later you need a release built against it; `rekta-update` says so in one sentence and changes
-nothing when the release was built for another Qt than your system's.
+that Fedora publishes later you need a release built against it; until then `rekta-update` changes
+nothing and shows `dnf`'s reason.
 
 ### Defaults, update, removal
 
