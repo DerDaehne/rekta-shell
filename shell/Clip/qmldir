@@ -1,0 +1,5 @@
+module Clip
+ClipPalette 1.0 ClipPalette.qml
+ClipList 1.0 ClipList.qml
+ClipRow 1.0 ClipRow.qml
+ClipWords 1.0 ClipWords.js
