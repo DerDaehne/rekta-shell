@@ -490,8 +490,10 @@ FocusScope {
         return Math.max(0, FadeBack.wayTime(windowsWay.from, windowsWay.to) - (Date.now() - windowsWay.since));
     }
 
-    // The parts stand ready to go as after Escape, held at whatever moment the finger names.
+    // The parts stand ready to go as after Escape, held at whatever moment the finger names. A change of place still
+    // running ends first: held back or let go, the finger finds the place that was called.
     function planClosing() {
+        quietly(() => turner.finish());
         phase = "followingOut";
         turnOut(true, null);
         turner.paused = true;

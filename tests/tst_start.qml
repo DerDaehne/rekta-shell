@@ -1361,6 +1361,22 @@ TestCase {
         compare(calls, ["activate Rekta Design — docs"], "once");
     }
 
+    function test_the_keyboard_that_comes_before_the_surface_has_risen_over_a_full_screen_window_waits_for_it() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        start.overFullScreen = true;
+        const other = giveTheKeyboardToAnotherSurface();
+        start.toggle();
+        start.toggle();
+        const rises = named("surfaceRises");
+        verify(rises.running, "premise");
+        rises.paused = true;
+        giveTheStartTheKeyboard(other);
+        compare(calls, []);
+        rises.paused = false;
+        tryCompare(testCase, "calls", ["activate Rekta Design — docs"], 1000);
+    }
+
     function test_closed_before_it_got_the_keyboard_and_opened_again_the_start_keeps_it() {
         Prefs.motion = "on";
         start.windows = windowsWithTheDocsActive();
