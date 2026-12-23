@@ -284,6 +284,40 @@ in
       touch $out
     '';
 
+  # A probe with the pragmas of the shell's and the settings app's own files, run by the real Quickshell: the setting stands
+  # in the process that collects, and not in what it starts, so no other app gets it.
+  collects-garbage-in-one-go =
+    pkgs.runCommand "rekta-shell-collects-garbage-in-one-go" { nativeBuildInputs = [ rekta-shell.quickshell ]; }
+      ''
+        export HOME=$PWD XDG_RUNTIME_DIR=$PWD/run QT_QPA_PLATFORM=offscreen
+        mkdir -m 700 run
+        for config in rekta-shell rekta-settings; do
+          mkdir $config
+          sed '/^import/,$d' ${rekta-shell}/share/$config/shell.qml > $config/shell.qml
+          cat >> $config/shell.qml <<'QML'
+        import QtQuick
+        import Quickshell
+        import Quickshell.Io
+
+        ShellRoot {
+            Process {
+                command: ["sh", "-c", "echo started=''${QV4_GC_TIMELIMIT-unset}"]
+                running: true
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        console.log(`own=''${Quickshell.env("QV4_GC_TIMELIMIT")} ''${text.trim()}.`);
+                        Qt.quit();
+                    }
+                }
+            }
+        }
+        QML
+          timeout 60 quickshell --path $PWD/$config > $config.log 2>&1 || true
+          grep -F 'own=0 started=unset.' $config.log || { cat $config.log; exit 1; }
+        done
+        touch $out
+      '';
+
   # The rekta drop-in replaces KWin's command in both sessions, so a Plasma update that changes the command must fail here.
   kwin-drop-in-follows-plasma = pkgs.runCommand "rekta-shell-kwin-drop-in-follows-plasma" { } ''
     plasma=$(sed -n 's/^ExecStart=//p' ${qt.kwin}/share/systemd/user/plasma-kwin_wayland.service)
@@ -2071,6 +2105,7 @@ in
       ''
         script=${../tests/run-qml-tests.sh}
         mkdir -p bin root/shell root/tests && touch root/tests/tst_ok.qml root/tests/tst_bad.qml session.conf
+        printf '//@ pragma DefaultEnv QV4_GC_TIMELIMIT = 7\n' > root/shell/shell.qml
         printf '#!/bin/sh\nwhile [ "$1" != -- ]; do shift; done\nshift\nexec "$@"\n' > bin/dbus-run-session
         printf '#!/bin/sh\n' > bin/dbus-send
         cat > bin/runner <<'RUNNER'
@@ -2079,6 +2114,7 @@ in
           case $1 in -o) case $2 in -,txt) ;; *) result=''${2%,txt} ;; esac; shift ;; -input) input=$2 ;; esac
           shift
         done
+        echo "collects with $QV4_GC_TIMELIMIT" >> "$HOME/gc"
         printf 'dbus-daemon[189]: ' >&2
         sleep 0.2
         case $input in
@@ -2087,10 +2123,12 @@ in
         esac
         RUNNER
         chmod +x bin/*
-        export PATH=$PWD/bin:$PATH QMLTESTRUNNER=$PWD/bin/runner DBUS_SESSION_CONFIG=$PWD/session.conf NIX_BUILD_CORES=1
+        export PATH=$PWD/bin:$PATH HOME=$PWD QMLTESTRUNNER=$PWD/bin/runner DBUS_SESSION_CONFIG=$PWD/session.conf NIX_BUILD_CORES=1
 
         sh $script $PWD/root tst_ok.qml > ok.out
         grep -Fx "Totals: 3 passed, 0 failed, 0 skipped, 0 blacklisted" ok.out
+        # The tests run with the garbage collection the shell's own file asks for.
+        grep -Fx "collects with 7" gc
 
         if sh $script $PWD/root tst_ok.qml tst_bad.qml > bad.out; then exit 1; fi
         grep -Fx "Totals: 4 passed, 1 failed, 0 skipped, 0 blacklisted" bad.out

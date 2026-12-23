@@ -1,3 +1,6 @@
+// Qt since 6.8 collects garbage in steps and can forget live objects created during one, whose declared properties then read
+// undefined (QTBUG-152364): collect in one go. Remove this once every Qt the shell runs on has the fix, which 6.12.1 and 6.11 lack.
+//@ pragma DefaultEnv QV4_GC_TIMELIMIT = 0
 pragma ComponentBehavior: Bound
 
 import QtQuick

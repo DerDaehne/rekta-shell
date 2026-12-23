@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs the QML tests in the working directory, each file in a runner and on a bus of its own, at most six files at once.
 # Given test file names, it runs only those, and of a name written tst_<name>.qml::<function> only that function. The caller sets QML_IMPORT_PATH, QT_PLUGIN_PATH, XDG_DATA_DIRS, FONTCONFIG_FILE,
-# QT_QUICK_BACKEND, HOME and LANG, and puts dbus-run-session and dbus-send on PATH; no other variable reaches the tests but QML_XHR_ALLOW_FILE_READ, which only the splash's test gets,
+# QT_QUICK_BACKEND, HOME and LANG, and puts dbus-run-session and dbus-send on PATH; no other variable reaches the tests but QML_XHR_ALLOW_FILE_READ, which only the splash's test gets, and the shell's QV4_GC_TIMELIMIT,
 # so neither the desktop's bus, display nor QML modules can; they run offscreen and find no system bus. QMLTESTRUNNER names the runner
 # (default: qmltestrunner on PATH), DBUS_SESSION_CONFIG the config each private bus is made from (default /usr/share/dbus-1/session.conf), TZDIR the zone files for the
 # clock test, NIX_BUILD_CORES the cores to use (default and 0: all). CONTACT_SHEETS=1 also renders the contact sheets
@@ -12,6 +12,10 @@ shift
 # A file that has not ended after five minutes hangs: the slowest takes well under one.
 export root runner="${QMLTESTRUNNER:-qmltestrunner}" logs="$(mktemp -d)" limit=300 sheets="${CONTACT_SHEETS:+contact-sheets}"
 trap 'rm -rf "$logs"' EXIT
+
+# The tests collect garbage as the shell does: the setting is read from the shell's own file, never written twice.
+gc=$(sed -n "s|^//@ pragma DefaultEnv \\(QV4_GC_TIMELIMIT\\) = |\\1=|p" "$root/shell/shell.qml")
+export gc
 
 # The bus of each file can start org.example.Prober, as it would an app with a .service file: the program calls
 # Activated at the counterpart, which tells a test that a call to that name started it.
@@ -72,7 +76,7 @@ list_jobs "$@" | xargs -L 1 -P "$cores" sh -c '
 		[ "$file" != tst_splash.qml ] || xhr=QML_XHR_ALLOW_FILE_READ=1
 		status=0
 		: > "$logs/$name.result"
-		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} ${xhr:+"$xhr"} \
+		env -i PATH="$PATH" ${HOME+"HOME=$HOME"} ${LANG+"LANG=$LANG"} ${TMPDIR+"TMPDIR=$TMPDIR"} ${TZDIR+"TZDIR=$TZDIR"} ${xhr:+"$xhr"} ${gc:+"$gc"} \
 			${QML_IMPORT_PATH+"QML_IMPORT_PATH=$QML_IMPORT_PATH"} ${QT_PLUGIN_PATH+"QT_PLUGIN_PATH=$QT_PLUGIN_PATH"} ${XDG_DATA_DIRS+"XDG_DATA_DIRS=$XDG_DATA_DIRS"} \
 			${FONTCONFIG_FILE+"FONTCONFIG_FILE=$FONTCONFIG_FILE"} ${QT_QUICK_BACKEND+"QT_QUICK_BACKEND=$QT_QUICK_BACKEND"} \
 			QT_QPA_PLATFORM=offscreen DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent/system_bus_socket "$@" \
