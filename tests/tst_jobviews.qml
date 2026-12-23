@@ -493,4 +493,15 @@ TestCase {
         tryCompare(job, "progress", 0.5);
         compare(job.summary, "Kopieren");
     }
+
+    function test_a_job_that_ends_twice_sounds_once() {
+        const sounds = createTemporaryObject(soundsComponent, testCase);
+        let now = 0;
+        sounds.clock = () => now;
+        const { path } = copying(3);
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        now = 5000;
+        terminate(path, 111, "Auf dem Ziel ist kein Platz mehr.");
+        compare(sounds.heard, ["dialog-error"]);
+    }
 }
