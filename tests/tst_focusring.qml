@@ -791,6 +791,42 @@ TestCase {
         verify(!traveller(scene).visible);
     }
 
+    // The press left the control without a ring, and the key that moves on shows it none before it goes.
+    function test_the_first_key_after_a_press_has_the_ring_at_its_target_at_once_and_from_a_field_with_a_caret_it_travels_data() {
+        return [
+            { tag: "a key that moves", key: Qt.Key_Down },
+            { tag: "a key the program answers", key: Qt.Key_A },
+            { tag: "from a field that kept its ring", key: Qt.Key_Down, caret: true }
+        ];
+    }
+
+    function test_the_first_key_after_a_press_has_the_ring_at_its_target_at_once_and_from_a_field_with_a_caret_it_travels(data) {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        (ringOf(scene.one) as FocusRing).caret = data.caret === true;
+        KeyboardHand.pressed();
+        scene.one.forceActiveFocus();
+        KeyboardHand.fresh = true;
+        KeyboardHand.hear(data.key);
+        scene.two.forceActiveFocus();
+        verify(ringOf(scene.two).visible);
+        compare(traveller(scene).visible, data.caret === true);
+        compare(ringOf(scene.two).opacity, data.caret === true ? 0 : 1);
+    }
+
+    function test_a_control_a_turned_ring_was_on_its_way_to_wears_its_ring_when_the_focus_comes_back() {
+        const scene = createTemporaryObject(groupsComponent, testCase);
+        const third = createTemporaryObject(thirdComponent, scene.one.parent);
+        KeyboardHand.fresh = true;
+        scene.one.forceActiveFocus();
+        scene.two.forceActiveFocus();
+        third.forceActiveFocus();
+        compare(traveller(scene).to, ringOf(third), "premise: it was turned on its way to two");
+        KeyboardHand.fresh = false;
+        scene.two.forceActiveFocus();
+        verify(ringOf(scene.two).visible);
+        compare(ringOf(scene.two).opacity, 1);
+    }
+
     function test_an_item_that_passes_its_keys_on_still_does_so_once_the_watch_hears_them() {
         const scene = createTemporaryObject(forwardingComponent, testCase);
         scene.passing.forceActiveFocus();

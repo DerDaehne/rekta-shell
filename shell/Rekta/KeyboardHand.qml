@@ -48,15 +48,19 @@ QtObject {
             return;
         keyed = true;
         if (movingKeys.includes(key))
-            leads = true;
+            leadFrom(true);
     }
 
     // Told before the controls hear of it, so the ring of the control left still shows; one that does not is no start.
     function focusMoved() {
-        if (!lastRing?.visible)
-            lastRing = null;
-        if (keyed)
-            leads = true;
+        leadFrom(leads || keyed);
+    }
+
+    // The ring a key brings to a control the press had left without one stands for no frame, so none sets out from there.
+    function leadFrom(leading: bool) {
+        const stood = lastRing?.visible ? lastRing : null;
+        leads = leading;
+        lastRing = stood;
     }
 
     function listenTo(item: Item) {
