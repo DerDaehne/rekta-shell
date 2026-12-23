@@ -90,7 +90,7 @@ let
             limitTileWidth = true;
             limitTileWidthRatio = 1.5;
             screenDefaultLayout = "OUTPUT-1:columns";
-            floatConfig = "a\\b\nc";
+            floatConfig = "a\\nb\nc";
           };
         };
       };
@@ -210,7 +210,7 @@ in
         expect Script-krohnkite screenGapBetween 4
         expect Script-krohnkite limitTileWidth true
         expect Script-krohnkite screenDefaultLayout OUTPUT-1:columns
-        expect Script-krohnkite floatConfig "$(printf 'a\\b\nc')"
+        expect Script-krohnkite floatConfig "$(printf 'a\\nb\nc')"
         case $(XDG_CONFIG_DIRS=$kwin/kwin-tiling kreadconfig6 --file kwinrc --group Script-krohnkite --key limitTileWidthRatio) in
         1.5|1.50*) ;;
         *) echo "limitTileWidthRatio is not 1.5" >&2; exit 1 ;;

@@ -393,7 +393,8 @@ Tiling is a way of working, not a part of Rekta, so it is off until you ask for 
 [Krohnkite](https://codeberg.org/anametologin/Krohnkite) (MIT) and acts in the rekta session alone; the Plasma session
 stays as it is. Programs' windows are tiled; dialogs, full-screen windows and the shell's own surfaces are not.
 
-- **NixOS:** `programs.rekta-shell.tiling.enable = true;`
+- **NixOS:** `programs.rekta-shell.tiling.enable = true;`. At every start Krohnkite then copies its icons to
+  `~/.local/share/icons` with python3; the Fedora package installs them itself and leaves your home directory alone.
 - **Fedora:** install the package `rekta-shell-tiling-krohnkite`: run `rekta-update --tiling` once, later runs keep it up to date.
   `sudo dnf remove rekta-shell-tiling-krohnkite` goes back.
 
@@ -425,8 +426,9 @@ screenDefaultLayout=OUTPUT-1:columns,OUTPUT-2:tile
 ```
 
 **Shortcuts.** Krohnkite brings its own, for example Meta+J and Meta+K for the next window below and above. A key
-the session already uses stays with the session: Meta+L locks the screen, and Krohnkite's "Focus Right", which asks
-for the same key, needs another one from you, in System Settings under Shortcuts, KWin.
+the session already uses stays with the session: Meta+L locks the screen, Meta+T opens KWin's tile editor and Meta+D
+shows the desktop. Krohnkite's "Focus Right", "Select Layout - Tile" and "Decrease" ask for the same keys and do nothing
+until you give them others in System Settings under Shortcuts, KWin.
 
 **Known limit.** When windows are re-arranged they jump to their new places; there is no motion for it yet.
 
