@@ -281,6 +281,21 @@ TestCase {
         tryCompare(start, "phase", "open", 2000);
     }
 
+    function test_meta_while_the_opening_runs_back_takes_the_parts_on_from_where_they_stand() {
+        start.followFinger(wholeWay * 0.45);
+        const stood = turner.elapsed;
+        start.letFingerGo();
+        tryVerify(() => start.openingAt < stood / 2, 1000);
+        const seen = [];
+        const watch = () => seen.push(turner.elapsed);
+        turner.elapsedChanged.connect(watch);
+        start.open();
+        tryCompare(start, "phase", "open", 2000);
+        turner.elapsedChanged.disconnect(watch);
+        verify(seen.length > 0);
+        verify(seen.every(elapsed => elapsed >= stood), `never back: ${seen[0]} from ${stood}`);
+    }
+
     function test_meta_while_the_let_go_opening_goes_on_closes_the_start_back_as_ever() {
         start.followFinger(wholeWay * 0.6);
         start.letFingerGo();

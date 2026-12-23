@@ -30,6 +30,9 @@ FocusScope {
     // side panel had it; empty when none did. It gets the keyboard back unless a press chose where to go. Not the window
     // itself: the shell's model destroys that as the window closes.
     property string returnTo: ""
+    // The window the leaving Start still owes the keyboard, until it has handed it back. KWin may give the Start the
+    // keyboard it asked for only once it goes, or has gone.
+    property string owedTo: ""
     // The side panel has the keyboard. It goes as the Start opens, and KWin would hand the keyboard on as it went: the
     // Start does so when it closes back (keyboardOwner).
     property bool panelHasKeyboard: false
@@ -275,14 +278,17 @@ FocusScope {
         if (fingerClock.running)
             windowsOutAt(closingAt, -1);
         glassOut.stop();
-        surfaceRises.stop();
+        owedTo = "";
         windowsSetOff(windowsStand(), 1, 0);
         phase = "opening";
         returnTo = keyboardOwner()?.uuid ?? returnTo;
         // The window asked to take the keyboard back passes through (hadKeyboard).
-        if (handingBack)
+        if (handingBack || !Window.active)
             hadKeyboard = false;
         handingBack = false;
+        // Left amid a change of place, it comes back with the place that showed.
+        if (!searching)
+            pivot.currentIndex = appsPlace.visible ? 1 : 0;
         turnIn();
     }
 
@@ -293,7 +299,7 @@ FocusScope {
         returnTo = keyboardOwner()?.uuid ?? returnTo;
         hadKeyboard = false;
         handingBack = false;
-        surfaceRises.stop();
+        owedTo = "";
         windowsSetOff(windowsStand(), how === "opening" ? 1 : 0, 0);
         panorama.goTo(0, false, true);
         appsPanorama.goTo(0, false, true);
@@ -562,7 +568,7 @@ FocusScope {
     function waves(place: Item): var {
         if (place === body && searching)
             return [[searchTitle, results]];
-        const inApps = place === appsPlace || (place === body && pivot.currentIndex !== 0);
+        const inApps = place === appsPlace || (place === body && appsPlace.visible);
         const all = [place === body ? [pivot] : [], [], inApps ? [appsStrip] : [searchField, strip], []];
         if (inApps && letterSections.length === 0)
             all[0].push(appsState);
@@ -659,6 +665,7 @@ FocusScope {
         glassOut.interval = Math.round(windowsLeft());
         if (glassOut.interval > 0)
             glassOut.restart();
+        owedTo = hadKeyboard && !Window.active ? "" : returnTo;
         if (overFullScreen && !Tokens.reducedMotion)
             surfaceRises.restart();
         else
@@ -666,16 +673,20 @@ FocusScope {
     }
 
     function handKeyboardBack() {
-        if (returnTo !== "" && Window.active && !panelOpen)
-            giveKeyboardBack();
+        if (owedTo === "" || !Window.active)
+            return;
+        const owed = owedTo;
+        owedTo = "";
+        if (!panelOpen)
+            giveKeyboardBack(owed);
     }
 
     // To the window that had it; when that one has closed or been minimised meanwhile, to the most recent window that
     // still shows, as KWin hands it on when the active window goes. Activating a minimised window would bring it back.
     // ponytail: windows on other virtual desktops count too; the shell follows no virtual desktops yet.
-    function giveKeyboardBack() {
+    function giveKeyboardBack(owed: string) {
         const shown = running.filter(window => !window.minimized);
-        const next = shown.find(window => window.uuid === returnTo) ?? shown[0];
+        const next = shown.find(window => window.uuid === owed) ?? shown[0];
         if (!next)
             return;
         handingBack = true;
@@ -1810,8 +1821,12 @@ FocusScope {
             hadKeyboard = true;
     }
     Window.onActiveChanged: {
-        if (Window.active)
+        if (Window.active) {
+            if (!holdsKeyboard && !surfaceRises.running)
+                handKeyboardBack();
             return;
+        }
+        owedTo = "";
         if (phase === "closing" && !handingBack)
             keyboardTaken();
         handingBack = false;

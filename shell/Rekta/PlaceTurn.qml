@@ -227,14 +227,11 @@ QtObject {
         const sentBack = clock.running && handedOver && from !== null && from === arrivingPlace;
         const calledUp = options?.waves !== undefined;
         const stands = calledBack || sentBack || (calledUp && clock.running) ? standing() : new Map();
-        // Nothing of the place still to come shows yet.
-        if (calledUp && clock.running && !handedOver && arrivingPlace)
-            stands.set(arrivingPlace, {
-                angle: 0,
-                shift: Qt.vector2d(0, 0),
-                fade: 0
-            });
-        finish();
+        // What holds both places goes before the next one has shown: it goes with the one that still shows.
+        if (calledUp && clock.running && !handedOver && leavingPlace && to === null && isIn(leavingPlace, from))
+            drop();
+        else
+            finish();
         stood = stands;
         // The place that was to come has not shown yet: nothing of it leaves.
         if (calledBack && from) {
@@ -276,7 +273,7 @@ QtObject {
         land();
     }
 
-    // Ends a turn held before its hand-over as if it had not run: every part back at rest, the place leaving still shown.
+    // Ends a turn before its hand-over as if it had not run: every part back at rest, the place leaving still shown.
     function drop() {
         clock.stop();
         letAllGo();
@@ -336,12 +333,11 @@ QtObject {
     function glideOut(pressed: Tile): var {
         const items = [].concat(...wavesOf(leavingPlace));
         const around = pressed ? items.find(item => isIn(pressed, item)) : undefined;
-        const beside = around ? partsWithin(around, leavingPlace).map(part => part.item) : [];
-        if (!beside.includes(pressed))
+        const pieces = [].concat(...items.map(item => item === around && item !== pressed ? partsWithin(item, leavingPlace).map(part => part.item) : [item]));
+        if (!pieces.includes(pressed))
             return items.map(item => glideAway(item, 0));
         pressedTile = pressed;
-        const others = items.filter(item => item !== around).concat(beside.filter(item => item !== pressed));
-        return others.map(item => glideAway(item, 0)).concat(glideAway(pressed, Math.max(Tokens.durationGreet, pressed.keepPressed())));
+        return pieces.filter(item => item !== pressed).map(item => glideAway(item, 0)).concat(glideAway(pressed, Math.max(Tokens.durationGreet, pressed.keepPressed())));
     }
 
     function glideAway(item: Item, at: real): var {
@@ -379,13 +375,13 @@ QtObject {
         };
     }
 
-    // Where `item` stood, by itself, as part of something larger or by what it holds: a press takes a section apart.
+    // Where `item` stood, by itself or as part of something larger.
     function poseOf(item: Item): var {
         for (let at = item; at; at = at.parent) {
             if (stood.has(at))
                 return stood.get(at);
         }
-        return stood.get([...stood.keys()].find(other => isIn(other, item)));
+        return undefined;
     }
 
     // A part on its way goes on along `way`, never back: to its end, or no farther than it stands past that.
@@ -400,7 +396,13 @@ QtObject {
     // The waves of `place` with what is in view of them.
     function wavesOf(place: Item): var {
         layOut(place);
-        return waves(place).map(wave => wave.filter(item => shows(item)));
+        return waves(place).map(wave => [].concat(...wave.filter(item => shows(item)).map(item => piecesOf(item))));
+    }
+
+    // A press takes a section apart: turned round, each of its pieces goes on from where it stood.
+    function piecesOf(item: Item): var {
+        const pieces = [...stood.keys()].filter(other => isIn(other, item));
+        return pieces.length > 0 ? pieces : [item];
     }
 
     function isIn(item: Item, box: Item): bool {

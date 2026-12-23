@@ -435,9 +435,71 @@ TestCase {
         turner.paused = true;
         for (const time of [0, 50, 100]) {
             turner.elapsed = time;
-            for (const section of letterSections())
-                compare(section.opacity, 0, `at ${time} ms`);
+            verify(!named("apps").visible, `at ${time} ms`);
         }
+    }
+
+    function test_escape_amid_a_change_the_page_that_shows_goes_from_where_it_stands() {
+        openNow();
+        changeHeld(1);
+        turner.elapsed = 60;
+        const pinned = part("pinned");
+        const stood = [shiftOf(pinned).x, pinned.opacity];
+        verify(stood[0] < -1 && stood[1] > 0.2 && stood[1] < 0.9, `premise: ${stood}`);
+        start.close(null);
+        turner.paused = true;
+        turner.elapsed = 0;
+        verify(named("startPlace").visible, "it has not vanished");
+        compare([shiftOf(pinned).x, pinned.opacity], stood);
+        turner.elapsed = 40;
+        verify(pinned.opacity < stood[1] && shiftOf(pinned).y > 0);
+        fuzzyCompare(shiftOf(pinned).x, stood[0], 0.001, "sideways it stays");
+    }
+
+    function test_called_back_after_escape_amid_a_change_the_page_that_shows_comes_back_and_the_pivot_names_it() {
+        openNow();
+        changeHeld(1);
+        turner.elapsed = 40;
+        start.close(null);
+        turner.paused = true;
+        turner.elapsed = 20;
+        const pinned = part("pinned");
+        const stood = [shiftOf(pinned).x, shiftOf(pinned).y, pinned.opacity];
+        start.toggle();
+        turner.paused = true;
+        turner.elapsed = 0;
+        compare([shiftOf(pinned).x, shiftOf(pinned).y, pinned.opacity], stood);
+        compare(named("pivot").currentIndex, 0);
+        verify(named("startPlace").visible && !named("apps").visible);
+        turner.paused = false;
+        tryCompare(start, "phase", "open", 3000);
+        verify(named("startPlace").visible && !named("apps").visible);
+        compare([shiftOf(pinned), pinned.opacity], [Qt.point(0, 0), 1]);
+    }
+
+    function test_called_back_after_a_press_neither_the_pressed_tile_nor_its_neighbour_jumps() {
+        openNow();
+        const pressed = pinnedTiles()[2];
+        const beside = pinnedTiles()[0];
+        pressed.activated();
+        turner.paused = true;
+        turner.elapsed = 75;
+        const seen = tile => part("pinned").opacity * tile.opacity;
+        const stood = [seen(pressed), seen(beside)];
+        verify(stood[0] > 0.9 && stood[1] < 0.8, `premise: ${stood}`);
+        start.toggle();
+        turner.paused = true;
+        turner.elapsed = 0;
+        fuzzyCompare(seen(pressed), stood[0], 0.001);
+        fuzzyCompare(seen(beside), stood[1], 0.001);
+        start.close(null);
+        turner.paused = true;
+        turner.elapsed = 0;
+        fuzzyCompare(seen(pressed), stood[0], 0.001, "nor sent away again");
+        fuzzyCompare(seen(beside), stood[1], 0.001);
+        start.toggle();
+        tryCompare(start, "phase", "open", 3000);
+        compare([seen(pressed), seen(beside)], [1, 1]);
     }
 
     function test_the_changes_of_place_run_in_real_frames_in_their_own_time() {

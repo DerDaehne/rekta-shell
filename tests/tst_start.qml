@@ -1324,6 +1324,91 @@ TestCase {
         tryVerify(() => start.phase === "open", 3000);
     }
 
+    function giveTheKeyboardToAnotherSurface(): var {
+        const other = createTemporaryObject(otherSurface, testCase);
+        tryVerify(() => !start.Window.active, 2000);
+        return other;
+    }
+
+    function giveTheStartTheKeyboard(other: var) {
+        other.visible = false;
+        start.Window.window.requestActivate();
+        tryVerify(() => start.Window.active, 2000);
+    }
+
+    function test_closed_before_it_got_the_keyboard_the_start_hands_it_back_once_when_it_comes_data() {
+        return [
+            { tag: "while it goes", gone: false, full: false },
+            { tag: "after it has gone", gone: true, full: false },
+            { tag: "after it has gone, over a full-screen window", gone: true, full: true },
+        ];
+    }
+
+    function test_closed_before_it_got_the_keyboard_the_start_hands_it_back_once_when_it_comes(data) {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        start.overFullScreen = data.full;
+        const other = giveTheKeyboardToAnotherSurface();
+        start.toggle();
+        start.toggle();
+        if (data.gone)
+            tryCompare(start, "phase", "closed", 3000);
+        compare(calls, [], "it has none to hand back yet");
+        giveTheStartTheKeyboard(other);
+        tryCompare(testCase, "calls", ["activate Rekta Design — docs"], 1000);
+        const again = giveTheKeyboardToAnotherSurface();
+        giveTheStartTheKeyboard(again);
+        compare(calls, ["activate Rekta Design — docs"], "once");
+    }
+
+    function test_closed_before_it_got_the_keyboard_and_opened_again_the_start_keeps_it() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        const other = giveTheKeyboardToAnotherSurface();
+        start.toggle();
+        start.toggle();
+        tryCompare(start, "phase", "closed", 3000);
+        start.toggle();
+        giveTheStartTheKeyboard(other);
+        tryCompare(start, "phase", "open", 3000);
+        compare(calls, []);
+    }
+
+    function test_closed_after_another_surface_took_the_keyboard_the_start_never_hands_it_back() {
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        const other = giveTheKeyboardToAnotherSurface();
+        start.toggle();
+        compare(start.phase, "closed");
+        giveTheStartTheKeyboard(other);
+        compare(calls, []);
+    }
+
+    function test_opened_again_as_the_surface_rises_over_a_full_screen_window_the_start_keeps_the_keyboard() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        start.overFullScreen = true;
+        openNow();
+        keyClick(Qt.Key_Escape);
+        turner.finish();
+        verify(named("glassOut").running && named("surfaceRises").running, "premise");
+        start.open();
+        tryCompare(start, "phase", "open", 3000);
+        compare(calls, []);
+    }
+
+    function test_opened_again_with_its_parts_out_and_no_window_active_the_start_still_knows_who_had_the_keyboard() {
+        Prefs.motion = "on";
+        start.windows = windowsWithTheDocsActive();
+        openNow();
+        start.windows.forEach(window => window.active = false);
+        keyClick(Qt.Key_Escape);
+        turner.finish();
+        verify(named("glassOut").running, "premise");
+        start.open();
+        compare(start.returnTo, "Rekta Design — docs");
+    }
+
     // Pinned apps alone, which say whether the turn still ran when they were launched.
     function pinnedAppsThatTellTheTurn(): var {
         return ["systemsettings", "dolphin", "konsole"].map(name => Object.assign(fakeApp(name, 1), {
