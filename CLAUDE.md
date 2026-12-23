@@ -131,7 +131,7 @@ nix flake check   # package, qmllint (warnings fail), token drift, QML tests, mo
 nix develop       # qs, qmllint, qmlformat, node, gitleaks, jq, nixfmt, rekta-qmllint
 nix build         # result/bin/rekta-shell, a wrapper around quickshell --path
 nix fmt           # formats the Nix files
-nix run .#nested -- [--window] [--outputs N] [--size WxH] [--background solid|rekta|sky] [--touch-edges] [--state FILE [--wait-ready] [--timeout S]] [--a11y] [--kwinrc FILE]   # own KWin, hot reload
+nix run .#nested -- [--window] [--outputs N] [--size WxH] [--background solid|rekta|sky] [--touch-edges] [--state FILE [--wait-ready] [--timeout S]] [--a11y] [--kwinrc FILE] [--tiling]   # own KWin, hot reload
 nix run .#nested-shot -- <file.png>                         # screenshot of the whole nested desktop (all outputs); one at a time, ended after 20 s or 2 GiB
 nix run .#vm -- [--window] [QEMU args]                      # throwaway NixOS VM with Plasma 6, started from the checkout root
 nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   # Fedora 45 test VM for the RPM, from the checkout root
@@ -280,6 +280,13 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   onto; `ksplash-drop-in-follows-plasma` guards it. The package
   installs them with their paths filled in (`share/wayland-sessions`, `libexec`,
   `lib/systemd/user`).
+- Tiling is an option of the rekta session (Krohnkite, off by default): the switch is the file `kwin/tiling/kwinrc`, installed as
+  `share/rekta-kwin/kwin-tiling/kwinrc` only by `programs.rekta-shell.tiling.enable` (with `tiling.settings` appended as
+  `[Script-krohnkite]`) and by the RPM `rekta-shell-tiling`; `rekta-kwin` puts that directory on `XDG_CONFIG_DIRS` where it exists.
+  The RPM takes the script from its project's release, pinned by sha256 in the spec (change version and both sums together, and
+  read the new file first), without the parts that write into the home directory; NixOS takes `kdePackages.krohnkite`.
+  Installing the RPM switches tiling on, so `rekta-update` skips it unless `--tiling` is given or it is installed. `nix run
+  .#nested -- --tiling` shows it. `tiling-is-an-option` guards the file, `drop-ins-change-only-rekta` the paths.
 - `lockscreen/` is the Plasma shell package `rekta-lockscreen` with only
   `contents/lockscreen/`: Rekta's lock screen, which `kscreenlocker_greet` loads from
   `share/rekta-kwin/plasma/shells/`. The greeter inherits KWin's environment, so it finds
@@ -457,7 +464,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
   until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
 - `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
   puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
-- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of
+- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` (`-tiling` only with `--tiling` or when installed) and `quickshell` RPM of
   the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
   `SHA256SUMS` and installs them in one `dnf --refresh` call: dnf's solver alone decides on KWin, Qt and Plasma, the
   script has no checks of its own for them and only explains a refusal; `allow_downgrade=False` keeps dnf from downgrading them. For a Fedora the release has no RPMs for

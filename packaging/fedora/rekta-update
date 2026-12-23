@@ -1,8 +1,9 @@
 #!/bin/sh
 # Installs or updates every RPM (rekta-shell and the Quickshell it needs) of the newest GitHub release that was built for
-# this Fedora version, pre-releases included. Usage: rekta-update [--force] [--yes] | --help
-#   --force  install the release again even when it is installed
-#   --yes    let dnf answer its questions with yes
+# this Fedora version, pre-releases included. Usage: rekta-update [--tiling] [--force] [--yes] | --help
+#   --tiling  install rekta-shell-tiling too, which makes the rekta session tile its windows; later runs keep it up to date
+#   --force   install the release again even when it is installed
+#   --yes     let dnf answer its questions with yes
 # Downloads run as you; only dnf runs through sudo. The RPMs are not signed: each file is checked against the
 # release's SHA256SUMS before dnf sees it. The script sends no data about you or your machine.
 # REKTA_UPDATE_API (tests only) replaces the URL of the release list; only https:// and file:// are accepted.
@@ -43,10 +44,11 @@ dnf_root() {
 }
 
 usage() {
-	echo "Usage: rekta-update [--force] [--yes]"
+	echo "Usage: rekta-update [--tiling] [--force] [--yes]"
 	echo "Installs or updates every package of the newest GitHub release built for your Fedora version: rekta-shell and the Quickshell it needs."
-	echo "  --force  install the release again even when it is installed"
-	echo "  --yes    let dnf answer its questions with yes"
+	echo "  --tiling  install rekta-shell-tiling too, which makes the rekta session tile its windows; later runs keep it up to date"
+	echo "  --force   install the release again even when it is installed"
+	echo "  --yes     let dnf answer its questions with yes"
 	echo "The environment variable REKTA_UPDATE_API is for tests only."
 	exit 0
 }
@@ -86,9 +88,14 @@ select_names() {
 		grep -vE -- '-debug(info|source)-[0-9]' | sort || true
 }
 
+# Leaves out rekta-shell-tiling, whose installation switches tiling on, unless it is asked for or installed.
+without_unasked_tiling() {
+	if [ -n "$tiling" ] || [ -n "$(installed_version rekta-shell-tiling)" ]; then cat; else sed '/^rekta-shell-tiling-/d'; fi
+}
+
 # Sets names to the RPMs to install; stops before any download when the release has none for this system.
 choose_rpms() {
-	names=$(select_names)
+	names=$(select_names | without_unasked_tiling)
 	if printf '%s\n' "$names" | grep -q '^rekta-shell-[0-9]'; then return 0; fi
 	built=$(built_fedoras)
 	[ -n "$built" ] || die "release $tag has no RPMs for Fedora; nothing was changed."
@@ -152,10 +159,12 @@ explain_failure() {
 }
 
 parse_args() {
+	tiling=
 	force=
 	assume_yes=
 	for arg in "$@"; do
 		case $arg in
+		--tiling) tiling=1 ;;
 		--force) force=1 ;;
 		--yes) assume_yes=1 ;;
 		--help | -h) usage ;;

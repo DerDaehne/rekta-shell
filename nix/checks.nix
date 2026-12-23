@@ -76,6 +76,27 @@ let
     }).config;
   toplevel = modules: (system modules).system.build.toplevel.drvPath;
 
+  # A system with the tiling option and a setting of every kind.
+  tiledSystem = system [
+    self.nixosModules.default
+    {
+      services.desktopManager.plasma6.enable = true;
+      programs.rekta-shell = {
+        enable = true;
+        tiling = {
+          enable = true;
+          settings = {
+            screenGapBetween = 4;
+            limitTileWidth = true;
+            limitTileWidthRatio = 1.5;
+            screenDefaultLayout = "OUTPUT-1:columns";
+            floatConfig = "a\\b\nc";
+          };
+        };
+      };
+    }
+  ];
+
   # The home-manager module evaluated with stand-ins for home.packages, fonts.fontconfig.enable and assertions, so the checks need no home-manager input.
   homeConfig =
     modules:
@@ -170,6 +191,35 @@ in
     fi
     touch $out
   '';
+
+  # The tiling option switches Krohnkite on in the session's own kwinrc with the settings given, as KConfig reads them; the
+  # person's own kwinrc wins over both, and a package without the option brings no such file.
+  tiling-is-an-option =
+    pkgs.runCommand "rekta-shell-tiling-is-an-option" { nativeBuildInputs = [ qt.kconfig ]; }
+      ''
+        test ! -e ${rekta-shell}/share/rekta-kwin/kwin-tiling
+        kwin=${tiledSystem.programs.rekta-shell.package.unversioned}/share/rekta-kwin
+        mkdir -p home/.config
+        export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
+        expect() {
+          got=$(XDG_CONFIG_DIRS=$kwin/kwin:$kwin/kwin-tiling kreadconfig6 --file kwinrc --group "$1" --key "$2")
+          test "$got" = "$3" || { echo "[$1] $2 is '$got', not '$3'" >&2; exit 1; }
+        }
+        expect Plugins krohnkiteEnabled true
+        expect Plugins rekta-fadebackEnabled true
+        expect Script-krohnkite screenGapBetween 4
+        expect Script-krohnkite limitTileWidth true
+        expect Script-krohnkite screenDefaultLayout OUTPUT-1:columns
+        expect Script-krohnkite floatConfig "$(printf 'a\\b\nc')"
+        case $(XDG_CONFIG_DIRS=$kwin/kwin-tiling kreadconfig6 --file kwinrc --group Script-krohnkite --key limitTileWidthRatio) in
+        1.5|1.50*) ;;
+        *) echo "limitTileWidthRatio is not 1.5" >&2; exit 1 ;;
+        esac
+        printf '[Plugins]\nkrohnkiteEnabled=false\n[Script-krohnkite]\nscreenGapBetween=0\n' > home/.config/kwinrc
+        expect Plugins krohnkiteEnabled false
+        expect Script-krohnkite screenGapBetween 0
+        touch $out
+      '';
 
   # NixOS collects user units from systemd.packages only under etc/systemd/user and lib/systemd/user, so the package
   # installs them there (the nixos-module check proves they reach an enabled system's /etc/systemd/user).
@@ -435,6 +485,7 @@ in
   # environment, as run directly with the environment the script must hand on.
   drop-ins-change-only-rekta =
     let
+      tiled = tiledSystem.programs.rekta-shell.package.unversioned;
       child = pkgs.writeShellScript "child" ''
         printf 'argument %s\n' "$@"
         # Each shell counts it up, so it tells only how many shells ran before.
@@ -475,6 +526,14 @@ in
         XDG_DATA_DIRS=$kwin:/session/share QT_PLUGIN_PATH=$plugins:/session/plugins QML_IMPORT_PATH=$module:/session/qml $style"
       expect rekta-kwin "$rekta" "$rekta XDG_CONFIG_DIRS=$kwin/kwin:/etc/xdg XDG_DATA_DIRS=$kwin:/usr/local/share:/usr/share \
         QT_PLUGIN_PATH=$plugins QML_IMPORT_PATH=$module $style"
+
+      # The tiling option adds its directory behind the session's own kwinrc, and only in the rekta session.
+      tiled=${tiled}/share/rekta-kwin
+      expect_tiled() { diff <(env -i $2 ${child}) <(env -i $1 ${tiled}/libexec/rekta-kwin ${child}) >&2 || { echo "with tiling, rekta-kwin turns '$1' into more or less than '$2'" >&2; exit 1; }; }
+      expect_tiled "$rekta $session" "$rekta $session XDG_CONFIG_DIRS=$tiled/kwin:$tiled/kwin-tiling:/session/xdg \
+        XDG_DATA_DIRS=$tiled:/session/share QT_PLUGIN_PATH=${tiled}/lib/rekta-kwin/plugins:/session/plugins \
+        QML_IMPORT_PATH=${tiled}/share/rekta-shell:${tiled}/lib/qt-6/qml:/session/qml $style"
+      expect_tiled "XDG_SESSION_DESKTOP=KDE $session" "XDG_SESSION_DESKTOP=KDE $session"
       ksplash="QML_IMPORT_PATH=$module QML_XHR_ALLOW_FILE_READ=1"
       expect rekta-ksplash "$rekta XDG_CONFIG_HOME=/cfg" "$rekta XDG_CONFIG_HOME=/cfg $ksplash" \
         $splash "" /cfg/rekta-shell/settings.json /cfg/kdeglobals
@@ -1230,6 +1289,26 @@ in
         { programs.rekta-shell.installFont = false; }
       ]
     ) "the installFont option changed a system that does not enable the module";
+    assert lib.assertMsg (
+      toplevel [ plasma ] == toplevel [
+        plasma
+        module
+        {
+          programs.rekta-shell.tiling = {
+            enable = true;
+            settings.screenGapBetween = 4;
+          };
+        }
+      ]
+    ) "the tiling options changed a system that does not enable the module";
+    assert lib.assertMsg (
+      enabled.system.build.toplevel.drvPath == (withSettings { tiling.settings.screenGapBetween = 4; })
+      .system.build.toplevel.drvPath
+    ) "tiling settings without tiling.enable changed the system";
+    assert lib.assertMsg (
+      !lib.any (package: lib.getName package == "krohnkite") enabled.environment.systemPackages
+      && lib.any (package: lib.getName package == "krohnkite") tiledSystem.environment.systemPackages
+    ) "Krohnkite is not installed exactly with the tiling option";
     assert lib.assertMsg (removedOptionStops
       (withSettings { startTempo = "rekta"; }).assertions
     ) "a start tempo set in the NixOS module does not stop the build with the reason";
@@ -1659,6 +1738,7 @@ in
           printf backgrounds$n > rekta-shell-backgrounds-1.0-1.fc$n.noarch.rpm
           printf fonts$n > rekta-shell-fonts-1.0-1.fc$n.noarch.rpm
           printf extra$n > rekta-shell-extra-1.0-1.fc$n.noarch.rpm
+          printf tiling$n > rekta-shell-tiling-1.0-1.fc$n.noarch.rpm
           printf debuginfo$n > rekta-shell-debuginfo-1.0-1.fc$n.x86_64.rpm
           printf debugsource$n > rekta-shell-debugsource-1.0-1.fc$n.x86_64.rpm
           printf source$n > rekta-shell-1.0-1.fc$n.src.rpm
@@ -1679,6 +1759,7 @@ in
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
+          rekta-shell-tiling) have=''${FAKE_INSTALLED_TILING:-} ;;
           quickshell) have=''${FAKE_INSTALLED_QS:-''${FAKE_INSTALLED:+0.3.2-1.rekta.qt612.fc45}} ;;
           *) have=''${FAKE_INSTALLED:-} ;;
           esac
@@ -1762,6 +1843,16 @@ in
           if grep "up to date" out.log; then exit 1; fi
           dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
+        # the package that switches tiling on comes only when asked for, and from then on with every update
+        : > dnf.log
+        sh $update --yes --tiling
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
+        : > dnf.log
+        FAKE_INSTALLED=1.0-1 sh $update --yes --tiling
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
+        : > dnf.log
+        FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_TILING=0.9-1 sh $update --yes
+        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-1.0-1.fc45.noarch.rpm"
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force

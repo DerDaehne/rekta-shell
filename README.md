@@ -324,6 +324,8 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | `sounds` | `false` silences the shell: notifications, a refusal, the volume set in the side panel | on |
 | `installFont` | `false` when your configuration provides Figtree itself | `true` |
 
+The NixOS module alone also has `tiling.enable` and `tiling.settings`, see [Tiling](#tiling).
+
 The module's options are the shell's defaults. Each user can set their own in
 `~/.config/rekta-shell/settings.json`, which wins over them and takes effect
 while the shell runs, for example `{ "version": 1, "background": "rekta" }`.
@@ -363,7 +365,7 @@ settings app (place "steuerung") and the tile's own menu write it, and the open 
   the sign-in (`login`). In rekta these KWin effects stay off whatever your `kwinrc` says: the session's `kwinrc`
   marks their keys immutable (`[$i]`), so KConfig ignores yours, in rekta only, since Plasma never reads that file.
   System Settings still shows their switches and accepts a click, but the setting does not hold: after the next login the effect is off again.
-  Every other value, such as blur strength, tiling, gaps and shortcuts, stays yours.
+  Every other value, such as blur strength and shortcuts, stays yours.
 - **Window switcher:** in rekta KWin's window switcher is Rekta's recent stack, and the windows behind it are not
   highlighted; the session locks `[TabBox]` `LayoutName`, `ShowTabBox` and `HighlightWindows` the same way. Which keys
   call it up, and the alternative switcher, stay yours.
@@ -373,8 +375,7 @@ settings app (place "steuerung") and the tile's own menu write it, and the open 
   <key> <value>`; after a login, `qdbus6 org.kde.KWin /KWin supportInformation`
   lists what is loaded. On NixOS your own configuration writes the same file
   (home-manager, plasma-manager); the module has no option for single KWin
-  values. Settings that belong to one machine or person, such as tiling gaps or
-  a layout per output, belong there too.
+  values.
 - **When the shell misbehaves:** `systemctl --user status rekta-shell` and
   `journalctl --user -u rekta-shell -b`; KWin logs with
   `journalctl --user -u plasma-kwin_wayland -b`. The shell restarts after
@@ -386,6 +387,49 @@ settings app (place "steuerung") and the tile's own menu write it, and the open 
   (see `loginctl list-sessions`) and pick Plasma in the display manager. Last
   resort: set `programs.rekta-shell.enable = false;` and switch, or roll back.
 
+## Tiling
+
+Tiling is a way of working, not a part of Rekta, so it is off until you ask for it. It then comes from the KWin script
+[Krohnkite](https://codeberg.org/anametologin/Krohnkite) (MIT) and acts in the rekta session alone; the Plasma session
+stays as it is. Programs' windows are tiled; dialogs, full-screen windows and the shell's own surfaces are not.
+
+- **NixOS:** `programs.rekta-shell.tiling.enable = true;`
+- **Fedora:** install the package `rekta-shell-tiling`: run `rekta-update --tiling` once, later runs keep it up to date.
+  `sudo dnf remove rekta-shell-tiling` goes back.
+
+Either takes effect at the next login. To switch it off for one user, put `krohnkiteEnabled=false` under `[Plugins]` in
+`~/.config/kwinrc`. The other way round, a `krohnkiteEnabled=true` there tiles Plasma too, as in every session; remove
+it if you want tiling in rekta only.
+
+**Your own values.** Without any, windows touch, as Krohnkite leaves no gap. Its settings are the keys of the group
+`[Script-krohnkite]` in `kwinrc`, such as `screenGapBetween`, `screenGapLeft`, `screenGapRight`, `screenGapTop`,
+`screenGapBottom` and `screenDefaultLayout` (a layout per output; `kscreen-doctor -o` lists the names of your outputs).
+On NixOS they go into the module, and only the rekta session reads them:
+
+```nix
+programs.rekta-shell.tiling = {
+  enable = true;
+  settings = {
+    screenGapBetween = 4;
+    screenDefaultLayout = "OUTPUT-1:columns,OUTPUT-2:tile";
+  };
+};
+```
+
+On Fedora, and for a single user anywhere, the same keys go into `~/.config/kwinrc`, which wins over the module:
+
+```ini
+[Script-krohnkite]
+screenGapBetween=4
+screenDefaultLayout=OUTPUT-1:columns,OUTPUT-2:tile
+```
+
+**Shortcuts.** Krohnkite brings its own, for example Meta+J and Meta+K for the next window below and above. A key
+the session already uses stays with the session: Meta+L locks the screen, and Krohnkite's "Focus Right" has no key
+until you give it one in System Settings under Shortcuts, KWin.
+
+**Known limit.** When windows are re-arranged they jump to their new places; there is no motion for it yet.
+
 ## Installation on Fedora
 
 Fedora is supported as an x86_64 RPM, built for Fedora 44 and 45. Requirements: a Fedora
@@ -396,7 +440,7 @@ get 0.3.2 as well. If you enabled the Quickshell COPR before, switch it off with
 
 **With the script.** `rekta-update` installs every package (quickshell, rekta-shell, rekta-shell-backgrounds,
 rekta-shell-fonts, rekta-shell-plymouth and any the project adds later) of the newest release that was built for your Fedora
-version, pre-releases included, and later updates them. Download it from the
+version, pre-releases included, and later updates them. `rekta-shell-tiling` comes only with `--tiling`, see [Tiling](#tiling). Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
 
@@ -443,7 +487,7 @@ catches a damaged or swapped download, not a release that GitHub itself serves w
    sudo dnf install ./quickshell*.fc45.x86_64.rpm ./rekta-shell*.fc45.x86_64.rpm ./rekta-shell*.fc45.noarch.rpm
    ```
 
-   (use `fc44` on Fedora 44). The RPMs are not signed, so `dnf` does not verify them; the checksum is the check.
+   (use `fc44` on Fedora 44). Leave `rekta-shell-tiling` out of the directory unless you want [tiling](#tiling): installing it switches it on. The RPMs are not signed, so `dnf` does not verify them; the checksum is the check.
 
    Until the first release is tagged, and to try the state of `main` between
    releases, download the workflow artifact of a build of `main` instead (it

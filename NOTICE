@@ -41,3 +41,10 @@ rekta-shell — provenance notice
    Quickshell: https://quickshell.org
    Licence: LGPL-3.0, with the BSD-3-Clause, HPND-sell-variant and MIT licences of the Wayland
    protocol files it carries
+
+5. Krohnkite (Fedora RPM)
+   The release's `rekta-shell-tiling` RPM holds the KWin script Krohnkite 0.9.11.1 as its project released it
+   (packaging/fedora/rekta-shell.spec names the file and its SHA-256), without its icon installer and its diagnostics
+   script; the icons are installed by the package. Its licence text lies in the package.
+   Krohnkite: https://codeberg.org/anametologin/Krohnkite
+   Licence: MIT

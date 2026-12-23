@@ -13,6 +13,13 @@ Summary:        Desktop shell for KDE Plasma 6 that follows Rekta Design
 License:        MIT AND CC-BY-4.0
 URL:            https://github.com/DerDaehne/rekta-shell
 Source0:        https://github.com/DerDaehne/rekta-shell/archive/v%{tag_version}/rekta-shell-%{safe_version}.tar.gz
+# The KWin script of the sub-package tiling, as its project releases it, and its licence, which the release leaves out
+%global krohnkite_version 0.9.11.1
+Source1:        https://codeberg.org/anametologin/Krohnkite/releases/download/%{krohnkite_version}/krohnkite-%{krohnkite_version}.kwinscript
+Source2:        https://codeberg.org/anametologin/Krohnkite/raw/tag/%{krohnkite_version}/LICENSE#/krohnkite-LICENSE
+# Change both with krohnkite_version
+%global krohnkite_sha256 161930160cd071f79f2825af647092fcddfe1845dea85e66588e2a5946fa64f3
+%global krohnkite_license_sha256 78db30bbf93af90846d93f470bb7c754be5307477c2c99270bb76ac4b14aa609
 
 ExclusiveArch:  x86_64
 
@@ -42,6 +49,8 @@ BuildRequires:  kwin
 BuildRequires:  kf6-kded
 BuildRequires:  plasma-workspace
 BuildRequires:  desktop-file-utils
+# The KWin script of the sub-package tiling is a zip
+BuildRequires:  unzip
 # The QML tests
 BuildRequires:  qt6-qtdeclarative-devel
 BuildRequires:  dbus-daemon
@@ -124,8 +133,28 @@ package chooses no theme: pick one with
 "plymouth-set-default-theme -R rekta", and go back with
 "plymouth-set-default-theme -R <your old theme>".
 
+%package tiling
+Summary:        Tiling windows in the rekta session, with the KWin script Krohnkite
+License:        MIT
+BuildArch:      noarch
+Requires:       %{name} = %{version}-%{release}
+Requires:       hicolor-icon-theme
+# Fedora has no package of the script; this one holds it
+Provides:       bundled(krohnkite) = %{krohnkite_version}
+
+%description tiling
+Installing this package makes the rekta session tile its windows with the KWin
+script Krohnkite; removing it goes back. The Plasma session finds the script
+in its list of KWin scripts, switched off.
+
 %prep
+echo '%{krohnkite_sha256}  %{SOURCE1}' | sha256sum --check -
+echo '%{krohnkite_license_sha256}  %{SOURCE2}' | sha256sum --check -
 %autosetup -n rekta-shell-%{safe_version}
+unzip -q %{SOURCE1} -d krohnkite
+cp -p %{SOURCE2} krohnkite/LICENSE
+# At every start the script would copy its icons into the home directory with Python; the package installs them instead.
+rm krohnkite/contents/ui/iconinstaller.qml krohnkite/contents/code/*.py
 
 %build
 %cmake_kf6 -DREKTA_DEFAULTS_FILE=%{_sysconfdir}/rekta-shell/defaults.json
@@ -141,6 +170,14 @@ cp -pr backgrounds/rekta-sky %{buildroot}%{_datadir}/wallpapers/
 install -d %{buildroot}%{_datadir}/plymouth/themes
 cp -pr plymouth/rekta plymouth/rekta-light %{buildroot}%{_datadir}/plymouth/themes/
 install -Dpm644 'fonts/figtree/Figtree[wght].ttf' '%{buildroot}%{_datadir}/fonts/rekta-shell/Figtree[wght].ttf'
+install -Dpm644 kwin/tiling/kwinrc %{buildroot}%{_datadir}/rekta-kwin/kwin-tiling/kwinrc
+install -d %{buildroot}%{_datadir}/kwin/scripts/krohnkite
+cp -pr krohnkite/metadata.json krohnkite/contents %{buildroot}%{_datadir}/kwin/scripts/krohnkite/
+icons=%{buildroot}%{_datadir}/icons/hicolor/scalable
+install -Dpm644 krohnkite/contents/ui/appicon/krohnkite.svg $icons/apps/krohnkite.svg
+for icon in krohnkite/contents/ui/layouts/*.svg; do
+    install -Dpm644 "$icon" "$icons/actions/krohnkite-layout-${icon##*/}"
+done
 
 %check
 # The session's KWin command is Plasma's, behind the wrapper that adds the rekta paths.
@@ -182,8 +219,11 @@ for theme in rekta rekta-light; do
     test "$levels" -le "$up"
 done
 
-# Plasma reads these in every session: the package may put nothing there.
-for path in %{_datadir}/kwin %{_qt6_plugindir}/kwin %{_sysconfdir}/xdg; do
+# Plasma reads these in every session: the packages may put nothing there but the tiling script, which only the rekta
+# session's own kwinrc switches on.
+test "$(ls %{buildroot}%{_datadir}/kwin)" = scripts
+test "$(ls %{buildroot}%{_datadir}/kwin/scripts)" = krohnkite
+for path in %{_qt6_plugindir}/kwin %{_sysconfdir}/xdg; do
     if [ -e %{buildroot}$path ]; then
         echo "the package puts $path into every session" >&2
         exit 1
@@ -231,6 +271,7 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %{_datadir}/rekta-shell/
 %{_datadir}/rekta-settings/
 %{_datadir}/rekta-kwin/
+%exclude %{_datadir}/rekta-kwin/kwin-tiling
 %{_datadir}/rekta-kded/
 %{_datadir}/rekta-session/
 %{_datadir}/sounds/rekta/
@@ -255,6 +296,13 @@ QMLTESTRUNNER=%{_qt6_bindir}/qmltestrunner $src/tests/run-qml-tests.sh $src
 %files backgrounds
 %license backgrounds/LICENSE
 %{_datadir}/wallpapers/rekta-sky/
+
+%files tiling
+%license krohnkite/LICENSE
+%{_datadir}/rekta-kwin/kwin-tiling/
+%{_datadir}/kwin/scripts/krohnkite/
+%{_datadir}/icons/hicolor/scalable/apps/krohnkite.svg
+%{_datadir}/icons/hicolor/scalable/actions/krohnkite-layout-*.svg
 
 %files plymouth
 %license LICENSE
