@@ -12,7 +12,6 @@
 #include <QTimer>
 #include <QUuid>
 #include <QXmlStreamReader>
-#include <QtDBus/private/qdbusconnection_p.h>
 
 #include <algorithm>
 #include <memory>
@@ -110,8 +109,9 @@ std::optional<Interfaces> readInterfaces(const QString &xml)
 void freeOnBusThread(const QDBusConnection &bus, const QDBusMessage &message)
 {
     // QtDBus holds the message itself until the call that brought it has returned, hence the turn of the event loop.
+    // The connection's interface object lives on that thread.
     auto freeThere = [bus, held = std::make_shared<QDBusMessage>(message)]() mutable {
-        QMetaObject::invokeMethod(QDBusConnectionPrivate::d(bus), [last = std::move(held)] {}, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(bus.interface(), [last = std::move(held)] {}, Qt::QueuedConnection);
     };
     QMetaObject::invokeMethod(qApp, std::move(freeThere), Qt::QueuedConnection);
 }

@@ -471,6 +471,45 @@ TestCase {
         compare(callThrough(sender, name, "/take", "org.rekta.Take", "take", [map], "a{sv}").error, null);
     }
 
+    function test_after_a_flood_of_signals_the_next_one_still_arrives() {
+        const bus = connection();
+        let got = 0;
+        bus.received.connect(() => {
+            const until = Date.now() + (got === 0 ? 1500 : 0);
+            while (Date.now() < until);
+            got++;
+        });
+        verify(bus.listen("org.rekta.Sig", "big", "", "/sig"));
+        const sender = connection();
+        const map = { bytes: new Uint8Array(2 * 1024 * 1024).buffer };
+        wait(100);
+        for (let i = 0; i < 60; ++i)
+            sender.emitSignal("/sig", "org.rekta.Sig", "big", [map], "a{sv}");
+        tryVerify(() => got === 60, 20000, `got ${got}`);
+        sender.emitSignal("/sig", "org.rekta.Sig", "big", [map], "a{sv}");
+        tryVerify(() => got === 61, 3000, `after ${got}`);
+    }
+
+    function test_calls_answered_later_do_not_leave_the_connection_deaf() {
+        const name = "org.rekta.Test.Late";
+        const handles = [];
+        ownTaker(name, (path, iface, member, values, handle) => {
+            handles.push(handle);
+            return handle;
+        });
+        const sender = connection();
+        const map = { bytes: new Uint8Array(2 * 1024 * 1024).buffer };
+        let answered = 0;
+        for (let i = 0; i < 60; ++i)
+            sender.call(name, "/take", "org.rekta.Take", "take", [map], "a{sv}", () => answered++);
+        const until = Date.now() + 20000;
+        while (answered < 60 && Date.now() < until) {
+            wait(300);
+            handles.splice(0).forEach(handle => handle.send(null, null));
+        }
+        compare(answered, 60);
+    }
+
     function test_a_message_of_more_values_than_any_needs_is_refused_and_the_connection_lives_on() {
         const bus = connection();
         // The array itself counts too.
