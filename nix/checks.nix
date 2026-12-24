@@ -1677,11 +1677,20 @@ in
         printf '#!/bin/sh\necho "''${FAKE_ARCH:-x86_64}"\n' > bin/uname
         cat > bin/dnf <<'STUB'
         #!/bin/sh
+        # like the real one, dnf speaks English only under LC_ALL=C and downgrades dependencies unless told not to
+        refuse() {
+          if [ "''${LC_ALL:-}" = C ]; then echo "Failed to resolve the transaction:"; else echo "(the same sentence in the system language)"; fi >&2
+          exit 1
+        }
         echo "''${SUDO:+sudo }dnf $*" >> "$DNF_LOG"
         for a; do case $a in /*) test -f "$a" || exit 1 ;; esac; done
         case "''${FAKE_DNF:-ok}:$*" in
         ok:*) ;;
-        unsolvable:*) echo "Failed to resolve the transaction:" >&2; exit 1 ;;
+        downgrade:*) case "$*" in
+          *--setopt=allow_downgrade=False*) refuse ;;
+          *) echo "Downgrading: kwin-libs" ;;
+          esac ;;
+        unsolvable:*) refuse ;;
         *) echo "Operation aborted by the user." >&2; exit 1 ;;
         esac
         STUB
@@ -1698,6 +1707,7 @@ in
         chmod +x bin/* hang/* logcurl/*
         export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
         : > dnf.log
+        no_downgrade=--setopt=allow_downgrade=False
         # what dnf was last called with, without the directories
         dnf_calls() { sed 's|/[^ ]*/||g' dnf.log; }
 
@@ -1705,20 +1715,20 @@ in
         sh $update --yes
         dnf_calls > got
         cat > want <<WANT
-        sudo dnf -y --refresh install $pkgs45
+        sudo dnf -y $no_downgrade --refresh install $pkgs45
         WANT
         diff want got
         : > dnf.log
         sh $update
-        dnf_calls | grep -Fx "sudo dnf --refresh install $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf $no_downgrade --refresh install $pkgs45"
         : > dnf.log
         FAKE_UID=0 sh $update --yes
-        dnf_calls | grep -Fx "dnf -y --refresh install $pkgs45"
+        dnf_calls | grep -Fx "dnf -y $no_downgrade --refresh install $pkgs45"
 
         # on Fedora 44 the same release gives the fc44 files and nothing of fc45
         : > dnf.log
         FAKE_FEDORA=44 sh $update --yes
-        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs44"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs44"
         if dnf_calls | grep -F "fc45"; then exit 1; fi
 
         : > dnf.log
@@ -1728,18 +1738,18 @@ in
         # an installed older version is updated with install, every file, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
         if grep "up to date" out.log; then exit 1; fi
-        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         # one older sub-package is enough to update, and one that is not installed yet comes with the update
         for extra in 0.9-1 none; do
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_EXTRA=$extra sh $update --yes > out.log
           if grep "up to date" out.log; then exit 1; fi
-          dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
+          dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
-        dnf_calls | grep -Fx "sudo dnf -y --refresh reinstall $pkgs45"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh reinstall $pkgs45"
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
@@ -1760,7 +1770,7 @@ in
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=$qs sh $update --yes > out.log
           if grep "up to date" out.log; then exit 1; fi
-          dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45"
+          dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
         # a newer Quickshell is kept with one sentence while the older rekta-shell is installed without it
         pkgs45_without_qs=''${pkgs45#quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm }
@@ -1769,7 +1779,7 @@ in
         test "$(sed -n 1p out.log)" = "quickshell 0.3.3-1.fc45 is newer than the release's 0.3.2-1.rekta.qt612.fc45; kept."
         grep "rekta-shell 0.9-1 is installed" out.log
         test ! -s error.log
-        dnf_calls | grep -Fx "sudo dnf -y --refresh install $pkgs45_without_qs"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45_without_qs"
         # a kept Quickshell alone does not make an update due
         : > dnf.log
         FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes | grep "already up to date"
@@ -1782,11 +1792,16 @@ in
 
         # when dnf refuses, its solver is asked once more without changing anything, and the sentence names the cause only if it was the solver
         : > dnf.log
-        if FAKE_DNF=unsolvable sh $update --yes > out.log 2> error.log; then exit 1; fi
-        test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than your repositories offer: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
-        if grep "is installed" out.log; then exit 1; fi
-        test "$(dnf_calls)" = "sudo dnf -y --refresh install $pkgs45
-        sudo dnf --assumeno install $pkgs45"
+        # a system whose KWin or Qt is newer than the release's is such a refusal: nothing is downgraded, also with --yes
+        for dnf in unsolvable downgrade; do
+          : > dnf.log
+          if FAKE_DNF=$dnf sh $update --yes > out.log 2> error.log; then exit 1; fi
+          if grep "Downgrading" out.log error.log; then exit 1; fi
+          test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
+          if grep "is installed" out.log; then exit 1; fi
+          test "$(dnf_calls)" = "sudo dnf -y $no_downgrade --refresh install $pkgs45
+        sudo dnf $no_downgrade --assumeno install $pkgs45"
+        done
         : > dnf.log
         if FAKE_DNF=declined sh $update > out.log 2> error.log; then exit 1; fi
         test "$(tail -n 1 error.log)" = "rekta-update: dnf did not install release v1.0; its messages above say why."

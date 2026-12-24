@@ -35,6 +35,9 @@ as_root() {
 	if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi
 }
 
+# By default dnf also downgrades KWin, Qt or Plasma to fit a package in; a system that is ahead of the release stays as it is.
+no_downgrade=--setopt=allow_downgrade=False
+
 dnf_root() {
 	if [ -n "$assume_yes" ]; then as_root dnf -y "$@"; else as_root dnf "$@"; fi
 }
@@ -137,13 +140,13 @@ install_rpms() {
 	action=install
 	if [ -z "$need" ]; then action=reinstall; fi
 	for name; do set -- "$@" "$work/$name"; shift; done
-	dnf_root --refresh "$action" "$@" || explain_failure "$action" "$@"
+	dnf_root "$no_downgrade" --refresh "$action" "$@" || explain_failure "$action" "$@"
 }
 
 # dnf ends with the same status for a solver problem, a "no" and a lost download: its solver is asked again, changing nothing.
 explain_failure() {
-	if as_root env LC_ALL=C dnf --assumeno "$@" 2>&1 | grep -q "Failed to resolve the transaction"; then
-		die "dnf cannot fit release $tag to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than your repositories offer: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
+	if as_root env LC_ALL=C dnf "$no_downgrade" --assumeno "$@" 2>&1 | grep -q "Failed to resolve the transaction"; then
+		die "dnf cannot fit release $tag to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
 	fi
 	die "dnf did not install release $tag; its messages above say why."
 }

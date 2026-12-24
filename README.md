@@ -415,7 +415,7 @@ built versions in one sentence and changes nothing), downloads them as you (only
 through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
 a file does not match. It says so when everything is already up to date. All RPMs go to `dnf` in one call, which also
 brings KWin, Qt and Plasma up to what the release needs. When that cannot be done, for example because Fedora's KWin or Qt
-is newer than the one the release was built against, `dnf` names the reason and nothing is changed; a daily
+is newer than the one the release was built against, `dnf` names the reason and nothing is changed or downgraded; a daily
 job rebuilds the newest release for them, so run it again a day or two later. It sends nothing about you or your
 machine, only plain requests to GitHub.
 
