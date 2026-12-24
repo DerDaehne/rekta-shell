@@ -4190,7 +4190,7 @@ TestCase {
         verify(field.visible);
         verify(!fieldInput().activeFocus, "it shows without the focus");
         const at = field.mapToItem(start, 0, 0);
-        compare(at.x + field.width, start.width - Tokens.spaceXl, "at the trailing end of the pivot's row");
+        compare(at.x + field.width, named("panorama").contentEnd, "at the trailing end of the pivot's row, with the last column");
         compare(field.width, Geometry.searchMaxWidth);
         compare(field.height, Tokens.controlHeight);
         compare(baselineIn(field), baselineIn(findChild(named("pivot"), "word")));
@@ -4201,6 +4201,23 @@ TestCase {
         compare([magnifier.x, magnifier.width, magnifier.y + magnifier.height / 2], [Geometry.searchIconStart, Geometry.searchIconSize, field.height / 2]);
         compare(fieldInput().leftPadding, Geometry.searchPaddingStart);
         compare([field.color, field.border.color, field.border.width, field.radius], [Tokens.color.bg, Tokens.color.textContrastMedium, Geometry.inputBorder, 0]);
+    }
+
+    function test_the_search_field_ends_with_the_last_column_once_that_reaches_into_the_inset() {
+        const panorama = named("panorama");
+        const field = searchField();
+        const ends = [];
+        for (let width = 1200; width <= 1900; width += 4) {
+            testCase.width = width;
+            openNow();
+            const last = panorama.contentEnd;
+            const reaches = panorama.fit && last > width - 2 * Tokens.spaceXl;
+            compare(field.mapToItem(start, field.width, 0).x, reaches ? Math.min(last, width) : width - Tokens.spaceXl, `${width}`);
+            ends.push(reaches && last !== width - Tokens.spaceXl);
+            start.close(null);
+        }
+        verify(ends.includes(true), "premise: at some width the columns end past the inset line");
+        verify(ends.includes(false), "premise: at some width they do not");
     }
 
     function test_at_the_narrowest_sideways_width_the_field_keeps_clear_of_the_pivot_s_titles() {

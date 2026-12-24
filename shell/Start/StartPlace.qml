@@ -141,6 +141,8 @@ FocusScope {
     // sections' grids are (layout.md:217–219).
     readonly property int searchUnits: Math.min(6, Math.floor((width - 2 * stripInset + Tokens.spaceS) / unitStep))
     readonly property real searchWidth: panorama.sideways ? searchUnits * unitStep - Tokens.spaceS : width - 2 * stripInset
+    // The search field ends where the last column does, once that reaches into the strip's inset.
+    readonly property real searchEnd: panorama.fit && panorama.contentEnd > width - 2 * stripInset ? Math.min(panorama.contentEnd, width) : width - stripInset
     readonly property real placeTop: pivot.height
     readonly property real placeHeight: height - placeTop
     // The panorama and the strip of the place the pivot has chosen.
@@ -2103,7 +2105,7 @@ FocusScope {
                 id: searchField
 
                 objectName: "searchField"
-                x: panorama.sideways ? start.width - start.stripInset - width : start.stripInset
+                x: panorama.sideways ? start.searchEnd - width : start.stripInset
                 y: panorama.sideways ? lineBox.y + lineBox.baselineOffset - baselineOffset : start.placeTop
                 width: Math.min(Geometry.searchMaxWidth, start.width - 2 * start.stripInset)
                 placeholder: "suchen"
