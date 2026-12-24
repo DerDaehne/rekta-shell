@@ -35,6 +35,8 @@ QtObject {
     readonly property string gapFrom: choices.gap.chosen ? "" : own.gap ? "kwinrc" : option.gap ? "nix" : ""
     readonly property bool hasOwnValues: own.enabled !== undefined || own.layouts !== undefined || own.gap || option.layouts !== undefined || option.gap
     readonly property bool tiles: choices.tiling.value === "system" ? Kconfig.isTrue(own.enabled ?? option.enabled ?? "") : choices.tiling.value === "on"
+    // Only then does the shortcut switch anything.
+    readonly property bool tilesHere: facts.installed && facts.inRekta && tiles
     // What a wide and a tall screen show now: a value of the choices, or "" for an arrangement of the person's own that has
     // no word here.
     readonly property string wideNow: valueNow(choices.wide)
@@ -66,6 +68,17 @@ QtObject {
         if (hasOwnValues || !settings.differs(key))
             return "";
         return options.find(option => option.value === settings.preset(key))?.text ?? "";
+    }
+
+    // The arrangement the shortcut switches this format to, in words, "" where its windows float.
+    function otherOf(key: string): string {
+        return wordOf(TilingLayer.otherOf(key, (key === "tilingWide" ? choices.wide : choices.tall).value));
+    }
+
+    // What the shortcut does next, "" where it does nothing; over arrangements of the person's own the fields say it.
+    function shortcutSays(key: string): string {
+        const other = otherOf(key);
+        return tilesHere && facts.shortcut !== "" && layoutsFrom === "" && other !== "" ? ` ${facts.shortcut} wechselt zu „${other}“.` : "";
     }
 
     function wordOf(value: string): string {

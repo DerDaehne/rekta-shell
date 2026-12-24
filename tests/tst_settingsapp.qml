@@ -1596,7 +1596,7 @@ TestCase {
     }
 
     function test_a_page_shows_no_explanation_only_what_is_missing_or_to_come() {
-        const shown = [[], [], [], ["Super+U wechselt"], ["Kommt noch."]];
+        const shown = [[], [], [], [], ["Kommt noch."]];
         for (let place = 0; place < shown.length; place++) {
             turnTo(place);
             const sentences = spoken(page(place), Accessible.StaticText);

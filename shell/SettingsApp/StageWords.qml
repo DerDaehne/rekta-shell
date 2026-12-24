@@ -99,13 +99,13 @@ QtObject {
                 name: "breiter bildschirm",
                 preset: tiling.presetOf("tilingWide", tiling.wideChoices),
                 word: arranged(tiling.wideNow),
-                says: arrangementSays(tiling.wideNow)
+                says: arrangementSays(tiling.wideNow) + tiling.shortcutSays("tilingWide")
             },
             tilingTall: {
                 name: "hochkanter bildschirm",
                 preset: tiling.presetOf("tilingTall", tiling.tallChoices),
                 word: arranged(tiling.tallNow),
-                says: arrangementSays(tiling.tallNow)
+                says: arrangementSays(tiling.tallNow) + tiling.shortcutSays("tilingTall")
             },
             tilingGap: {
                 name: "abstand",

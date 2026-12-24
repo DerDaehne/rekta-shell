@@ -253,35 +253,36 @@ TestCase {
         compare(written().tilingWide, "columns");
     }
 
-    function test_the_shortcut_is_named_as_bound_and_an_unbound_one_as_missing() {
+    function shortcutOf(format: string): string {
+        return fields.tilingState.shortcutSays(format).trim();
+    }
+
+    function test_a_shortcut_is_told_as_bound_with_the_arrangement_it_switches_each_format_to() {
         fields.facts = facts({ shortcut: "Ctrl+Alt+K" });
-        verify(said("shortcut").startsWith("Ctrl+Alt+K wechselt"), said("shortcut"));
-        fields.facts = facts({ shortcut: "", kwinrc: ownLayouts });
-        compare(said("shortcut"), "Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie in den Systemeinstellungen unter „Kurzbefehle“.");
-        verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
-    }
-
-    function test_the_shortcut_is_told_with_the_arrangements_it_switches_between_also_over_own_ones() {
-        fields.facts = facts({ kwinrc: ownLayouts });
-        compare(said("shortcut"), "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. Die Taste änderst du in den Systemeinstellungen unter „Kurzbefehle“.");
-    }
-
-    function test_only_the_format_that_tiles_is_named_data() {
-        return [
-            { tag: "wide floats", field: "tilingWide", words: "Super+U wechselt hochkant zwischen „eins groß oben“ und „immer halbieren“." },
-            { tag: "tall floats", field: "tilingTall", words: "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“." }
-        ];
-    }
-
-    function test_only_the_format_that_tiles_is_named(data) {
-        choose(data.field, "nicht kacheln");
-        compare(said("shortcut"), `${data.words} Die Taste änderst du in den Systemeinstellungen unter „Kurzbefehle“.`);
-    }
-
-    function test_where_no_format_tiles_no_shortcut_is_told() {
+        compare(shortcutOf("tilingWide"), "Ctrl+Alt+K wechselt zu „alle nebeneinander“.");
+        compare(shortcutOf("tilingTall"), "Ctrl+Alt+K wechselt zu „immer halbieren“.");
+        choose("tilingWide", "alle nebeneinander");
+        compare(shortcutOf("tilingWide"), "Ctrl+Alt+K wechselt zu „eins groß links“.");
         choose("tilingWide", "nicht kacheln");
+        compare(shortcutOf("tilingWide"), "", "a format whose windows float has nothing to switch");
+        compare(said("missingShortcut"), "");
+    }
+
+    function test_an_unbound_shortcut_is_shown_as_missing_while_a_format_tiles() {
+        fields.facts = facts({ shortcut: "", kwinrc: ownLayouts });
+        compare(said("missingShortcut"), "Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie in den Systemeinstellungen unter „Kurzbefehle“.");
+        verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
+        choose("tilingWide", "nicht kacheln");
+        verify(said("missingShortcut") !== "", "the tall format still switches");
+        compare(shortcutOf("tilingTall"), "");
         choose("tilingTall", "nicht kacheln");
-        compare(said("shortcut"), "");
+        compare(said("missingShortcut"), "");
+    }
+
+    function test_over_own_arrangements_the_shortcut_is_told_once_with_what_it_does_to_them() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        verify(said("ownLayouts").includes("Super+U"));
+        compare(shortcutOf("tilingWide"), "");
     }
 
     function test_the_shortcut_is_not_told_where_it_switches_nothing_data() {
@@ -295,7 +296,9 @@ TestCase {
     function test_the_shortcut_is_not_told_where_it_switches_nothing(data) {
         fields.facts = facts(Object.assign({ kwinrc: ownLayouts }, data.changes));
         fields.settings.userText = data.user;
-        compare(said("shortcut"), "");
+        compare(shortcutOf("tilingWide"), "");
+        fields.facts = facts(Object.assign({ shortcut: "", kwinrc: ownLayouts }, data.changes));
+        compare(said("missingShortcut"), "");
         verify(said("ownLayouts") !== "");
         verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
     }

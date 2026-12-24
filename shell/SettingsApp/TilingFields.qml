@@ -27,8 +27,7 @@ Column {
     readonly property string layoutsFrom: tilingState.layoutsFrom
     readonly property string gapFrom: tilingState.gapFrom
     readonly property bool tiles: tilingState.tiles
-    // Only then does the shortcut switch anything.
-    readonly property bool tilesHere: facts.installed && facts.inRekta && tiles
+    readonly property bool tilesHere: tilingState.tilesHere
     readonly property bool ownTiling: choices.tiling.value === "system" && tilingState.own.enabled !== undefined
     readonly property bool hasOwnValues: tilingState.hasOwnValues
     readonly property bool chosenHere: Object.values(choices).some(choice => choice.chosen)
@@ -53,23 +52,10 @@ Column {
         }).join(" ");
     }
 
-    // What the shortcut switches between; a format whose windows float has nothing to switch.
-    function switchedPairs(): string {
-        const formats = [["", "tilingWide", choices.wide], ["hochkant ", "tilingTall", choices.tall]];
-        return formats.filter(([, key, choice]) => TilingLayer.otherOf(key, choice.value) !== "").map(([format, key]) => {
-            const [first, second] = TilingLayer.pairOf(key).map(tilingState.wordOf);
-            return `${format}zwischen „${first}“ und „${second}“`;
-        }).join(", ");
-    }
-
-    function shortcutHint(): string {
-        const pairs = tilesHere ? switchedPairs() : "";
-        if (pairs === "")
-            return "";
-        const change = "in den Systemeinstellungen unter „Kurzbefehle“";
-        if (facts.shortcut === "")
-            return `Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie ${change}.`;
-        return `${facts.shortcut} wechselt ${pairs}. Die Taste änderst du ${change}.`;
+    // Said only where the shortcut would switch something; a key that is set is told with the arrangement it switches to.
+    function missingShortcutHint(): string {
+        const switches = tilesHere && (tilingState.otherOf("tilingWide") !== "" || tilingState.otherOf("tilingTall") !== "");
+        return switches && facts.shortcut === "" ? "Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie in den Systemeinstellungen unter „Kurzbefehle“." : "";
     }
 
     function spoken(key: string): string {
@@ -155,8 +141,8 @@ Column {
     }
 
     Notice {
-        objectName: "shortcut"
-        text: fields.shortcutHint()
+        objectName: "missingShortcut"
+        text: fields.missingShortcutHint()
     }
 
     Setting {
