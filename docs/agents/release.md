@@ -22,8 +22,6 @@
   carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
   Qt minor that comes after a release is not met by it: `rekta-update` then changes nothing
   until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
-- `%check` runs the QML tests against Fedora's Qt, which may be newer than the flake's: a test that
-  puts words into a box asserts `truncated` (or that they fit) instead of trusting the text's length.
 - `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` (`-tiling-krohnkite` only with `--tiling` or when installed) and `quickshell` RPM of
   the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
   `SHA256SUMS` and installs them in one `dnf --refresh` call: dnf's solver alone decides on KWin, Qt and Plasma, the

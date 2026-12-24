@@ -70,7 +70,7 @@ belongs in `CLAUDE.local.md`.
   hit is always reported as file/line/commit plus a pattern number, never the
   pattern text itself.
 - Push to the public remote only `main`, only after "Review ok" and a clean scan, and the release tag
-  `v<version>` of a release.
+  `v<version>`, which only the coordinator of a release sets.
 
 ## Code style (binding)
 
@@ -89,8 +89,7 @@ People should understand intent and behaviour by reading the code.
   possible.
 - **No comments that** restate the code, narrate changes or reference tickets,
   ADRs, notes or other board content — history belongs in commit messages,
-  knowledge in the planning kept outside the
-  repository.
+  knowledge in the planning kept outside the repository.
 - **Tests document behaviour:** test names are sentences describing the
   behaviour.
 - **English everywhere in the repository:** identifiers, comments, test names,
@@ -127,7 +126,7 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 - `shell/Rekta/` is the QML library (module `Rekta`). `Tokens.qml` is generated from the
   pinned Rekta Design and checked in, like `IconData.js` (the icons, drawn by `Icon.qml`):
   regenerate both with `nix run .#tokens`, never edit them; the `tokens-drift` check
-  fails when one differs.
+  fails when one differs. The same holds for `plymouth/rekta*` and `sounds/rekta`.
 - QML tests live in `tests/` (`nix build .#checks.x86_64-linux.qml-tests -L`).
 - The shell sets Figtree with Rekta's `ss02` on every text. Qt's `font.features` replaces the whole set, so no text writes its
   own list: it takes `Typeface.features` (or `Typeface.tabular` for figures that stand in columns), and a text that sets
@@ -139,11 +138,11 @@ nix run .#fedora-vm -- [--window] [--disk <file>] [--rpms <dir>] [QEMU args]   #
 
 | Working on | Read |
 | --- | --- |
-| QML: contact sheets, generator tests, garbage-collection pragma | `docs/agents/qml.md` |
+| QML and QML tests: contact sheets, generator tests, garbage-collection pragma | `docs/agents/qml.md` |
 | Stack, CMake build, flake, overlay, NixOS and home-manager modules, version string | `docs/agents/build.md` |
 | C++ modules in `plugins/`: D-Bus, apps, picture, frame pacing | `docs/agents/modules.md` |
 | Clipboard history, system stats, sounds | `docs/agents/services.md` |
-| Session files, systemd drop-ins, KWin parts, splash, tiling, lock screen | `docs/agents/session.md` |
+| Session files, systemd drop-ins, KWin parts and effects in `kwin/` (their build: `docs/agents/build.md`), splash, tiling, lock screen | `docs/agents/session.md` |
 | Running or testing in the nested session | `docs/agents/nested-session.md` |
 | NixOS test VM, Fedora test VM | `docs/agents/vms.md` |
 | Plymouth themes, boot splash | `docs/agents/plymouth.md` |
