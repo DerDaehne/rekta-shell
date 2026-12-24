@@ -160,6 +160,7 @@ TestCase {
         compare(stateOf(vpn), "verbunden");
         compare(findChild(vpn, "vpnState").status, "info");
         const cable = rowOf(findChild(controls, "wiredState"));
+        waitForItemPolished(vpn.parent);
         compare(vpn.mapToItem(level, 0, 0).y, cable.mapToItem(level, 0, cable.height).y + Tokens.spaceM, "right below the cable");
     }
 
