@@ -266,6 +266,64 @@ TestCase {
         verify(said("shortcut").includes("„kurzbefehle“"));
     }
 
+    function test_the_shortcut_is_told_with_the_arrangements_it_switches_between_also_over_own_ones() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        compare(said("shortcut"), "Super+U wechselt auf dem bildschirm mit dem aktiven fenster die anordnung: breit zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. die taste änderst du in den systemeinstellungen unter „kurzbefehle“, rekta-shell.");
+    }
+
+    function test_a_format_whose_windows_float_has_nothing_to_switch() {
+        choose("tilingWide", "nicht kacheln");
+        verify(!said("shortcut").includes("breit"), said("shortcut"));
+        verify(said("shortcut").includes("hochkant zwischen"), said("shortcut"));
+        choose("tilingTall", "nicht kacheln");
+        compare(said("shortcut"), "");
+    }
+
+    function test_the_shortcut_is_not_told_where_it_switches_nothing_data() {
+        return [
+            { tag: "off", changes: {}, user: '{"tiling":"off"}' },
+            { tag: "not installed", changes: { installed: false }, user: "" },
+            { tag: "in plasma", changes: { inRekta: false }, user: "" }
+        ];
+    }
+
+    function test_the_shortcut_is_not_told_where_it_switches_nothing(data) {
+        fields.facts = facts(Object.assign({ kwinrc: ownLayouts }, data.changes));
+        fields.settings.userText = data.user;
+        compare(said("shortcut"), "");
+        verify(said("ownLayouts") !== "");
+        verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
+    }
+
+    function test_an_own_gap_alone_has_a_way_back_to_it() {
+        fields.facts = facts({ kwinrc: "[Script-krohnkite]\nscreenGapTop=9\n" });
+        control("tilingGap").choose(2);
+        verify(control("ownValues").visible);
+    }
+
+    function test_a_gap_of_the_nix_configuration_holds_and_is_named_as_such() {
+        fields.facts = facts({ option: optionOn + "[Script-krohnkite]\nscreenGapTop=9\n" });
+        compare(control("tilingGap").currentIndex, -1);
+        verify(hintOf("tilingGap").includes("aus deiner nix-konfiguration"), hintOf("tilingGap"));
+    }
+
+    function test_the_gap_follows_a_change_from_outside_after_a_choice() {
+        control("tilingGap").choose(2);
+        fields.settings.userText = '{"tilingGap":"narrow"}';
+        compare(control("tilingGap").currentIndex, 1);
+    }
+
+    function test_an_unknown_name_in_the_nix_configuration_is_told_too() {
+        fields.facts = facts({ option: optionOn + "[Script-krohnkite]\nscreenDefaultLayout=:btree\n" });
+        compare(said("unknownLayouts"), "„btree“ kennt das kacheln nicht, es gilt „eins groß links“.");
+    }
+
+    function test_the_way_back_names_the_nix_configuration_where_the_values_are_from_there() {
+        fields.facts = facts({ option: optionOn + ownLayouts });
+        choose("tilingWide", "nicht kacheln");
+        verify(said("wayBack").endsWith("was in deiner nix-konfiguration steht."), said("wayBack"));
+    }
+
     function test_the_keyboard_alone_reaches_and_changes_every_field_in_their_order() {
         fields.facts = facts({ kwinrc: ownLayouts });
         control("tiling").forceActiveFocus();

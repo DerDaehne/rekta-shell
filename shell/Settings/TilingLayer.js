@@ -64,9 +64,14 @@ function settingOf(screen) {
     return isTall(screen) ? "tilingTall" : "tilingWide";
 }
 
+// The two arrangements the shortcut switches between.
+function pairOf(key) {
+    return values[key].slice(0, 2);
+}
+
 // The other arrangement the shortcut switches to, or "" where windows float.
 function otherOf(key, value) {
-    const pair = values[key].slice(0, 2);
+    const pair = pairOf(key);
     return pair.includes(value) ? pair.find(other => other !== value) : "";
 }
 

@@ -22,6 +22,12 @@ TestCase {
         compare(Kconfig.valueIn("[Group]\nkey=1\nkey=2\n", "Group", "key"), "2");
     }
 
+    function test_a_value_marked_immutable_is_not_replaced_by_a_later_one() {
+        compare(Kconfig.valueIn("[Group]\nkey[$i]=1\nkey=2\n", "Group", "key"), "1");
+        compare(Kconfig.valueIn("[Group]\nkey[$ei]=1\nkey=2\n", "Group", "key"), "1");
+        compare(Kconfig.valueIn("[Group]\nkey[$e]=1\nkey=2\n", "Group", "key"), "2");
+    }
+
     function test_true_is_every_word_kconfig_takes_for_it() {
         for (const word of ["true", "TRUE", "on", "yes", "1"])
             verify(Kconfig.isTrue(word), word);

@@ -67,6 +67,8 @@ Column {
     readonly property string layoutsFrom: choices.wide.chosen || choices.tall.chosen ? "" : own.layouts !== undefined ? "kwinrc" : option.layouts !== undefined ? "nix" : ""
     readonly property string gapFrom: choices.gap.chosen ? "" : own.gap ? "kwinrc" : option.gap ? "nix" : ""
     readonly property bool tiles: choices.tiling.value === "system" ? Kconfig.isTrue(own.enabled ?? option.enabled ?? "") : choices.tiling.value === "on"
+    // Only then does the shortcut switch anything.
+    readonly property bool tilesHere: facts.installed && facts.inRekta && tiles
     readonly property bool ownTiling: choices.tiling.value === "system" && own.enabled !== undefined
     readonly property bool hasOwnValues: own.enabled !== undefined || own.layouts !== undefined || own.gap || option.layouts !== undefined || option.gap
     readonly property bool chosenHere: Object.values(choices).some(choice => choice.chosen)
@@ -86,7 +88,7 @@ Column {
 
     // What to know before the first choice: it ends the person's own line of arrangements for both formats at once.
     function ownLayoutsHint(): string {
-        const press = facts.shortcut === "" ? "" : ` oder drückst du ${facts.shortcut}`;
+        const press = !tilesHere || facts.shortcut === "" ? "" : ` oder drückst du ${facts.shortcut}`;
         const where = layoutsFrom === "kwinrc" ? " sie gelten in plasma und hier." : "";
         return `in ${placeOf(layoutsFrom)} stehen eigene anordnungen.${where} wählst du hier eine${press}, zählen sie in rekta nicht mehr, für beide formate. du kannst jederzeit zu ihnen zurück.`;
     }
@@ -99,11 +101,23 @@ Column {
         }).join(" ");
     }
 
+    // What the shortcut switches between, per format of screen; a format whose windows float has nothing to switch.
+    function switchedPairs(): string {
+        const formats = [["breit", "tilingWide", choices.wide], ["hochkant", "tilingTall", choices.tall]];
+        return formats.filter(([, key, choice]) => TilingLayer.otherOf(key, choice.value) !== "").map(([format, key]) => {
+            const [first, second] = TilingLayer.pairOf(key).map(wordOf);
+            return `${format} zwischen „${first}“ und „${second}“`;
+        }).join(", ");
+    }
+
     function shortcutHint(): string {
+        const pairs = tilesHere ? switchedPairs() : "";
+        if (pairs === "")
+            return "";
         const change = "in den systemeinstellungen unter „kurzbefehle“, rekta-shell";
         if (facts.shortcut === "")
-            return `für den wechsel zwischen den ersten beiden anordnungen ist keine taste gesetzt. du setzt sie ${change}.`;
-        return `${facts.shortcut} wechselt zwischen den ersten beiden anordnungen, auf dem bildschirm mit dem aktiven fenster. die taste änderst du ${change}.`;
+            return `für den wechsel der anordnung ist keine taste gesetzt. sie wechselt ${pairs}. du setzt sie ${change}.`;
+        return `${facts.shortcut} wechselt auf dem bildschirm mit dem aktiven fenster die anordnung: ${pairs}. die taste änderst du ${change}.`;
     }
 
     // The default in words while the choice here differs from it; where values of the person's own lie below, those are
@@ -216,6 +230,7 @@ Column {
 
         // First what the press takes back, then the button.
         SpokenHint {
+            objectName: "wayBack"
             width: parent.width
             text: `„wieder eigene werte“ nimmt zurück, was du hier gewählt hast. dann gilt wieder, was in ${fields.placeOf(fields.own.enabled !== undefined || fields.own.layouts !== undefined || fields.own.gap ? "kwinrc" : "nix")} steht.`
         }
