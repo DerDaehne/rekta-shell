@@ -85,7 +85,7 @@ static Region opaqueOf(EffectWindow *w)
 // see-through window under it shows unblurred for as long. Should such an effect be turned on, ask its paint data instead.
 static bool hides(EffectWindow *w)
 {
-    return !w->isDeleted() && w->isVisible() && w->opacity() == 1 && !SeeThrough::glides(w);
+    return !w->isDeleted() && w->isVisible() && w->opacity() == 1 && !w->data(GlidingBoxRole).isValid();
 }
 
 // A window blurred behind shows where nothing in `hidden` covers its frame. While it shows anywhere, KWin repaints all

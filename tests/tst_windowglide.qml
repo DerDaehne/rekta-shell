@@ -98,4 +98,8 @@ TestCase {
     function test_a_box_waits_two_seconds_for_its_program() {
         compare(WindowGlide.programWait, 2000);
     }
+
+    function test_a_new_window_waits_for_the_others_for_0_8_seconds_at_most() {
+        compare(WindowGlide.newcomerWait, 800);
+    }
 }

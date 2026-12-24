@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 #include "boxpainter.h"
 #include "glide.h"
 #include "glidingbox.h"
@@ -22,9 +23,11 @@
 #include <QQmlEngine>
 #include <QTimer>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <unordered_map>
+#include <vector>
 
 // Silent unless asked for: QT_LOGGING_RULES="rekta.reflow.debug=true" in KWin's environment.
 Q_LOGGING_CATEGORY(lcReflow, "rekta.reflow", QtWarningMsg)
@@ -65,6 +68,8 @@ static bool hasDrawnItsSize(const EffectWindow *w)
 // It draws after rekta-fadeback and KWin's blur, in the window's own space, so a window behind the Start glides stepped
 // back; rekta-fadeback blurs behind the box of a see-through window where GlidingBoxRole says it is.
 //
+// A new window stays out of sight until the windows on its screen have made room and it has the size it is asked for.
+//
 // ponytail: KWin's own blur, which a program asks for behind its window, follows a window that moves and rests while one
 // changes its size. Should that show, give rekta-fadeback's blur to those windows too.
 class ReflowEffect : public Effect
@@ -89,7 +94,20 @@ public:
 private:
     using Glides = std::unordered_map<EffectWindow *, Glide>;
 
+    struct Newcomer {
+        // It is asked for another size than the one it came with and has not drawn it yet.
+        bool resizes = false;
+        // Keeps the window off planes of its own, where it would show.
+        ItemEffect held;
+    };
+
     void watch(EffectWindow *w);
+    void arrive(EffectWindow *w);
+    bool mayShow(EffectWindow *w, const Newcomer &newcomer) const;
+    bool glidesOn(const LogicalOutput *screen) const;
+    void showNewcomers();
+    void show(EffectWindow *w);
+    bool mayMove(const EffectWindow *w) const;
     bool mayGlide(const EffectWindow *w) const;
     void rearranged(EffectWindow *w);
     void setOff(EffectWindow *w, const RectF &target);
@@ -110,7 +128,7 @@ private:
     QObject *m_rules;
     BoxPainter m_painter;
     Glides m_glides;
-    LogicalOutput *m_screen = nullptr;
+    std::unordered_map<EffectWindow *, Newcomer> m_newcomers;
 };
 
 ReflowEffect::ReflowEffect()
@@ -120,7 +138,10 @@ ReflowEffect::ReflowEffect()
         qWarning("rekta-reflow: the Rekta module is not on KWin's QML import path");
         return;
     }
-    connect(effects, &EffectsHandler::windowAdded, this, &ReflowEffect::watch);
+    connect(effects, &EffectsHandler::windowAdded, this, [this](EffectWindow *w) {
+        watch(w);
+        arrive(w);
+    });
     connect(effects, &EffectsHandler::windowClosed, this, &ReflowEffect::drop);
     connect(effects, &EffectsHandler::windowDeleted, this, &ReflowEffect::drop);
     connect(effects, &EffectsHandler::desktopChanged, this, &ReflowEffect::endAll);
@@ -134,6 +155,9 @@ ReflowEffect::ReflowEffect()
 ReflowEffect::~ReflowEffect()
 {
     endAll();
+    while (!m_newcomers.empty()) {
+        show(m_newcomers.begin()->first);
+    }
 }
 
 void ReflowEffect::watch(EffectWindow *w)
@@ -146,25 +170,86 @@ void ReflowEffect::watch(EffectWindow *w)
     });
 }
 
+// Every new window waits until KWin is about to draw it, and longer only while others make room or it is asked for another
+// size (motion.md:394). It is shown in time in any case: a program that never draws the size must not stay unseen.
+void ReflowEffect::arrive(EffectWindow *w)
+{
+    if (!mayMove(w)) {
+        return;
+    }
+    m_newcomers.emplace(w, Newcomer{.held = ItemEffect(w->windowItem())});
+    w->setData(GlidingBoxRole, QRectF());
+    const auto patience = std::chrono::milliseconds(m_rules->property("newcomerWait").toInt());
+    QTimer::singleShot(patience, this, [this, w = QPointer(w)] {
+        show(w);
+    });
+}
+
+bool ReflowEffect::mayShow(EffectWindow *w, const Newcomer &newcomer) const
+{
+    return !mayMove(w) || !(newcomer.resizes || !hasDrawnItsSize(w) || glidesOn(w->screen()));
+}
+
+bool ReflowEffect::glidesOn(const LogicalOutput *screen) const
+{
+    return std::ranges::any_of(m_glides, [screen](const auto &gliding) {
+        return gliding.second.from.united(gliding.second.to).intersects(RectF(screen->geometry()));
+    });
+}
+
+void ReflowEffect::showNewcomers()
+{
+    std::vector<EffectWindow *> ready;
+    for (const auto &[w, newcomer] : m_newcomers) {
+        if (mayShow(w, newcomer)) {
+            ready.push_back(w);
+        }
+    }
+    for (EffectWindow *w : ready) {
+        show(w);
+    }
+}
+
+void ReflowEffect::show(EffectWindow *w)
+{
+    const auto it = m_newcomers.find(w);
+    if (it == m_newcomers.end()) {
+        return;
+    }
+    m_newcomers.erase(it);
+    w->setData(GlidingBoxRole, QVariant());
+    effects->addRepaint(w->expandedGeometry());
+    qCDebug(lcReflow) << "shows" << w->window()->caption() << w->frameGeometry() << "with others gliding" << !m_glides.empty();
+}
+
 // Entering and leaving full screen is a movement of its own (motion.md:395), and what the hand moves follows the hand
 // (motion.md:397).
-bool ReflowEffect::mayGlide(const EffectWindow *w) const
+bool ReflowEffect::mayMove(const EffectWindow *w) const
 {
     const Window *window = w->window();
-    const bool seen = window->readyForPainting() && w->isVisible() && w->isOnCurrentDesktop() && !w->isMinimized();
     const bool fullScreen = window->isFullScreen() || window->isRequestedFullScreen();
+    return effects->animationTimeFactor() > 0 && isProgramWindow(w) && !fullScreen && !inHand(w);
+}
+
+bool ReflowEffect::mayGlide(const EffectWindow *w) const
+{
+    const bool seen = w->window()->readyForPainting() && w->isVisible() && w->isOnCurrentDesktop() && !w->isMinimized();
     const bool covered = effects->activeFullScreenEffect() || effects->isScreenLocked();
-    return effects->animationTimeFactor() > 0 && isProgramWindow(w) && seen && !fullScreen && !covered && !inHand(w);
+    return mayMove(w) && seen && !covered;
 }
 
 // KWin has set what it asks of the window and not yet changed its frame.
 void ReflowEffect::rearranged(EffectWindow *w)
 {
+    const RectF target = w->window()->moveResizeGeometry();
+    if (const auto it = m_newcomers.find(w); it != m_newcomers.end()) {
+        it->second.resizes = !same(w->size(), target.size());
+        return;
+    }
     if (!mayGlide(w)) {
         drop(w);
         return;
     }
-    const RectF target = w->window()->moveResizeGeometry();
     const auto it = m_glides.find(w);
     if (it != m_glides.end()) {
         redirect(w, it->second, target);
@@ -244,6 +329,9 @@ bool ReflowEffect::takePicture(EffectWindow *w, Glide &glide, const RectF &shown
 
 void ReflowEffect::frameChanged(EffectWindow *w, const RectF &old)
 {
+    if (const auto newcomer = m_newcomers.find(w); newcomer != m_newcomers.end() && !same(w->size(), old.size())) {
+        newcomer->second.resizes = false;
+    }
     const auto it = m_glides.find(w);
     if (it == m_glides.end()) {
         return;
@@ -285,6 +373,7 @@ void ReflowEffect::endAll()
 
 void ReflowEffect::drop(EffectWindow *w)
 {
+    show(w);
     if (const auto it = m_glides.find(w); it != m_glides.end()) {
         end(it);
     }
@@ -311,13 +400,13 @@ void ReflowEffect::tellBlur(EffectWindow *w, const Glide &glide) const
 
 void ReflowEffect::prePaintScreen(ScreenPrePaintData &data)
 {
-    m_screen = data.screen;
     endHindered();
     const auto presentation = data.screen->backendOutput()->renderLoop()->nextPresentationTimestamp();
     for (auto &[w, glide] : m_glides) {
         glide.advance(presentation, hasDrawnItsSize(w));
         tellBlur(w, glide);
     }
+    showNewcomers();
     effects->prePaintScreen(data);
 }
 
@@ -333,6 +422,7 @@ void ReflowEffect::postPaintScreen()
         goOn(w, glide);
         ++it;
     }
+    showNewcomers();
     effects->postPaintScreen();
 }
 
@@ -376,6 +466,9 @@ void ReflowEffect::repaint(const EffectWindow *w, const Glide &glide) const
 
 void ReflowEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePaintData &data)
 {
+    if (m_newcomers.contains(w)) {
+        data.setTranslucent();
+    }
     if (m_glides.contains(w)) {
         data.setTransformed();
         data.setTranslucent();
@@ -388,6 +481,9 @@ void ReflowEffect::prePaintWindow(RenderView *view, EffectWindow *w, WindowPrePa
 bool ReflowEffect::paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w,
                                int mask, const Region &deviceRegion, WindowPaintData &data)
 {
+    if (m_newcomers.contains(w)) {
+        return true;
+    }
     if (const auto it = m_glides.find(w); it != m_glides.end()) {
         const QPointF way = shownBox(w, it->second).topLeft() - w->pos();
         data += QPointF(way.x() * data.xScale(), way.y() * data.yScale());
@@ -425,7 +521,7 @@ bool ReflowEffect::drawWindow(const RenderTarget &renderTarget, const RenderView
 
 bool ReflowEffect::isActive() const
 {
-    return !m_glides.empty();
+    return !m_glides.empty() || !m_newcomers.empty();
 }
 
 // Each gliding window keeps itself off planes and scanout.

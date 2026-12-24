@@ -10,6 +10,8 @@ QtObject {
     readonly property real duration: Tokens.durationModerate
     // How long a box waits for its program to draw the new size before it glides back.
     readonly property real programWait: Geometry.aheadGlideProgramWait
+    // How long a new window waits at most until the others have made room and it has drawn its size (motion.md:394).
+    readonly property real newcomerWait: Geometry.aheadGlideNewWindowWait
 
     // How much of its way a box has behind it, exactly 1 once there.
     function progress(elapsed: real, duration: real): real {

@@ -27,7 +27,7 @@
   drawn it, and hides the new picture until the end of the way. Where a gliding window is it says in the window data
   `GlidingBoxRole` (`kwin/glidingbox.h`), by which `rekta-fadeback` blurs behind a see-through one. With
   `QT_LOGGING_RULES=rekta.reflow.debug=true` in KWin's environment it logs each window as it sets off, turns, gives up on a
-  slow program and arrives.
+  slow program and arrives, and each new window as it shows: one that opens stays out of sight until the others have made room.
 - Tiling is an option of the rekta session (Krohnkite, off by default): the switch is the file `kwin/tiling/kwinrc`, installed as
   `share/rekta-kwin/kwin-tiling/kwinrc` only by `programs.rekta-shell.tiling.enable` (with `tiling.settings` appended as
   `[Script-krohnkite]`) and by the RPM `rekta-shell-tiling-krohnkite`; `rekta-kwin` puts that directory on `XDG_CONFIG_DIRS` where it exists.
