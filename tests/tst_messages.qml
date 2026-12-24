@@ -269,6 +269,7 @@ TestCase {
     function test_out_of_sight_only_the_newest_have_rows_and_in_sight_all_do() {
         for (let i = 1; i <= 50; i++)
             notify({ summary: `mail ${i}` });
+        wait(100);
         compare(rows().length, 20);
         compare(rows()[0].summary, "mail 50");
         openOnMessages();
@@ -276,8 +277,47 @@ TestCase {
         compare(rows()[49].summary, "mail 1");
         side.close();
         tryVerify(() => !messages.visible);
+        wait(100);
         compare(rows().length, 20);
         compare(board.rows.length, 50);
+    }
+
+    function test_an_arrival_while_the_list_is_in_sight_keeps_every_row_and_its_focus_data() {
+        return [20, 25, 60].map(count => ({ tag: `${count} rows`, count }));
+    }
+
+    function test_an_arrival_while_the_list_is_in_sight_keeps_every_row_and_its_focus(data) {
+        for (let i = 1; i <= data.count; i++)
+            notify({ summary: `mail ${i}` });
+        openOnMessages();
+        tryVerify(() => rows().length === data.count);
+        const before = rows();
+        before[data.count - 1].forceActiveFocus(Qt.TabFocusReason);
+        notify({ summary: "new" });
+        wait(100);
+        compare(rows().length, data.count + 1);
+        verify(before.every((row, k) => rows()[k + 1] === row), "every row is the one it was");
+        verify(before[data.count - 1].activeFocus);
+    }
+
+    function test_a_scrolled_list_stands_where_it_stood_after_closing_and_opening_data() {
+        return [{ tag: "at the end", share: 1 }, { tag: "half way", share: 0.5 }];
+    }
+
+    function test_a_scrolled_list_stands_where_it_stood_after_closing_and_opening(data) {
+        for (let i = 1; i <= 60; i++)
+            notify({ summary: `mail ${i}` });
+        openOnMessages();
+        tryVerify(() => rows().length === 60);
+        waitForRendering(scene);
+        const view = Reveal.scrollerOf(rows()[0]);
+        const at = Math.round(data.share * (view.contentHeight - view.height));
+        view.contentY = at;
+        side.close();
+        tryVerify(() => !messages.visible);
+        wait(100);
+        openOnMessages();
+        compare(view.contentY, at);
     }
 
     function test_a_scroll_moves_each_row_as_a_whole() {

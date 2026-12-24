@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Notices
 import Rekta
+import "../Rekta/Reveal.js" as Reveal
 
 // The facet "meldungen", the notification centre: the board's list, newest first, a row each (live.md, "A growing
 // list"). In sight, it has seen them all. A press on a row does what a press on its toast does, and the panel goes. A
@@ -23,7 +24,7 @@ Column {
     property var clock: () => new Date()
     property var now: clock()
     readonly property bool hasRows: shown.count > 0
-    // Out of sight only the newest have a row, enough for the panel to come in full: each row takes about 0.6 MB and time at
+    // Out of sight only the newest have a row, enough for the panel to come in full and as it was scrolled: each row takes about 0.6 MB and time at
     // every arrival. In sight the others join them a few a frame.
     // ponytail: a list left open builds them all; draw only those in view, as LongList does, once that shows.
     readonly property int roomOutOfSight: 20
@@ -37,6 +38,11 @@ Column {
     // The model follows the board's rows by their order of arrival, so rows that stay keep their item and its focus.
     // Both lists run newest first, and rows only come and go: drop the ones gone, then insert the ones new in place.
     function sync() {
+        // In sight a row never gives up its place to an arrival: its item and the focus on it would go with it.
+        if (visible && shown.count > 0) {
+            const oldest = shown.get(shown.count - 1).order;
+            room = Math.max(room, board.rows.findIndex(row => row.order === oldest) + 1);
+        }
         const records = board.rows.slice(0, room);
         const orders = records.map(row => row.order);
         for (let k = shown.count - 1; k >= 0; k--) {
@@ -56,6 +62,14 @@ Column {
             return;
         room = most;
         sync();
+    }
+
+    // Down to the bottom edge of a scrolled view, so that the list stands where it stood when it shows again.
+    function roomToKeep(): int {
+        const view = Reveal.scrollerOf(messages);
+        const bottom = view ? view.contentY + view.height : 0;
+        // A row's y counts from the top of the list, which starts below that of the view: never a row too few.
+        return Math.max(roomOutOfSight, rowsInPlace().filter(row => row.y < bottom).length);
     }
 
     function fields(row: var): var {
@@ -170,7 +184,7 @@ Column {
 
     onVisibleChanged: {
         if (!visible)
-            makeRoom(roomOutOfSight);
+            makeRoom(roomToKeep());
     }
 
     Timer {
