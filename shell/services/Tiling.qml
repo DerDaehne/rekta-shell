@@ -15,7 +15,7 @@ QtObject {
     required property var screens
     // The running windows (Windows): active, the one that has the keyboard, or null.
     required property var windows
-    // The kwinrc: text(), and setText(), which returns once it is written.
+    // The kwinrc: text(), and setText(), which returns once it is written or has set writeFailed.
     required property var file
     // The screen a switch is about while no window is active.
     required property var primaryScreen
@@ -30,20 +30,23 @@ QtObject {
     readonly property string wanted: TilingLayer.textOf(Array.from(screens), choices, gaps)
     readonly property string faults: TilingLayer.faultsOf(settings).join("\n")
 
-    // The settings file cannot take the switch.
-    signal refused
+    // A switch came to nothing, as this file cannot be written.
+    signal refused(string file)
     // What a switch came to on that screen, for the person: an icon and how windows tile there now, or why nothing
     // changed.
     signal told(string icon, string text, var screen)
 
     // A broken settings.json does not say that the person changed their mind: the last choice holds.
     function write() {
+        file.writeFailed = false;
         if (settings.fault === "broken")
             return;
         const present = Array.from(screens);
         if (sessionDesktop !== "rekta" || TilingLayer.same(file.text(), wanted, present))
             return;
         file.setText(wanted);
+        if (file.writeFailed)
+            return;
         kwin.call("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure", [], "");
     }
 
@@ -63,13 +66,27 @@ QtObject {
 
     function switchOn(screen: var) {
         const key = TilingLayer.settingOf(screen);
-        const other = TilingLayer.otherOf(key, TilingLayer.choiceOf(settings, key).value);
+        const chosen = TilingLayer.choiceOf(settings, key).value;
+        const other = TilingLayer.otherOf(key, chosen);
         if (other === "")
             told("window", "fenster kacheln hier nicht", screen);
-        else if (settings.set(key, other))
-            told(`arrangement-${other}`, TilingLayer.words[other], screen);
+        else if (!settings.set(key, other))
+            refused("settings.json");
+        else if (!reachesKWin())
+            takeBack(key, chosen);
         else
-            refused();
+            told(`arrangement-${other}`, TilingLayer.words[other], screen);
+    }
+
+    function reachesKWin(): bool {
+        write();
+        return !file.writeFailed;
+    }
+
+    // The settings say what applies.
+    function takeBack(key: string, chosen: string) {
+        settings.set(key, chosen);
+        refused("kwinrc");
     }
 
     readonly property DBusConnection kwin: DBusConnection {}

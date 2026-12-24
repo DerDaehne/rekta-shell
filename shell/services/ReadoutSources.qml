@@ -10,8 +10,9 @@ import Readout
 
 // Feeds the key readout from the system: the default audio devices from PipeWire, the volume and microphone keys from
 // kglobalaccel's component "kmix" with the most they raise a volume to from the user's plasmaparc, the brightness keys
-// from powerdevil, the layout from KWin and what the media keys did from the shell's own. The shell registers none of these keys; kded6 and powerdevil act on them,
-// and this only listens. The side panel shares the bound devices and the displays.
+// from powerdevil, the layout from KWin and what the media keys did from the shell's own. The shell registers none of
+// these keys; kded6 and powerdevil act on them, and this only listens. The side panel shares the bound devices and the
+// displays.
 Scope {
     id: sources
 

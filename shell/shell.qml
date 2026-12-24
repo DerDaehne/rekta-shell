@@ -135,12 +135,20 @@ ShellRoot {
     FileView {
         id: tilingFile
 
+        property bool writeFailed: false
+
         path: `${Rules.stateDir(Quickshell.env("XDG_STATE_HOME"), Quickshell.env("HOME"))}/kwin/kwinrc`
         blockLoading: true
         blockWrites: true
         atomicWrites: true
         printErrors: false
-        onSaveFailed: error => console.warn(`rekta-shell: cannot write ${path}: ${FileViewError.toString(error)}; windows keep tiling as before`)
+        // Its text is by now the one that was not written.
+        onSaveFailed: error => {
+            console.warn(`rekta-shell: cannot write ${path}: ${FileViewError.toString(error)}; windows keep tiling as before`);
+            writeFailed = true;
+            reload();
+            waitForJob();
+        }
     }
 
     Tiling {
@@ -154,9 +162,9 @@ ShellRoot {
         sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
 
         onTold: (icon, text, screen) => keys.readout.arrangementTold(icon, text, screen)
-        onRefused: {
+        onRefused: file => {
             sounds.board.refused();
-            toasts.toaster.show("nicht gewechselt: settings.json ließ sich nicht schreiben.", { status: "error" });
+            toasts.toaster.show(`nicht gewechselt: ${file} ließ sich nicht schreiben.`, { status: "error" });
         }
     }
 

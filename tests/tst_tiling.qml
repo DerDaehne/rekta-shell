@@ -57,12 +57,17 @@ TestCase {
             property string content: ""
             property int writes: 0
             property int msToWrite: 0
+            property bool locked: false
+            property bool writeFailed: false
 
             function text(): string {
                 return content;
             }
 
             function setText(text: string) {
+                writeFailed = locked;
+                if (locked)
+                    return;
                 if (msToWrite > 0)
                     testCase.wait(msToWrite);
                 content = text;
@@ -340,8 +345,31 @@ TestCase {
         listenTo(service);
         service.switchArrangement();
         settle(service);
-        compare(refusals.count, 1);
+        compare(refusals.signalArguments.map(args => args[0]), ["settings.json"]);
         compare(answers.count, 0, "it names no arrangement that does not hold");
+    }
+
+    function test_a_kwinrc_that_cannot_be_written_refuses_the_shortcut_and_the_settings_say_what_applies() {
+        const service = tiling({ windows: on(wide) });
+        refusals.target = service;
+        refusals.clear();
+        settle(service);
+        listenTo(service);
+        const before = service.file.content;
+        const calls = reconfigured();
+        service.file.locked = true;
+        service.switchArrangement();
+        settle(service);
+        compare(refusals.signalArguments.map(args => args[0]), ["kwinrc"]);
+        compare(answers.count, 0, "it names no arrangement that does not apply");
+        compare(service.settings.value("tilingWide"), "left");
+        compare(service.file.content, before);
+        compare(reconfigured(), calls, "KWin has nothing new to read");
+        service.file.locked = false;
+        service.switchArrangement();
+        settle(service);
+        compare(answered(), ["arrangement-columns", "alle nebeneinander", "WIDE"]);
+        compare(refusals.count, 1);
     }
 
     function test_an_unknown_value_is_named_once_in_the_journal() {
