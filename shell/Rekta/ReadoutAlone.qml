@@ -1,7 +1,7 @@
 import QtQuick
 
 // A short display with no bar to stand in, in a glass of its own along the bottom edge: the same line of icon, meter and
-// value as in the bar (ReadoutFace), the bar's padding around it; the word is only said. It comes only while `away`
+// value as in the bar (ReadoutLeaf), the bar's padding around it; the word is only said. It comes only while `away`
 // holds, the bar being out of sight. It rises from below the glass edge with a fade, as a compact toast does
 // (rekta.css:1401–1406, :1470–1471, :1623; motion.md:166) and the bar's mode change (rekta.css:1170–1171; motion.md:164),
 // and goes back down after the last key and its hold. `press()` is a key: the first brings the display, every later one
@@ -12,12 +12,8 @@ import QtQuick
 Item {
     id: alone
 
-    property string word
-    property string icon
-    // 0 to 1, or -1 to show `valueText` alone.
-    property real level: -1
-    property string valueText
-    readonly property string spoken: `${word} ${valueText}`
+    // What it says, as ReadoutLeaf has it.
+    property var info: ({ subject: "", word: "", icon: "", level: -1, text: "", spoken: "" })
     // The bar is out of sight, so the display has to stand by itself; when it ends the display is gone at once.
     property bool away: false
     // From the first key to the end of the way back: the host maps its surface only then.
@@ -61,6 +57,14 @@ Item {
         alone.announced(words, Accessible.Polite);
     }
 
+    // Goes before the hold has passed.
+    function leave() {
+        if (!shown)
+            return;
+        hold.stop();
+        depart();
+    }
+
     function depart() {
         awaitsFrame = false;
         passage.leave();
@@ -75,11 +79,12 @@ Item {
         shown = false;
     }
 
-    implicitWidth: face.implicitWidth + 2 * Tokens.spaceM
+    implicitWidth: content.implicitWidth + 2 * Tokens.spaceM
     implicitHeight: Tokens.appbarHeight
     Accessible.role: Accessible.StaticText
-    Accessible.name: spoken
+    Accessible.name: info.spoken
 
+    onInfoChanged: content.show(info, shown)
     onAwayChanged: {
         if (!away)
             vanish();
@@ -124,15 +129,13 @@ Item {
         opacity: alone.entry
         color: Tokens.color.glass
 
-        ReadoutFace {
-            id: face
+        ReadoutLeaf {
+            id: content
 
+            objectName: "content"
             x: Tokens.spaceM
             width: implicitWidth
             height: parent.height
-            icon: alone.icon
-            level: alone.level
-            valueText: alone.valueText
         }
     }
 }

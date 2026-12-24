@@ -242,10 +242,14 @@ ShellRoot {
         }
     }
 
-    ReadoutSurface {
-        readout: keys.readout
-        windows: running
-        primaryScreen: primary.screen
+    Variants {
+        model: primary.screens
+
+        ReadoutSurface {
+            readout: keys.readout
+            windows: running
+            primaryScreen: primary.screen
+        }
     }
 
     StartSurface {

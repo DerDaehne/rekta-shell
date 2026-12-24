@@ -59,16 +59,18 @@ TestCase {
                     id: appDisplay
 
                     objectName: "display"
-                    replaces: appClock
-                    word: "lautstärke"
-                    icon: "speaker"
-                    level: 0.81
-                    valueText: "81%"
+                    replaces: appBar.unitItems
+                    info: testCase.infoOf("lautstärke", "speaker", 0.81, "81%")
                 }
 
                 AppBarButton { id: trailing; icon: "bell"; text: "meldungen" }
             }
         }
+    }
+
+    // An info about what its word names.
+    function infoOf(word: string, icon: string, level: real, text: string): var {
+        return { subject: word, word, icon, level, text, spoken: `${word} ${text}` };
     }
 
     // The readout as the shell feeds it: a volume and a microphone that PipeWire reports.
@@ -86,6 +88,14 @@ TestCase {
 
         SignalSpy {
             signalName: "announced"
+        }
+    }
+
+    Component {
+        id: clickSpy
+
+        SignalSpy {
+            signalName: "clicked"
         }
     }
 
@@ -148,9 +158,10 @@ TestCase {
         hold.triggered();
     }
 
-    // How far below its place a part stands.
+    // How far below its place a part stands: the display itself, or what a control of the bar shows.
     function shiftOf(part: Item): real {
-        return part.transform[part.transform.length - 1].y;
+        const moved = part === display ? part : findChild(part, "face");
+        return moved.transform[moved.transform.length - 1].y;
     }
 
     // The display after it has come in, standing.
@@ -269,9 +280,21 @@ TestCase {
         compare(clock.opacity, 0);
     }
 
-    function test_the_clock_takes_no_clicks_while_the_display_stands_over_it() {
+    function test_a_click_on_the_clock_acts_while_the_display_stands_over_it() {
+        showDisplay();
+        const clicks = createTemporaryObject(clickSpy, testCase, { target: clock });
+        mouseClick(clock);
+        compare(clicks.count, 1);
+    }
+
+    function test_a_long_value_is_cut_at_two_tile_units() {
+        Prefs.motion = "off";
+        display.info = infoOf("wiedergabe", "play", -1, "a title that runs on and on and on and on and on and on and on and on and on and on");
         display.press();
-        verify(!clock.enabled);
+        const value = findChild(display, "value");
+        verify(value.truncated);
+        compare(value.width, 2 * Tokens.tileUnit);
+        verify(value.lineCount === 1);
     }
 
     function test_under_reduced_motion_the_clock_and_the_display_change_at_once() {
@@ -340,8 +363,7 @@ TestCase {
 
     function test_a_volume_key_then_a_microphone_key_announce_the_values_they_resulted_in_and_nothing_stale_or_mixed() {
         const readout = createTemporaryObject(readoutComponent, testCase);
-        display.word = Qt.binding(() => readout.word);
-        display.valueText = Qt.binding(() => readout.valueText);
+        display.info = Qt.binding(() => readout.view);
         readout.pressed.connect(display.press);
         readout.news.connect(display.say);
         readout.shortcutPressed("kmix", "increase_volume");
@@ -357,10 +379,7 @@ TestCase {
 
     function test_the_word_is_said_with_the_value_but_never_shown() {
         const readout = createTemporaryObject(readoutComponent, testCase);
-        display.word = Qt.binding(() => readout.word);
-        display.icon = Qt.binding(() => readout.icon);
-        display.level = Qt.binding(() => readout.level);
-        display.valueText = Qt.binding(() => readout.valueText);
+        display.info = Qt.binding(() => readout.view);
         readout.pressed.connect(display.press);
         readout.news.connect(display.say);
         readout.shortcutPressed("kmix", "increase_volume");
@@ -386,15 +405,13 @@ TestCase {
 
     function test_without_a_level_only_the_icon_and_the_value_stand_and_a_short_value_keeps_4ch() {
         Prefs.motion = "off";
-        display.level = -1;
-        display.icon = "edit";
-        display.valueText = "de";
+        display.info = infoOf("tastatur", "edit", -1, "de");
         display.press();
         const parts = ReadoutLine.verify(testCase, face(), Tokens, Geometry, zeroIn(findChild(display, "value")));
         const zero = zeroIn(parts.value);
         verify(parts.value.implicitWidth < 4 * zero);
         compare(parts.value.width, 4 * zero);
-        display.valueText = "English (US)";
+        display.info = infoOf("tastatur", "edit", -1, "English (US)");
         ReadoutLine.verify(testCase, face(), Tokens, Geometry, zero);
         verify(parts.value.width > 4 * zero);
         compare(display.width, face().implicitWidth);
@@ -403,8 +420,9 @@ TestCase {
     function test_the_display_stands_centred_over_the_clock() {
         Prefs.motion = "off";
         display.press();
-        compare(display.x + display.width / 2, clock.x + clock.width / 2);
+        fuzzyCompare(display.x + display.width / 2, clock.x + clock.width / 2, 1);
         compare(display.y + display.height / 2, clock.y + clock.height / 2);
+        compare(display.x, Math.round(display.x), "on a whole pixel");
     }
 
     function test_while_the_clock_stands_its_neighbours_keep_only_its_own_width_free() {
@@ -502,10 +520,10 @@ TestCase {
             id: sheet
 
             readonly property var shown: [
-                { word: "lautstärke", icon: "speaker", level: 0.6, valueText: "60%" },
-                { word: "mikrofon", icon: "microphone-muted", level: 0, valueText: "stumm" },
-                { word: "helligkeit", icon: "theme", level: 0.35, valueText: "35%" },
-                { word: "tastatur", icon: "edit", level: -1, valueText: "de" }
+                testCase.infoOf("lautstärke", "speaker", 0.6, "60%"),
+                testCase.infoOf("mikrofon", "microphone-muted", 0, "stumm"),
+                testCase.infoOf("helligkeit", "theme", 0.35, "35%"),
+                testCase.infoOf("anordnung", "arrangement-left", -1, "eins groß links")
             ]
 
             width: 1920
@@ -541,11 +559,8 @@ TestCase {
                         id: rowDisplay
 
                         objectName: "display"
-                        replaces: rowClock
-                        word: row.modelData.word
-                        icon: row.modelData.icon
-                        level: row.modelData.level
-                        valueText: row.modelData.valueText
+                        replaces: row.unitItems
+                        info: row.modelData
                     }
 
                     AppBarButton { icon: "bell"; text: "meldungen" }
@@ -553,6 +568,8 @@ TestCase {
             }
 
             AppBar {
+                id: denseBar
+
                 y: 20 + 4 * (Tokens.appbarHeight + 20)
                 width: 1280
                 area: Qt.size(width, 800)
@@ -580,11 +597,8 @@ TestCase {
                     id: denseDisplay
 
                     objectName: "display"
-                    replaces: denseClock
-                    word: "lautstärke"
-                    icon: "speaker"
-                    level: 0.6
-                    valueText: "60%"
+                    replaces: denseBar.unitItems
+                    info: testCase.infoOf("lautstärke", "speaker", 0.6, "60%")
                 }
 
                 AppBarButton { icon: "window"; text: "im hintergrund"; count: 3; priority: 0 }

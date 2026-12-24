@@ -39,8 +39,11 @@ Rectangle {
     property real viewportHeight: Window.height
     // The window "more" has to fit in; the bar runs along its bottom.
     property size area: Qt.size(Window.width, Window.height)
-    // Room kept free around the centre item for something wider that takes its place for a moment.
+    // The least room kept free in the middle of the bar, for a display that takes the unit's place for a moment.
     property real centreReserve: 0
+    // The running things, those in "more" or on their way out too, and the centre item, in their order: what a display in
+    // the middle of the bar takes the place of.
+    readonly property list<AppBarButton> unitItems: order >= 0 ? Array.from(strip.children).map(item => item as AppBarButton).filter(item => item !== null && (item === centre || item.running)) : []
     // Out of sight below the window's bottom edge.
     property bool away: false
     // While it slides away or back; a host keeps its window until it is out of sight.
@@ -134,22 +137,23 @@ Rectangle {
         ];
     }
 
-    // The room the centre item stands in: its own width, or what something wider asks for.
-    function centreRoom(): real {
-        return Math.max(centre.implicitWidth, centreReserve);
-    }
-
     function rowWidth(items: var): real {
         return items.reduce((sum, item) => sum + widthOf(item), 0) + gap * Math.max(0, items.length - 1);
     }
 
     // The running things of `group` that did not move into "more", with the centre item: the unit in the middle of the
-    // bar. `ahead` is how far the centre item's room lies from the unit's left edge.
+    // bar, from `start`. The room from `left` on is the unit's own, or what a wider display asks for around it.
     function unit(group: var, moved: var): var {
         const runs = group.filter(item => !moved.includes(item));
-        const ahead = runs.length > 0 ? rowWidth(runs) + gap : 0;
-        const wide = ahead + centreRoom();
-        return { runs, ahead, width: wide, left: Math.round((width - wide) / 2) };
+        const own = rowWidth(runs.concat([centre]));
+        const wide = Math.max(own, centreReserve);
+        return { runs, own, start: Math.round((width - own) / 2), width: wide, left: Math.round((width - wide) / 2) };
+    }
+
+    // Moving a control into "more" makes room, but a running thing makes none while a display wider than the unit asks for
+    // its room whatever runs.
+    function makesRoom(control: Item, region: var, moved: var): bool {
+        return !region.group.includes(control) || unit(region.group, moved).own > centreReserve;
     }
 
     // The room of a side: from the padding to a gap before the unit, or from a gap after it to the padding. A bar
@@ -241,6 +245,8 @@ Rectangle {
         for (const control of candidates().filter(control => region.items.includes(control))) {
             if (fits(region, moved, more, statusLimit) && !(region.group.includes(control) && crowdsTrailing(sides, moved)))
                 break;
+            if (!makesRoom(control, region, moved))
+                continue;
             moved.push(control);
             more = true;
         }
@@ -362,17 +368,17 @@ Rectangle {
         buttons().forEach(control => (control.held = !motion.known.includes(control)));
     }
 
-    // The running things in their order, then the centre item in its room: one unit in the middle of the bar.
+    // The running things in their order, then the centre item: one unit in the middle of the bar.
     function placeUnit(targets: var) {
         if (!centre)
             return;
         const stand = unit(plan.sides[0].group, plan.moved);
-        let x = stand.left;
+        let x = stand.start;
         for (const run of stand.runs) {
             put(targets, run, x, widthOf(run));
             x += widthOf(run) + gap;
         }
-        put(targets, centre, Math.round(x + (centreRoom() - centre.implicitWidth) / 2), centre.implicitWidth);
+        put(targets, centre, x, centre.implicitWidth);
     }
 
     function layOut(glide: bool) {

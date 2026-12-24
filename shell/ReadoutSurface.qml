@@ -6,17 +6,18 @@ import Rekta
 import "services"
 
 // The key readout alone, where the bar that carries it is out of sight under a full-screen window: along the bottom
-// edge of the primary screen, above that window, and mapped only while the display shows. It takes no input and no
-// keys, and no zone. Not the namespace "on-screen-display": KWin's fading popups would fade it in a second time.
+// edge of one screen, above that window, and mapped only while the display shows. It takes no input and no keys, and no
+// zone. Each screen has its own, as a surface that moves to another screen while shown comes back as a normal window. Not the namespace "on-screen-display": KWin's fading popups would fade it in a second time.
 PanelWindow {
     id: host
 
+    required property ShellScreen modelData
     required property ShellScreen primaryScreen
     required property KeyReadout readout
     required property Windows windows
 
-    screen: primaryScreen
-    visible: primaryScreen !== null && alone.mapped
+    screen: modelData
+    visible: modelData !== null && alone.mapped
     anchors.bottom: true
     implicitWidth: alone.implicitWidth
     implicitHeight: alone.implicitHeight
@@ -36,22 +37,13 @@ PanelWindow {
         id: alone
 
         anchors.fill: parent
-        away: host.windows.fullScreenOn(host.primaryScreen)
-        word: host.readout.word
-        icon: host.readout.icon
-        level: host.readout.level
-        valueText: host.readout.valueText
+        away: host.windows?.fullScreenOn(host.modelData) ?? false
     }
 
-    Connections {
-        target: host.readout
-
-        function onPressed() {
-            alone.press();
-        }
-
-        function onNews(words: string) {
-            alone.say(words);
-        }
+    ReadoutFeed {
+        readout: host.readout
+        display: alone
+        screen: host.modelData
+        primaryScreen: host.primaryScreen
     }
 }

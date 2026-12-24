@@ -1,2 +1,3 @@
 module Readout
 KeyReadout 1.0 KeyReadout.qml
+ReadoutFeed 1.0 ReadoutFeed.qml

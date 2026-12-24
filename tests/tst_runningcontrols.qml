@@ -611,34 +611,23 @@ TestCase {
         verify(bar.plan.moved.length > 0 && !scene.middle.visible, "the middle line has gone once something has given way");
     }
 
-    function test_a_display_wider_than_the_clock_keeps_the_unit_in_the_middle_and_the_clock_where_it_stands() {
+    function test_a_display_narrower_than_the_unit_moves_nothing_and_a_wider_one_only_what_stands_beside_the_unit() {
         makeScene();
-        const clockAt = scene.clock.x;
-        scene.reserve = 200;
+        const places = () => standing().concat([scene.clock]).map(control => control.x).join(" ");
+        const unitAt = places();
+        const middleEnds = endOf(scene.middle);
+        const wide = scene.clock.x + scene.clock.width - standing()[0].x;
+        scene.reserve = wide - 1;
+        verify(!bar.gliding);
+        compare(places(), unitAt);
+        compare(endOf(scene.middle), middleEnds);
+        scene.reserve = wide + 60;
         settle();
-        const right = scene.clock.x + (scene.clock.width + 200) / 2;
-        verify(Math.abs((standing()[0].x + right) / 2 - bar.width / 2) <= 1, "the group and the display room stand in the middle");
-        verify(Math.abs(scene.clock.x - clockAt) <= 1, `the clock stands where it did: ${clockAt}, ${scene.clock.x}`);
+        compare(places(), unitAt, "the unit stands where it did");
+        verify(Math.abs(endOf(scene.middle) - (middleEnds - 30)) <= 1, "the line beside it gives way by half of what the display is wider");
         scene.reserve = 0;
         settle();
-        verify(Math.abs(unitCentre() - bar.width / 2) <= 1);
-    }
-
-    function test_a_window_giving_way_to_a_wider_display_fades_out_first_and_the_unit_then_glides_and_stays_in_the_middle() {
-        makeScene({ words: [offlineWithWords] });
-        scene.barWidth = widthHolding(3);
-        settle();
-        compare(names(standing()), "Konsole,Dolphin,Kate");
-        const frames = recordFrames();
-        scene.reserve = 120;
-        tryVerify(() => runs().some(control => control.fading), 3000, "Kate fades out");
-        verify(!bar.gliding, "nothing glides while she fades");
-        tryVerify(() => bar.gliding, 3000, "then the unit glides");
-        settle();
-        frames.stop();
-        compare(names(standing()), "Konsole,Dolphin", "Kate has gone into more");
-        verify(Math.abs((standing()[0].x + scene.clock.x + (scene.clock.width + 120) / 2) / 2 - bar.width / 2) <= 1, "the group and the display room stand in the middle");
-        verifyClear(frames.shots, "a window giving way");
+        compare(endOf(scene.middle), middleEnds);
     }
 
     function test_each_bar_has_its_own_unit_and_one_without_windows_has_the_clock_in_the_middle() {

@@ -51,6 +51,11 @@ Item {
     // and the control takes no press while away; a count that changes meanwhile comes back with the face, without a peek
     // of its own.
     property bool away: false
+    // Makes room for a display that takes its place for a moment (AppBarDisplay, which sets both): how much of it shows,
+    // and how far its content stands above its place (below 0) or below it, as a share of peek-travel. Only the content
+    // moves, and the control takes presses and the focus all the while.
+    property real standing: 1
+    property real lift: 0
     // The floating surface the control opens, if any. A press that finds it open only closes it.
     property FloatSurface opens: null
     // The surfaces of the controls moved into this one ("more"); they open at it, so a press on it closes them too.
@@ -86,7 +91,7 @@ Item {
     implicitWidth: box.implicitWidth
     implicitHeight: box.height
     visible: showing || fading
-    opacity: fade.entry
+    opacity: fade.entry * standing
     enabled: !away
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
@@ -223,7 +228,7 @@ Item {
             anchors.fill: parent
             opacity: 1 - Math.abs(giveWay.lift)
             transform: Translate {
-                y: Tokens.peekTravel * features.lineHeight * giveWay.lift
+                y: Tokens.peekTravel * (features.lineHeight * giveWay.lift + box.height * control.lift)
             }
 
             Icon {

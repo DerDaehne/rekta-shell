@@ -40,6 +40,99 @@ TestCase {
         news.clear();
     }
 
+    function newsWords(): var {
+        return news.signalArguments.map(args => args[0]);
+    }
+
+    function shownNow(): var {
+        const view = readout.view;
+        return [view.subject, view.icon, view.level, view.text];
+    }
+
+    function test_each_note_shows_its_icon_and_text_and_is_said_once_with_its_word_data() {
+        return [
+            { tag: "an arrangement", act: () => readout.arrangementTold("arrangement-left", "eins groß links", null), shows: ["arrangement", "arrangement-left", -1, "eins groß links"], says: "anordnung, eins groß links" },
+            { tag: "nicht stören on", act: () => readout.quietSet(true), shows: ["quiet", "bell", -1, "nicht stören an"], says: "meldungen, nicht stören an" },
+            { tag: "nicht stören off", act: () => readout.quietSet(false), shows: ["quiet", "bell", -1, "nicht stören aus"], says: "meldungen, nicht stören aus" },
+            { tag: "nothing urgent", act: () => readout.nothingUrgent(), shows: ["urgent", "bell", -1, "nichts dringend"], says: "meldungen, nichts dringend" },
+            { tag: "copied", act: () => readout.copied(), shows: ["copy", "copy", -1, "kopiert"], says: "zwischenablage, kopiert" },
+            { tag: "play", track: "a song", act: () => readout.mediaPressed("play"), shows: ["media", "play", -1, "a song"], says: "wiedergabe, a song" },
+            { tag: "pause", track: "a song", act: () => readout.mediaPressed("pause"), shows: ["media", "pause", -1, "a song"], says: "pause, a song" },
+            { tag: "stop", track: "a song", act: () => readout.mediaPressed("stop"), shows: ["media", "stop", -1, "a song"], says: "stopp, a song" },
+            { tag: "a player that cannot", track: "a song", act: () => readout.mediaPressed("none"), shows: ["media", "music", -1, "a song"], says: "musik, a song" },
+            { tag: "no player", act: () => readout.mediaPressed("none"), shows: ["media", "music", -1, "es läuft nichts"], says: "musik, es läuft nichts" }
+        ];
+    }
+
+    function test_each_note_shows_its_icon_and_text_and_is_said_once_with_its_word(data) {
+        readout.track = data.track ?? "";
+        data.act();
+        compare(shownNow(), data.shows);
+        compare(pressed.count, 1);
+        readout.track = "";
+        readout.volume = 0.2;
+        wait(0);
+        compare(shownNow(), data.shows, "it stays what it was at the key");
+        compare(newsWords(), [data.says]);
+        data.act();
+        compare(news.count, 2, "the same again is said again");
+    }
+
+    function test_a_skip_follows_the_title_and_says_it_once_the_new_one_has_come_data() {
+        return [
+            { tag: "next", word: "nächster titel" },
+            { tag: "previous", word: "voriger titel" }
+        ];
+    }
+
+    function test_a_skip_follows_the_title_and_says_it_once_the_new_one_has_come(data) {
+        readout.track = "the first";
+        readout.mediaPressed(data.tag);
+        compare(shownNow(), ["media", data.tag, -1, "the first"]);
+        wait(0);
+        compare(news.count, 0, "never the one from before the key");
+        readout.track = "the second";
+        compare(shownNow(), ["media", data.tag, -1, "the second"]);
+        wait(0);
+        compare(newsWords(), [`${data.word}, the second`]);
+        verify(!readout.unchanged.running, "so nothing is left to say");
+    }
+
+    function test_a_skip_that_leads_to_the_same_title_says_it_within_the_display_s_stay() {
+        readout.track = "the only one";
+        readout.mediaPressed("previous");
+        verify(readout.unchanged.interval < 1500);
+        tryCompare(news, "count", 1, 1500);
+        compare(newsWords(), ["voriger titel, the only one"]);
+        readout.mediaPressed("next");
+        readout.quietSet(true);
+        wait(readout.unchanged.interval + 100);
+        compare(newsWords().slice(1), ["meldungen, nicht stören an"], "another info leaves the skip unsaid");
+    }
+
+    function test_a_command_for_the_volume_says_the_value_that_comes_or_at_once_when_none_will() {
+        readout.soundSet(true);
+        compare(shownNow().slice(0, 2), ["volume", "speaker"]);
+        compare(pressed.count, 1);
+        compare(news.count, 0);
+        readout.volume = 0.3;
+        tryCompare(news, "count", 1);
+        compare(newsWords(), ["lautstärke 30%"]);
+        readout.soundSet(false);
+        compare(newsWords(), ["lautstärke 30%", "lautstärke 30%"]);
+    }
+
+    function test_only_an_arrangement_names_a_screen_and_every_other_info_is_for_the_primary_one() {
+        const tall = createTemporaryObject(readoutComponent, testCase);
+        readout.arrangementTold("window", "kacheln ist aus", tall);
+        compare(readout.screen, tall);
+        readout.shortcutPressed("kmix", "mute");
+        compare(readout.screen, null);
+        readout.arrangementTold("window", "kacheln ist aus", tall);
+        readout.quietSet(true);
+        compare(readout.screen, null);
+    }
+
     function test_a_volume_key_shows_the_volume_in_percent() {
         for (const action of ["increase_volume", "decrease_volume", "increase_volume_small", "decrease_volume_small"]) {
             pressed.clear();

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import "IconData.js" as IconData
+import "StandInIcons.js" as StandInIcons
 
 // One of Rekta's icons, drawn on its 20 grid in the given colour; the stroke scales with the size. No name draws nothing.
 Item {
@@ -10,7 +11,7 @@ Item {
     property real size: IconData.grid
     property color color: Tokens.color.textPrimary
 
-    readonly property var paths: IconData.icons[name] ?? null
+    readonly property var paths: IconData.icons[name] ?? StandInIcons.icons[name] ?? null
 
     implicitWidth: size
     implicitHeight: size

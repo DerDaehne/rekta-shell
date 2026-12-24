@@ -23,11 +23,13 @@ TestCase {
         ReadoutAlone {
             width: implicitWidth
             height: implicitHeight
-            word: "lautstärke"
-            icon: "speaker"
-            level: 0.81
-            valueText: "81%"
+            info: testCase.infoOf("lautstärke", "speaker", 0.81, "81%")
         }
+    }
+
+    // An info about what its word names.
+    function infoOf(word: string, icon: string, level: real, text: string): var {
+        return { subject: word, word, icon, level, text, spoken: `${word} ${text}` };
     }
 
     // Untyped: qmllint stops without a word on members an Item-typed value lacks.
@@ -84,7 +86,7 @@ TestCase {
         tryCompare(alone, "settled", true, 2000);
         const face = findChild(alone, "icon").parent;
         ReadoutLine.verify(testCase, face, Tokens, Geometry, zeroIn(findChild(alone, "value")));
-        compare(face.x, Tokens.spaceM);
+        compare(face.mapToItem(alone.glass, 0, 0).x, Tokens.spaceM);
         compare(face.y, 0);
         compare(face.width, face.implicitWidth);
         compare(face.height, Tokens.appbarHeight, "the line is centred on the bar's height");
@@ -95,10 +97,7 @@ TestCase {
 
     function test_without_a_level_the_glass_shows_the_icon_and_the_value_alone() {
         alone.away = true;
-        alone.level = -1;
-        alone.word = "tastatur";
-        alone.icon = "edit";
-        alone.valueText = "English (US)";
+        alone.info = infoOf("tastatur", "edit", -1, "English (US)");
         alone.press();
         const face = findChild(alone, "icon").parent;
         ReadoutLine.verify(testCase, face, Tokens, Geometry, zeroIn(findChild(alone, "value")));
@@ -294,14 +293,36 @@ TestCase {
         tryCompare(alone, "mapped", false, 500);
     }
 
+    function test_a_second_other_info_leafs_in_and_the_same_one_changes_in_place() {
+        showAlone();
+        const content = findChild(alone, "content");
+        alone.info = infoOf("lautstärke", "speaker", 0.86, "86%");
+        compare(findChild(content, "parting"), null, "the same thing changes in place");
+        alone.info = infoOf("anordnung", "arrangement-left", -1, "eins groß links");
+        compare(findChild(content, "parting").valueText, "86%", "the one before leaves");
+        compare(findChild(content, "current").valueText, "eins groß links");
+        compare(alone.implicitWidth, findChild(content, "current").implicitWidth + 2 * Tokens.spaceM);
+        tryVerify(() => findChild(content, "parting") === null, 1000);
+    }
+
+    function test_a_display_that_loses_its_info_to_another_screen_goes_before_its_hold_has_passed() {
+        showAlone();
+        alone.leave();
+        verify(!alone.shown && alone.leaving);
+        verify(!hold.running);
+        tryCompare(alone, "mapped", false, 2000);
+        alone.leave();
+        verify(!alone.mapped);
+    }
+
     function test_contact_sheet() {
         if (!ContactSheets.wanted)
             skip("contact sheets are built on demand");
         const shown = [
-            { word: "lautstärke", icon: "speaker", level: 0.6, valueText: "60%" },
-            { word: "mikrofon", icon: "microphone-muted", level: 0, valueText: "stumm" },
-            { word: "helligkeit", icon: "theme", level: 0.35, valueText: "35%" },
-            { word: "tastatur", icon: "edit", level: -1, valueText: "de" }
+            infoOf("lautstärke", "speaker", 0.6, "60%"),
+            infoOf("mikrofon", "microphone-muted", 0, "stumm"),
+            infoOf("helligkeit", "theme", 0.35, "35%"),
+            infoOf("anordnung", "arrangement-left", -1, "eins groß links")
         ];
         for (const theme of ["light", "dark"]) {
             Prefs.theme = theme;
@@ -344,10 +365,7 @@ TestCase {
                     y: 20 + index * (Tokens.appbarHeight + 20)
                     width: implicitWidth
                     height: implicitHeight
-                    word: modelData.word
-                    icon: modelData.icon
-                    level: modelData.level
-                    valueText: modelData.valueText
+                    info: modelData
                 }
             }
         }

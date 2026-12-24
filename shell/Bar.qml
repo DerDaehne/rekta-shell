@@ -25,7 +25,7 @@ PanelWindow {
     required property NoticeBoard notices
     required property Tray tray
     required property ControlPanel controlPanel
-    // The keys' readout and the screen that shows it: the display stands in the bar of the primary screen only.
+    // What the shell has to say after a key or a command: it stands in the bar of the screen it is about.
     required property KeyReadout readout
     // What deviates from normal, as the words at the start of the bar.
     required property StatusWords status
@@ -39,7 +39,6 @@ PanelWindow {
     required property bool startLeavesWithKeyboard
     // The splash has gone after login (SplashEnd.arrived).
     required property bool arrived
-    readonly property bool showsReadout: modelData === primaryScreen
     readonly property bool showsToasts: modelData === primaryScreen
     // The window in front here, which stays while a surface of the shell has the keyboard.
     readonly property var front: windows?.frontOn(modelData) ?? null
@@ -118,7 +117,7 @@ PanelWindow {
         viewportHeight: panel.modelData?.height ?? 0
         area: Qt.size(panel.modelData?.width ?? 0, panel.modelData?.height ?? 0)
         centre: clock
-        centreReserve: panel.showsReadout ? display.room : 0
+        centreReserve: middleDisplay.room
         away: panel.away
 
         AppBarStatus {
@@ -153,15 +152,11 @@ PanelWindow {
         }
 
         AppBarDisplay {
-            id: display
+            id: middleDisplay
 
-            replaces: clock
+            replaces: bar.unitItems
             // The opposite of the display alone (ReadoutSurface), which speaks as soon as the bar starts to slide away.
             speaks: !(panel.windows?.fullScreenOn(panel.modelData) ?? false)
-            word: panel.readout.word
-            icon: panel.readout.icon
-            level: panel.readout.level
-            valueText: panel.readout.valueText
         }
 
         BackgroundControl {
@@ -201,16 +196,11 @@ PanelWindow {
         }
     }
 
-    Connections {
-        target: panel.showsReadout ? panel.readout : null
-
-        function onPressed() {
-            display.press();
-        }
-
-        function onNews(words: string) {
-            display.say(words);
-        }
+    ReadoutFeed {
+        readout: panel.readout
+        display: middleDisplay
+        screen: panel.modelData
+        primaryScreen: panel.primaryScreen
     }
 
     // A toast stands flush with the trailing edge of "meldungen", or of "mehr" while that holds it; the bar spans the

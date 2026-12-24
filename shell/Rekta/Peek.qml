@@ -7,6 +7,15 @@ QtObject {
     property real phase: 1
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
     readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-    readonly property real leaving: easeOut.valueForProgress(Math.min(1, phase / Geometry.peekOutShare))
-    readonly property real rising: easeIn.valueForProgress(Math.max(0, (phase - Geometry.peekInDelay) / Geometry.peekInShare))
+    readonly property real leaving: leavingAt(phase)
+    readonly property real rising: risingAt(phase)
+
+    function leavingAt(ownPhase: real): real {
+        return easeOut.valueForProgress(Math.min(1, ownPhase / Geometry.peekOutShare));
+    }
+
+    // Also for one of several that rise one after another, each in a phase of its own.
+    function risingAt(ownPhase: real): real {
+        return easeIn.valueForProgress(Math.min(1, Math.max(0, (ownPhase - Geometry.peekInDelay) / Geometry.peekInShare)));
+    }
 }
