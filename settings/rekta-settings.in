@@ -8,6 +8,6 @@ export REKTA_SHELL_LAUNCH="${REKTA_SHELL_LAUNCH:-systemd}"
 export QT_QPA_PLATFORMTHEME=xdgdesktopportal
 # Quickshell's allocator, jemalloc, gives freed memory back only while the program goes on allocating, so an idle window would keep
 # the megabytes a picture took to read; its own thread gives them back after a second.
-export MALLOC_CONF="${MALLOC_CONF:-background_thread:true,dirty_decay_ms:1000}"
+export MALLOC_CONF="${MALLOC_CONF:-background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0}"
 @QUICKSHELL@ --path "@REKTA_SETTINGS_DIR@" ipc call settings raise >/dev/null 2>&1 && exit 0
 exec @QUICKSHELL@ --path "@REKTA_SETTINGS_DIR@" --no-duplicate --no-detailed-logs
