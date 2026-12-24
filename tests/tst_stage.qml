@@ -645,7 +645,23 @@ TestCase {
         compare(page.width, view.width - 2 * Tokens.spaceM);
         host.width = Tokens.bpSidewaysScrollMin - 1;
         host.height = 700;
-        tryVerify(() => stage.height <= (view.height - stage.y) / 2, 1000, "as wide as it could be it would take more than half");
+        tryVerify(() => stage.height <= (view.height - stage.y) * 3 / 5, 1000, "as wide as it could be it would take more");
+    }
+
+    function test_above_the_controls_of_a_tall_window_the_picture_ends_where_they_end() {
+        host.width = 560;
+        host.height = 864;
+        fuzzyCompare(part("wideScreen").width, view.controlsWidth, 1);
+    }
+
+    function test_no_row_of_a_small_window_is_cut_by_its_edge() {
+        show(3);
+        const list = findChild(part("wideScreen"), "window-1");
+        tryVerify(() => boxOf("wideScreen", 1)[3] < 0.4);
+        const shown = [0, 1, 2, 3, 4, 5, 6, 7].map(index => findChild(list, `row-${index}`)).filter(row => row.opacity > 0);
+        verify(shown.length > 0 && shown.length < 8, `${shown.length} rows`);
+        for (const row of shown)
+            verify(row.mapToItem(list, 0, row.height).y <= list.height, row.objectName);
     }
 
     function test_a_narrow_window_that_is_short_too_keeps_of_the_stage_its_sentence_alone() {

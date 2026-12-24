@@ -656,7 +656,6 @@ FocusScope {
                 }
             }
 
-
             Setting {
                 width: parent.width
                 about: "transparency"
@@ -947,7 +946,7 @@ FocusScope {
         y: view.contentTop + (beside ? Tokens.spaceXl : Tokens.spaceS)
         width: view.width - view.inset - x
         height: implicitHeight
-        maximumHeight: beside ? view.height - y - Tokens.spaceXl : (view.height - y) / 2
+        maximumHeight: beside ? view.height - y - Tokens.spaceXl : (view.height - y) * 3 / 5
     }
 
     // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1390–1404, :1633).

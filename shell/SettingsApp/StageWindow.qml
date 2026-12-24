@@ -76,6 +76,8 @@ Rectangle {
         }
 
         Column {
+            id: rows
+
             y: title.y + title.height + Tokens.spaceM
             width: window.width
 
@@ -93,6 +95,8 @@ Rectangle {
                     x: window.hairline
                     width: window.width - 2 * window.hairline
                     height: Tokens.controlHeight
+                    // A row the window would cut is left out. The column keeps its place, so it returns where it was.
+                    opacity: rows.y + y + height <= window.height ? 1 : 0
                     color: chosen ? Tokens.color.accent : Tokens.color.bg
 
                     Behavior on height {
