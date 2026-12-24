@@ -67,12 +67,12 @@ QtObject {
     function keepAtOnce(number: int, fields: var) {
         // A flood keeps the timer waiting.
         if (addedLength > mostKept)
-            keep();
+            keep(fields.image);
         const sender = board.senderOf(fields.desktopEntry, fields.appName);
         const entry = { number, fields: Object.assign({}, fields, { appName: sender }) };
         const arrival = number in server.open ? {} : { time: Date.now(), unseen: fields.urgency !== NoticeBoard.Low };
         const added = line(Object.assign(entry, arrival));
-        server.folder.append(added);
+        server.folder.append(`\n${added}`);
         addedLength += added.length;
         kept = "";
         keepSoon();
@@ -82,13 +82,13 @@ QtObject {
         return `${JSON.stringify(value)}\n`;
     }
 
-    function keep() {
+    function keep(comingPicture = "") {
         const entries = snapshot();
         const text = line({ sessionId, lastNumber: server.lastNumber }) + newestLines(entries);
         if (text !== kept && server.folder.write(text))
             kept = text;
         addedLength = 0;
-        server.folder.keepOnly(entries.map(entry => entry.fields.image));
+        server.folder.keepOnly([...entries.map(entry => entry.fields.image), comingPicture]);
     }
 
     function newestLines(entries: var): string {

@@ -683,6 +683,34 @@ TestCase {
         verify(keptText().length < 1000000, keptText().length);
     }
 
+    function test_a_flood_of_pictures_takes_none_from_the_one_arriving_data() {
+        return [{ tag: "replacing", replace: true }, { tag: "new ones", replace: false }];
+    }
+
+    function test_a_flood_of_pictures_takes_none_from_the_one_arriving(data) {
+        const first = notify({});
+        const lost = [];
+        for (let i = 0; i < 230; i++) {
+            const number = notify({ replaces: data.replace ? first : 0, body: longText(5000), hints: { "image-data": pixels(10, 10, 30) } });
+            keeper.hold.stop();
+            if (!pictures().includes(`${server.open[number].image}`.split("/").pop()))
+                lost.push(i);
+        }
+        compare(lost, []);
+    }
+
+    function test_after_a_flood_wrote_the_file_anew_the_next_one_is_only_added() {
+        const number = notify({});
+        for (let i = 0; i < 250; i++) {
+            notify({ replaces: number, body: longText(5000) });
+            keeper.hold.stop();
+        }
+        const before = keptText().length;
+        notify({ replaces: number, body: longText(5000) });
+        keeper.hold.stop();
+        verify(keptText().length > before, `${before} then ${keptText().length}`);
+    }
+
     function test_old_words_of_one_without_a_row_go_from_the_file() {
         const warning = { hints: { "x-kde-appname": "freespacenotifier", "x-kde-eventId": "freespacenotif" } };
         const number = notify(Object.assign({ body: "old words" }, warning));
@@ -718,6 +746,16 @@ TestCase {
         compare(board.rows[0].summary, "40");
         verify(board.rows.length > 10 && board.rows.length < 41, board.rows.length);
         compare(board.rows.map(row => Number(row.summary)), board.rows.map((_, i) => 40 - i), "without a gap");
+    }
+
+    function test_a_small_one_older_than_one_that_no_longer_fits_does_not_come_back() {
+        notify({ summary: "small" });
+        for (let i = 0; i < 200; i++)
+            notify({ summary: "large", body: longText(5000) });
+        // Half as long, so the room left over holds the small one and no large one.
+        notify({ summary: "newest", body: longText(2000) });
+        restartShell();
+        verify(!board.rows.some(row => row.summary === "small"), board.rows.length);
     }
 
     function test_what_could_not_be_written_is_written_with_the_next_change() {
@@ -821,6 +859,23 @@ TestCase {
         files.write("notices/notices.jsonl", keptText() + `{"number": 2, "fie`);
         startShell({});
         compare(board.rows.map(row => row.summary), ["whole"]);
+    }
+
+    function test_one_that_came_after_half_a_line_is_kept_over_a_crash() {
+        notify({ summary: "whole" });
+        letKeep();
+        files.write("notices/notices.jsonl", keptText() + `{"number":2,"fields":{"app`);
+        const last = notify({ summary: "last" });
+        restartAfterCrash();
+        compare(board.rows.map(row => row.summary), ["last", "whole"]);
+        compare(notify({}), last + 1);
+    }
+
+    function test_no_file_is_begun_by_adding_to_it() {
+        files.remove("notices/notices.jsonl");
+        notify({});
+        keeper.hold.stop();
+        verify(!files.names("notices").includes("notices.jsonl"));
     }
 
     function test_what_has_gone_is_no_longer_kept() {
