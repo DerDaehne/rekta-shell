@@ -123,7 +123,7 @@ diff -r plymouth/rekta-light /usr/share/plymouth/themes/rekta-light
 plymouth-set-default-theme rekta
 test "$(plymouth-set-default-theme)" = rekta
 # Tiling: the script and its licence come with the package, unchanged but for the icon installer, and KWin's command gets the
-# switch only in the rekta session and only while the package is installed.
+# switch only in the rekta session and only while the package is installed. The person's own choice comes last, installed or not.
 rpm -V rekta-shell-tiling-krohnkite
 test "$(rpm -q --qf '%{arch}' rekta-shell-tiling-krohnkite)" = noarch
 rpm -q --qf '%{license}\n' rekta-shell-tiling-krohnkite | grep -Fx MIT
@@ -136,13 +136,14 @@ test ! -e /usr/share/kwin/scripts/krohnkite/contents/ui/iconinstaller.qml
 if rpm -q --requires rekta-shell-tiling-krohnkite | grep -i python; then exit 1; fi
 if rpm -q --requires rekta-shell | grep -F rekta-shell-tiling-krohnkite; then exit 1; fi
 cmp kwin/tiling/kwinrc /usr/share/rekta-kwin/kwin-tiling/kwinrc
-kwin_config_dirs() { env -u XDG_CONFIG_DIRS XDG_SESSION_DESKTOP="$1" /usr/libexec/rekta-kwin printenv XDG_CONFIG_DIRS || true; }
-test "$(kwin_config_dirs rekta)" = /usr/share/rekta-kwin/kwin:/usr/share/rekta-kwin/kwin-tiling:/etc/xdg
+chosen=/nonexistent/.local/state/rekta-shell/kwin
+kwin_config_dirs() { env -u XDG_CONFIG_DIRS -u XDG_STATE_HOME HOME=/nonexistent XDG_SESSION_DESKTOP="$1" /usr/libexec/rekta-kwin printenv XDG_CONFIG_DIRS || true; }
+test "$(kwin_config_dirs rekta)" = "/usr/share/rekta-kwin/kwin:/usr/share/rekta-kwin/kwin-tiling:$chosen:/etc/xdg"
 test -z "$(kwin_config_dirs KDE)"
 rpm -e rekta-shell-tiling-krohnkite
 test ! -e /usr/share/rekta-kwin/kwin-tiling
 test ! -e /usr/share/kwin/scripts/krohnkite
-test "$(kwin_config_dirs rekta)" = /usr/share/rekta-kwin/kwin:/etc/xdg
+test "$(kwin_config_dirs rekta)" = "/usr/share/rekta-kwin/kwin:$chosen:/etc/xdg"
 # The update script is the package's and the release's one file, and runs on this system.
 # rpmbuild rewrites only the shebang (/bin/sh to /usr/bin/sh), so everything after line 1 must match.
 test -x /usr/bin/rekta-update
