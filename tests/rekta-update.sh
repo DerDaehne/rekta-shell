@@ -58,7 +58,11 @@ case "$*" in
 "-E %fedora") echo 45 ;;
 -qf*)
 	case ${FAKE_OWNED:-}:$last in 1:bin/* | 1:"$WORLD"/bin/*) echo rekta-shell ;; *) echo "file $last is not owned by any package"; exit 1 ;; esac ;;
--qa) grep -H . "$WORLD"/state/* ;;
+-qa*)
+	for f in "$WORLD"/state/*; do
+		case "$*" in *installtime*) when=" $(stat -c %y "$f")" ;; *) when= ;; esac
+		echo "${f##*/}-$(cat "$f")$when"
+	done ;;
 --eval*)
 	set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
 	if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; then echo 1; else echo -1; fi ;;
@@ -83,6 +87,7 @@ kwin-only) printf 6.8.6-1.fc45 >"$WORLD/state/kwin-libs"; exit 1 ;;
 kwin-only-INT) printf 6.8.6-1.fc45 >"$WORLD/state/kwin-libs"; kill -INT "$(cat "$WORLD/pid")"; exit 1 ;;
 ok-gone) install "$@"; kill "$(cat "$WORLD/reader.pid")" ;;
 ok-*) install "$@"; kill "-${FAKE_DNF#ok-}" "$(cat "$WORLD/pid")" ;;
+key-only) printf abc-1 >"$WORLD/state/gpg-pubkey"; exit 1 ;;
 slow-answer) case "$*" in *--assumeno*) echo $$ >"$WORLD/stuck.pid"; exec sleep 60 ;; esac; exit 1 ;;
 partly) for last; do :; done; install "$last"; exit 1 ;;
 declined) case "$*" in *--assumeno*) ;; *) echo "Operation aborted by the user." >&2 ;; esac; exit 1 ;;
@@ -354,7 +359,7 @@ FAKE_DNF=kwin-only in_terminal "dnf renews only KWin and stops"; ends_with 1
 from_line "fehlgeschlagen" screen
 says tail_of <<'WANT'
 ■ fehlgeschlagen  dnf ist nicht fertig geworden. Der Grund steht darüber.
-Ein Teil der Pakete ist schon neu. So geht es weiter:
+Etwas hat sich schon geändert. So geht es weiter:
   rekta-update
 WANT
 have "$old"
@@ -362,8 +367,20 @@ english; FAKE_DNF=kwin-only in_terminal "dnf renews only KWin and stops"; ends_w
 from_line "failed" screen
 says tail_of <<'WANT'
 ■ failed  dnf didn't finish. The reason is above.
-Some of the packages are new already. To go on:
+Something has already changed. To go on:
   rekta-update
+WANT
+
+have "$old"
+german; FAKE_DNF=key-only in_terminal "dnf only takes a signing key and stops"; ends_with 1
+grep -F "Es wurde nichts installiert." screen >/dev/null || fail "a signing key counts as a change"
+have "$new"
+FAKE_DNF=partly in_terminal "--force installs a part again and stops" --force; ends_with 1
+from_line "fehlgeschlagen" screen
+says tail_of <<'WANT'
+■ fehlgeschlagen  dnf ist nicht fertig geworden. Der Grund steht darüber.
+Etwas hat sich schon geändert. So geht es weiter:
+  rekta-update --force
 WANT
 
 # --- a new KWin series needs a new version of rekta, the daily rebuild does not bring it
@@ -441,19 +458,16 @@ dnf_was_not_called
 # --- no room for the download, or no temporary directory at all
 german; FAKE_CURL=full in_terminal "no room for the download"; ends_with 1
 from_line "fehlgeschlagen" screen
-says tail_of <<WANT
-■ fehlgeschlagen  Ich kann das Geladene nicht speichern.
-$(echo "Nichts wurde geändert. Sieh nach, ob in $world/tmp noch Platz ist, dann noch einmal:" | fold -s -w 80 | sed 's/ $//')
-  rekta-update
-
-Einzelheiten
-  curl: (23) Failure writing output to destination
+# where the lines break depends on how long the path of the test's own directory is
+paste -sd' ' tail_of >joined
+says joined <<WANT
+■ fehlgeschlagen  Ich kann das Geladene nicht speichern. Nichts wurde geändert. Sieh nach, ob es $world/tmp gibt und dort noch Platz ist, dann noch einmal:   rekta-update  Einzelheiten   curl: (23) Failure writing output to destination
 WANT
 TMPDIR=/nonexistent in_pipe "no temporary directory" --yes; ends_with 1
 says err <<'WANT'
 fehlgeschlagen  Ich kann das Geladene nicht speichern.
-Nichts wurde geändert. Sieh nach, ob in /nonexistent noch Platz ist, dann noch
-einmal:
+Nichts wurde geändert. Sieh nach, ob es /nonexistent gibt und dort noch Platz
+ist, dann noch einmal:
   rekta-update
 WANT
 grep -x "result=failed" out >/dev/null || fail "no result"
@@ -501,8 +515,8 @@ grep -v fonts release/SHA256SUMS >sums; mv sums release/SHA256SUMS
 german; in_terminal "no checksum for a package"; ends_with 1
 from_line "fehlgeschlagen" screen
 says tail_of <<WANT
-■ fehlgeschlagen  Zu einem Paket gibt es keine eindeutige Prüfsumme, also
-                  installiere ich nichts.
+■ fehlgeschlagen  Mir fehlt eine eindeutige Prüfsumme, also installiere ich
+                  nichts.
 Nichts wurde geändert. Versuch es in ein paar Minuten noch einmal:
   rekta-update
 Passiert es wieder, melde es:
@@ -515,7 +529,7 @@ mv release/SHA256SUMS sums; publish "$english_notes$german_notes"
 english; in_pipe "a release without checksums" --yes; ends_with 1
 says err <<'WANT'
 There is a new rekta for you: the version from 24 December.
-failed  One package doesn't have exactly one checksum, so I'll install nothing.
+failed  A checksum is missing or not clear, so I'll install nothing.
 Nothing was changed. Try again in a few minutes:
   rekta-update
 If it happens again, report it:
@@ -545,26 +559,26 @@ interrupt() { # <the key, or the signal for the script alone> <while what>
 german; FAKE_CURL=slow interrupt Ctrl+C "it downloads"; dnf_was_not_called
 from_line "wartet" screen
 says tail_of <<'WANT'
-■ wartet  Du hast abgebrochen. Nichts wurde geändert.
+■ wartet  Abgebrochen. Nichts wurde geändert.
 Wenn du weitermachen willst:
   rekta-update
 WANT
 english; FAKE_CURL=slow interrupt Ctrl+C "it downloads"; dnf_was_not_called
 from_line "waiting" screen
 says tail_of <<'WANT'
-■ waiting  You stopped it. Nothing was changed.
+■ waiting  Stopped. Nothing was changed.
 To go on:
   rekta-update
 WANT
-stopped_once() { [ "$(grep -cE 'Du hast abgebrochen. Nichts wurde geändert.|You stopped it. Nothing was changed.' "$1")" -eq 1 ] || fail "it does not say once how things stand"; }
+stopped_once() { [ "$(grep -cE 'Abgebrochen. Nichts wurde geändert.|Stopped. Nothing was changed.' "$1")" -eq 1 ] || fail "it does not say once how things stand"; }
 for signal in TERM HUP; do FAKE_CURL=slow interrupt $signal "it downloads"; stopped_once screen; done
 german; FAKE_DNF=interrupted in_terminal "Ctrl+C while dnf asks"; ends_with 130
 stopped_once screen
 FAKE_DNF=slow-answer interrupt Ctrl+C "dnf is asked for its reason"
 stopped_once screen
 FAKE_DNF=kwin-only-INT in_terminal "Ctrl+C while dnf installs"; ends_with 130
-! grep -F "geändert" screen || fail "it says that nothing changed"
-grep -F "Ein Teil der Pakete ist schon neu." screen >/dev/null || fail "it does not say how things stand"
+! grep -F "Nichts wurde geändert" screen || fail "it says that nothing changed"
+grep -F "Etwas hat sich schon geändert." screen >/dev/null || fail "it does not say how things stand"
 for signal in INT TERM HUP; do
 	have "$old"
 	FAKE_DNF=ok-$signal in_terminal "$signal while dnf finishes"; ends_with 0
@@ -588,7 +602,7 @@ one_result() {
 	ends_with 130
 	says err <<'WANT'
 Für dich gibt es eine neue rekta: Fassung vom 24. Dezember.
-wartet  Du hast abgebrochen. Nichts wurde geändert.
+wartet  Abgebrochen. Nichts wurde geändert.
 Wenn du weitermachen willst:
   rekta-update
 WANT
@@ -670,6 +684,10 @@ grep -x "result=unanswered" out >/dev/null || fail "the result is wrong"
 no_package_was_fetched; dnf_was_not_called
 english; in_pipe "nobody there to answer"; ends_with 2
 grep -F "dnf needs an answer, but there is no terminal here." err >/dev/null || fail "it does not say why"
+
+have "$new"
+german; in_pipe "nobody there to answer with --force" --force; ends_with 2
+grep -Fx "  rekta-update --force --yes" err >/dev/null || fail "the command loses --force"
 
 # --- --yes: sudo asks only in a terminal, and without one it never waits for a password
 have "$old"

@@ -1782,7 +1782,7 @@ in
         "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
         -qf*) for last; do :; done
           if [ "$last" = "''${FAKE_OWNED:-}" ]; then echo rekta-shell; else echo "file $last is not owned by any package"; exit 1; fi ;;
-        -qa) echo "nothing changes" ;;
+        -qa*) echo "nothing changes" ;;
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
@@ -2002,10 +2002,10 @@ in
         done
         for word in quickshell-0.3.2-1.rekta.qt612.fc45 rekta-shell-1.0-1.fc45 backgrounds-1.0-1.fc45 fonts-1.0-1.fc45 extra-1.0-1.fc45; do
           grep -v "$word" pristine/SHA256SUMS > release/SHA256SUMS
-          refuses "exactly one checksum"
+          refuses "A checksum is missing or not clear"
         done
         cat pristine/SHA256SUMS pristine/SHA256SUMS > release/SHA256SUMS
-        refuses "exactly one checksum"
+        refuses "A checksum is missing or not clear"
 
         # a stalled or limited server ends with a message, curl is told to give up and to stay on https
         : > curl.log
@@ -2904,6 +2904,12 @@ in
                 refused_notes "German points"
                 sed 's/^"Das ist neu."$/&\n\n- Sieh zuerst hier nach/' "$TMPDIR/incomplete" > "$TMPDIR/hinted"
                 release "$TMPDIR/hinted" --dry-run >/dev/null
+                # longer than a pipe holds, so a reader that stops early breaks the writer off
+                points=$(seq -f '- Point %g' 20000)
+                { sed '/^- Sieh/q' "$TMPDIR/hinted"; printf '%s\n' "$points"; sed '1,/^- Sieh/d' "$TMPDIR/hinted"; } > "$TMPDIR/long"
+                release "$TMPDIR/long" --dry-run >/dev/null
+                { cat "$TMPDIR/incomplete"; printf '%s\n' "$points"; } > "$TMPDIR/long" && mv "$TMPDIR/long" "$TMPDIR/incomplete"
+                refused_notes "German points"
 
                 base=$(version base)
                 RELEASE_STAMP=20261122.1830 release "$TMPDIR/notes" >/dev/null

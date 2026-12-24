@@ -55,17 +55,17 @@ words_de() {
 	refused_other) printf '%s\n' "Versuch es in ein paar Tagen noch einmal:" "  $2" ;;
 	dnf_says) echo "Einzelheiten von dnf" ;;
 	dnf_failed) printf '%s\n' "Es wurde nichts installiert. Der Grund steht darüber." "${2:+Deine rekta $2 läuft weiter. }Noch einmal:" "  $3" ;;
-	dnf_unfinished) printf '%s\n' "dnf ist nicht fertig geworden. Der Grund steht darüber." "Ein Teil der Pakete ist schon neu. So geht es weiter:" "  $2" ;;
+	dnf_unfinished) printf '%s\n' "dnf ist nicht fertig geworden. Der Grund steht darüber." "Etwas hat sich schon geändert. So geht es weiter:" "  $2" ;;
 	no_password) printf '%s\n' "sudo braucht dein Passwort, aber hier ist kein Terminal. Nichts wurde geändert." "Starte es in einem Terminal:" "  $2" ;;
 	unreachable) printf '%s\n' "Ich erreiche github.com nicht." "Nichts wurde geändert. Sieh nach, ob du online bist, dann noch einmal:" "  $2" ;;
 	limit) printf '%s\n' "GitHub nimmt gerade keine Anfragen mehr an. Spätestens in einer Stunde geht es wieder." "Nichts wurde geändert. Versuch es dann noch einmal:" "  $2" ;;
 	github_error) printf '%s\n' "GitHub hat mit einem Fehler geantwortet." "Nichts wurde geändert. Versuch es später noch einmal:" "  $2" ;;
-	no_room) printf '%s\n' "Ich kann das Geladene nicht speichern." "Nichts wurde geändert. Sieh nach, ob in ${TMPDIR:-/tmp} noch Platz ist, dann noch einmal:" "  $2" ;;
+	no_room) printf '%s\n' "Ich kann das Geladene nicht speichern." "Nichts wurde geändert. Sieh nach, ob es ${TMPDIR:-/tmp} gibt und dort noch Platz ist, dann noch einmal:" "  $2" ;;
 	details) echo "Einzelheiten" ;;
 	wrong_sum) printf '%s\n' "Ein Paket ist nicht so angekommen, wie es veröffentlicht wurde." "Ich habe alles Geladene gelöscht. Nichts wurde geändert." "Meist war nur die Übertragung gestört. Versuch es noch einmal:" "  $2" "Passiert es wieder, installier nichts und melde es:" "  $project/issues" ;;
 	sums) echo "erwartet $2  bekommen $3" ;;
-	no_sum) printf '%s\n' "Zu einem Paket gibt es keine eindeutige Prüfsumme, also installiere ich nichts." "Nichts wurde geändert. Versuch es in ein paar Minuten noch einmal:" "  $2" "Passiert es wieder, melde es:" "  $project/issues" ;;
-	stopped) printf '%s\n' "Du hast abgebrochen. Nichts wurde geändert." "Wenn du weitermachen willst:" "  $2" ;;
+	no_sum) printf '%s\n' "Mir fehlt eine eindeutige Prüfsumme, also installiere ich nichts." "Nichts wurde geändert. Versuch es in ein paar Minuten noch einmal:" "  $2" "Passiert es wieder, melde es:" "  $project/issues" ;;
+	stopped) printf '%s\n' "Abgebrochen. Nichts wurde geändert." "Wenn du weitermachen willst:" "  $2" ;;
 	unanswered) printf '%s\n' "dnf braucht eine Antwort, aber hier ist kein Terminal. Nichts wurde geändert." "Mit --yes stimmst du vorher zu:" "  $2 --yes" ;;
 	tool_missing) printf '%s\n' "Mir fehlt das Programm $2. Nichts wurde geändert." ;;
 	not_fedora) echo "Das hier ist kein Fedora, und ich installiere nur Pakete für Fedora. Nichts wurde geändert." ;;
@@ -119,17 +119,17 @@ words_en() {
 	refused_other) printf '%s\n' "Try again in a few days:" "  $2" ;;
 	dnf_says) echo "What dnf says" ;;
 	dnf_failed) printf '%s\n' "Nothing was installed. The reason is above." "${2:+Your rekta ${2#the version } keeps running. }To try again:" "  $3" ;;
-	dnf_unfinished) printf '%s\n' "dnf didn't finish. The reason is above." "Some of the packages are new already. To go on:" "  $2" ;;
+	dnf_unfinished) printf '%s\n' "dnf didn't finish. The reason is above." "Something has already changed. To go on:" "  $2" ;;
 	no_password) printf '%s\n' "sudo needs your password, but there is no terminal here. Nothing was changed." "Run it in a terminal:" "  $2" ;;
 	unreachable) printf '%s\n' "I can't reach github.com." "Nothing was changed. Check that you're online, then try again:" "  $2" ;;
 	limit) printf '%s\n' "GitHub isn't taking any more requests right now. It works again within an hour." "Nothing was changed. Try again then:" "  $2" ;;
 	github_error) printf '%s\n' "GitHub answered with an error." "Nothing was changed. Try again later:" "  $2" ;;
-	no_room) printf '%s\n' "I can't save what I download." "Nothing was changed. Check that there is room in ${TMPDIR:-/tmp}, then try again:" "  $2" ;;
+	no_room) printf '%s\n' "I can't save what I download." "Nothing was changed. Check that ${TMPDIR:-/tmp} exists and has room, then try again:" "  $2" ;;
 	details) echo "Details" ;;
 	wrong_sum) printf '%s\n' "A package didn't arrive the way it was published." "I deleted everything I downloaded. Nothing was changed." "Usually it was just a bad connection. Try again:" "  $2" "If it happens again, install nothing and report it:" "  $project/issues" ;;
 	sums) echo "expected $2  got $3" ;;
-	no_sum) printf '%s\n' "One package doesn't have exactly one checksum, so I'll install nothing." "Nothing was changed. Try again in a few minutes:" "  $2" "If it happens again, report it:" "  $project/issues" ;;
-	stopped) printf '%s\n' "You stopped it. Nothing was changed." "To go on:" "  $2" ;;
+	no_sum) printf '%s\n' "A checksum is missing or not clear, so I'll install nothing." "Nothing was changed. Try again in a few minutes:" "  $2" "If it happens again, report it:" "  $project/issues" ;;
+	stopped) printf '%s\n' "Stopped. Nothing was changed." "To go on:" "  $2" ;;
 	unanswered) printf '%s\n' "dnf needs an answer, but there is no terminal here. Nothing was changed." "With --yes you agree in advance:" "  $2 --yes" ;;
 	tool_missing) printf '%s\n' "I need the program $2 and can't find it. Nothing was changed." ;;
 	not_fedora) echo "This isn't Fedora, and I only install packages for Fedora. Nothing was changed." ;;
@@ -692,7 +692,8 @@ hand_over() {
 	echo >&3
 }
 
-everything_installed() { rpm -qa | sort; }
+# With the install time, as --force replaces a package by the same version. dnf may import a signing key and then fail.
+everything_installed() { rpm -qa --qf '%{nevra} %{installtime}\n' | grep -v '^gpg-pubkey-' | sort; }
 
 # Takes the RPMs' file names, which lie in the work directory. One dnf call gets them all, so its solver sees the whole
 # release and may bring KWin, Qt and Plasma up with it; without --refresh it may not know the newest ones yet.
@@ -798,7 +799,7 @@ parse_args() {
 choose_command() {
 	again="sh $0"
 	if command -v rekta-update >/dev/null; then again=rekta-update; fi
-	again=$again${tiling:+ --tiling}
+	again=$again${tiling:+ --tiling}${force:+ --force}
 }
 
 check_platform() {
@@ -849,7 +850,7 @@ stop_unless_due() {
 	introduce
 	[ -n "$machine" ] || tell_news
 	if [ -n "$check" ]; then
-		[ -n "$machine" ] || say get_it "${again}${force:+ --force}"
+		[ -n "$machine" ] || say get_it "$again"
 		finish available 100
 	fi
 	[ -z "$assume_yes" ] && [ ! -t 0 ] || return 0

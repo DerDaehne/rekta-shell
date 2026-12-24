@@ -59,10 +59,11 @@ text_below() {
 	awk -v heading="${2:-}" 'NR == 1 && heading == "" { on = 1; next } heading != "" && $0 == heading { on = 1; next } /^## / { on = 0 } on && NF' "$1"
 }
 
+# Under pipefail a reader that stops early, as grep -q does, fails the pipe: grep reads everything.
 check_summaries() {
 	[ -n "$(text_below "$1")" ] || die "the notes have no paragraph below the title line; rekta-update shows it as what is new"
 	[ -n "$(text_below "$1" "## Auf Deutsch")" ] || die "the notes have no German paragraph under '## Auf Deutsch'; rekta-update shows it on German systems"
-	! text_below "$1" "## Before you update on Fedora" | grep -q '^- ' || text_below "$1" "## Auf Deutsch" | grep -q '^- ' ||
+	! text_below "$1" "## Before you update on Fedora" | grep '^- ' >/dev/null || text_below "$1" "## Auf Deutsch" | grep '^- ' >/dev/null ||
 		die "the notes have no German points under '## Auf Deutsch' for those under '## Before you update on Fedora'"
 }
 
