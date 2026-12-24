@@ -32,6 +32,8 @@ Item {
     // The width of the wide screen when both stand side by side, equally high, in that same width.
     readonly property real sharedWidth: (aloneWidth - gap) * wide.ratio / (wide.ratio + 1 / wide.ratio)
     readonly property string escapeDoes: app.settings.value("searchEscape")
+    // The Start's tiles, each with a key it keeps wherever it goes: its app, and how often that app came before.
+    readonly property var pins: pinnedTiles()
     // A play of Escape in the search: "typed", then "closed" where Escape closes the Start; "" at rest.
     property string play
     // The words the app opens with are simply there.
@@ -50,7 +52,6 @@ Item {
             beat.restart();
     }
 
-    // The Start's tiles, each with a key it keeps wherever it goes: its app, and how often that app came before.
     function pinnedTiles(): var {
         const seen = Object.create(null);
         return Rules.pinnedApps(app.apps, app.startFile.list).map(app => {
@@ -90,6 +91,7 @@ Item {
 
         app: stage.app
         tiling: tilingState
+        pinned: stage.pins.length
         place: stage.place
         onNameChanged: {
             fadesIn.stop();
@@ -110,7 +112,7 @@ Item {
         picture: background === "sky" ? stage.app.sky.url : background === "picture" && stage.app.ownReason === "" ? own.url : ""
         pictureSize: background === "sky" ? stage.app.sky.size : own.size
         pictureTurned: background === "picture" && own.turned
-        gap: tilingState.gapNow
+        gaps: tilingState.gapsNow
     }
 
     SmallScreen {
@@ -119,30 +121,30 @@ Item {
         objectName: "wideScreen"
         width: Math.round(stage.aloneWidth + (stage.sharedWidth - stage.aloneWidth) * stage.split)
         height: Math.round(implicitHeight)
+        restingWidth: stage.aloneWidth
         scene: stage.play === "closed" ? "windows" : stage.scene
         // Two loose windows leave the ground in sight; at the other places the windows stand as they are arranged.
         arrangement: stage.place === 0 ? "free" : tilingState.wideNow
         windows: stage.place === 0 ? 2 : WindowBoxes.count
         typed: stage.play === "typed" ? "bild" : ""
         recent: stage.app.settings.value("showRecent")
-        pins: stage.pinnedTiles()
+        pins: stage.pins
         panelTiles: PanelTiles.areas.map(area => ({ key: area.key, name: area.name, glyph: area.glyph, columns: PanelTiles.columnsOf(stage.app.settings.value("panelWide"), area.key), rows: 1 }))
     }
 
     Loader {
-        property bool seen: false
-
         x: wide.width + stage.gap
         width: Math.round(wide.height / wide.ratio)
         height: wide.height
-        active: stage.two || seen
+        active: stage.two || stage.split > 0
         visible: opacity > 0
         opacity: stage.split
-        onLoaded: seen = true
 
         sourceComponent: SmallScreen {
             objectName: "tallScreen"
             tall: true
+            // As high as the wide one, so the two share one copy of the picture.
+            readScale: wide.readScale / wide.ratio
             arrangement: tilingState.tallNow
         }
     }

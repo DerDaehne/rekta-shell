@@ -13,6 +13,11 @@ const areas = [
     { key: "session", name: "sitzung", glyph: "user" }
 ];
 
+// The side panel's width in px, from the tokens: two and a half tile units and a gap, with space-m on either side.
+function panelWidth(tokens) {
+    return 2.5 * tokens.tileUnit + tokens.spaceS + 2 * tokens.spaceM;
+}
+
 // The sizes a tile takes in tile units, with the words of the Start's tiles of one and two units.
 const sizes = [
     { name: "klein", columns: 1 },

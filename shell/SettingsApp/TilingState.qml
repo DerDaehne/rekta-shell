@@ -64,15 +64,15 @@ QtObject {
     // no word here.
     readonly property string wideNow: valueNow(choices.wide)
     readonly property string tallNow: valueNow(choices.tall)
-    readonly property real gapNow: gapFrom === "" ? TilingLayer.gapsOf(Tokens)[choices.gap.value] ?? 0 : Number(ownLine("screenGapBetween")) || 0
+    // The px of every gap, each key from where the session's KWin finds it: a choice wins over both files, a preset over none.
+    readonly property var gapsNow: TilingLayer.gapsIn(choices.gap.chosen ? [] : [facts.kwinrc, facts.option].map(readerOf), TilingLayer.gapsOf(Tokens)[choices.gap.value] ?? 0)
 
-    function foundIn(kwinrc: string): var {
-        return TilingLayer.foundIn((key, group) => Kconfig.valueIn(kwinrc, group, key));
+    function readerOf(kwinrc: string): var {
+        return (key, group) => Kconfig.valueIn(kwinrc, group, key);
     }
 
-    // A key of the file the gap comes from.
-    function ownLine(key: string): string {
-        return Kconfig.valueIn(gapFrom === "kwinrc" ? facts.kwinrc : facts.option, "Script-krohnkite", key) ?? "";
+    function foundIn(kwinrc: string): var {
+        return TilingLayer.foundIn(readerOf(kwinrc));
     }
 
     function valueNow(choice: var): string {

@@ -11,6 +11,8 @@ Item {
     required property bool recent
     required property string typed
     required property real placeWidth
+    signal gone
+
     readonly property real columnsWidth: 4 * Tokens.tileUnit + 3 * Tokens.spaceS
     readonly property real sectionsTop: title.y + title.height + Tokens.spaceL
 
@@ -22,6 +24,7 @@ Item {
         y: Tokens.spaceM
         width: start.width - 2 * x
         height: word.height
+        onGone: start.gone()
 
         NavTitle {
             id: word

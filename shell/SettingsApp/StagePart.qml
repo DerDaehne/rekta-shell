@@ -20,6 +20,8 @@ Item {
     property real reach: arriveBy
     readonly property real shift: (1 - way.entry) * reach
 
+    signal gone
+
     function come() {
         if (way.entry === 0 && turn.interval > 0)
             turn.restart();
@@ -65,6 +67,7 @@ Item {
         entry: 0
         arriveTime: Tokens.durationLong
         leaveTime: part.leaveTime
+        onGone: part.gone()
     }
 
     Passage {

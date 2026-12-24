@@ -9,6 +9,8 @@ QtObject {
     // The app's view (SettingsView), whose controls show the same values.
     required property var app
     required property TilingState tiling
+    // How many pinned apps the picture shows.
+    required property int pinned
     // The index of the place that shows.
     required property int place
     // The setting it speaks of: the one changed last, else the one the place opens with.
@@ -58,7 +60,7 @@ QtObject {
             },
             pins: {
                 name: "angeheftet",
-                word: counted(app.startFile.list?.length ?? Pins.defaultPinned.length),
+                word: counted(pinned),
                 says: "Groß steht, was du oft brauchst. Gelöste Apps bleiben installiert.",
                 at: JSON.stringify(app.startFile.list)
             },

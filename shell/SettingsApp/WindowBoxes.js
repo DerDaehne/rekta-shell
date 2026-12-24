@@ -15,21 +15,21 @@ const loose = [
     { x: 0.62, y: 0.08, width: 0.34, height: 0.42 }
 ];
 
-// The boxes of the windows on a screen of `width` and `height`, `gap` apart and from its edges. A value there is no
-// arrangement for shows one window alone, which fills the screen under every arrangement; the others have no box.
-function boxes(value, width, height, gap) {
-    if (value === "free")
-        return loose.map(share => ({ x: share.x * width, y: share.y * height, width: share.width * width, height: share.height * height }));
-    const area = { x: gap, y: gap, width: width - 2 * gap, height: height - 2 * gap };
-    return (arrangements[value] ?? alone)(area, gap);
-}
-
 const arrangements = {
     left: (area, gap) => led(parts(area, 2, gap, false), gap),
     top: (area, gap) => led(parts(area, 2, gap, true), gap),
     columns: (area, gap) => parts(area, count, gap, false),
     halves: (area, gap) => halved(area, count, gap)
 };
+
+// The boxes of the windows on a screen of `width` and `height`, with `gaps` in px between them and at its edges
+// ({between, left, right, top, bottom}). A value there is no arrangement for shows one window alone, which fills the screen under every arrangement; the others have no box.
+function boxes(value, width, height, gaps) {
+    if (value === "free")
+        return loose.map(share => ({ x: share.x * width, y: share.y * height, width: share.width * width, height: share.height * height }));
+    const area = { x: gaps.left, y: gaps.top, width: width - gaps.left - gaps.right, height: height - gaps.top - gaps.bottom };
+    return (arrangements[value] ?? alone)(area, gaps.between);
+}
 
 function alone(area) {
     return [area];

@@ -21,9 +21,9 @@ Item {
     property bool tall: false
     // What stands over the ground: "windows", "start" or "panel".
     property string scene: "windows"
-    // The arrangement of the windows (WindowBoxes) and the gap between them, in px of the full size.
+    // The arrangement of the windows and their gaps, in px of the full size (WindowBoxes).
     property string arrangement: "free"
-    property real gap: 0
+    required property var gaps
     property int windows: WindowBoxes.count
     // The ground, as Backdrop takes it.
     property bool solid: true
@@ -38,17 +38,15 @@ Item {
     property string typed
 
     readonly property real workHeight: fullSize.height - Tokens.appbarHeight
-    readonly property var boxes: WindowBoxes.boxes(arrangement, fullSize.width, workHeight, gap)
-    // Built when first shown and kept.
-    property bool startSeen: scene === "start"
-    property bool panelSeen: scene === "panel"
+    readonly property var boxes: WindowBoxes.boxes(arrangement, fullSize.width, workHeight, gaps)
+    // The width it has at its largest while the window keeps its size: what the picture of the ground is read for, once.
+    property real restingWidth: width
+    // The size the picture is read at, as a share of the full one: the next power of two, so the graphics card shrinks it by less
+    // than half and dragging the window's edge hardly ever reads it anew.
+    property real readScale: restingWidth > 0 ? Math.pow(2, Math.ceil(Math.log2(Screen.devicePixelRatio * restingWidth / fullSize.width))) : 0
 
     implicitHeight: width / ratio
     clip: true
-    onSceneChanged: {
-        startSeen = startSeen || scene === "start";
-        panelSeen = panelSeen || scene === "panel";
-    }
 
     Item {
         width: screen.fullSize.width
@@ -59,8 +57,7 @@ Item {
         Backdrop {
             objectName: "ground"
             anchors.fill: parent
-            // Read only as large as the small screen shows it.
-            devicePixelRatio: Screen.devicePixelRatio * screen.shrink
+            devicePixelRatio: screen.readScale
             solid: screen.solid
             picture: screen.picture
             pictureSize: screen.pictureSize
@@ -111,14 +108,16 @@ Item {
             }
         }
 
-        Loader {
-            active: screen.startSeen
+        Scene {
+            id: startScene
+
+            name: "start"
             width: parent.width
             height: screen.workHeight
 
             sourceComponent: StageStart {
                 objectName: "start"
-                here: screen.scene === "start"
+                here: startScene.here
                 pins: screen.pins
                 recent: screen.recent
                 typed: screen.typed
@@ -126,14 +125,16 @@ Item {
             }
         }
 
-        Loader {
-            active: screen.panelSeen
+        Scene {
+            id: panelScene
+
+            name: "panel"
             anchors.right: parent.right
             height: screen.workHeight
 
             sourceComponent: StagePanel {
                 objectName: "panel"
-                here: screen.scene === "panel"
+                here: panelScene.here
                 hairline: screen.hairline
                 tiles: screen.panelTiles
             }
@@ -171,6 +172,32 @@ Item {
         color: "transparent"
         border.width: Geometry.hairline
         border.color: Tokens.color.textContrastLow
+    }
+
+    // What comes over the windows: built when it comes, given back once it has gone.
+    component Scene: Loader {
+        id: loader
+
+        required property string name
+        readonly property bool here: screen.scene === name
+        property bool there: false
+
+        // Its other parts leave in the same moment, so it goes only after them.
+        function giveBack() {
+            there = here;
+        }
+
+        active: here || there
+        onLoaded: there = true
+
+        Connections {
+            target: loader.item
+            ignoreUnknownSignals: true
+
+            function onGone() {
+                Qt.callLater(loader.giveBack);
+            }
+        }
     }
 
     component BarWord: Body {

@@ -1,5 +1,6 @@
 import QtQuick
 import Rekta
+import Settings
 
 // The side panel on the stage's screen: its title and the tiles of "steuerung".
 StagePart {
@@ -12,8 +13,7 @@ StagePart {
     arriveBy: width
     leaveBy: width
     leaveTime: Tokens.durationShort
-    // As wide as the side panel (SidePanel.panelWidth).
-    width: 2.5 * Tokens.tileUnit + Tokens.spaceS + 2 * Tokens.spaceM
+    width: PanelTiles.panelWidth(Tokens)
     height: parent?.height ?? 0
 
     Rectangle {

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Rekta
+import Settings
 
 // The side panel, the shell's own surface: two tile units wide with a sheet's padding (rekta.css:1268), the full height
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
@@ -37,8 +38,8 @@ FocusScope {
     property bool drawingOut: false
     // A swipe drawing it in that a show or a close took over moves it no more until it lets go.
     property bool swipeInSpent: false
-    readonly property real contentWidth: 2.5 * Tokens.tileUnit + Tokens.spaceS
-    readonly property real panelWidth: 2 * Tokens.spaceM + contentWidth
+    readonly property real panelWidth: PanelTiles.panelWidth(Tokens)
+    readonly property real contentWidth: panelWidth - 2 * Tokens.spaceM
     readonly property real shift: (1 - entry) * panelWidth
     default property alias facets: facetHolder.content
     // Where a facet's sheets stand: over the whole ground, pivot included.

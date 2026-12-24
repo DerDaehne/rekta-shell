@@ -12,7 +12,8 @@ const values = {
 };
 
 const layouts = { left: "tile", columns: "columns", top: "stacked", halves: "binarytree", free: "floating" };
-const gapKeys = ["screenGapBetween", "screenGapLeft", "screenGapRight", "screenGapTop", "screenGapBottom"];
+const gapNames = { between: "screenGapBetween", left: "screenGapLeft", right: "screenGapRight", top: "screenGapTop", bottom: "screenGapBottom" };
+const gapKeys = Object.values(gapNames);
 // The id KWin knows the script by.
 const script = "krohnkite";
 const layoutKey = "screenDefaultLayout";
@@ -137,6 +138,13 @@ function foundIn(read) {
 // The px of each gap but "none", from the tokens.
 function gapsOf(tokens) {
     return { narrow: tokens.spaceS, wide: tokens.spaceM };
+}
+
+// The px of every gap, {between, left, right, top, bottom}, each from the first of `reads` that sets it, else `preset`: the
+// script takes each on its own. A `read(key, group)` gives a key's text, undefined where its file has none.
+function gapsIn(reads, preset) {
+    const textOf = key => reads.map(read => read(key, "Script-krohnkite")).find(text => text !== undefined) ?? preset;
+    return Object.entries(gapNames).reduce((gaps, [side, key]) => Object.assign(gaps, { [side]: parseInt(textOf(key)) || 0 }), {});
 }
 
 // The layout a name or number stands for, undefined where the script knows none: it takes either case and an ending "layout".

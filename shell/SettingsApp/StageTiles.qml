@@ -74,6 +74,7 @@ TileGrid {
             }
 
             Icon {
+                objectName: "glyph"
                 x: Geometry.tilePadding
                 y: Geometry.tilePadding
                 name: tile.face?.glyph ?? ""
@@ -81,6 +82,7 @@ TileGrid {
             }
 
             PictureIcon {
+                objectName: "appIcon"
                 x: Geometry.tilePadding
                 y: Geometry.tilePadding
                 width: tile.size?.rows > 1 ? Tokens.tileIconLarge : Tokens.tileIcon
