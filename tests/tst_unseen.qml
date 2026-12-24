@@ -184,6 +184,12 @@ TestCase {
         compare(number.color, Tokens.color.textPrimary);
     }
 
+    function test_an_app_tile_s_icon_count_and_line_are_part_of_what_it_says_and_so_leave_with_its_news() {
+        const tile = createTemporaryObject(tileComponent, testCase, {});
+        for (const name of ["icon", "glyph", "count", "line"])
+            verify(part(tile, name).parent === tile.face, name);
+    }
+
     function test_an_app_tile_without_unseen_notifications_shows_no_count() {
         const tile = createTemporaryObject(tileComponent, testCase, { unseen: 0 });
         verify(!count(tile).visible);

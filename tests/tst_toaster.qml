@@ -1176,7 +1176,7 @@ TestCase {
         return !toast.waiting && !findChild(toast, "passage").arriving && toast.entry === 1;
     }
 
-    function test_a_notification_s_toast_comes_in_as_the_new_part_of_a_tile_s_news_does_while_its_count_leaves() {
+    function test_a_notification_s_toast_comes_in_once_its_count_is_turn_overlap_through_its_way_out() {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { title: "anna", notification: true });
@@ -1186,8 +1186,8 @@ TestCase {
         verify(toast.waiting, "the toast waits for it");
         const handOver = findChild(region, "handOver");
         verify(handOver.running);
-        compare(out.duration, 240, "0.6 of duration-moderate");
-        compare(handOver.interval, 80, "0.2 of duration-moderate");
+        compare(out.duration, 250, "duration-short");
+        compare(handOver.interval, 188, "turn-overlap into its way out, 0.75 × 250ms");
         tryVerify(() => !toast.waiting, 1000);
         verify(findChild(toast, "passage").arriving, "then it rises");
         verify(count.away, "and the count stays away while it comes in");
@@ -1203,7 +1203,7 @@ TestCase {
         verify(!count.away, "back as soon as the toast stands");
         const back = findChild(count, "giveWayRun");
         verify(back.running, "it rises back");
-        compare(back.duration, 320, "0.8 of duration-moderate");
+        compare(back.duration, 250, "duration-short");
         compare(region.open, toast, "the toast still stands");
         compare(toast.y, restingY(toast), "above the count");
         compare(findChild(count, "count").text, " 3", "with the current number");
@@ -1344,7 +1344,7 @@ TestCase {
         }
     }
 
-    function test_a_notification_s_toast_dismissed_while_it_comes_in_hands_the_count_back_a_third_into_its_way_down() {
+    function test_a_notification_s_toast_dismissed_while_it_comes_in_hands_the_count_back_turn_overlap_into_its_way_down() {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { notification: true });
@@ -1355,7 +1355,7 @@ TestCase {
         verify(count.away, "still away as the toast starts down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        compare(countBack.interval, 40, "a third into its way down, 0.2 / 0.6 × 0.8 × 150ms");
+        compare(countBack.interval, 90, "turn-overlap into its way down, 0.75 × 0.8 × 150ms");
         tryVerify(() => !count.away, 1000);
         verify(findChild(count, "giveWayRun").running, "it comes back");
     }
@@ -1374,8 +1374,8 @@ TestCase {
         verify(count.away, "still away while the first goes down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        compare(countBack.interval, 40);
-        tryVerify(() => !count.away, 1000, "it comes back a third into that way");
+        compare(countBack.interval, 90);
+        tryVerify(() => !count.away, 1000, "it comes back turn-overlap into that way");
     }
 
     // A notification's toast stands, the next replaces it, and that one ends while it waits for the first to go down.

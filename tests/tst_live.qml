@@ -1004,4 +1004,32 @@ TestCase {
             verify(sheet.height > 4 * Tokens.tileUnit, theme);
         }
     }
+
+
+    function test_a_tile_hidden_before_its_picture_is_taken_still_changes_once() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        waitForRendering(tile);
+        let times = 0;
+        tile.news("flip", () => { times++; tile.status = "error"; });
+        tile.visible = false;
+        tryCompare(tile, "status", "error", 1000);
+        tryCompare(part(tile, "news"), "peeking", false, 2000);
+        compare(times, 1, "once");
+        verify(!tile.clip);
+        tile.visible = true;
+        compare(tile.status, "error");
+        compare(part(tile, "before"), null);
+    }
+
+    function test_the_change_is_made_once_and_the_new_words_do_not_stand_doubled() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        waitForRendering(tile);
+        let times = 0;
+        tile.news("flip", () => { times++; tile.status = "error"; });
+        while (part(tile, "news").peeking) {
+            verify(part(tile, "incoming").hideSource);
+            wait(8);
+        }
+        compare(times, 1);
+    }
 }

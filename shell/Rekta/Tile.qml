@@ -144,7 +144,7 @@ Item {
             activated();
     }
 
-    // translateY(build-in rise) perspective(turnstile-perspective) rotateX(-py · tilt + flip) rotateY(px · tilt)
+    // translateY(build-in rise) perspective(turnstile-perspective) rotateX(-py · tilt) rotateY(px · tilt)
     // scale(press-scale) around the centre (rekta.css:274, :280–281), flattened to the item's plane as Qt's own
     // Rotation does.
     transform: Matrix4x4 {

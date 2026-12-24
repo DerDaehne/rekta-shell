@@ -396,12 +396,13 @@ TestCase {
         return Glide.strayOf([{ steps, from, to }], time, curve, since, ticks);
     }
 
-    function test_away_the_face_leaves_upwards_as_the_old_count_of_a_peek_does_and_the_width_stays() {
+    function test_away_the_face_leaves_upwards_over_duration_short_on_ease_out_and_the_width_stays() {
         Prefs.motion = "on";
         const control = createTemporaryObject(buttonComponent, testCase, { count: 3 });
         waitForRendering(control);
         const width = control.width;
-        const stray = strayOfWay(control, () => control.away = true, 0, -1, 0.6 * Tokens.durationModerate, easeOut);
+        const stray = strayOfWay(control, () => control.away = true, 0, -1, 250, easeOut);
+        compare(findChild(control, "giveWayRun").duration, 250);
         verify(stray < 0.08, `off by ${stray}`);
         checkFace(control, -1, "gone");
         compare(findChild(control, "face").lineHeight, Geometry.appBarGlyph, "the line of a glyph and a word");
@@ -409,7 +410,7 @@ TestCase {
         compare(findChild(control, "box").width, width);
     }
 
-    function test_back_the_face_rises_from_below_as_the_new_count_of_a_peek_does() {
+    function test_back_the_face_rises_from_below_over_duration_short_on_the_landing_curve() {
         Prefs.motion = "on";
         const control = createTemporaryObject(buttonComponent, testCase, { count: 3 });
         waitForRendering(control);
@@ -418,7 +419,8 @@ TestCase {
         const stray = strayOfWay(control, () => {
             control.away = false;
             checkFace(control, 1, "it starts below, unseen");
-        }, 1, 0, 0.8 * Tokens.durationModerate, easeIn);
+        }, 1, 0, 250, landing);
+        compare(findChild(control, "giveWayRun").duration, 250);
         verify(stray < 0.08, `off by ${stray}`);
         checkFace(control, 0, "back in its place");
     }

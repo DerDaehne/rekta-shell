@@ -241,4 +241,10 @@ TestCase {
             verify(findChild(sheet, "session").activeFocus, theme);
         }
     }
+
+    function test_the_icon_is_part_of_what_the_tile_says_and_so_leaves_with_its_news() {
+        const grid = createTemporaryObject(gridComponent, testCase);
+        const tile = findChild(grid, "bluetooth");
+        verify(findChild(tile, "glyph").parent === tile.face);
+    }
 }

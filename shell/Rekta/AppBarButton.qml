@@ -46,10 +46,10 @@ Item {
     readonly property bool wanted: present && !overflowed
     // Kept out of sight by the bar until it has a place there.
     property bool held: false
-    // Gives way to what rises from it, such as a toast it counts: the face (glyph, word and count) leaves upwards as the
-    // old count of a peek does and comes back from below as the new one, as a live tile's news (motion.md:421;
-    // rekta.js:5140–5145). The width stays and the control takes no press while away; a count that changes meanwhile
-    // comes back with the face, without a peek of its own.
+    // Gives way to what rises from it, such as a toast it counts: the face (glyph, word and count) leaves upwards and
+    // comes back from below, in the times and curves of a word in the bar that gives way (motion.md:161). The width stays
+    // and the control takes no press while away; a count that changes meanwhile comes back with the face, without a peek
+    // of its own.
     property bool away: false
     // The floating surface the control opens, if any. A press that finds it open only closes it.
     property FloatSurface opens: null
@@ -402,8 +402,8 @@ Item {
         target: giveWay
         property: "lift"
         to: leaves ? -1 : 0
-        duration: (leaves ? Geometry.peekOutShare : Geometry.peekInShare) * Tokens.durationModerate
+        duration: Tokens.durationShort
         easing.type: Easing.Bezier
-        easing.bezierCurve: leaves ? Tokens.easeOut : Tokens.easeIn
+        easing.bezierCurve: leaves ? Tokens.easeOut : Tokens.easeLanding
     }
 }
