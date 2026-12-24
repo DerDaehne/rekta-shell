@@ -1752,6 +1752,8 @@ in
         ];
       }
       ''
+        # Nix gives a build a terminal; a pipe in its place sends the sentences to standard error, where the tests read them.
+        exec > >(cat)
         update=${../packaging/fedora/rekta-update}
         mkdir bin hang logcurl tmp release && cd release
         for n in 44 45; do
