@@ -393,7 +393,9 @@ void SeeThrough::paint(EffectWindow *w, WindowPaintData &data) const
 // The scratch textures keep nothing of an earlier frame, so a blur is drawn from all that lies behind its window or not
 // at all: whatever repaints a part of a blurred window where it shows, from behind, over or in it, repaints all of it.
 // That may in turn reach another. KWin has done so already for what changed behind or in the window; what is left is
-// what changed over it, where the rest of the frame is drawn again as it was.
+// what changed over it, where the rest of the frame is drawn again as it was. KWin does not know where a gliding window's
+// box is, and rekta-reflow draws nothing while that waits for its program: what changes behind it repaints all of it in
+// the next frame too, for the buffers that hold it as it was.
 Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &viewport, const Region &deviceRegion,
                                   const std::function<void(EffectWindow *, WindowPaintData &)> &transform)
 {
@@ -401,16 +403,19 @@ Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &v
     struct Blurred {
         Region shows;
         Rect whole;
+        bool glides;
     };
     std::vector<Blurred> blurred;
     for (const auto &[w, shade] : m_shades) {
-        if (shade.shows.isEmpty() || glides(w)) {
+        if (shade.shows.isEmpty()) {
             continue;
         }
         WindowPaintData data;
         transform(w, data);
+        const QPointF way = shownFrame(w).topLeft() - w->frameGeometry().topLeft();
+        data += QPointF(way.x() * data.xScale(), way.y() * data.yScale());
         const Rect whole = viewport.mapToDeviceCoordinatesAligned(drawnFrame(w, data)) & viewport.deviceRect();
-        blurred.push_back({m_windowsYield ? Region(whole) : viewport.mapToDeviceCoordinatesAligned(shade.shows), whole});
+        blurred.push_back({m_windowsYield ? Region(whole) : viewport.mapToDeviceCoordinatesAligned(shade.shows), whole, glides(w)});
     }
     Region region = deviceRegion;
     const auto reached = [&region](const Blurred &window) {
@@ -418,6 +423,9 @@ Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &v
     };
     for (auto touched = std::ranges::find_if(blurred, reached); touched != blurred.end();
          touched = std::ranges::find_if(blurred, reached)) {
+        if (touched->glides && !deviceRegion.contains(touched->whole)) {
+            effects->addRepaint(viewport.mapFromDeviceCoordinatesAligned(touched->whole));
+        }
         region |= touched->whole;
         blurred.erase(touched);
     }
