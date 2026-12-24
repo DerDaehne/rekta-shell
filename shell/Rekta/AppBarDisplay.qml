@@ -42,13 +42,12 @@ Item {
     // How much of it shows, and how far below its place it stands, as a share of peek-travel; above it below 0.
     property real standing: 0
     property real lift: 1
-    // Where the change found what leaves in it: a control not in it stood in its place.
+    // Where the change found what leaves in it.
     property var foundControls: new Map()
     property var foundDisplay: ({ standing: 1, lift: 0 })
-    // The step of each control in the wave back; one that comes later is not in it and stands in its place.
-    property var steps: new Map()
+    // The phase at which each control sets out in the wave back; one that joins later goes with the next one behind it.
+    property var starts: new Map()
     readonly property real stepLength: Tokens.durationModerate > 0 ? Tokens.durationGreet / Tokens.durationModerate : 0
-    readonly property var inPlace: ({ standing: 1, lift: 0 })
 
     signal announced(string words, int politeness)
 
@@ -89,7 +88,7 @@ Item {
         if (toDisplay)
             content.show(info, false);
         else
-            steps = new Map(replaces.filter(control => control.visible).map((control, step) => [control, step]));
+            starts = new Map(replaces.filter(control => control.visible).map((control, step) => [control, step * stepLength]));
         turned = false;
         peek.phase = 0;
         follow();
@@ -132,15 +131,31 @@ Item {
         return { standing: risen, lift: 1 - risen };
     }
 
-    function comingBack(control: AppBarButton): var {
-        return steps.has(control) ? rising(peek.phase - steps.get(control) * stepLength) : inPlace;
+    function comingBack(control: AppBarButton, wavePhase: real): var {
+        if (!starts.has(control))
+            starts.set(control, startOfNext(control));
+        return rising(wavePhase - starts.get(control));
+    }
+
+    function startOfNext(control: AppBarButton): real {
+        const next = replaces.slice(replaces.indexOf(control) + 1).find(other => starts.has(other));
+        return next ? starts.get(next) : lastStart();
+    }
+
+    function lastStart(): real {
+        return Math.max(0, ...starts.values());
+    }
+
+    // One that joined since the change began stands where the wave before had brought it.
+    function found(control: AppBarButton): var {
+        return foundControls.get(control) ?? comingBack(control, leftAt);
     }
 
     function follow() {
         const displayRises = toDisplay !== turned;
         Object.assign(display, displayRises ? rising(peek.phase) : leaving(foundDisplay));
         for (const control of replaces)
-            Object.assign(control, displayRises ? leaving(foundControls.get(control) ?? inPlace) : comingBack(control));
+            Object.assign(control, displayRises ? leaving(found(control)) : comingBack(control, peek.phase));
     }
 
     // On its way out the display is a picture of what stood there.
@@ -184,7 +199,7 @@ Item {
     NumberAnimation {
         id: leaf
 
-        readonly property real length: display.toDisplay ? 1 : 1 + Math.max(0, display.steps.size - 1) * display.stepLength
+        readonly property real length: display.toDisplay ? 1 : 1 + display.lastStart()
 
         objectName: "leaf"
         target: peek

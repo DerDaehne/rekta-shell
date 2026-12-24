@@ -186,6 +186,28 @@ TestCase {
         return unit().map(part => part.standing);
     }
 
+    // Opens a window, in front of the others or at that place, and hands out its control.
+    function open(window: var, place = 0): var {
+        const control = () => Array.from(bar.unitItems).find(part => part.text === window.app);
+        bar.windows = bar.windows.slice(0, place).concat([window], bar.windows.slice(place));
+        tryVerify(() => control() !== undefined, 1000);
+        return control();
+    }
+
+    // Lets the change run to its end and looks at every step of its phase.
+    function verifyNoJump(...parts) {
+        // A window that has closed is gone, its standing with it.
+        const stand = () => parts.map(part => part.standing ?? 0);
+        const seen = [stand()];
+        const record = () => seen.push(stand());
+        display.phaseChanged.connect(record);
+        runOn();
+        display.phaseChanged.disconnect(record);
+        verify(seen.length > 5, `premise: enough steps to see a jump: ${seen.length}`);
+        const jumps = seen.slice(1).map((now, at) => Math.max(...now.map((standing, part) => Math.abs(standing - seen[at][part]))));
+        verify(Math.max(...jumps) < 0.5, `no jump: ${seen.map(now => now.map(standing => standing.toFixed(2)).join("/"))}`);
+    }
+
     function near(first: real, second: real): bool {
         return Math.abs(first - second) <= 1;
     }
@@ -472,6 +494,78 @@ TestCase {
         verify(first.every((value, at) => at === 0 || value >= first[at - 1]), `the first only comes on: ${first}`);
         verify(unit().every(part => part.standing === 1 && part.lift === 0));
         verify(!display.visible);
+    }
+
+    function test_a_wave_called_back_goes_on_from_where_it_was_cut_short() {
+        makeScene(three);
+        showStanding();
+        runOutHold();
+        stopAt(0.65);
+        const clock = unit()[3];
+        compare(clock.standing, 0, "premise: the clock has not come yet");
+        showVolume();
+        stopAt(0.1);
+        display.leave();
+        verifyNoJump(clock);
+        compare(clock.standing, 1);
+    }
+
+    function test_a_window_that_comes_in_the_wave_goes_and_comes_without_a_jump_as_keys_turn_it_round() {
+        makeScene([konsole, dolphin]);
+        showStanding();
+        runOutHold();
+        stopAt(0.2);
+        const comer = open(firefox);
+        tryVerify(() => comer.visible, 1000, "premise: it joins the wave");
+        stopAt(0.5);
+        showVolume();
+        verifyNoJump(comer);
+        compare(comer.standing, 0);
+        display.leave();
+        verifyNoJump(comer);
+        compare(comer.standing, 1);
+    }
+
+    function test_a_window_that_comes_after_a_key_cut_the_wave_short_goes_on_with_the_wave_without_a_jump() {
+        makeScene([konsole, dolphin]);
+        showStanding();
+        runOutHold();
+        stopAt(0.65);
+        showVolume();
+        stopAt(0.3);
+        const comer = open(firefox, 2);
+        display.leave();
+        compare(comer.standing, bar.clock.standing, "it goes with the clock behind it");
+        verifyNoJump(comer);
+        compare(comer.standing, 1);
+    }
+
+    function test_a_window_that_closes_in_the_wave_goes_without_a_jump_as_a_key_turns_it_round() {
+        makeScene(three);
+        showStanding();
+        runOutHold();
+        stopAt(0.5);
+        const closing = unit()[0];
+        const next = unit()[1];
+        verify(closing.standing > 0.1, "premise: partly in");
+        bar.windows = [dolphin, kate];
+        showVolume();
+        verifyNoJump(closing, next);
+        compare(next.standing, 0);
+        display.leave();
+        verifyNoJump(next);
+        verify(standings().every(standing => standing === 1));
+    }
+
+    function test_a_window_that_comes_after_motion_is_back_on_leaves_the_clock_in_its_place() {
+        makeScene(three);
+        Prefs.motion = "off";
+        showVolume();
+        runOutHold();
+        tryVerify(() => !leaf.running && !display.toDisplay, 1000, "premise: the unit is back");
+        Prefs.motion = "on";
+        open(firefox);
+        verify(standings().every(standing => standing === 1), `all stand whole: ${standings()}`);
     }
 
     function test_two_turns_in_one_change_end_where_the_last_one_wants() {
