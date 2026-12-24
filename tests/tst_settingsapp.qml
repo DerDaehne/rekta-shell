@@ -316,6 +316,8 @@ TestCase {
     }
 
     function test_a_place_change_glides_32_px_out_in_150_ms_then_32_px_in_in_600_group_by_group_75_ms_apart() {
+        // In one column all three groups are in sight only part of the way down.
+        findChild(page(0), "scroll-0").contentY = 200;
         changeHeld(1);
         const leaving = ["farben", "hintergrund", "abstände"].map(groupAt);
         compare(turner().leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration]), [["group-farben", 0, 150], ["group-hintergrund", 0, 150], ["group-abstände", 0, 150]]);
@@ -401,6 +403,17 @@ TestCase {
         const at = group.mapToItem(scroller, 0, 0).x;
         verify(data.back ? beside + group.width > page(shown).width + 25 : beside < -25, `premise: it stands beside the page: ${beside}`);
         verify(at >= 0 && at + group.width <= scroller.width, `it stands within the box that clips it: ${at}`);
+    }
+
+    function test_a_scroller_beside_the_stage_ends_where_the_stage_begins_and_on_a_narrow_window_at_the_windows_edge() {
+        const scroller = findChild(page(0), "scroll-0");
+        const stage = findChild(view, "stage");
+        const end = () => scroller.mapToItem(view, scroller.width, 0).x;
+        verify(stage.beside, "premise: the stage stands beside the groups");
+        compare(end(), stage.x);
+        host.width = Tokens.bpSidewaysScrollMin - 1;
+        verify(!stage.beside, "premise: the stage stands above the groups");
+        compare(end(), view.width);
     }
 
     function test_a_press_beside_the_page_during_a_place_change_changes_no_setting() {
