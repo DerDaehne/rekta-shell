@@ -108,6 +108,10 @@ TestCase {
         readout.quietSet(true);
         wait(readout.unchanged.interval + 100);
         compare(newsWords().slice(1), ["meldungen, nicht stören an"], "another info leaves the skip unsaid");
+        readout.mediaPressed("next");
+        readout.shortcutPressed("kmix", "increase_volume");
+        wait(readout.unchanged.interval + 100);
+        compare(news.count, 2, "a volume whose value has not come is not said in its place");
     }
 
     function test_a_command_for_the_volume_says_the_value_that_comes_or_at_once_when_none_will() {

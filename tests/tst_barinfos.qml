@@ -260,7 +260,11 @@ TestCase {
         tryVerify(() => display.toDisplay && !leaf.running, 2000);
         verify(display.implicitWidth > unitCentre() * 2 - 2 * unit()[0].x, "premise: the display is the wider one");
         verify(bar.plan.moved.length > 0, "premise: the bar is full");
-        verify(!bar.plan.moved.some(control => control.running), "the window stays");
+        const place = unit()[0];
+        for (let width = 700; width >= 300; width -= 20) {
+            bar.width = width;
+            verify(!bar.plan.moved.includes(place), `the window stays at ${width}`);
+        }
     }
 
     function test_the_unit_comes_back_in_a_wave_from_front_to_back_duration_greet_apart() {
@@ -305,8 +309,8 @@ TestCase {
             { tag: "before", bring: () => {} },
             { tag: "while it leaves", bring: () => { showVolume(); stopAt(0.3); } },
             { tag: "while the display stands", bring: showStanding },
-            { tag: "early in the wave", bring: () => { showStanding(); runOutHold(); stopAt(0.1); } },
-            { tag: "late in the wave", bring: () => { showStanding(); runOutHold(); stopAt(1.1); } }
+            { tag: "early in the wave", upper: true, bring: () => { showStanding(); runOutHold(); stopAt(0.1); } },
+            { tag: "late in the wave", upper: true, bring: () => { showStanding(); runOutHold(); stopAt(1.1); } }
         ];
         return [].concat(...[0, 2, 3].map(part => moments.map(moment => Object.assign({}, moment, { tag: `part ${part} ${moment.tag}`, part }))));
     }
@@ -315,13 +319,15 @@ TestCase {
         makeScene(three);
         const part = unit()[data.part];
         const clicks = createTemporaryObject(clicksComponent, testCase, { target: part });
+        // At the edge its content moves away from, as a place in the bar: a control that moved along would miss it.
+        const at = part.mapToItem(bar, part.width / 2, data.upper ? 2 : part.height - 2);
         data.bring();
-        // At its lower edge, where a control moved upwards with its content would no longer be.
-        mouseClick(part, part.width / 2, part.height - 2);
+        mousePress(bar, at.x, at.y);
+        verify(!display.shown, "the press alone wants the unit back");
+        mouseRelease(bar, at.x, at.y);
         compare(clicks.count, 1);
         if (data.part < 3)
             compare(three[data.part].activations, 1);
-        verify(!display.shown, "the unit is wanted back");
         if (leaf.running)
             leaf.resume();
         tryVerify(() => !display.toDisplay && !leaf.running, 1500);
