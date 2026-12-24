@@ -727,7 +727,7 @@ TestCase {
         const at = clear.mapToItem(messages, 0, 0);
         compare(clear.text, "alle entfernen");
         compare(clear.variant, "quiet");
-        compare(at.x, rows()[0].mapToItem(messages, 0, 0).x, "at the leading edge, where the rows begin");
+        compare(findChild(clear, "label").mapToItem(messages, 0, 0).x, findChild(rows()[0], "icon").mapToItem(messages, 0, 0).x, "its word where the rows' content begins");
         compare(at.y, list.mapToItem(messages, 0, 0).y + list.height + Tokens.spaceM, "space-m below the last row");
         compare(messages.height, at.y + clear.height + Tokens.spaceL, "nothing below it");
     }

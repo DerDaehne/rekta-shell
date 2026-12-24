@@ -278,6 +278,8 @@ Column {
             id: clearAll
 
             objectName: "clear"
+            // Its word starts where the rows' words do, not the quiet button's edge.
+            x: -(Tokens.controlPadding + Geometry.buttonBorder)
             y: stack.y + stack.height + Tokens.spaceM
             variant: "quiet"
             text: "alle entfernen"
