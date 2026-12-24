@@ -23,7 +23,8 @@ const arrangements = {
 };
 
 // The boxes of the windows on a screen of `width` and `height`, with `gaps` in px between them and at its edges
-// ({between, left, right, top, bottom}). A value there is no arrangement for shows one window alone, which fills the screen under every arrangement; the others have no box.
+// ({between, left, right, top, bottom}). A value there is no arrangement for shows one window alone, which fills the
+// screen under every arrangement; the others have no box.
 function boxes(value, width, height, gaps) {
     if (value === "free")
         return loose.map(share => ({ x: share.x * width, y: share.y * height, width: share.width * width, height: share.height * height }));
