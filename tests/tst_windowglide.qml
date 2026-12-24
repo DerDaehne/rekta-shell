@@ -24,6 +24,12 @@ TestCase {
         compare(WindowGlide.progress(900, 400), 1);
     }
 
+    function test_a_box_turned_round_is_on_its_way_for_the_time_it_is_given() {
+        fuzzyCompare(WindowGlide.progress(50, 200), easeBase.valueForProgress(0.25), 1e-9);
+        verify(WindowGlide.progress(199, 200) < 1);
+        compare(WindowGlide.progress(200, 200), 1);
+    }
+
     function test_a_picture_drawn_in_time_fades_in_over_the_last_45_percent_of_the_way() {
         compare(WindowGlide.pictureShown(0, 400, 0), 0);
         compare(WindowGlide.pictureShown(220, 400, 30), 0);
