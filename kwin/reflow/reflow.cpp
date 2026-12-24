@@ -12,7 +12,6 @@
 #include "effect/effect.h"
 #include "effect/effecthandler.h"
 #include "effect/effectwindow.h"
-#include "opengl/eglcontext.h"
 #include "scene/windowitem.h"
 #include "wayland/surface.h"
 #include "window.h"
@@ -322,10 +321,13 @@ void ReflowEffect::resize(EffectWindow *w, Glide &glide, const RectF &target)
     glide.keepsPicture = glide.keepsPicture && keeps;
 }
 
-// What shows of the window at `shown` becomes its last picture. The blur behind it stays out of it.
+// What shows of the window at `shown` becomes its last picture. The blur behind it stays out of it. A graphics reset
+// leaves no GL context to take it with, and the window jumps.
 bool ReflowEffect::takePicture(EffectWindow *w, Glide &glide, const RectF &shown)
 {
-    effects->makeOpenGLContextCurrent();
+    if (!effects->makeOpenGLContextCurrent()) {
+        return false;
+    }
     w->setData(GlidingBoxRole, QRectF());
     const bool taken = m_painter.take(glide.picture, w, shown);
     glide.keepsPicture = true;
@@ -383,12 +385,11 @@ void ReflowEffect::heed(EffectWindow *w)
     head(w, glide, frame);
 }
 
-// The textures go with the glide, which may end outside a frame, with no GL context current.
+// The textures go with the glide, which may end outside a frame, with no GL context current. Where none can be had, they
+// are lost with it, and KWin's texture deletes nothing.
 ReflowEffect::Glides::iterator ReflowEffect::end(Glides::iterator it)
 {
-    if (!EglContext::currentContext()) {
-        effects->makeOpenGLContextCurrent();
-    }
+    effects->makeOpenGLContextCurrent();
     EffectWindow *w = it->first;
     w->setData(GlidingBoxRole, QVariant());
     w->setData(WindowForceBlurRole, QVariant());
