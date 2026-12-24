@@ -7,10 +7,11 @@ import Rekta
 // The facet "meldungen", the notification centre: the board's list, newest first, a row each (live.md, "A growing
 // list"). In sight, it has seen them all. A press on a row does what a press on its toast does, and the panel goes. A
 // row pulled away past half its width, Delete on it, or its "entfernen" button is removed, and the focus goes to the
-// next row; "alle entfernen", a quiet button at the end of the list, removes them all (live.md:142–147). The board offers undo for each removal. Rows that leave drift and fade, then the rest close the
-// gap; rows that arrive or come back slide in from above while the rest make room (motion.md, "Arriving, leaving",
-// "Reordering"). Home and End go to the first and the last row. The times in the rows are told against `now`, which is
-// renewed once a minute, and only while the list is in sight.
+// next row; "alle entfernen", a quiet button at the end of the list, removes them all (live.md:142–147). The board
+// offers undo for each removal. Rows that leave drift and fade, then the rest close the gap; rows that arrive or come
+// back slide in from above while the rest make room (motion.md, "Arriving, leaving", "Reordering"). Home and End go to
+// the first and the last row. The times in the rows are told against `now`, which is renewed once a minute, and only
+// while the list is in sight.
 // ponytail: a row arriving on top pushes the rows down also while the panel is scrolled away from the top; hold the
 // rows read in place (or hold new ones back behind a count) once lists that long show up.
 Column {

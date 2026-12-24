@@ -11,7 +11,7 @@ QtObject {
     property string musicArtist
     property real musicPosition
     property real musicLength
-    // The active window on this screen, with `app` and `title`, or null.
+    // The window in front on this screen, with `app` and `title`, or null.
     property var front: null
     // The bar names the front window's app already, as one of its running things: the line says the title alone
     // (navigation.md, "A few running things, by last use", :417–426).
