@@ -21,6 +21,8 @@ TestCase {
     // session without kglobalaccel.
     property var replies: ({})
     property int asks: 0
+    // Whether KWin has the script that tiles loaded.
+    property bool tiles: false
 
     readonly property int meta: 0x10000000
     readonly property int ctrl: 0x04000000
@@ -55,6 +57,10 @@ TestCase {
                 anchors.fill: parent
                 launcher: QtObject {
                     function ask(service: string, path: string, iface: string, method: string, args: var, signature: string, done: var) {
+                        if (method === "isScriptLoaded") {
+                            done([args[0] === "krohnkite" && testCase.tiles]);
+                            return;
+                        }
                         testCase.asks++;
                         const reply = testCase.replies[`${args[0][0]}/${args[0][1]}`];
                         if (reply !== undefined)
@@ -86,6 +92,7 @@ TestCase {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
         asks = 0;
+        tiles = false;
         replies = {
             "rekta-shell/start": 0x01000022,
             "kwin/Walk Through Windows": meta | 0x01000001,
@@ -146,6 +153,25 @@ TestCase {
         verify(shownRows().includes("den zwischenablage-verlauf öffnen: Super+V"), shownRows().join("; "));
         map.keepsClipboard = false;
         verify(!map.rows.some(row => row.text === "den zwischenablage-verlauf öffnen"), "the key known by now goes with the history");
+    }
+
+    function test_the_key_for_the_arrangement_is_listed_only_while_windows_tile() {
+        replies = Object.assign({}, replies, {
+            "rekta-shell/tiling": meta | 0x55
+        });
+        map.readKeys();
+        verify(!map.rows.some(row => row.text === "die fenster anders anordnen"));
+        tiles = true;
+        map.readKeys();
+        verify(shownRows().includes("die fenster anders anordnen: Super+U"), shownRows().join("; "));
+        replies = Object.assign({}, replies, {
+            "rekta-shell/tiling": meta | 0x4b
+        });
+        map.readKeys();
+        verify(shownRows().includes("die fenster anders anordnen: Super+K"), "a changed key shows the next time");
+        tiles = false;
+        map.readKeys();
+        verify(!map.rows.some(row => row.text === "die fenster anders anordnen"));
     }
 
     function test_a_shortcut_with_no_key_bound_has_no_row() {

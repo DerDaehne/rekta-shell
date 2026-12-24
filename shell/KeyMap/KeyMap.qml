@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Rekta
+import Settings
 import Start
 
 // The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:705–706): a sheet
@@ -23,6 +24,12 @@ Sheet {
             text: "zwischen fenstern wechseln",
             component: "kwin",
             action: "Walk Through Windows"
+        },
+        {
+            text: "die fenster anders anordnen",
+            component: "rekta-shell",
+            action: "tiling",
+            unused: !keyMap.tiles
         },
         {
             text: "die steuerung öffnen",
@@ -70,6 +77,8 @@ Sheet {
     ]
     // Whether a clipboard history is kept: only then the shell takes its keys.
     property bool keepsClipboard: false
+    // Whether KWin tiles windows, asked with the keys: only then the shortcut for their arrangement does anything.
+    property bool tiles: false
     // The keys kglobalaccel replied, by "component/action".
     property var bound: ({})
     readonly property var rows: shortcuts.filter(shortcut => !shortcut.unused).map(shortcut => ({
@@ -104,13 +113,21 @@ Sheet {
     }
 
     function readKeys() {
-        for (const shortcut of shortcuts.filter(shortcut => shortcut.action !== undefined && !shortcut.unused)) {
-            launcher.ask("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "shortcutKeys", [[shortcut.component, shortcut.action, "", ""]], "as", values => {
-                bound = Object.assign({}, bound, {
-                    [`${shortcut.component}/${shortcut.action}`]: Rules.keyText(values)
-                });
+        shortcuts.filter(shortcut => shortcut.action !== undefined && !shortcut.unused).forEach(readKey);
+        launcher.ask("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "isScriptLoaded", [TilingLayer.script], "s", values => {
+            const began = !tiles && values[0] === true;
+            tiles = values[0] === true;
+            if (began)
+                readKey(shortcuts.find(shortcut => shortcut.action === "tiling"));
+        });
+    }
+
+    function readKey(shortcut: var) {
+        launcher.ask("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel", "shortcutKeys", [[shortcut.component, shortcut.action, "", ""]], "as", values => {
+            bound = Object.assign({}, bound, {
+                [`${shortcut.component}/${shortcut.action}`]: Rules.keyText(values)
             });
-        }
+        });
     }
 
     // Outside a text field only, as there: a field takes the `?` it types before any layer sees it.
