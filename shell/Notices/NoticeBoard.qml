@@ -235,7 +235,7 @@ QtObject {
             open: { run: () => pressed(notification) },
             onEnd: reason => ended(record, reason)
         });
-        // Work with progress begins silent (Rekta: docs/sound.md, from 0.7.1 on); fail() gives its failure a sound.
+        // Work with progress begins silent (Rekta: docs/sound.md); fail() gives its failure a sound.
         if (!notification.isJob)
             sounding(notification);
     }

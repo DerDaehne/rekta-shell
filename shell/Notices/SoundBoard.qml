@@ -85,8 +85,7 @@ QtObject {
         return left > Sound.lengthOf(Tokens.sound, event) ? 0 : Math.max(0, left);
     }
 
-    // ponytail: an event is not heard again while it still sounds, as two at once would be louder than the family; Rekta
-    // does not say yet what a burst sounds like.
+    // A figure never starts over itself; the figure of another event sounds meanwhile (Rekta: docs/sound.md).
     function play(event: string, share: real, own = [], kde = []) {
         if (leftOf(event) > 0)
             return;
