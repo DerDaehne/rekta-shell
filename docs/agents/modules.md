@@ -1,0 +1,36 @@
+# C++ modules (`plugins/`)
+
+The clipboard module, `plugins/clipboard/`, is described with its history and surface in [services.md](services.md).
+
+- `plugins/dbus/` is the shell's DBus module `RektaShell.DBus` (C++, QtDBus and QtQml only):
+  one type, `DBusConnection`, with a bus connection of its own per instance, listens to
+  signals, calls methods typed by a full D-Bus signature, owns names and sends signals. The root
+  CMake project builds it; `nix/package.nix` builds that project from the same pkgs
+  as Quickshell, and the package refuses a Quickshell with another Qt; the wrapper,
+  the nested session and `rekta-qmllint` put it on the import path.
+  The QML tests run on a private bus (`dbus-run-session`) with `tests/counterpart/` (QtDBus
+  alone) as the other end.
+- `plugins/apps/` is the module `RektaShell.Apps` (C++, QtCore and QtQml only), built and put on the
+  import path like the DBus module: the singleton `AppEntries`, the desktop entries of the applications
+  directories, read off the GUI thread and again only for files that changed, watched with inotify only
+  in those directories and at the links on their way. Every place that lists, starts or names apps reads
+  it, never Quickshell's `DesktopEntries`, whose watcher rescans on any file in a parent directory up to
+  `/` (`apps-come-from-app-entries` guards it). Quickshell's notification server still starts that
+  watcher of its own once a notification names a desktop entry and brings no icon.
+- `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui, QtQuick and QtQml), built and put on the import
+  path like the others: `GroundImages` is the image provider `image://ground/<n>` that reads the own picture, so Qt's log
+  lines name a number and never its path; `PictureFile` reads a picture's header off the GUI thread (size, orientation, missing or
+  unreadable), so the ground of an own picture is read no larger than a screen needs; `GroundCheck` is Rekta's
+  `groundSamples`/`groundCheck` ported line for line, run on the thread pool by the settings app alone when a
+  picture is chosen. `tst_groundcheck` measures Rekta's `site/sky.webp` against `site/sky.json` from copies in
+  `tests/pictures/`, which the `rekta-sky-samples` check keeps equal to the pinned Rekta.
+- `plugins/pace/` is the module `RektaShell.Pace` (C++, QtQuick and its private API): `PaceByFrames`, once in the root of `shell/shell.qml`
+  and `settings/shell.qml`, replaces Qt Quick's animation driver by `FramePace`. Qt's threaded render loop moves animations by one timer as
+  soon as two windows show, at the rate the primary screen had when the program started (`QSGAnimationDriver`,
+  `QSGThreadedRenderLoop::startOrStopAnimationTimer`); `FramePace` steps them right before each frame of a window instead, by an even beat it
+  keeps per screen (one interval a frame, an eighth of the difference to the clock made up for), so each window moves at the rate of its
+  own screen, a changed rate included, and a frame that begins late makes no uneven step. No window begins a frame while the render thread still draws its last one (`WindowFrames`),
+  so with screens of different rates in motion each window still draws once a refresh. The beat's rules (`beat.h`, plain C++ with the time
+  handed in) are tested by `tests/pace_beat_test.cpp` (check `pace-beat`), as offscreen all windows draw at once. No rate stands in the code. A timer steps them
+  only while no window draws. A new Quickshell configuration needs it too. Measure rates with `kscreen-doctor` in the nested session
+  (`output.<name>.addCustomMode.<w>.<h>.<mHz>.full`): KWin's virtual outputs start at 60 Hz.
