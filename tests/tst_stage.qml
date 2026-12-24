@@ -673,11 +673,11 @@ TestCase {
     }
 
     function test_the_picture_stays_as_large_whatever_setting_is_told_data() {
-        return [{ tag: "beside", width: 900, height: 500 }, { tag: "above", width: 400, height: 620 }];
+        return [{ tag: "beside", width: 0, height: 500 }, { tag: "above", width: 400, height: 620 }];
     }
 
     function test_the_picture_stays_as_large_whatever_setting_is_told(data) {
-        host.width = data.width;
+        host.width = data.width || view.minimumWidth;
         host.height = data.height;
         host.app.defaultsText = '{"background":"sky","theme":"dusk"}';
         host.app.userText = '{"background":"solid","theme":"system"}';

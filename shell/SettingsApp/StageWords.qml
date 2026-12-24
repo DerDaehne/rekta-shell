@@ -82,7 +82,7 @@ QtObject {
                 name: "zuletzt zeigen",
                 preset: presetOnOff("showRecent"),
                 word: onOff(app.settings.value("showRecent")),
-                says: "Die zuletzt geöffneten Dateien im Start. Ausgeschaltet liest rekta nicht, was du geöffnet hast."
+                says: "Deine zuletzt geöffneten Dateien. Ausgeschaltet liest rekta sie nicht."
             },
             panelWide: {
                 name: "kacheln im seitenpanel",
@@ -93,7 +93,7 @@ QtObject {
             tiling: {
                 name: "fenster kacheln",
                 word: onOff(tiling.tiles),
-                says: tiling.tiles ? "Fenster ordnen sich von selbst an, statt sich zu verdecken. Was du hier wählst, gilt nur in rekta." : arrangementSays("free")
+                says: tiling.tiles ? "Fenster ordnen sich von selbst an. Was du hier wählst, gilt nur in rekta." : arrangementSays("free")
             },
             tilingWide: {
                 name: "breiter bildschirm",
@@ -165,7 +165,7 @@ QtObject {
 
     function arrangementSays(value: string): string {
         return ({
-                left: "Eins führt, die anderen stehen rechts untereinander.",
+                left: "Eins führt, die anderen stehen rechts.",
                 columns: "Alle gleich breit, von links nach rechts.",
                 top: "Eins führt, die anderen stehen darunter.",
                 halves: "Jedes neue Fenster teilt den letzten Platz.",
