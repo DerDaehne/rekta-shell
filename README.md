@@ -124,7 +124,8 @@ what you see on screen.
 - The centre ("meldungen", Meta+N) lists them by time. Swipe one away or press its ×;
   "rückgängig" (undo) brings it back.
 - Open notifications outlive a restart of the shell. They are kept in the session's runtime
-  directory, in memory and readable by you alone, and go when you log out.
+  directory, in memory and readable by you alone: until your last session ends, or the next
+  rekta session starts.
 - **Do not disturb** for as long as you want, for an hour or until tomorrow; the bar
   counts down.
 - Banners for states that need you, such as a disk running full.
