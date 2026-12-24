@@ -294,9 +294,11 @@ public:
 
     QVariant read(const QVariant &value)
     {
-        if (++m_values > maxDecodedValues)
-            error = u"a message must not hold more than %1 values"_s.arg(maxDecodedValues);
         const QMetaType type = value.metaType();
+        // Qt reads a list of strings as one value.
+        m_values += type == QMetaType::fromType<QStringList>() ? 1 + value.toStringList().size() : 1;
+        if (m_values > maxDecodedValues)
+            error = u"a message must not hold more than %1 values"_s.arg(maxDecodedValues);
         if (type == QMetaType::fromType<QDBusArgument>())
             return readArgument(value.value<QDBusArgument>());
         if (type == QMetaType::fromType<QDBusVariant>())
@@ -309,7 +311,7 @@ public:
     }
 
 private:
-    int m_values = 0;
+    qsizetype m_values = 0;
 
     QVariantList readElements(const QDBusArgument &argument)
     {

@@ -451,6 +451,11 @@ TestCase {
         const refused = echo([numbers(100000)], "ai", bus);
         verify(refused.error?.includes("100000 values"), refused.error);
         compare(refused.values, []);
+        const together = echo([numbers(50000), numbers(50000)], "aiai", bus);
+        verify(together.error?.includes("100000 values"), "the arguments of a message count together");
+        const words = count => Array(count).fill("a");
+        compare(echo([words(99999)], "as", bus).values[0].length, 99999);
+        verify(echo([words(100000)], "as", bus).error?.includes("100000 values"), "strings count one by one");
         compare(echo(["still connected"], "s", bus).values, ["still connected"]);
     }
 
