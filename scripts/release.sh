@@ -14,9 +14,16 @@
 # The notes file becomes the annotated tag's message (kept verbatim, "#" headings included) and,
 # through the workflow, the public GitHub release notes. English, for users: a few bullets per
 # area, ticket ids only as "(#<id>)" like in commit subjects, no board internals. The file is scanned
-# for secrets and local paths before anything is written. Template:
+# for secrets and local paths before anything is written. rekta-update shows a person who updates the first
+# paragraph below the title, on a German system the paragraph under "## Auf Deutsch" instead, and the points
+# under "## Before you update on Fedora" when there are any. Both paragraphs are required. Template:
 #
 #   rekta-shell 0.1.5+20261122.1830.abc1234
+#
+#   The Start rises in waves, and your windows can tile.
+#
+#   ## Auf Deutsch
+#   <the same in German, one paragraph>
 #
 #   ## Shell
 #   - The Start folds in from the bottom (#<id>)
@@ -42,6 +49,16 @@ absolute() {
 	local dir
 	dir=$(cd "$(dirname "$1")" 2>/dev/null && pwd) || die "no such directory for $1"
 	echo "$dir/$(basename "$1")"
+}
+
+# Prints the text that stands before the next heading: below the title line, or below the heading given.
+text_below() {
+	awk -v heading="${2:-}" 'NR == 1 && heading == "" { on = 1; next } heading != "" && $0 == heading { on = 1; next } /^## / { on = 0 } on && NF' "$1"
+}
+
+check_summaries() {
+	[ -n "$(text_below "$1")" ] || die "the notes have no paragraph below the title line; rekta-update shows it as what is new"
+	[ -n "$(text_below "$1" "## Auf Deutsch")" ] || die "the notes have no German paragraph under '## Auf Deutsch'; rekta-update shows it on German systems"
 }
 
 check_clean_main() {
@@ -118,6 +135,7 @@ main() {
 	case "${2:-}" in "") ;; --dry-run) dry_run=1 ;; *) die "unknown argument ${2}" ;; esac
 	[ $# -le 2 ] || die "too many arguments"
 	[ -s "$notes" ] || die "notes file $notes is missing or empty"
+	check_summaries "$notes"
 	notes=$(absolute "$notes")
 	cd "$(git rev-parse --show-toplevel)"
 	current=$(sh packaging/version.sh base)

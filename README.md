@@ -453,19 +453,47 @@ sha256sum -c --ignore-missing SHA256SUMS
 sh rekta-update
 ```
 
-The RPM installs the same script as `/usr/bin/rekta-update`, so an update is the one
-command `rekta-update`. When the release is newer than the installed package, it first downloads that release's own `rekta-update`, checks
-it against the same `SHA256SUMS` and runs it instead (not when you start it as root: run it as yourself, it asks for `sudo` when it needs it); `rekta-update --force` installs the newest release again, and
-`--yes` answers dnf's questions with yes. It does the steps below for you: it finds the
-newest release, picks the RPMs built for your Fedora version (44 or 45; for any other it names the
-built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs
-through `sudo`), checks them against the release's `SHA256SUMS` and stops before `dnf` if
-a file does not match. It says so when everything is already up to date. All RPMs go to `dnf` in one call, which also
-brings KWin, Qt and Plasma up to what the release needs. When that cannot be done, for example because Fedora's KWin or Qt
-is newer than the one the release was built against, `dnf` names the reason and nothing is changed or downgraded; a daily
-job rebuilds the newest release for Fedora's regular KWin and Qt updates, so run it again a day or two later (a new KWin
-series, such as 6.9, needs a new release first). It sends nothing about you or your
-machine, only plain requests to GitHub.
+The RPM installs the same script as `/usr/bin/rekta-update`, so an update is the one command `rekta-update`. It speaks German
+on a German system and English everywhere else, and goes like this:
+
+1. It asks GitHub for the newest release. If you have it already, it says so and downloads nothing.
+2. Otherwise it tells you which version there is, which one you have, what is new and how much it will download.
+3. It downloads the RPMs built for your Fedora version (44 or 45; for any other it names the built versions and changes
+   nothing) and checks them against the release's `SHA256SUMS`. You see how far it is; Ctrl+C stops it and leaves nothing behind.
+4. `dnf` takes over. It asks for your password and shows you a list, and nothing changes until you agree there. All RPMs go to
+   `dnf` in one call, which also brings KWin, Qt and Plasma up to what the release needs.
+5. It says which version you have now and how to use it right away.
+
+When something goes wrong, it says what happened, whether anything was changed, and the command to go on with. If Fedora's KWin or
+Qt is newer than the one the release was built against, nothing is changed or downgraded; a daily job rebuilds the newest release
+for Fedora's regular KWin and Qt updates, so run it again a day later (a new KWin series, such as 6.9, needs a new release first).
+
+| Option | Does |
+| --- | --- |
+| `--check` | only says whether there is something new; downloads no package and changes nothing |
+| `--tiling` | adds the package for [tiling](#tiling) |
+| `--force` | installs the version again even when you have it |
+| `--yes` | agrees with `dnf` in advance |
+| `--plain` | no colour and no line that changes (`NO_COLOR` turns off only the colour) |
+| `--json` | prints the result as one object |
+
+**In a script.** When standard output is a pipe or a file, it holds only the result, one `name=value` per line; with `--json` the
+same names stand in one object, where a version that is not there is `null`. Everything else goes to standard error:
+
+```
+installed=0.1.5^20261222.1433git082e33a-1.qt612.kwin6.8.4.fc45
+available=0.1.5^20261224.1034git307e07b-1.qt612.kwin6.8.4.fc45
+result=available
+```
+
+`result` is `current`, `newer` (yours is newer than the release), `available` (with `--check`), `installed`, `refused` (by `dnf`),
+`unanswered`, `stopped` or `failed`. Without a terminal to answer `dnf` in, it installs only with `--yes`. It ends with 0 when you are
+up to date or it installed, 1 when it did not work, 2 for a wrong call or when nobody is there to answer, 100 when `--check` found
+something new, and 130 after Ctrl+C.
+
+When the release is newer than the installed package, it first downloads that release's own `rekta-update`, checks
+it against the same `SHA256SUMS` and runs it instead (not when you start it as root: run it as yourself, it asks for `sudo` when it
+needs it). It sends nothing about you or your machine, only plain requests to GitHub.
 
 The RPMs are not signed, so neither `dnf` nor the script can verify who built them: the
 check is the `SHA256SUMS` of the same release, fetched over HTTPS from GitHub. That

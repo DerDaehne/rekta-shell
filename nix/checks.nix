@@ -1710,13 +1710,34 @@ in
     pkgs.runCommand "rekta-shell-packaging-scripts-shellcheck"
       { nativeBuildInputs = [ pkgs.shellcheck ]; }
       ''
-        shellcheck --shell=sh ${../packaging/fedora}/ci-*.sh ${../packaging/fedora/rekta-update} ${../packaging/version.sh}
+        shellcheck --shell=sh ${../packaging/fedora}/ci-*.sh ${../packaging/fedora/rekta-update} ${../packaging/version.sh} \
+          ${../tests/rekta-update.sh}
+        touch $out
+      '';
+
+  # Every sentence of rekta-update in both languages, in a terminal and in a pipe, with stand-ins for GitHub, rpm, dnf and sudo;
+  # Fedora's sh is bash, and dash holds the script to POSIX.
+  rekta-update-speaks =
+    pkgs.runCommand "rekta-shell-rekta-update-speaks"
+      {
+        nativeBuildInputs = [
+          pkgs.curl
+          pkgs.dash
+          pkgs.gawk
+          pkgs.jq
+          pkgs.util-linux
+        ];
+      }
+      ''
+        for shell in bash dash; do
+          sh ${../tests/rekta-update.sh} ${../packaging/fedora/rekta-update} $shell
+        done
         touch $out
       '';
 
   # rekta-update picks every rekta-shell and Quickshell RPM of the release that matches the system's Fedora version (and none else),
   # checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
-  # gives up on a stalled server with a message, replaces an older Quickshell, leaves KWin and Qt to dnf's solver and explains its refusal in one sentence,
+  # gives up on a stalled server with a message, replaces an older Quickshell, leaves KWin and Qt to dnf's solver and explains its refusal,
   # leaves a newer installed version alone,
   # and as the installed script hands over once to the checked script of a newer release.
   # rpm, dnf, uname, sudo and id are stand-ins that log (rpm names a missing package on stdout, as the real one does); curl reads the release from files.
@@ -1727,6 +1748,7 @@ in
         nativeBuildInputs = [
           pkgs.curl
           pkgs.gawk
+          pkgs.util-linux
         ];
       }
       ''
@@ -1759,8 +1781,6 @@ in
         -qf*) for last; do :; done
           if [ "$last" = "''${FAKE_OWNED:-}" ]; then echo rekta-shell; else echo "file $last is not owned by any package"; exit 1; fi ;;
         "-q --qf %{version} rekta-shell") printf '%s' "''${FAKE_INSTALLED%-*}" ;;
-        -qp*--requires*) printf 'kwin-libs(x86-64) = 6.8.4\nlibQt6Qml.so.6(Qt_6.12_PRIVATE_API)(64bit)\n' ;;
-        -qp*) case "$*" in *quickshell-0*) printf 0.3.2-1.rekta.qt612.fc45 ;; *) printf 1.0-1 ;; esac ;;
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
@@ -1770,6 +1790,8 @@ in
           esac
           [ "$have" != none ] || have=
           [ -n "$have" ] || { echo "package $last is not installed"; exit 1; }
+          # like the real one, a release names its Fedora
+          case $have in *.fc*) ;; *) have=$have.fc''${FAKE_FEDORA:-45} ;; esac
           printf '%s' "$have" ;;
         --eval*) set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
           case $2 in [a-z]*) echo 1; exit ;; esac # rpm ranks a word below any number
@@ -1796,18 +1818,18 @@ in
         *) echo "Operation aborted by the user." >&2; exit 1 ;;
         esac
         STUB
-        printf '#!/bin/sh\nexec env SUDO=1 "$@"\n' > bin/sudo
+        printf '#!/bin/sh\n[ "$1" != -n ] || shift\nexec env SUDO=1 "$@"\n' > bin/sudo
         printf '#!/bin/sh\necho "''${FAKE_UID:-1000}"\n' > bin/id
         cat > hang/curl <<'STUB'
         #!/bin/sh
         echo "$*" >> "$CURL_LOG"
         [ -z "''${FAIL_LIST:-}" ] || exit 28
-        case "$*" in *--output*) exit 28 ;; esac
-        cat "''${REKTA_UPDATE_API#file://}"
+        case "$*" in *.rpm*) exit 28 ;; esac
+        exec ${pkgs.curl}/bin/curl "$@"
         STUB
         printf '#!/bin/sh\necho "$*" >> "$CURL_LOG"\nexec ${pkgs.curl}/bin/curl "$@"\n' > logcurl/curl
         chmod +x bin/* hang/* logcurl/*
-        export PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
+        export SHELL=/bin/sh PATH=$PWD/bin:$PATH DNF_LOG=$PWD/dnf.log CURL_LOG=$PWD/curl.log REKTA_UPDATE_API=file://$PWD/api.json
         : > dnf.log
         no_downgrade=--setopt=allow_downgrade=False
         # what dnf was last called with, without the directories
@@ -1821,7 +1843,7 @@ in
         WANT
         diff want got
         : > dnf.log
-        sh $update
+        script -qec "sh $update" /dev/null < /dev/null
         dnf_calls | grep -Fx "sudo dnf $no_downgrade --refresh install $pkgs45"
         : > dnf.log
         FAKE_UID=0 sh $update --yes
@@ -1834,18 +1856,18 @@ in
         if dnf_calls | grep -F "fc45"; then exit 1; fi
 
         : > dnf.log
-        FAKE_INSTALLED=1.0-1 sh $update --yes | grep "already up to date"
+        FAKE_INSTALLED=1.0-1 sh $update --yes | grep -x result=current
         test ! -s dnf.log
 
         # an installed older version is updated with install, every file, no "up to date"
         FAKE_INSTALLED=0.9-1 sh $update --yes > out.log
-        if grep "up to date" out.log; then exit 1; fi
+        if grep result=current out.log; then exit 1; fi
         dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         # one older sub-package is enough to update, and one that is not installed yet comes with the update
         for extra in 0.9-1 none; do
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_EXTRA=$extra sh $update --yes > out.log
-          if grep "up to date" out.log; then exit 1; fi
+          if grep result=current out.log; then exit 1; fi
           dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
         # A rekta-update installed before this package existed takes every sub-package whose name is one word: this one has two,
@@ -1870,15 +1892,16 @@ in
         : > dnf.log
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
-          FAKE_INSTALLED=2.0-1 sh $update $args > out.log
-          grep "the installed rekta-shell (2.0-1) is newer than release v1.0" out.log
-          if grep "up to date" out.log; then exit 1; fi
+          FAKE_INSTALLED=2.0-1 sh $update $args > out.log 2> error.log
+          test "$(tr -s ' \n' ' ' < error.log)" = "done Your rekta-shell 2.0-1.fc45 is newer than the version numbered 1.0. Nothing was changed. "
+          grep -x result=newer out.log
+          if grep result=current out.log; then exit 1; fi
           test ! -s dnf.log
         done
         # a newer sub-package stops the update as well, whatever the other packages are
         for main in 1.0-1 0.9-1; do
-          FAKE_INSTALLED=$main FAKE_INSTALLED_EXTRA=2.0-1 sh $update --yes > out.log
-          grep "the installed rekta-shell-extra (2.0-1) is newer than release v1.0" out.log
+          FAKE_INSTALLED=$main FAKE_INSTALLED_EXTRA=2.0-1 sh $update --yes > out.log 2> error.log
+          tr -s ' \n' ' ' < error.log | grep -F "Your rekta-shell-extra 2.0-1.fc45 is newer than the version numbered 1.0."
           test ! -s dnf.log
         done
 
@@ -1886,25 +1909,23 @@ in
         for qs in 0.2.1^git20260209.dacfa9d-6.fc45 0.3.2-1.fc45 0.3.2-1.rekta.qt611.fc45 none; do
           : > dnf.log
           FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=$qs sh $update --yes > out.log
-          if grep "up to date" out.log; then exit 1; fi
+          if grep result=current out.log; then exit 1; fi
           dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
         done
         # a newer Quickshell is kept with one sentence while the older rekta-shell is installed without it
         pkgs45_without_qs=''${pkgs45#quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm }
         : > dnf.log
         FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes > out.log 2> error.log
-        test "$(sed -n 1p out.log)" = "quickshell 0.3.3-1.fc45 is newer than the release's 0.3.2-1.rekta.qt612.fc45; kept."
-        grep "rekta-shell 0.9-1 is installed" out.log
-        test ! -s error.log
+        tr -s ' \n' ' ' < error.log | grep -F "Your quickshell 0.3.3-1.fc45 is newer than the one in this version. I'll leave it as it is."
+        grep -x result=installed out.log
         dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45_without_qs"
         # a kept Quickshell alone does not make an update due
         : > dnf.log
-        FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes | grep "already up to date"
+        FAKE_INSTALLED=1.0-1 FAKE_INSTALLED_QS=0.3.3-1.fc45 sh $update --yes | grep -x result=current
         test ! -s dnf.log
         : > dnf.log
         # on a system with nothing of the release and no Qt at all, the one dnf call is all there is: no question about KWin or Qt before it
-        sh $update --yes 2> error.log
-        test ! -s error.log
+        sh $update --yes
         test "$(wc -l < dnf.log)" -eq 1
 
         # when dnf refuses, its solver is asked once more without changing anything, and the sentence names the cause only if it was the solver
@@ -1914,21 +1935,23 @@ in
           : > dnf.log
           if FAKE_DNF=$dnf sh $update --yes > out.log 2> error.log; then exit 1; fi
           if grep "Downgrading" out.log error.log; then exit 1; fi
-          test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again once a release for your versions is out."
-          if grep "is installed" out.log; then exit 1; fi
+          grep -Fx "waiting  This version doesn't fit your Fedora yet." error.log
+          grep -Fx "Nothing was changed." error.log
+          grep -x result=refused out.log
           test "$(dnf_calls)" = "sudo dnf -y $no_downgrade --refresh install $pkgs45
         sudo dnf $no_downgrade --assumeno install $pkgs45"
         done
         : > dnf.log
-        if FAKE_DNF=declined sh $update > out.log 2> error.log; then exit 1; fi
-        test "$(tail -n 1 error.log)" = "rekta-update: dnf did not install release v1.0; its messages above say why."
-        if grep "is installed" out.log; then exit 1; fi
+        if FAKE_DNF=declined sh $update --yes > out.log 2> error.log; then exit 1; fi
+        grep -F "dnf installed nothing. What it says about that stands above." error.log
+        grep -x result=failed out.log
         : > dnf.log
 
         # every download goes through the one guarded curl call, with all its flags; the other Fedora's, source and debug files stay on the server
         : > curl.log
         PATH=$PWD/logcurl:$PATH sh $update --yes
-        test "$(wc -l < curl.log)" -eq 7
+        test "$(wc -l < curl.log)" -eq 2
+        test "$(grep -o "[^/ ]*\.rpm " curl.log | sort -u | wc -l)" -eq 5
         for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =file,https --proto-redir =https"; do
           if grep -vF -e "$flag" curl.log; then exit 1; fi
         done
@@ -1941,21 +1964,21 @@ in
           status=0
           PATH=$PWD/logcurl:$PATH sh $update --yes 2> error.log || status=$?
           test "$status" -eq 1
-          test "$(cat error.log)" = "rekta-update: $1"
+          test "$(tr -s ' \n' ' ' < error.log)" = "failed $1 Nothing was changed. "
           test "$(wc -l < curl.log)" -eq 1
-          if grep -F -e --output curl.log; then exit 1; fi
+          if grep -F .rpm curl.log; then exit 1; fi
           test ! -s dnf.log
         }
-        FAKE_FEDORA=43 stops "release v1.0 has RPMs for Fedora 44 and 45 only, not for Fedora 43; nothing was changed."
-        FAKE_ARCH=aarch64 stops "release v1.0 has no RPMs for Fedora 45 on aarch64; nothing was changed."
+        FAKE_FEDORA=43 stops "The version numbered 1.0 is there for Fedora 44 and 45, not for your Fedora 43."
+        FAKE_ARCH=aarch64 stops "The version numbered 1.0 isn't there for your Fedora 45 on aarch64."
         # the built versions come from the file names: sorted, each once, source and sub-packages not counted
         rel() { printf '{"tag_name":"v1.0","assets":['; for f; do printf '{"browser_download_url":"file:///x/%s"},' "$f"; done; printf '{}]}'; }
         rel rekta-shell-1.0-1.fc46.x86_64.rpm rekta-shell-1.0-1.fc44.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.src.rpm rekta-shell-1.0-1.fc45.aarch64.rpm rekta-shell-1.0-1.fc47.src.rpm rekta-shell-backgrounds-1.0-1.fc43.noarch.rpm > api3.json
-        FAKE_FEDORA=43 REKTA_UPDATE_API=file://$PWD/api3.json stops "release v1.0 has RPMs for Fedora 44, 45 and 46 only, not for Fedora 43; nothing was changed."
+        FAKE_FEDORA=43 REKTA_UPDATE_API=file://$PWD/api3.json stops "The version numbered 1.0 is there for Fedora 44, 45 and 46, not for your Fedora 43."
         rel rekta-shell-1.0-1.fc45.x86_64.rpm > api1.json
-        FAKE_FEDORA=44 REKTA_UPDATE_API=file://$PWD/api1.json stops "release v1.0 has RPMs for Fedora 45 only, not for Fedora 44; nothing was changed."
+        FAKE_FEDORA=44 REKTA_UPDATE_API=file://$PWD/api1.json stops "The version numbered 1.0 is there for Fedora 45, not for your Fedora 44."
         rel SHA256SUMS rekta-update > api0.json
-        REKTA_UPDATE_API=file://$PWD/api0.json stops "release v1.0 has no RPMs for Fedora; nothing was changed."
+        REKTA_UPDATE_API=file://$PWD/api0.json stops "The version numbered 1.0 has no packages for Fedora."
 
         # every downloaded file has its own tampered and its own missing-entry case, the unknown sub-package's too
         refuses() {
@@ -1968,7 +1991,7 @@ in
         }
         for f in quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-backgrounds-1.0-1.fc45.noarch.rpm rekta-shell-fonts-1.0-1.fc45.noarch.rpm rekta-shell-extra-1.0-1.fc45.noarch.rpm; do
           printf tampered >> release/$f
-          refuses "does not match SHA256SUMS"
+          refuses "A package didn't arrive the way it was published."
         done
         for word in quickshell-0.3.2-1.rekta.qt612.fc45 rekta-shell-1.0-1.fc45 backgrounds-1.0-1.fc45 fonts-1.0-1.fc45 extra-1.0-1.fc45; do
           grep -v "$word" pristine/SHA256SUMS > release/SHA256SUMS
@@ -1980,13 +2003,12 @@ in
         # a stalled or limited server ends with a message, curl is told to give up and to stay on https
         : > curl.log
         if FAIL_LIST=1 PATH=$PWD/hang:$PATH REKTA_UPDATE_API=https://api.invalid/releases sh $update --yes 2> error.log; then exit 1; fi
-        grep "could not read the release list" error.log
-        grep "try again in an hour" error.log
+        grep "I can't reach github.com" error.log
         for flag in --fail --connect-timeout --speed-limit --speed-time "--proto =https --proto-redir =https"; do
           grep -F -e "$flag" curl.log
         done
         if PATH=$PWD/hang:$PATH sh $update --yes 2> error.log; then exit 1; fi
-        grep "could not download quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm" error.log
+        grep "I can't reach github.com" error.log
         grep -F -e "--proto =file,https --proto-redir =https" curl.log
 
         # The installed script of an older package runs the release's own script in its place: once, with the same arguments and its exit status.
@@ -2015,7 +2037,7 @@ in
         run_installed 0.9-1 --yes --force
         test "$status" -eq 7
         test "$(cat renewed.log)" = "<--yes><--force>"
-        test "$(cat out.log)" = "Continuing with the rekta-update of release v1.0."
+        test ! -s out.log
         test ! -s dnf.log
         # it does so before it judges the release or downloads an RPM: what the release holds, and for which Fedora, is for the newer script to say
         test "$(sed 's|.*/||' curl.log)" = "api-renew.json
@@ -2060,7 +2082,8 @@ in
         printf tampered >> release/rekta-update
         run_installed 0.9-1 --yes
         test "$status" -eq 1
-        test "$(cat error.log)" = "rekta-update: a downloaded file does not match SHA256SUMS; nothing was installed."
+        grep -Fx "failed  A package didn't arrive the way it was published." error.log
+        grep -Fx "  rekta-update" error.log
         test ! -s renewed.log
         test ! -s dnf.log
         renewing_release v1.0 new-script
@@ -2850,7 +2873,7 @@ in
                 cp ${../packaging/fedora/rekta-shell.spec} packaging/fedora/rekta-shell.spec
                 chmod +x scripts/release.sh
                 printf '#!/bin/sh\nexit 0\n' > scripts/scan-secrets.sh && chmod +x scripts/scan-secrets.sh
-                printf 'notes\n' > "$TMPDIR/notes"
+                printf 'title\n\nWhat is new.\n\n## Auf Deutsch\n\n"Das ist neu."\n\n## Shell\n- A point\n' > "$TMPDIR/notes"
                 # gh as a stand-in that reports every workflow green, and a failed rebuild of the last release, which does not count
                 printf '#!/bin/sh\nprintf "privacy completed success\\nnix completed success\\nrpm completed success\\ncopr-rebuild completed failure\\n"\n' > "$TMPDIR/gh"
                 chmod +x "$TMPDIR/gh"; export PATH=$TMPDIR:$PATH
@@ -2859,6 +2882,17 @@ in
                 version() { sh packaging/version.sh "$1"; }
                 newer() { test "$(rpm --eval "%{lua: print(rpm.vercmp('$1', '$2'))}")" = 1; }
                 release() { git push -q origin main; bash scripts/release.sh "$@"; }
+
+                # what rekta-update shows of a release is there in both languages, or there is no release
+                refused_notes() { # <what is missing>
+                  if release "$TMPDIR/incomplete" 2> "$TMPDIR/err"; then echo "notes without $1 were accepted" >&2; exit 1; fi
+                  grep -F "the notes have no $1" "$TMPDIR/err"
+                  test -z "$(git tag -l)"
+                }
+                sed '/Das ist neu/d' "$TMPDIR/notes" > "$TMPDIR/incomplete"
+                refused_notes "German paragraph"
+                sed '/What is new/d' "$TMPDIR/notes" > "$TMPDIR/incomplete"
+                refused_notes "paragraph below the title line"
 
                 base=$(version base)
                 RELEASE_STAMP=20261122.1830 release "$TMPDIR/notes" >/dev/null
