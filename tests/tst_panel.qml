@@ -1164,7 +1164,7 @@ TestCase {
         return bands.map(band => [band.risen, band.opacity]);
     }
 
-    // What the waves show `time` ms into their arrival (motion.md:334): a greet apart, each rising over duration-long
+    // What the waves show `time` ms into their arrival (motion.md, "Side panel"): a greet apart, each rising over duration-long
     // and whole after duration-short.
     function wavesAt(time: real): var {
         const share = (wave, duration) => landing.valueForProgress(Math.min(1, Math.max(0, (time - wave * Tokens.durationGreet) / duration)));
@@ -1202,6 +1202,45 @@ TestCase {
         side.drawIn(1);
         compareWaves(825, "all the way in");
         verify(!picture.visible, "the parts stand as soon as the panel does");
+    }
+
+    function test_a_swipe_going_on_while_a_second_input_lets_go_leaves_no_picture_before_the_resting_panel() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        side.drawIn(0.3);
+        side.pull(10);
+        side.letGo();
+        wait(50);
+        verify(findChild(side, "passage").arriving && picture.rising, "premise: it still comes in");
+        side.drawIn(0.7);
+        verify(!picture.rising, "the finger alone moves them again");
+        side.letGoIn();
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
+    }
+
+    function test_a_finger_resting_on_a_drawn_panel_has_nothing_follow_the_parts_each_frame() {
+        readyToDraw();
+        const follow = findChild(findChild(side, "picture"), "follow");
+        side.show(0);
+        verify(follow.running, "premise: parts coming in are followed");
+        side.close();
+        tryVerify(() => !side.open, Tokens.durationLong * 4);
+        side.drawIn(0.3);
+        verify(!follow.running);
+    }
+
+    function test_a_panel_that_came_to_stand_after_a_catch_keeps_its_parts_at_the_next_pull() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        side.drawIn(0.6);
+        side.letGoIn();
+        wait(40);
+        verify(picture.rising, "premise: the finger catches them on their way");
+        side.drawOut(0.1);
+        side.letGoOut();
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
+        side.drawOut(0.7);
+        verify(!picture.visible);
     }
 
     function test_let_go_to_open_the_parts_run_on_in_time_from_what_shows_for_the_share_left() {

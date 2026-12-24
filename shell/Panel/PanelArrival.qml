@@ -89,7 +89,6 @@ Item {
     width: pictured.width
     height: pictured.height
     visible: shown
-    onHeightChanged: place()
     clip: true
     onArrivingChanged: {
         if (arriving)
@@ -106,7 +105,8 @@ Item {
     }
 
     FrameAnimation {
-        // Not while a finger holds them: lead() places them as it moves, and a resting one draws no frames.
+        // Not while a finger holds them, as a resting one draws no frames.
+        objectName: "follow"
         running: arrival.arriving || waves.running
         onTriggered: arrival.place()
     }

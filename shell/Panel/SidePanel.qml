@@ -127,6 +127,7 @@ FocusScope {
             drawingIn = true;
             LayOut.now(facets[0]);
         }
+        passage.halt();
         entry = Math.min(Math.max(0, share), 1);
         arrival.lead(entry);
     }
