@@ -8,6 +8,7 @@ import RektaShell.Picture
 import Settings
 import SettingsApp
 import "ContactSheets.js" as ContactSheets
+import "Landing.js" as Landing
 import "RingCut.js" as RingCut
 
 TestCase {
@@ -297,6 +298,115 @@ TestCase {
         verify(page(0).visible);
         tryVerify(() => page(1).visible && !page(0).visible);
         compare(view.shownPlace, 1);
+    }
+
+    function shiftOf(item: Item): real {
+        const shift = Array.from(item.transform).find(transform => (transform as Translate) !== null) as Translate;
+        return shift?.x ?? 0;
+    }
+
+    // The place change to `index`, its clock stopped at its start.
+    function changeHeld(index: int) {
+        pivot().select(index);
+        turner().paused = true;
+    }
+
+    function wavesNow(): var {
+        return turner().arrivingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration, turn.fade]);
+    }
+
+    function test_a_place_change_glides_32_px_out_in_150_ms_then_32_px_in_in_600_group_by_group_75_ms_apart() {
+        changeHeld(1);
+        const leaving = ["farben", "hintergrund", "abstände"].map(groupAt);
+        compare(turner().leavingTurns.map(turn => [turn.part.item.objectName, turn.at, turn.duration]), [["group-farben", 0, 150], ["group-hintergrund", 0, 150], ["group-abstände", 0, 150]]);
+        let before = 0;
+        for (let time = 0; time < 150; time += 1000 / 240) {
+            turner().elapsed = time;
+            const gone = Landing.at(time / 150, [0.4, 0, 0.5, 1]);
+            for (const group of leaving) {
+                fuzzyCompare(shiftOf(group), -32 * gone, 0.5, `${group.objectName} at ${time} ms`);
+                fuzzyCompare(group.opacity, 1 - gone, 0.02, `${group.objectName} at ${time} ms`);
+            }
+            verify(shiftOf(leaving[0]) <= before, `at ${time} ms: never back`);
+            before = shiftOf(leaving[0]);
+        }
+        compare(shiftOf(pivot()), 0, "the strip of places stands");
+        turner().elapsed = 150;
+        verify(page(1).visible && !page(0).visible);
+        compare(wavesNow(), [["group-suche", 150, 600, 250], ["group-angeheftet", 225, 600, 250], ["group-zuletzt", 300, 600, 250]]);
+        for (let time = 0; time < 600; time += 1000 / 240) {
+            turner().elapsed = 225 + time;
+            fuzzyCompare(shiftOf(groupAt("angeheftet")), 32 * (1 - Landing.at(time / 600, [0.1, 0.9, 0.2, 1])), 0.4, `at ${time} ms`);
+        }
+        turner().elapsed = 900;
+        verify(!turner().running);
+    }
+
+    function test_back_the_place_goes_to_the_right_and_the_other_comes_from_the_left_and_right_to_left_mirrors_both_data() {
+        return [{ tag: "left to right", mirrored: false, way: 32 }, { tag: "right to left", mirrored: true, way: -32 }];
+    }
+
+    function test_back_the_place_goes_to_the_right_and_the_other_comes_from_the_left_and_right_to_left_mirrors_both(data) {
+        view.LayoutMirroring.enabled = data.mirrored;
+        changeHeld(1);
+        turner().elapsed = 149.9;
+        fuzzyCompare(shiftOf(groupAt("farben")), -data.way, 0.5);
+        turner().elapsed = 150;
+        compare(shiftOf(groupAt("suche")), data.way);
+        turner().finish();
+        view.goBack();
+        turner().paused = true;
+        turner().elapsed = 149.9;
+        fuzzyCompare(shiftOf(groupAt("suche")), data.way, 0.5);
+        turner().elapsed = 150;
+        compare(shiftOf(groupAt("farben")), -data.way);
+    }
+
+    function test_back_amid_a_place_change_goes_on_from_where_the_groups_stand_data() {
+        return [{ tag: "while the old place leaves", at: 75, group: "farben" }, { tag: "while the new one comes", at: 200, group: "suche" }];
+    }
+
+    function test_back_amid_a_place_change_goes_on_from_where_the_groups_stand(data) {
+        changeHeld(1);
+        turner().elapsed = 150 * Math.floor(data.at / 150);
+        turner().elapsed = data.at;
+        const group = groupAt(data.group);
+        const stood = [shiftOf(group), group.opacity];
+        verify(Math.abs(stood[0]) > 1 && stood[1] > 0.1 && stood[1] < 0.99, `premise: ${stood}`);
+        keyClick(Qt.Key_Escape);
+        turner().paused = true;
+        turner().elapsed = 0;
+        compare([shiftOf(group), group.opacity], stood, "without a jump");
+        turner().paused = false;
+        tryVerify(() => !turner().running, 2000);
+        verify(page(0).visible && !page(1).visible);
+        compare([shiftOf(groupAt("farben")), groupAt("farben").opacity], [0, 1]);
+    }
+
+    function test_no_group_is_cut_beside_the_page_on_its_way_out() {
+        changeHeld(1);
+        turner().elapsed = 149;
+        const scroller = findChild(page(0), "scroll-0");
+        const group = groupAt("farben");
+        const at = group.mapToItem(scroller, 0, 0).x;
+        verify(group.mapToItem(page(0), 0, 0).x < -25, "premise: it stands beside the page");
+        verify(at >= 0, `it stands within the box that clips it: ${at}`);
+    }
+
+    function test_a_page_come_back_to_scrolled_down_starts_with_the_group_in_sight() {
+        host.width = Tokens.bpSidewaysScrollMin - 1;
+        host.height = 400;
+        waitForRendering(view);
+        const scroller = findChild(page(0), "scroll-0");
+        scroller.contentY = scroller.contentHeight - scroller.height;
+        verify(groupAt("farben").mapToItem(view, 0, groupAt("farben").height).y < 0, "premise: the first group is out of sight");
+        Prefs.motion = "off";
+        pivot().select(1);
+        Prefs.motion = "on";
+        changeHeld(0);
+        turner().elapsed = 150;
+        compare(turner().arrivingTurns[0].at, 150);
+        verify(turner().arrivingTurns.every(turn => turn.part.item !== groupAt("farben")));
     }
 
     function test_choosing_a_later_place_turns_forward_and_an_earlier_one_back() {

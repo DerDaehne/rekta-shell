@@ -7,8 +7,8 @@ import Settings
 import "../Panel/LookAndFeel.js" as LookAndFeel
 
 // The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:316–363),
-// each place a page of groups in two columns, one on a narrow window. A place change turns like Rekta's, and back goes
-// one place back through the places visited (navigation.md, "Places, history and back").
+// each place a page of groups in two columns, one on a narrow window. A place change goes sideways as Rekta's does, and
+// back goes one place back through the places visited (navigation.md, "Places, history and back").
 FocusScope {
     id: view
 
@@ -345,7 +345,8 @@ FocusScope {
 
     function turnTo(index: int, back: bool) {
         turner.go(pages.itemAt(shownPlace), pages.itemAt(index), {
-            back: back
+            back: back,
+            waves: page => turner.inWaves(page.sections())
         });
         shownPlace = index;
     }
@@ -776,6 +777,7 @@ FocusScope {
         id: turner
 
         objectName: "turn"
+        mirrored: view.LayoutMirroring.enabled
     }
 
     Pivot {
@@ -804,6 +806,13 @@ FocusScope {
             required property int index
             readonly property real columnWidth: (width - (view.columns - 1) * Tokens.spaceXl) / view.columns
 
+            // Each group moves as one, its heading with its fields.
+            function sections(): var {
+                return Array.from({
+                    length: groups.count
+                }, (_, k) => [groups.itemAt(k)]);
+            }
+
             objectName: `page-${index}`
             x: view.inset
             y: pivot.height
@@ -811,11 +820,12 @@ FocusScope {
             height: view.height - y
             visible: index === 0
 
-            // The scroller clips, so it reaches a ring's reach past the page on both sides and the groups stand where the page does.
+            // The scroller clips, so it reaches to the window's edges: no ring and no group on its way sideways is cut at the
+            // page's.
             Scroller {
                 objectName: `scroll-${page.index}`
-                x: -Geometry.focusRingReach
-                width: page.width + 2 * Geometry.focusRingReach
+                x: -view.inset
+                width: view.width
                 height: page.height
                 clip: true
                 contentWidth: width
@@ -825,13 +835,15 @@ FocusScope {
                 Grid {
                     id: grid
 
-                    x: Geometry.focusRingReach
+                    x: view.inset
                     columns: view.columns
                     // Each group carries its own space-xl above and below (rekta.css:1346); sideways they stand space-xl apart (layout.md:104–107).
                     columnSpacing: Tokens.spaceXl
                     rowSpacing: 0
 
                     Repeater {
+                        id: groups
+
                         model: page.modelData.groups
 
                         delegate: Column {
