@@ -3,14 +3,14 @@
 // The tiles of the side panel's "steuerung" as pure functions, for the panel and the settings app alike: which areas
 // there are, in the order of the grid, and which of them the user made wide (settings.json's `panelWide`, a list of keys).
 
-// An area's key in `panelWide` and its name on its tile.
+// An area's key in `panelWide`, and the name and Rekta icon on its tile.
 const areas = [
-    { key: "sound", name: "ton" },
-    { key: "network", name: "netz" },
-    { key: "bluetooth", name: "bluetooth" },
-    { key: "doNotDisturb", name: "nicht stören" },
-    { key: "battery", name: "akku" },
-    { key: "session", name: "sitzung" }
+    { key: "sound", name: "ton", glyph: "speaker" },
+    { key: "network", name: "netz", glyph: "wireless" },
+    { key: "bluetooth", name: "bluetooth", glyph: "bluetooth" },
+    { key: "doNotDisturb", name: "nicht stören", glyph: "bell" },
+    { key: "battery", name: "akku", glyph: "battery" },
+    { key: "session", name: "sitzung", glyph: "user" }
 ];
 
 // The sizes a tile takes in tile units, with the words of the Start's tiles of one and two units.

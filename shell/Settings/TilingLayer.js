@@ -134,6 +134,11 @@ function foundIn(read) {
     };
 }
 
+// The px of each gap but "none", from the tokens.
+function gapsOf(tokens) {
+    return { narrow: tokens.spaceS, wide: tokens.spaceM };
+}
+
 // The layout a name or number stands for, undefined where the script knows none: it takes either case and an ending "layout".
 function knownLayout(name) {
     const number = parseInt(name);
@@ -166,4 +171,10 @@ function unknownLayouts(line) {
 // The value of tilingWide or tilingTall that stands for a layout, undefined for one there is no word for.
 function valueOf(layout) {
     return Object.keys(layouts).find(value => layouts[value] === layout);
+}
+
+// The value for what a line of layouts gives every screen it does not name, "" where it is a layout there is no word for.
+function generalValue(line) {
+    const entry = entriesOf(line).find(entry => entry.everywhere && entry.output === "" && knownLayout(entry.name) !== undefined);
+    return valueOf(entry ? knownLayout(entry.name) : layoutNames[0]) ?? "";
 }

@@ -208,4 +208,18 @@ TestCase {
         compare(TilingLayer.valueOf("binarytree"), "halves");
         compare(TilingLayer.valueOf("spiral"), undefined);
     }
+
+    function test_what_a_line_of_layouts_gives_every_screen_it_does_not_name_data() {
+        return [
+            { tag: "after a named screen", line: "TALL:stacked,:columns", value: "columns" },
+            { tag: "only a named screen", line: "TALL:columns", value: "left" },
+            { tag: "one for a single desktop", line: ":work:columns,:binarytree", value: "halves" },
+            { tag: "a name it does not know", line: ":btree", value: "left" },
+            { tag: "a layout without a word", line: ":spiral", value: "" }
+        ];
+    }
+
+    function test_what_a_line_of_layouts_gives_every_screen_it_does_not_name(data) {
+        compare(TilingLayer.generalValue(data.line), data.value);
+    }
 }

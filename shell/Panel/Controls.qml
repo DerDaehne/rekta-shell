@@ -671,7 +671,6 @@ Item {
             objectName: "soundTile"
             area: "sound"
             visible: controls.output !== null || controls.input !== null
-            glyph: "speaker"
             name: "ton"
             stateWord: controls.soundWord
             onActivated: soundLevel.showFromTile()
@@ -683,7 +682,6 @@ Item {
             objectName: "networkTile"
             area: "network"
             visible: controls.hasNetwork
-            glyph: "wireless"
             name: "netz"
             stateWord: controls.networkWord()
             onActivated: networkLevel.showFromTile()
@@ -695,7 +693,6 @@ Item {
             objectName: "bluetoothTile"
             area: "bluetooth"
             visible: controls.bluetooth !== null
-            glyph: "bluetooth"
             name: "bluetooth"
             stateWord: controls.bluetoothWord()
             onActivated: bluetoothLevel.showFromTile()
@@ -706,7 +703,6 @@ Item {
 
             objectName: "quietTile"
             area: "doNotDisturb"
-            glyph: "bell"
             name: "nicht stören"
             stateWord: controls.quietWord
             onActivated: quietLevel.showFromTile()
@@ -718,7 +714,6 @@ Item {
             objectName: "batteryTile"
             area: "battery"
             visible: controls.battery.exists
-            glyph: "battery"
             name: "akku"
             // "knapp" is the product's own word for the state, on the error colour (colour.md:485–487); it comes and goes as news.
             property bool lowShown: false
@@ -745,7 +740,6 @@ Item {
 
             objectName: "sessionTile"
             area: "session"
-            glyph: "user"
             name: "sitzung"
             stateWord: controls.userName
             onActivated: sessionLevel.showFromTile()
@@ -758,6 +752,7 @@ Item {
 
         required property string area
 
+        glyph: PanelTiles.areas.find(each => each.key === area).glyph
         columns: controls.columnsOf(area)
         opacity: controls.besideLevel(areaTile, areaGrid.y + y)
         hasMenu: true

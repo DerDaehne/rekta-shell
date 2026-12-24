@@ -18,55 +18,15 @@ Column {
     property string faultReason
     property string problem
 
-    readonly property var wideChoices: [
-        {
-            value: "left",
-            text: "eins groß links"
-        },
-        {
-            value: "columns",
-            text: "alle nebeneinander"
-        },
-        {
-            value: "free",
-            text: "nicht kacheln"
-        }
-    ]
-    readonly property var tallChoices: [
-        {
-            value: "top",
-            text: "eins groß oben"
-        },
-        {
-            value: "halves",
-            text: "immer halbieren"
-        },
-        {
-            value: "free",
-            text: "nicht kacheln"
-        }
-    ]
-    readonly property var gapChoices: [
-        {
-            value: "none",
-            text: "kein"
-        },
-        {
-            value: "narrow",
-            text: "schmal"
-        },
-        {
-            value: "wide",
-            text: "breit"
-        }
-    ]
-    readonly property var choices: TilingLayer.choicesOf(settings)
-    readonly property var own: foundIn(facts.kwinrc)
-    readonly property var option: foundIn(facts.option)
-    // Where a value comes from that holds because nothing is chosen here: "kwinrc", "nix", or "" for the shell's.
-    readonly property string layoutsFrom: choices.wide.chosen || choices.tall.chosen ? "" : own.layouts !== undefined ? "kwinrc" : option.layouts !== undefined ? "nix" : ""
-    readonly property string gapFrom: choices.gap.chosen ? "" : own.gap ? "kwinrc" : option.gap ? "nix" : ""
-    readonly property bool tiles: choices.tiling.value === "system" ? Kconfig.isTrue(own.enabled ?? option.enabled ?? "") : choices.tiling.value === "on"
+    readonly property var wideChoices: tilingState.wideChoices
+    readonly property var tallChoices: tilingState.tallChoices
+    readonly property var gapChoices: tilingState.gapChoices
+    readonly property var choices: tilingState.choices
+    readonly property var own: tilingState.own
+    readonly property var option: tilingState.option
+    readonly property string layoutsFrom: tilingState.layoutsFrom
+    readonly property string gapFrom: tilingState.gapFrom
+    readonly property bool tiles: tilingState.tiles
     // Only then does the shortcut switch anything.
     readonly property bool tilesHere: facts.installed && facts.inRekta && tiles
     readonly property bool ownTiling: choices.tiling.value === "system" && own.enabled !== undefined
@@ -74,16 +34,8 @@ Column {
     readonly property bool chosenHere: Object.values(choices).some(choice => choice.chosen)
     readonly property string disabledReason: faultReason !== "" ? faultReason : facts.installed ? "" : "kacheln ist nicht installiert"
 
-    function foundIn(kwinrc: string): var {
-        return TilingLayer.foundIn((key, group) => Kconfig.valueIn(kwinrc, group, key));
-    }
-
     function placeOf(from: string): string {
         return from === "kwinrc" ? "deiner kwinrc" : "deiner nix-konfiguration";
-    }
-
-    function wordOf(value: string): string {
-        return [...wideChoices, ...tallChoices].find(choice => choice.value === value)?.text ?? "";
     }
 
     // What to know before the first choice: it ends the person's own line of arrangements for both formats at once.
@@ -96,7 +48,7 @@ Column {
     function unknownHint(): string {
         const line = layoutsFrom === "kwinrc" ? own.layouts : layoutsFrom === "nix" ? option.layouts : "";
         return TilingLayer.unknownLayouts(line).map(unknown => {
-            const word = wordOf(TilingLayer.valueOf(unknown.instead) ?? "");
+            const word = tilingState.wordOf(TilingLayer.valueOf(unknown.instead) ?? "");
             return `„${unknown.name}“ kennt das kacheln nicht, ${word === "" ? "der eintrag zählt nicht" : `es gilt „${word}“`}.`;
         }).join(" ");
     }
@@ -105,7 +57,7 @@ Column {
     function switchedPairs(): string {
         const formats = [["", "tilingWide", choices.wide], ["hochkant ", "tilingTall", choices.tall]];
         return formats.filter(([, key, choice]) => TilingLayer.otherOf(key, choice.value) !== "").map(([format, key]) => {
-            const [first, second] = TilingLayer.pairOf(key).map(wordOf);
+            const [first, second] = TilingLayer.pairOf(key).map(tilingState.wordOf);
             return `${format}zwischen „${first}“ und „${second}“`;
         }).join(", ");
     }
@@ -135,6 +87,13 @@ Column {
     }
 
     spacing: Tokens.spaceM
+
+    TilingState {
+        id: tilingState
+
+        settings: fields.settings
+        facts: fields.facts
+    }
 
     Notice {
         objectName: "notInstalled"

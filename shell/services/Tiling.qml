@@ -19,7 +19,7 @@ QtObject {
     // XDG_SESSION_DESKTOP of the session the shell runs in.
     required property string sessionDesktop
 
-    readonly property var gaps: ({ narrow: Tokens.spaceS, wide: Tokens.spaceM })
+    readonly property var gaps: TilingLayer.gapsOf(Tokens)
     readonly property var choices: TilingLayer.choicesOf(settings)
     readonly property string wanted: TilingLayer.textOf(Array.from(screens), choices, gaps)
     readonly property string faults: TilingLayer.faultsOf(settings).join("\n")
