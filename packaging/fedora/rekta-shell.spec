@@ -45,6 +45,7 @@ BuildRequires:  wayland-devel
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-server)
 BuildRequires:  pkgconfig(wayland-protocols) >= 1.41
+# Also for the D-Bus module, which frees messages on QtDBus's own thread, named only by its private API
 BuildRequires:  qt6-qtbase-private-devel
 # Plasma's own units, which %%check compares the session's drop-ins with
 BuildRequires:  kwin

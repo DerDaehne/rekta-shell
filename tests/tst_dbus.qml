@@ -443,6 +443,34 @@ TestCase {
         compare(Array.from(new Uint8Array(again.values[0].inside)), [1, 2, 255]);
     }
 
+    function ownTaker(name, handler) {
+        const bus = connection({ handler });
+        verify(bus.own(name, "/take", `
+            <interface name="org.rekta.Take">
+              <method name="take">
+                <arg name="map" type="a{sv}" direction="in"/>
+              </method>
+            </interface>`));
+        return bus;
+    }
+
+    function test_after_more_megabytes_at_once_than_a_connection_holds_the_next_call_still_arrives() {
+        const name = "org.rekta.Test.Flood";
+        let taken = 0;
+        ownTaker(name, () => {
+            // The first keeps the shell long enough for the others to wait in the connection.
+            const until = Date.now() + (taken === 0 ? 500 : 0);
+            while (Date.now() < until);
+            taken++;
+        });
+        const sender = connection();
+        const map = { bytes: new Uint8Array(2 * 1024 * 1024).buffer };
+        for (let i = 0; i < 60; ++i)
+            sender.call(name, "/take", "org.rekta.Take", "take", [map], "a{sv}", () => {});
+        tryVerify(() => taken === 60, 20000);
+        compare(callThrough(sender, name, "/take", "org.rekta.Take", "take", [map], "a{sv}").error, null);
+    }
+
     function test_a_message_of_more_values_than_any_needs_is_refused_and_the_connection_lives_on() {
         const bus = connection();
         // The array itself counts too.

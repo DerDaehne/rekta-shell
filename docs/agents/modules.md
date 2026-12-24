@@ -9,6 +9,8 @@ The clipboard module, `plugins/clipboard/`, is described with its history and su
   as Quickshell, and the package refuses a Quickshell with another Qt; the wrapper,
   the nested session and `rekta-qmllint` put it on the import path. An `ay` arrives as an ArrayBuffer, not as a list
   of numbers, and a message of more than 100,000 values is refused.
+  A received message is freed on QtDBus's own thread (`freeOnBusThread`, Qt's private API): freed on another one after a flood, the connection
+  would never read again.
   The QML tests run on a private bus (`dbus-run-session`) with `tests/counterpart/` (QtDBus
   alone) as the other end.
 - `plugins/apps/` is the module `RektaShell.Apps` (C++, QtCore and QtQml only), built and put on the

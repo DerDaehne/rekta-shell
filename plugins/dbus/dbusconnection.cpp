@@ -2,6 +2,7 @@
 
 #include "marshalling.h"
 
+#include <QCoreApplication>
 #include <QDBusConnectionInterface>
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
@@ -11,8 +12,10 @@
 #include <QTimer>
 #include <QUuid>
 #include <QXmlStreamReader>
+#include <QtDBus/private/qdbusconnection_p.h>
 
 #include <algorithm>
+#include <memory>
 
 using namespace Qt::StringLiterals;
 
@@ -102,6 +105,17 @@ std::optional<Interfaces> readInterfaces(const QString &xml)
     return interfaces;
 }
 
+// libdbus stops reading while the messages a connection was sent and still holds are larger than 63 MB, and reads on once
+// they are freed. QtDBus follows only on its own thread: freed on another one, the connection stays deaf for good.
+void freeOnBusThread(const QDBusConnection &bus, const QDBusMessage &message)
+{
+    // QtDBus holds the message itself until the call that brought it has returned, hence the turn of the event loop.
+    auto freeThere = [bus, held = std::make_shared<QDBusMessage>(message)]() mutable {
+        QMetaObject::invokeMethod(QDBusConnectionPrivate::d(bus), [last = std::move(held)] {}, Qt::QueuedConnection);
+    };
+    QMetaObject::invokeMethod(qApp, std::move(freeThere), Qt::QueuedConnection);
+}
+
 // An object own() exports. It answers the methods and property reads of its interfaces through the connection's handler
 // and leaves introspection and calls without an interface to QtDBus, which cannot read the properties of such an object.
 class ExportedObject : public QDBusVirtualObject
@@ -122,6 +136,7 @@ public:
 
     bool handleMessage(const QDBusMessage &message, const QDBusConnection &connection) override
     {
+        freeOnBusThread(connection, message);
         if (message.interface() == propertiesInterface) {
             connection.send(propertyReply(message));
             return true;
@@ -154,6 +169,7 @@ private:
         if (!decoded.error.isEmpty())
             return message.createErrorReply(QDBusError::Failed, decoded.error);
         const auto later = [message, connection](const Marshalling::Encoded &encoded) {
+            freeOnBusThread(connection, message);
             if (!message.isReplyRequired())
                 return;
             connection.send(encoded.error.isEmpty() ? message.createReply(encoded.arguments)
@@ -280,6 +296,7 @@ bool DBusConnection::listen(const QString &interfaceName, const QString &member,
 
 void DBusConnection::deliver(const QDBusMessage &message)
 {
+    freeOnBusThread(connection(), message);
     const Marshalling::Decoded decoded = Marshalling::decode(message.arguments());
     if (!decoded.error.isEmpty()) {
         qWarning().noquote() << "DBusConnection: dropped a signal" << message.member() << "from" << message.service() << "-" << decoded.error;
