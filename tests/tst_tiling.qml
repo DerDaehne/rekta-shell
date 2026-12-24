@@ -65,9 +65,10 @@ TestCase {
             }
 
             function setText(text: string) {
-                writeFailed = locked;
-                if (locked)
+                if (locked) {
+                    writeFailed = true;
                     return;
+                }
                 if (msToWrite > 0)
                     testCase.wait(msToWrite);
                 content = text;
