@@ -96,6 +96,7 @@ AppBarMiddle 1.0 AppBarMiddle.qml
 AppBarStatus 1.0 AppBarStatus.qml
 PlaceTurn 1.0 PlaceTurn.qml
 Passage 1.0 Passage.qml
+Peek 1.0 Peek.qml
 Presence 1.0 Presence.qml
 Reflow 1.0 Reflow.qml
 Roll 1.0 Roll.qml

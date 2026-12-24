@@ -297,7 +297,7 @@ TestCase {
         verify(glide.resized);
         fuzzyCompare(tile.mapToItem(null, tile.width, 0).x - tile.mapToItem(null, 0, 0).x, Tokens.tileUnit, 2, "shows its old width at first");
         compare(tile.contentOpacity, 0);
-        compare(facts.parent.opacity, 0, "its content hidden");
+        compare(facts.parent.parent.opacity, 0, "its content hidden");
         tryVerify(() => !presence.running, 1000);
         compare(tile.contentOpacity, 1);
         const lastShare = { valueForProgress: share => Math.max(0, share - Geometry.resizeContentFrom) / (1 - Geometry.resizeContentFrom) };

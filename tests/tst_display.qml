@@ -97,7 +97,7 @@ TestCase {
     property var scene
     property var clock
     property var display
-    property var turning
+    property var leaf
     property var hold
     property var said
 
@@ -106,7 +106,7 @@ TestCase {
         scene = createTemporaryObject(sceneComponent, testCase);
         clock = scene.clock;
         display = scene.display;
-        turning = findChild(display, "turning");
+        leaf = findChild(display, "leaf");
         hold = findChild(display, "hold");
         said = createTemporaryObject(spyComponent, testCase, { target: display });
     }
@@ -116,10 +116,29 @@ TestCase {
         Prefs.motion = "system";
     }
 
-    // Shows a moment of the flip: stops the animation and sets where it stands, 0 to 1.
+    // Shows a moment of the change: stops the animation and sets where it stands, 0 to 1.
     function stopAt(phase: real) {
-        turning.pause();
+        leaf.pause();
         display.phase = phase;
+    }
+
+    // How far a part has left `phase` into the change, and how far the other has come (motion.md, "Live tile news").
+    function goneAt(phase: real): real {
+        return tokenOut.valueForProgress(Math.min(1, phase / 0.6));
+    }
+
+    function comeAt(phase: real): real {
+        return tokenIn.valueForProgress(Math.max(0, (phase - 0.2) / 0.8));
+    }
+
+    function checkLeaving(part: Item, phase: real, what: string) {
+        fuzzyCompare(part.opacity, 1 - goneAt(phase), 0.001, `${what} fades at ${phase}`);
+        fuzzyCompare(shiftOf(part), -0.4 * part.height * goneAt(phase), 0.001, `${what} goes up at ${phase}`);
+    }
+
+    function checkComing(part: Item, phase: real, what: string) {
+        fuzzyCompare(part.opacity, comeAt(phase), 0.001, `${what} shows at ${phase}`);
+        fuzzyCompare(shiftOf(part), 0.4 * part.height * (1 - comeAt(phase)), 0.001, `${what} rises at ${phase}`);
     }
 
     // Ends the stay at once instead of waiting it out; the tests that need it check its interval against the token.
@@ -129,103 +148,82 @@ TestCase {
         hold.triggered();
     }
 
-    function clockTurn(): var {
-        return clock.transform[clock.transform.length - 1];
+    // How far below its place a part stands.
+    function shiftOf(part: Item): real {
+        return part.transform[part.transform.length - 1].y;
     }
 
-    function displayTurn(): var {
-        return display.transform[0];
-    }
-
-    // The display after its flip in, standing.
+    // The display after it has come in, standing.
     function showDisplay() {
         display.press();
-        tryCompare(turning, "running", false, 2000);
+        tryCompare(leaf, "running", false, 2000);
         compare(display.phase, 1);
     }
 
-    // What shows on every frame of one whole flip, run by the animation itself.
-    function recordFlip(): var {
-        const frames = [];
-        const record = () => frames.push({ phase: display.phase, clockOpacity: clock.opacity, displayShown: display.visible, displayOpacity: display.opacity });
-        display.phaseChanged.connect(record);
-        tryCompare(turning, "running", false, 2000);
-        display.phaseChanged.disconnect(record);
-        return frames;
-    }
-
-    function test_the_display_is_hidden_and_the_clock_whole_and_upright_until_a_key() {
+    function test_the_display_is_hidden_and_the_clock_whole_and_in_its_place_until_a_key() {
         verify(!display.shown);
         verify(!display.visible);
         compare(clock.opacity, 1);
-        compare(clockTurn().angle, 0);
+        compare(shiftOf(clock), 0);
     }
 
-    function test_a_key_turns_the_clock_away_and_the_display_in() {
+    function test_a_key_takes_the_clock_away_and_brings_the_display_in() {
         showDisplay();
         verify(display.shown);
         compare(clock.opacity, 0);
         verify(display.visible);
         compare(display.opacity, 1);
-        compare(displayTurn().angle, 0);
+        compare(shiftOf(display), 0);
     }
 
-    function test_the_flip_takes_duration_moderate_and_changes_halfway() {
+    function test_the_clock_leaves_upwards_while_the_display_rises_from_below_over_duration_moderate() {
         display.press();
-        compare(turning.duration, Tokens.durationModerate);
-        stopAt(0.499);
-        verify(!display.visible);
-        compare(clock.opacity, 1);
-        stopAt(0.5);
+        compare(leaf.duration, Tokens.durationModerate);
+        for (const phase of [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1]) {
+            stopAt(phase);
+            checkLeaving(clock, phase, "the clock");
+            checkComing(display, phase, "the display");
+        }
+    }
+
+    function test_the_way_back_takes_the_display_up_and_brings_the_clock_from_below() {
+        showDisplay();
+        runOutHold();
+        for (const phase of [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1]) {
+            stopAt(phase);
+            checkLeaving(display, phase, "the display");
+            checkComing(clock, phase, "the clock");
+        }
+    }
+
+    // On every frame of a change and its way back, with more keys meanwhile: neither part ever jumps.
+    function test_keys_pressed_while_the_two_change_make_neither_jump() {
+        const seen = [];
+        const record = () => seen.push(display.opacity - clock.opacity);
+        display.phaseChanged.connect(record);
+        display.press();
+        tryVerify(() => display.phase > 0.3, 1000);
+        display.press();
+        tryCompare(leaf, "running", false, 1000);
+        runOutHold();
+        tryVerify(() => display.phase > 0.3 && !display.toDisplay, 1000);
+        display.press();
+        tryVerify(() => display.toDisplay && !leaf.running, 2000);
+        display.phaseChanged.disconnect(record);
+        verify(seen.length > 6, "over several frames");
+        const turns = seen.filter((value, k) => k > 0 && k < seen.length - 1 && (value - seen[k - 1]) * (seen[k + 1] - value) < 0);
+        verify(turns.every(value => Math.abs(value) === 1), `it turns round only where one of them stands whole: ${turns}`);
+    }
+
+    function test_on_its_way_out_the_display_is_no_longer_there_for_a_screen_reader() {
+        verify(display.Accessible.ignored);
+        display.press();
+        verify(!display.Accessible.ignored);
+        showDisplay();
+        runOutHold();
+        stopAt(0.1);
         verify(display.visible);
-        compare(clock.opacity, 0);
-    }
-
-    function test_both_turn_about_their_horizontal_middle_with_the_turnstile_perspective() {
-        for (const turn of [clockTurn(), displayTurn()]) {
-            compare(turn.axis.x, 1);
-            compare(turn.axis.y, 0);
-            compare(turn.axis.z, 0);
-            compare(turn.distanceToPlane, Tokens.turnstilePerspective);
-        }
-        compare(clockTurn().origin.x, clock.width / 2);
-        compare(clockTurn().origin.y, clock.height / 2);
-        compare(displayTurn().origin.x, display.width / 2);
-        compare(displayTurn().origin.y, display.height / 2);
-    }
-
-    function test_the_clock_turns_away_to_minus_90_on_ease_out_over_the_first_half_while_the_display_waits() {
-        display.press();
-        for (const phase of [0, 0.1, 0.25, 0.4]) {
-            stopAt(phase);
-            compare(clockTurn().angle, -Tokens.flipAngle * tokenOut.valueForProgress(phase * 2), `clock at ${phase}`);
-            compare(clock.opacity, 1);
-            verify(!display.visible, `display hidden at ${phase}`);
-        }
-        stopAt(0.49999);
-        fuzzyCompare(clockTurn().angle, -Tokens.flipAngle, 0.01);
-    }
-
-    function test_the_display_turns_in_from_90_on_ease_in_over_the_second_half_while_the_clock_stays_away() {
-        display.press();
-        for (const phase of [0.5, 0.6, 0.75, 0.9, 1]) {
-            stopAt(phase);
-            compare(displayTurn().angle, Tokens.flipAngle * (1 - tokenIn.valueForProgress(phase * 2 - 1)), `display at ${phase}`);
-            compare(display.opacity, 1);
-            verify(display.visible);
-            compare(clock.opacity, 0, `clock away at ${phase}`);
-        }
-    }
-
-    function test_on_no_frame_of_the_flip_are_both_in_sight_and_nothing_fades() {
-        display.press();
-        const frames = recordFlip();
-        verify(frames.length > 2, "the flip ran over several frames");
-        for (const frame of frames) {
-            verify(frame.displayShown !== (frame.clockOpacity === 1), `exactly one in sight at ${frame.phase}`);
-            verify(frame.clockOpacity === 0 || frame.clockOpacity === 1, `clock whole or gone at ${frame.phase}`);
-            compare(frame.displayOpacity, 1, `display whole at ${frame.phase}`);
-        }
+        verify(display.Accessible.ignored);
     }
 
     function test_the_display_stays_duration_level_after_a_key() {
@@ -236,52 +234,25 @@ TestCase {
         verify(!display.shown);
     }
 
-    function test_a_second_key_only_extends_the_stay_without_a_new_flip() {
+    function test_a_second_key_only_extends_the_stay_without_a_new_change() {
         showDisplay();
         hold.stop();
         display.press();
         compare(display.phase, 1);
-        verify(!turning.running);
+        verify(!leaf.running);
         verify(display.shown);
         verify(display.visible);
         runOutHold();
         verify(!display.shown);
     }
 
-    function test_the_way_back_flips_the_display_away_first_then_the_clock_in() {
+    function test_the_clock_is_whole_and_in_its_place_and_the_display_gone_after_the_way_back() {
         showDisplay();
         runOutHold();
-        tryCompare(turning, "running", true, 500);
-        stopAt(0.25);
-        compare(displayTurn().angle, -Tokens.flipAngle * tokenOut.valueForProgress(0.5));
-        verify(display.visible);
-        compare(clock.opacity, 0);
-        stopAt(0.75);
-        compare(clockTurn().angle, Tokens.flipAngle * (1 - tokenIn.valueForProgress(0.5)));
+        tryCompare(leaf, "running", true, 500);
+        tryCompare(leaf, "running", false, 1000);
         compare(clock.opacity, 1);
-        verify(!display.visible);
-    }
-
-    function test_on_no_frame_of_the_way_back_are_both_in_sight_and_nothing_fades() {
-        showDisplay();
-        runOutHold();
-        tryCompare(turning, "running", true, 500);
-        const frames = recordFlip();
-        verify(frames.length > 2, "the flip ran over several frames");
-        for (const frame of frames) {
-            verify(frame.displayShown !== (frame.clockOpacity === 1), `exactly one in sight at ${frame.phase}`);
-            verify(frame.clockOpacity === 0 || frame.clockOpacity === 1, `clock whole or gone at ${frame.phase}`);
-            compare(frame.displayOpacity, 1, `display whole at ${frame.phase}`);
-        }
-    }
-
-    function test_the_clock_is_whole_upright_and_the_display_gone_after_the_way_back() {
-        showDisplay();
-        runOutHold();
-        tryCompare(turning, "running", true, 500);
-        tryCompare(turning, "running", false, 1000);
-        compare(clock.opacity, 1);
-        compare(clockTurn().angle, 0);
+        compare(shiftOf(clock), 0);
         verify(!display.visible);
         verify(clock.enabled);
     }
@@ -289,11 +260,11 @@ TestCase {
     function test_a_key_during_the_way_back_brings_the_display_again_after_it() {
         showDisplay();
         runOutHold();
-        tryCompare(turning, "running", true, 500);
+        tryCompare(leaf, "running", true, 500);
         display.press();
         compare(display.toDisplay, false);
         tryCompare(display, "toDisplay", true, 1000);
-        tryCompare(turning, "running", false, 1000);
+        tryCompare(leaf, "running", false, 1000);
         verify(display.visible);
         compare(clock.opacity, 0);
     }
@@ -306,11 +277,11 @@ TestCase {
     function test_under_reduced_motion_the_clock_and_the_display_change_at_once() {
         Prefs.motion = "off";
         display.press();
-        verify(!turning.running);
+        verify(!leaf.running);
         compare(clock.opacity, 0);
         verify(display.visible);
         compare(display.opacity, 1);
-        compare(displayTurn().angle, 0);
+        compare(shiftOf(display), 0);
         verify(display.shown);
     }
 
@@ -320,9 +291,9 @@ TestCase {
         compare(hold.interval, Tokens.durationLevel);
         verify(display.shown);
         runOutHold();
-        verify(!turning.running);
+        verify(!leaf.running);
         compare(clock.opacity, 1);
-        compare(clockTurn().angle, 0);
+        compare(shiftOf(clock), 0);
         verify(!display.visible);
     }
 
@@ -354,7 +325,7 @@ TestCase {
     function test_news_after_a_key_during_the_way_back_is_announced() {
         showDisplay();
         runOutHold();
-        tryCompare(turning, "running", true, 500);
+        tryCompare(leaf, "running", true, 500);
         display.press();
         display.say("lautstärke 86%");
         compare(saidWords(), ["lautstärke 86%"]);
@@ -398,7 +369,7 @@ TestCase {
         tryCompare(said, "count", 1);
         compare(saidWords(), ["lautstärke 86%"]);
         compare(display.Accessible.name, "lautstärke 86%");
-        tryCompare(display, "displayStands", true, 2000);
+        tryCompare(display, "opacity", 1, 2000);
         compare(ReadoutLine.shownTexts(display), ["86%"]);
         compare(findChild(display, "icon").name, "speaker");
     }
@@ -441,7 +412,7 @@ TestCase {
         compare(middleEnd(), Math.round(scene.bar.width / 2 - clock.implicitWidth / 2 - scene.bar.gap));
     }
 
-    function test_the_display_takes_its_room_halfway_through_its_flip_and_only_the_edge_towards_it_glides_aside() {
+    function test_the_display_takes_its_room_as_it_sets_out_and_only_the_edge_towards_it_glides_aside() {
         Prefs.motion = "on";
         const end = middleEnd();
         const start = scene.middle.x;
@@ -449,10 +420,6 @@ TestCase {
         const trailing = scene.after.x;
         verify(display.implicitWidth > clock.implicitWidth, "the display is wider than the clock");
         display.press();
-        stopAt(0.49);
-        compare(display.room, 0);
-        verify(!scene.bar.gliding);
-        display.phase = 0.5;
         compare(display.room, display.implicitWidth);
         verify(scene.bar.gliding, "the neighbours glide");
         compare(middleEnd(), end, "from where they stood");
@@ -465,7 +432,7 @@ TestCase {
         compare(scene.after.x, trailing, "a control packed at the far end stays");
     }
 
-    function test_the_display_gives_its_room_back_halfway_through_the_way_back_and_the_neighbours_glide_back() {
+    function test_the_display_gives_its_room_back_as_it_leaves_and_the_neighbours_glide_back() {
         Prefs.motion = "on";
         const end = middleEnd();
         showDisplay();
@@ -473,10 +440,6 @@ TestCase {
         const aside = middleEnd();
         verify(aside < end);
         runOutHold();
-        stopAt(0.49);
-        compare(display.room, display.implicitWidth);
-        verify(!scene.bar.gliding);
-        display.phase = 0.5;
         compare(display.room, 0);
         verify(scene.bar.gliding, "the neighbours glide back");
         compare(middleEnd(), aside, "from where they stood");
@@ -520,7 +483,7 @@ TestCase {
             const displays = allNamed(sheet, "display");
             displays.forEach(display => findChild(display, "hold").interval = 60000);
             displays.forEach(display => display.press());
-            tryVerify(() => displays.every(display => display.displayStands && display.phase === 1));
+            tryVerify(() => displays.every(display => display.toDisplay && display.phase === 1));
             waitForRendering(sheet);
             grabImage(sheet).save(`display-sheet-${theme}.png`);
         }

@@ -47,8 +47,8 @@ Item {
     // Kept out of sight by the bar until it has a place there.
     property bool held: false
     // Gives way to what rises from it, such as a toast it counts: the face (glyph, word and count) leaves upwards as the
-    // old count of a peek does and comes back with the second half of a flip, as a live tile's news (motion.md:421;
-    // rekta.js:5142, :4708). The width stays and the control takes no press while away; a count that changes meanwhile
+    // old count of a peek does and comes back from below as the new one, as a live tile's news (motion.md:421;
+    // rekta.js:5140–5145). The width stays and the control takes no press while away; a count that changes meanwhile
     // comes back with the face, without a peek of its own.
     property bool away: false
     // The floating surface the control opens, if any. A press that finds it open only closes it.
@@ -114,13 +114,10 @@ Item {
         }
     }
     onAwayChanged: {
-        giveWay.back = !away;
-        if (giveWayRun.duration > 0) {
-            giveWayRun.restart();
-            return;
-        }
-        giveWayRun.stop();
-        giveWay.phase = 1;
+        if (!away && giveWay.lift === -1)
+            giveWay.lift = 1;
+        giveWayRun.leaves = away;
+        giveWayRun.restart();
     }
     // The bar lays out at once, so a fade still running ends.
     onAnimatedChanged: {
@@ -224,24 +221,10 @@ Item {
 
             objectName: "face"
             anchors.fill: parent
-            opacity: 1 - giveWay.gone
-            transform: [
-                Translate {
-                    y: -Tokens.peekTravel * features.lineHeight * giveWay.gone
-                },
-                // About the middle of the face, as a flip turns what it turns about its middle.
-                Rotation {
-                    axis {
-                        x: 1
-                        y: 0
-                        z: 0
-                    }
-                    origin.x: Geometry.appBarControlPadding + box.content / 2
-                    origin.y: features.height / 2
-                    distanceToPlane: Tokens.turnstilePerspective
-                    angle: giveWay.angle
-                }
-            ]
+            opacity: 1 - Math.abs(giveWay.lift)
+            transform: Translate {
+                y: Tokens.peekTravel * features.lineHeight * giveWay.lift
+            }
 
             Icon {
                 objectName: "glyph"
@@ -369,19 +352,14 @@ Item {
         color: control.ink
     }
 
-    // The count as it was and as it is; phase runs 0 to 1, linear, and each count eases its own share of it.
-    QtObject {
+    // The count as it was and as it is.
+    Peek {
         id: peek
 
         objectName: "peek"
         property bool ready: false
         property int was: 0
         property int now: 0
-        property real phase: 1
-        readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
-        readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-        readonly property real leaving: easeOut.valueForProgress(Math.min(1, phase / Geometry.peekOutShare))
-        readonly property real rising: easeIn.valueForProgress(Math.max(0, (phase - Geometry.peekInDelay) / Geometry.peekInShare))
     }
 
     // The wait before the peek, then the peek itself; its duration is the peek's own.
@@ -406,28 +384,26 @@ Item {
         }
     }
 
-    // The face's last way, away or back; phase runs 0 to 1, linear, over that way's time, and each way eases its own curve.
+    // Where the face stands: 0 in its place, -1 gone upwards, 1 below and yet to come.
     QtObject {
         id: giveWay
 
         objectName: "giveWay"
-        property bool back: true
-        property real phase: 1
-        readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
-        readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
-        // How far the face has gone up and faded on its way away, and its angle on the way back.
-        readonly property real gone: back ? 0 : easeOut.valueForProgress(phase)
-        readonly property real angle: back ? Tokens.flipAngle * (1 - easeIn.valueForProgress(phase)) : 0
+        property real lift: 0
     }
 
+    // Each way sets out from where the face stands, so one turned round midway does not jump.
     NumberAnimation {
         id: giveWayRun
 
+        property bool leaves: false
+
         objectName: "giveWayRun"
         target: giveWay
-        property: "phase"
-        from: 0
-        to: 1
-        duration: giveWay.back ? Tokens.durationModerate / 2 : Geometry.peekOutShare * Tokens.durationModerate
+        property: "lift"
+        to: leaves ? -1 : 0
+        duration: (leaves ? Geometry.peekOutShare : Geometry.peekInShare) * Tokens.durationModerate
+        easing.type: Easing.Bezier
+        easing.bezierCurve: leaves ? Tokens.easeOut : Tokens.easeIn
     }
 }

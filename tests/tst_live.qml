@@ -495,28 +495,110 @@ TestCase {
         verify(!part(tile, "markedGhost").visible);
     }
 
-    function test_a_new_status_flips_the_tile_away_changes_it_halfway_and_turns_it_back() {
-        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
-        tile.news("flip", () => tile.status = "error");
-        compare(tile.status, "info");
-        const run = part(tile, "flipRun");
-        verify(run.running);
-        compare(run.duration, Tokens.durationModerate);
-        const news = part(tile, "news");
+    // Where a part stands in the tile, against where it stood before.
+    function rise(tile, item, before) {
+        return item.mapToItem(tile, 0, 0).y - before;
+    }
 
-        seek(tile, "flip", "phase", 0.25);
-        compare(tile.status, "info");
-        const away = -90 * easeOut.valueForProgress(0.5);
-        near(news.flipAngle, away, "turning away");
-        // perspective(turnstile-perspective) rotateX(angle): the angle's sine over the perspective feeds the depth.
-        near(tile.transform[0].matrix.m42 * 1000, -Math.sin(away * Math.PI / 180) / Tokens.turnstilePerspective * 1000, "perspective");
-        seek(tile, "flip", "phase", 0.5);
+    function test_for_a_new_status_all_the_tile_said_leaves_upwards_and_the_new_rises_from_below_while_the_tile_stands() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        waitForRendering(tile);
+        const matrix = tile.transform[0].matrix;
+        tile.news("flip", () => tile.status = "error");
+        compare(part(tile, "peekRun").duration, Tokens.durationModerate);
+        tryCompare(tile, "status", "error", 500, "it changes once the old words are pictured");
+        verify(part(tile, "peek").phase < Geometry.peekInDelay, "before the new ones show");
+        const before = part(tile, "before");
+        const incoming = part(tile, "incoming");
+        verify(tile.clip, "the tile clips both");
+        for (const [phase, gone, come] of [[0, 0, 0], [0.2, easeOut.valueForProgress(1 / 3), 0], [0.3, easeOut.valueForProgress(0.5), easeIn.valueForProgress(0.125)], [0.6, 1, easeIn.valueForProgress(0.5)]]) {
+            seek(tile, "peek", "phase", phase);
+            near(before.opacity, 1 - gone, `the old fades at ${phase}`);
+            near(rise(tile, before, 0), -0.4 * tile.height * gone, `the old goes up at ${phase}`);
+            near(incoming.opacity, come, `the new shows at ${phase}`);
+            near(rise(tile, incoming, 0), 0.4 * tile.height * (1 - come), `the new rises at ${phase}`);
+            compare(tile.transform[0].matrix, matrix, "the tile itself stands");
+            compare(part(tile, "fill").mapToItem(tile, 0, 0).y, 0, "and so does its fill");
+        }
+    }
+
+    function test_the_old_words_leave_as_they_were_and_the_new_ones_come_in() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        tryCompare(part(tile, "fill"), "color", Tokens.color.statusInfoTile);
+        waitForRendering(tile);
+        const word = part(tile, "word");
+        const old = wordPixels(tile, word, 0);
+        verify(old > 0, "the word shows");
+        tile.news("flip", () => { tile.status = "error"; tile.word = ""; });
+        tryCompare(tile, "status", "error");
+        seek(tile, "peek", "phase", 0);
+        waitForRendering(tile);
+        verify(wordPixels(tile, null, 0) > 0, "the old word still stands, though the tile has none any more");
+        seek(tile, "peek", "phase", 1);
+        waitForRendering(tile);
+        compare(wordPixels(tile, null, 0), 0, "and is gone at the end");
+    }
+
+    // How many pixels in the tile's top trailing corner differ from the plain fill beside them.
+    function wordPixels(tile, word, shift) {
+        const image = grabImage(tile);
+        const plain = String(image.pixel(tile.width / 2, 4));
+        let count = 0;
+        for (let x = Math.round(tile.width - 40); x < tile.width - 6; x++) {
+            for (let y = 6; y < 28; y++)
+                count += String(image.pixel(x, y + shift)) !== plain ? 1 : 0;
+        }
+        return count;
+    }
+
+    function test_the_fill_turns_to_a_new_status_over_duration_short_as_a_state_does() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        waitForRendering(tile);
+        const fill = part(tile, "fill");
+        tile.news("flip", () => tile.status = "error");
+        tryCompare(tile, "status", "error");
+        verify(!Qt.colorEqual(fill.color, Tokens.color.statusErrorTile), "it does not snap");
+        tryCompare(fill, "color", Tokens.color.statusErrorTile, Tokens.durationShort * 3);
+        verify(part(tile, "news").leafing, "sooner than the words arrive");
+    }
+
+    function test_after_the_leaf_nothing_runs_and_no_picture_of_the_old_words_is_left() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        waitForRendering(tile);
+        compare(part(tile, "before"), null, "none before any news");
+        tile.news("flip", () => tile.status = "error");
+        verify(part(tile, "before") !== null);
+        tryCompare(part(tile, "news"), "peeking", false, Tokens.durationModerate * 3);
+        tryVerify(() => part(tile, "before") === null, 500);
+        compare(part(tile, "incoming").sourceItem, null);
+        verify(!part(tile, "peekRun").running);
+        verify(!tile.clip);
+        const frames = createTemporaryQmlObject("import QtTest; SignalSpy { signalName: 'frameSwapped' }", testCase);
+        wait(Tokens.durationShort * 2);
+        frames.target = testCase.Window.window;
+        wait(300);
+        compare(frames.count, 0, "at rest nothing is drawn again");
+        tile.status = "";
+        tryVerify(() => frames.count > 0, 500, "a frame would have been counted");
+    }
+
+    function test_a_tile_out_of_sight_takes_a_new_status_at_once() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info", visible: false });
+        tile.news("flip", () => tile.status = "error");
         compare(tile.status, "error");
-        near(news.flipAngle, 90, "edge on");
-        seek(tile, "flip", "phase", 0.75);
-        near(news.flipAngle, 90 * (1 - easeIn.valueForProgress(0.5)), "turning back");
-        seek(tile, "flip", "phase", 1);
-        compare(news.flipAngle, 0);
+        verify(!part(tile, "news").peeking);
+    }
+
+    function test_a_press_sinks_a_tile_while_its_words_leaf() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info", opens: true });
+        waitForRendering(tile);
+        tile.news("flip", () => tile.status = "error");
+        mousePress(tile, 20, 20);
+        tryVerify(() => tile.sink > 0.5, 1000);
+        verify(part(tile, "news").leafing, "the words still move");
+        mouseRelease(tile, 20, 20);
+        tryCompare(part(tile, "news"), "peeking", false, Tokens.durationModerate * 3);
+        compare(tile.status, "error");
     }
 
     function test_a_continuous_reading_changes_in_place_without_motion() {
@@ -527,7 +609,6 @@ TestCase {
         stat.value = "62";
         verify(!part(tile, "ghost").visible);
         verify(!part(tile, "peekRun").running);
-        verify(!part(tile, "flipRun").running);
     }
 
     function test_held_news_waits_and_comes_in_one_step_when_let_go() {
@@ -547,29 +628,95 @@ TestCase {
         verify(part(tile, "peekRun").running);
     }
 
-    function test_a_new_status_among_held_news_flips_the_tile_when_let_go() {
+    function test_a_new_status_among_held_news_moves_all_the_tile_says_in_one_step_when_let_go() {
         const tile = createTemporaryObject(liveTile, testCase, { held: true });
         const stat = part(tile, "stat");
+        waitForRendering(tile);
         tile.news("peek", () => stat.value = "413");
         tile.news("flip", () => tile.status = "warning");
         tile.held = false;
-        verify(part(tile, "flipRun").running);
-        verify(!part(tile, "peekRun").running);
-        compare(stat.value, "412");
-        seek(tile, "flip", "phase", 0.5);
+        verify(part(tile, "news").leafing);
+        verify(!part(tile, "ghost").visible, "the number does not move on its own");
+        tryCompare(tile, "status", "warning", 500);
         compare(stat.value, "413");
-        compare(tile.status, "warning");
     }
 
-    function test_newer_news_ends_the_running_one_at_once() {
+    function test_news_told_while_other_news_moves_waits_for_its_end_and_then_moves_from_rest() {
         const tile = createTemporaryObject(liveTile, testCase);
         const stat = part(tile, "stat");
+        const news = part(tile, "news");
+        waitForRendering(tile);
+        const steps = Glide.record(part(tile, "peek"), "phase");
         tile.news("flip", () => tile.status = "error");
-        seek(tile, "flip", "phase", 0.25);
+        tryVerify(() => part(tile, "peek").phase > 0.3, 1000);
+        tile.news("flip", () => tile.status = "warning");
         tile.news("peek", () => stat.value = "413");
+        compare(tile.status, "error", "the first one goes on");
+        compare(stat.value, "412");
+        tryCompare(tile, "status", "warning", Tokens.durationModerate * 3);
+        compare(stat.value, "413", "what waited comes in one step");
+        tryCompare(news, "peeking", false, Tokens.durationModerate * 3);
+        const values = steps.map(step => step.value);
+        const falls = values.filter((value, k) => k > 0 && value < values[k - 1]);
+        compare(falls, [0], "it starts over once");
+        compare(values[values.indexOf(0, 1) - 1], 1, "and only from its end");
+    }
+
+    function test_a_newer_number_or_reading_ends_a_peek_at_once_but_a_new_status_waits_for_its_end() {
+        const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
+        const stat = part(tile, "stat");
+        const news = part(tile, "news");
+        waitForRendering(tile);
+        tile.news("peek", () => stat.value = "413");
+        tile.news("peek", () => stat.value = "414");
+        compare(stat.value, "414");
+        tile.news("flip", () => tile.status = "error");
+        tile.news("", () => tile.status = "warning");
+        verify(news.peeking && !news.leafing, "the number moves on");
+        tryVerify(() => news.leafing, Tokens.durationModerate * 3);
+        tryVerify(() => tile.status !== "info", 500);
+        compare(tile.status, "warning", "what waits keeps its order");
+        tryCompare(news, "peeking", false, Tokens.durationModerate * 3);
+        tile.news("peek", () => stat.value = "415");
+        tile.news("", () => stat.value = "416");
+        compare(stat.value, "416");
+        verify(!news.peeking);
+    }
+
+    function test_let_go_or_asked_while_words_leaf_a_tile_catches_up_only_after_them() {
+        const tile = createTemporaryObject(liveTile, testCase);
+        waitForRendering(tile);
+        tile.news("flip", () => tile.status = "error");
+        tile.held = true;
+        tile.news("flip", () => tile.status = "warning");
+        tile.held = false;
+        part(tile, "news").catchUp();
+        tryCompare(tile, "status", "error", 500);
+        verify(part(tile, "news").leafing);
+        tryCompare(tile, "status", "warning", Tokens.durationModerate * 3);
+    }
+
+    function test_a_continuous_reading_told_while_the_words_leaf_loses_neither_the_status_nor_the_motion() {
+        const tile = createTemporaryObject(liveTile, testCase);
+        waitForRendering(tile);
+        tile.news("flip", () => tile.status = "error");
+        tile.news("", () => part(tile, "stat").value = "413");
+        verify(part(tile, "news").leafing, "the words go on");
+        tryCompare(part(tile, "stat"), "value", "413", Tokens.durationModerate * 3);
         compare(tile.status, "error");
-        compare(part(tile, "news").flipAngle, 0);
-        verify(part(tile, "peekRun").running);
+        verify(!part(tile, "news").peeking);
+    }
+
+    function test_a_tile_held_while_its_words_leaf_shows_what_was_told_meanwhile_only_once_let_go() {
+        const tile = createTemporaryObject(liveTile, testCase);
+        waitForRendering(tile);
+        tile.news("flip", () => tile.status = "error");
+        tile.news("flip", () => tile.status = "warning");
+        tile.held = true;
+        tryCompare(part(tile, "news"), "peeking", false, Tokens.durationModerate * 3);
+        compare(tile.status, "error");
+        tile.held = false;
+        tryCompare(tile, "status", "warning", 500);
     }
 
     function test_news_on_several_tiles_at_once_comes_in_reading_order_duration_greet_apart_whatever_order_it_was_told_in() {
@@ -674,19 +821,19 @@ TestCase {
         verify(stray < 0.06, `held for its step, then its whole time, off by ${stray}`);
     }
 
-    function test_a_flip_that_has_turned_a_tick_when_its_step_comes_stands_unturned_again_and_turns_its_whole_time_after_the_step() {
+    function test_a_leaf_that_has_moved_a_tick_when_its_step_comes_stands_again_and_runs_its_whole_time_after_the_step() {
         const ticks = Glide.ticks(testCase);
         const tile = createTemporaryObject(liveTile, testCase, { status: "info" });
         waitForRendering(tile);
         const news = part(tile, "news");
         tile.news("flip", () => tile.status = "error");
-        tryVerify(() => part(tile, "flip").phase > 0, 500, "a tick turned it");
-        const phases = Glide.record(part(tile, "flip"), "phase");
+        tryVerify(() => part(tile, "peek").phase > 0, 500, "a tick moved it");
+        const phases = Glide.record(part(tile, "peek"), "phase");
         const since = Date.now();
         news.waitFor(Tokens.durationGreet);
-        compare(part(tile, "flip").phase, 0, "unturned again");
-        compare(news.flipAngle, 0);
-        tryVerify(() => !part(tile, "flipRun").running, Tokens.durationModerate * 3);
+        compare(part(tile, "peek").phase, 0, "the old words stand again");
+        compare(part(tile, "before").opacity, 1);
+        tryVerify(() => !part(tile, "peekRun").running, Tokens.durationModerate * 3);
         compare(tile.status, "error");
         const curve = heldThenLinear(Tokens.durationGreet);
         const stray = Glide.strayOf([{ steps: phases, from: 0, to: 1 }], curve.whole, curve, since, ticks);
@@ -730,6 +877,7 @@ TestCase {
         Greet.now = () => 1000;
         tellAll([first, second]);
         tryCompare(part(second, "news"), "wait", Tokens.durationGreet);
+        tryCompare(part(second, "news"), "peeking", false, Tokens.durationModerate * 3);
         Greet.now = () => 1000 + 3 * Tokens.durationGreet;
         tellAll([second]);
         compare(part(second, "peekRun").animations[0].duration, 0, "the telling starts with no pause of the last time");
@@ -737,7 +885,7 @@ TestCase {
         compare(part(second, "news").wait, 0, "its step has passed");
     }
 
-    function test_while_it_waits_a_peek_shows_the_old_number_standing_and_a_flip_stands_unturned_changing_only_after() {
+    function test_while_it_waits_news_shows_the_old_number_or_the_old_words_standing() {
         const first = createTemporaryObject(liveTile, testCase, { x: 100, y: 100 });
         const second = createTemporaryObject(liveTile, testCase, { x: 100, y: 300 });
         const third = createTemporaryObject(liveTile, testCase, { x: 100, y: 500, status: "info" });
@@ -752,11 +900,10 @@ TestCase {
         compare(ghost.value, "412");
         compare(part(second, "incoming").opacity, 0, "the new one waits below");
         compare(part(second, "peek").phase, 0);
-        compare(part(third, "news").flipAngle, 0, "unturned");
-        compare(third.status, "info", "unchanged while it waits");
-        tryVerify(() => part(third, "flip").phase > 0, Tokens.durationModerate, "then it turns");
-        compare(third.status, "info", "the change comes halfway through the turn, not before");
-        tryCompare(third, "status", "error", Tokens.durationModerate * 3);
+        compare(part(third, "before").opacity, 1, "the old words stand");
+        compare(part(third, "incoming").opacity, 0, "the new ones wait below");
+        tryCompare(third, "status", "error", 500);
+        compare(part(third, "peek").phase, 0, "the status itself does not wait for the step");
     }
 
     function test_under_reduced_motion_news_on_several_tiles_comes_at_once() {
@@ -787,7 +934,7 @@ TestCase {
         verify(!part(tile, "ghost").visible);
         tile.news("flip", () => tile.status = "error");
         compare(tile.status, "error");
-        compare(part(tile, "news").flipAngle, 0);
+        compare(part(tile, "before"), null);
         spark.stale = true;
         compare(spark.opacity, 0.35);
     }
@@ -799,7 +946,7 @@ TestCase {
         for (const k of [0, 0.25, 0.5, 0.75])
             list.push([`peek ${k}`, peeking(k)]);
         for (const k of [0.25, 0.45, 0.55, 0.75])
-            list.push([`flip ${k}`, flipping(k)]);
+            list.push([`status ${k}`, leafing(k)]);
         list.push(["morph 0.5", (tile, stat, spark) => {
                     spark.values = [9, 6, 8, 4, 5, 3];
                     seek(spark, "morph", "progress", 0.5);
@@ -830,11 +977,11 @@ TestCase {
         };
     }
 
-    function flipping(phase) {
+    function leafing(phase) {
         return tile => {
             tile.news("flip", () => tile.status = "error");
-            wait(0);
-            seek(tile, "flip", "phase", phase);
+            tryCompare(tile, "status", "error");
+            seek(tile, "peek", "phase", phase);
         };
     }
 

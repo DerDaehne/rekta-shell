@@ -379,53 +379,64 @@ TestCase {
         compare(findChild(control, "peekRun").animations[0].duration, 0, "no pause of the last time before its motion");
     }
 
-    // Holds the way the face of `control` has begun, away or back, and sets it `share` of the way along its time.
-    function faceAt(control: Item, share: real): var {
-        const run = findChild(control, "giveWayRun");
-        verify(run.running, `${control.objectName}'s face moves`);
-        compare(run.easing.type, Easing.Linear, "its phase runs evenly in time");
-        run.pause();
-        findChild(control, "giveWay").phase = share;
-        return findChild(control, "face");
+    // Where the face of `control` stands: how far above or below its place, and how much of it shows.
+    function checkFace(control: Item, lift: real, message: string) {
+        const face = findChild(control, "face");
+        fuzzyCompare(face.transform[0].y, 0.4 * face.lineHeight * lift, 0.001, `${message}: its place`);
+        fuzzyCompare(face.opacity, 1 - Math.abs(lift), 0.001, `${message}: how much shows`);
+    }
+
+    // The steps of the face's way that `turn` starts, held against its curve and its time.
+    function strayOfWay(control: Item, turn: var, from: real, to: real, time: real, curve: easingCurve): real {
+        const ticks = Glide.ticks(testCase);
+        const steps = Glide.record(findChild(control, "giveWay"), "lift");
+        const since = Date.now();
+        turn();
+        tryVerify(() => !findChild(control, "giveWayRun").running, 2000);
+        return Glide.strayOf([{ steps, from, to }], time, curve, since, ticks);
     }
 
     function test_away_the_face_leaves_upwards_as_the_old_count_of_a_peek_does_and_the_width_stays() {
         Prefs.motion = "on";
         const control = createTemporaryObject(buttonComponent, testCase, { count: 3 });
+        waitForRendering(control);
         const width = control.width;
-        control.away = true;
-        compare(findChild(control, "giveWayRun").duration, Geometry.peekOutShare * Tokens.durationModerate);
-        for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-            const face = faceAt(control, share);
-            const gone = easeOut.valueForProgress(share);
-            compare(face.lineHeight, Geometry.appBarGlyph, "the line of a glyph and a word");
-            fuzzyCompare(face.transform[0].y, -Tokens.peekTravel * face.lineHeight * gone, 0.001, `up at ${share}`);
-            fuzzyCompare(face.opacity, 1 - gone, 0.001, `fading at ${share}`);
-            compare(face.transform[1].angle, 0, "it does not turn on its way out");
-        }
+        const stray = strayOfWay(control, () => control.away = true, 0, -1, 0.6 * Tokens.durationModerate, easeOut);
+        verify(stray < 0.08, `off by ${stray}`);
+        checkFace(control, -1, "gone");
+        compare(findChild(control, "face").lineHeight, Geometry.appBarGlyph, "the line of a glyph and a word");
         compare(control.width, width);
         compare(findChild(control, "box").width, width);
     }
 
-    function test_back_the_face_comes_with_the_second_half_of_a_flip() {
+    function test_back_the_face_rises_from_below_as_the_new_count_of_a_peek_does() {
         Prefs.motion = "on";
         const control = createTemporaryObject(buttonComponent, testCase, { count: 3 });
+        waitForRendering(control);
         control.away = true;
         findChild(control, "giveWayRun").complete();
+        const stray = strayOfWay(control, () => {
+            control.away = false;
+            checkFace(control, 1, "it starts below, unseen");
+        }, 1, 0, 0.8 * Tokens.durationModerate, easeIn);
+        verify(stray < 0.08, `off by ${stray}`);
+        checkFace(control, 0, "back in its place");
+    }
+
+    function test_turned_round_midway_the_face_goes_on_from_where_it_stands() {
+        Prefs.motion = "on";
+        const control = createTemporaryObject(buttonComponent, testCase, { count: 3 });
+        const giveWay = findChild(control, "giveWay");
+        control.away = true;
+        tryVerify(() => giveWay.lift < -0.2, 1000);
+        const seen = giveWay.lift;
+        verify(seen > -1, "still in sight");
         control.away = false;
-        compare(findChild(control, "giveWayRun").duration, Tokens.durationModerate / 2);
-        for (const share of [0, 0.25, 0.5, 0.75, 1]) {
-            const face = faceAt(control, share);
-            const turn = face.transform[1];
-            fuzzyCompare(turn.angle, Tokens.flipAngle * (1 - easeIn.valueForProgress(share)), 0.001, `turning at ${share}`);
-            compare(face.opacity, 1, "it turns in whole");
-            compare(face.transform[0].y, 0);
-            compare(turn.axis.x, 1, "about the horizontal axis");
-            compare(turn.axis.y, 0);
-            compare(turn.origin.y, face.height / 2, "through the middle of the face");
-            compare(turn.distanceToPlane, Tokens.turnstilePerspective);
-        }
-        compare(findChild(control, "face").transform[1].angle, 0);
+        checkFace(control, seen, "no jump as it turns round");
+        const steps = Glide.record(giveWay, "lift");
+        tryVerify(() => !findChild(control, "giveWayRun").running, 2000);
+        verify(steps.every(step => step.value >= seen && step.value <= 0), "straight back into its place");
+        compare(giveWay.lift, 0);
     }
 
     function test_away_a_control_takes_no_press_and_back_it_does_again() {
@@ -449,7 +460,7 @@ TestCase {
         verify(!findChild(control, "peekRun").running);
         verify(!findChild(control, "ghost").visible);
         control.away = false;
-        compare(findChild(control, "count").text, " 10", "the new count turns in with the face");
+        compare(findChild(control, "count").text, " 10", "the new count comes in with the face");
         compare(findChild(control, "count").opacity, 1);
         compare(control.Accessible.name, "back 10");
     }
@@ -462,8 +473,7 @@ TestCase {
         verify(!findChild(control, "giveWayRun").running);
         compare(face.opacity, 0);
         control.away = false;
-        compare(face.opacity, 1);
-        compare(face.transform[1].angle, 0);
+        checkFace(control, 0, "back");
     }
 
     function test_hover_and_press_lay_the_hover_colour_under_the_control() {

@@ -2404,17 +2404,19 @@ TestCase {
         tryCompare(tile, "status", "error");
     }
 
-    function test_a_new_knapp_turns_the_akku_tile_over_and_changes_it_at_the_half_of_the_turn() {
+    function test_a_new_knapp_moves_what_the_akku_tile_says_and_its_end_does_too() {
         Prefs.motion = "on";
         giveBattery(controls, { percentage: 20, warningLevel: 2 });
         showSettled(0);
         const tile = control("batteryTile");
+        const news = findChild(tile, "news");
         giveBattery(controls, { percentage: 9, warningLevel: 3 });
-        compare(tile.status, "", "a new status is no continuous reading: it comes at the half of the flip");
-        tryCompare(tile, "status", "error");
+        verify(news.leafing, "a new status is no continuous reading");
+        tryCompare(tile, "status", "error", 500);
+        tryCompare(news, "peeking", false, 2000);
         giveBattery(controls, { percentage: 30, warningLevel: 1 });
-        compare(tile.status, "error", "a status that goes turns the tile over too");
-        tryCompare(tile, "status", "");
+        verify(news.leafing, "a status that goes is news too");
+        tryCompare(tile, "status", "", 500);
     }
 
     // UPower makes its DisplayDevice the UPS whenever one is present, on a laptop too: that is no battery of this machine.
@@ -6484,13 +6486,13 @@ TestCase {
         verify(ton.activeFocus, "the focus on the tile at once");
         verify(growth.running && growth.item === ton, "the tile grows back");
         const fill = findChild(ton, "fill");
-        const glyph = findChild(ton, "glyph");
+        const face = findChild(ton, "face");
         verifyStart(growth, ton, grid, levelBox, Tokens.color.bg, "on the level's box, in the ground");
-        verify(glyph.opacity === 0 && ton.contentOpacity === 0, "its icon and words hidden");
+        verify(face.opacity === 0 && ton.contentOpacity === 0, "its icon and words hidden");
         verify(Array.from(grid.children).every(tile => tile === ton || tile.z < ton.z), "over the other tiles");
         verify(ton.transform.length === 2 && ton.transform[0] === growth.size && ton.transform[1] === growth.shift, "its press aside while it grows");
         const scales = Glide.record(growth.size, "yScale");
-        const frames = recordGrowth(growth, ton, grid, fill, glyph);
+        const frames = recordGrowth(growth, ton, grid, fill, face);
         const covered = [];
         growth.elapsedChanged.connect(() => covered.push({ at: shownBox(dark, scene), contentY: scroller.contentY }));
         tryVerify(() => !growth.running, Tokens.durationModerate * 4);

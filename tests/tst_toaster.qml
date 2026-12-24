@@ -1176,7 +1176,7 @@ TestCase {
         return !toast.waiting && !findChild(toast, "passage").arriving && toast.entry === 1;
     }
 
-    function test_a_notification_s_toast_comes_in_once_its_count_is_turn_overlap_through_its_way_out() {
+    function test_a_notification_s_toast_comes_in_as_the_new_part_of_a_tile_s_news_does_while_its_count_leaves() {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { title: "anna", notification: true });
@@ -1186,13 +1186,14 @@ TestCase {
         verify(toast.waiting, "the toast waits for it");
         const handOver = findChild(region, "handOver");
         verify(handOver.running);
-        fuzzyCompare(handOver.interval, Tokens.turnOverlap * out.duration, 1);
+        compare(out.duration, 240, "0.6 of duration-moderate");
+        compare(handOver.interval, 80, "0.2 of duration-moderate");
         tryVerify(() => !toast.waiting, 1000);
         verify(findChild(toast, "passage").arriving, "then it rises");
         verify(count.away, "and the count stays away while it comes in");
     }
 
-    function test_the_count_comes_back_with_the_second_half_of_a_flip_once_its_notification_s_toast_has_come_in() {
+    function test_the_count_rises_back_once_its_notification_s_toast_has_come_in() {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { title: "anna", notification: true });
@@ -1201,8 +1202,8 @@ TestCase {
         tryVerify(() => arrived(toast), 1000);
         verify(!count.away, "back as soon as the toast stands");
         const back = findChild(count, "giveWayRun");
-        verify(back.running, "it flips back");
-        compare(back.duration, Tokens.durationModerate / 2);
+        verify(back.running, "it rises back");
+        compare(back.duration, 320, "0.8 of duration-moderate");
         compare(region.open, toast, "the toast still stands");
         compare(toast.y, restingY(toast), "above the count");
         compare(findChild(count, "count").text, " 3", "with the current number");
@@ -1343,7 +1344,7 @@ TestCase {
         }
     }
 
-    function test_a_notification_s_toast_dismissed_while_it_comes_in_hands_the_count_back_turn_overlap_into_its_way_down() {
+    function test_a_notification_s_toast_dismissed_while_it_comes_in_hands_the_count_back_a_third_into_its_way_down() {
         Prefs.motion = "on";
         const { toaster: region, count } = makeCountScene({});
         const toast = region.show("lunch at noon?", { notification: true });
@@ -1354,7 +1355,7 @@ TestCase {
         verify(count.away, "still away as the toast starts down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        compare(countBack.interval, 90, "turn-overlap into its way down, 0.75 × 0.8 × 150ms");
+        compare(countBack.interval, 40, "a third into its way down, 0.2 / 0.6 × 0.8 × 150ms");
         tryVerify(() => !count.away, 1000);
         verify(findChild(count, "giveWayRun").running, "it comes back");
     }
@@ -1373,8 +1374,8 @@ TestCase {
         verify(count.away, "still away while the first goes down");
         const countBack = findChild(region, "countBack");
         verify(countBack.running);
-        fuzzyCompare(countBack.interval, Tokens.turnOverlap * 0.8 * Tokens.durationQuick, 1);
-        tryVerify(() => !count.away, 1000, "it comes back turn-overlap into that way");
+        compare(countBack.interval, 40);
+        tryVerify(() => !count.away, 1000, "it comes back a third into that way");
     }
 
     // A notification's toast stands, the next replaces it, and that one ends while it waits for the first to go down.
@@ -1702,7 +1703,7 @@ TestCase {
         const giveWay = findChild(count, "giveWayRun");
         if (moment === 1) {
             giveWay.pause();
-            findChild(count, "giveWay").phase = 0.5;
+            findChild(count, "giveWay").lift = -0.5;
             return;
         }
         giveWay.complete();
@@ -1717,7 +1718,7 @@ TestCase {
         passage.complete();
         if (moment === 3) {
             giveWay.pause();
-            findChild(count, "giveWay").phase = 0.5;
+            findChild(count, "giveWay").lift = 0.5;
             return;
         }
         giveWay.complete();

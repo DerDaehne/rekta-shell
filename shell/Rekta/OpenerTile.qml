@@ -20,11 +20,10 @@ Tile {
 
     Icon {
         objectName: "glyph"
-        parent: tile
+        parent: tile.face
         x: Geometry.tilePadding
         y: Geometry.tilePadding
         size: Tokens.tileIcon
-        opacity: tile.contentOpacity
         name: tile.glyph
     }
 

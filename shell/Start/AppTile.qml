@@ -60,23 +60,21 @@ Tile {
     // About a third of the tile's height, at its padding (tiles.md:150–153; rekta.css:259–260).
     PictureIcon {
         objectName: "icon"
-        parent: tile
+        parent: tile.face
         x: Geometry.tilePadding
         y: Geometry.tilePadding
         width: tile.rows > 1 ? Tokens.tileIconLarge : Tokens.tileIcon
         height: width
-        opacity: tile.contentOpacity
         source: tile.icon
         visible: tile.glyph === ""
     }
 
     Icon {
         objectName: "glyph"
-        parent: tile
+        parent: tile.face
         x: Geometry.tilePadding
         y: Geometry.tilePadding
         size: tile.rows > 1 ? Tokens.tileIconLarge : Tokens.tileIcon
-        opacity: tile.contentOpacity
         name: tile.glyph
         visible: tile.glyph !== ""
     }
@@ -86,11 +84,10 @@ Tile {
         id: count
 
         objectName: "count"
-        parent: tile
+        parent: tile.face
         x: tile.width - Geometry.tilePadding - width
         y: Geometry.tilePadding
         visible: tile.shown > 0
-        opacity: tile.contentOpacity
         text: String(tile.shown)
         font.pixelSize: Tokens.fontSizeM
         font.weight: Tokens.fontWeightMedium
@@ -105,12 +102,11 @@ Tile {
         id: lineText
 
         objectName: "line"
-        parent: tile
+        parent: tile.face
         x: Geometry.tilePadding
         y: tile.height - Geometry.tilePadding - nameRow.height - Tokens.spaceS - height
         width: tile.width - 2 * Geometry.tilePadding
         visible: tile.columns >= 2 && text !== ""
-        opacity: tile.contentOpacity
         text: tile.shownLine
         lineHeightFactor: Tokens.lineHeightCompact
         maximumLineCount: Geometry.launchLineCount

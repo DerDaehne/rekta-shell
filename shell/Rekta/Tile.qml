@@ -53,8 +53,9 @@ Item {
     readonly property real tiltY: Tokens.reducedMotion ? 0 : pressX * sink * Tokens.tileTilt
     readonly property real pressScale: 1 - sink * (1 - Tokens.tilePressScale)
     default property alias content: column.data
-    // How much of its content shows, its fill aside: Presence hides it while a resized tile scales. Parts a tile places
-    // itself take it too.
+    // Everything the tile says, its fill aside: news of a new status moves it. Parts a tile places itself go in here.
+    readonly property alias face: words
+    // How much of its face shows: Presence hides it while a resized tile scales.
     property real contentOpacity: 1
     // Its fill, the colour of its status, turning to a new one over duration-short.
     property color fillColor: {
@@ -109,7 +110,7 @@ Item {
     }
 
     // Live tile news: kind "peek" for a new number, "flip" for a new status, "" for a continuous reading; change()
-    // makes the change at the moment the motion needs it.
+    // makes the change, for a new status with the next frame.
     function news(kind: string, change: var) {
         liveNews.tell(kind, change);
     }
@@ -133,7 +134,7 @@ Item {
     implicitWidth: columns * Tokens.tileUnit + (columns - 1) * Tokens.spaceS
     implicitHeight: rows * Tokens.tileUnit + (rows - 1) * Tokens.spaceS
     opacity: buildIn.fade
-    // A peek's old number leaves through the tile's edge.
+    // What news replaces leaves through the tile's edge.
     clip: liveNews.peeking
     activeFocusOnTab: opens
     Accessible.role: opens ? Accessible.Button : Accessible.Grouping
@@ -149,7 +150,7 @@ Item {
     transform: Matrix4x4 {
         matrix: {
             const rad = Math.PI / 180;
-            const ax = (tile.tiltX + liveNews.flipAngle) * rad;
+            const ax = tile.tiltX * rad;
             const ay = tile.tiltY * rad;
             const s = tile.pressScale;
             const cx = tile.width / 2;
@@ -203,15 +204,37 @@ Item {
         }
     }
 
-    Column {
-        id: column
+    Item {
+        id: words
 
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: Geometry.tilePadding
-        spacing: Tokens.spaceS
+        objectName: "face"
+        anchors.fill: parent
         opacity: tile.contentOpacity
+
+        Column {
+            id: column
+
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: Geometry.tilePadding
+            spacing: Tokens.spaceS
+        }
+
+        Text {
+            objectName: "word"
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.topMargin: Geometry.tileWordTop
+            anchors.rightMargin: Geometry.tileWordRight
+            visible: text !== ""
+            text: tile.word
+            font.family: Tokens.fontSans
+            font.features: Typeface.features
+            font.pixelSize: Tokens.fontSizeXs
+            font.weight: Tokens.fontWeightSemibold
+            color: Tokens.color.textPrimary
+        }
     }
 
     TileNews {
@@ -219,25 +242,10 @@ Item {
 
         objectName: "news"
         anchors.fill: parent
-        content: column
+        opacity: tile.contentOpacity
+        content: words
         marked: tile.peekPart
         held: tile.held
-    }
-
-    Text {
-        objectName: "word"
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: Geometry.tileWordTop
-        anchors.rightMargin: Geometry.tileWordRight
-        visible: text !== ""
-        opacity: tile.contentOpacity
-        text: tile.word
-        font.family: Tokens.fontSans
-        font.features: Typeface.features
-        font.pixelSize: Tokens.fontSizeXs
-        font.weight: Tokens.fontWeightSemibold
-        color: Tokens.color.textPrimary
     }
 
     // On a fill the ring sits inside in the text colour (rekta.css:177).

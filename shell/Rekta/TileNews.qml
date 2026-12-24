@@ -1,14 +1,18 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 
-// Live tile news (motion.md, "Live tile news"; rekta.js tileUpdate(), :5118–5146), over duration-moderate. A peek, for a
-// new number: the part that peeks as it was leaves upwards over 0.6 × that while the new one rises from below over 0.8 ×,
-// after 0.2 ×. A flip, for a new status: the tile turns away around its horizontal axis over the first half, changes, and
-// turns back. A continuous reading is no news and changes in place. While held, news waits, and comes in one step when
-// the tile is let go (live.md, "Holding still"). News on several tiles at once comes one after another (Greet).
+// Live tile news (motion.md, "Live tile news"; rekta.js tileUpdate(), :5118–5165), over duration-moderate. A peek, for a
+// new number: the part that peeks as it was leaves upwards while the new one rises from below (Peek). A flip, as Rekta
+// still names it, for a new status: everything the tile says peeks that way together, and the tile itself stands. A
+// continuous reading is no news and changes in place. While held, news waits, and comes in one step when the tile is let
+// go (live.md, "Holding still"); so does news told while a flip moves. News on several tiles at once comes one after
+// another (Greet).
 Item {
     id: news
 
-    // The tile's content; its first visible stat is what a peek moves, unless the tile marks a part.
+    // Everything the tile says, which a flip moves; its first visible stat is what a peek moves, unless the tile marks a
+    // part.
     required property Item content
     // The part the tile marks to peek (rekta.js:5127), a count.
     property TextRole marked: null
@@ -16,20 +20,23 @@ Item {
     // How long the news waits for its step among the tiles with news at once, in ms.
     property real wait: 0
     readonly property bool peeking: peek.target !== null
-    // How far the flip has turned the tile around its horizontal axis, in degrees (as CSS rotateX).
-    readonly property real flipAngle: flip.phase < 0.5 ? -Tokens.flipAngle * easeOut.valueForProgress(flip.phase * 2) : Tokens.flipAngle * (1 - easeIn.valueForProgress(flip.phase * 2 - 1))
-    readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
-    readonly property easingCurve easeIn: ({ type: Easing.Bezier, bezierCurve: Tokens.easeIn })
+    // All of the content moves, for a new status.
+    readonly property bool leafing: peeking && peek.target === content
     property var waiting: []
 
-    // kind: "peek" (a new number), "flip" (a new status) or "" (a continuous reading). A newer piece of news ends the
-    // one still running at once. Under reduced motion duration-moderate is 0, so the change comes at once.
+    // kind: "peek" (a new number), "flip" (a new status) or "" (a continuous reading). A newer number or reading ends a
+    // peek still running at once. Under reduced motion duration-moderate is 0, so the change comes at once.
     function tell(kind: string, change: var) {
-        if (held) {
+        if (held || waiting.length > 0 || hasToWait(kind)) {
             waiting.push({ kind, change });
             return;
         }
         show(kind, change);
+    }
+
+    // A flip runs to its end, and starts only from a tile at rest: all of the tile would jump otherwise.
+    function hasToWait(kind: string): bool {
+        return leafing || (peeking && kind === "flip");
     }
 
     function show(kind: string, change: var) {
@@ -40,7 +47,7 @@ Item {
             return;
         }
         if (kind === "flip")
-            startFlip(change);
+            startLeaf(change);
         else
             startPeek(change);
     }
@@ -53,17 +60,12 @@ Item {
         if (peekRun.running) {
             peek.phase = 0;
             peekRun.restart();
-        } else if (flipRun.running) {
-            flip.phase = 0;
-            flipRun.restart();
         }
     }
 
     function finish() {
         peekRun.stop();
         peek.target = null;
-        flipRun.stop();
-        flip.phase = 1;
     }
 
     // The first visible stat in the content, also one that a row or box inside it holds.
@@ -127,37 +129,46 @@ Item {
         Greet.join(news);
     }
 
-    function startFlip(change: var) {
-        flip.change = change;
-        flip.phase = 0;
-        flipRun.restart();
+    // Out of sight no frame would take the picture, and nobody would see the news.
+    function startLeaf(change: var) {
+        if (!visible || !Window.window?.visible || Tokens.durationModerate === 0) {
+            change();
+            return;
+        }
+        peek.phase = 0;
+        peek.change = change;
+        peek.at = peek.to = content.mapToItem(news, 0, 0);
+        peek.target = content;
+        peekRun.restart();
         Greet.join(news);
     }
 
-    function turnOver() {
-        const change = flip.change;
-        flip.change = null;
+    function applyChange() {
+        const change = peek.change;
+        peek.change = null;
         if (change)
             change();
     }
 
-    // A held tile catches up in one step, once let go or when asked (live.md, "Holding still"); a new status among the
-    // waiting news turns it over, as rekta-core's tile does (core/src/declare.c:667).
+    // What waited comes in one step, once let go or when asked (live.md, "Holding still"); a new status among it moves
+    // all the tile says, as in rekta-core's tile (core/src/declare.c:667).
     function catchUp() {
-        if (waiting.length === 0)
-            return;
         const list = waiting;
-        waiting = [];
         const kind = list.some(w => w.kind === "flip") ? "flip" : list.some(w => w.kind === "peek") ? "peek" : "";
+        if (list.length === 0 || hasToWait(kind))
+            return;
+        waiting = [];
         show(kind, () => list.forEach(w => w.change()));
     }
 
-    onHeldChanged: {
+    function catchUpUnlessHeld() {
         if (!held)
             catchUp();
     }
 
-    QtObject {
+    onHeldChanged: catchUpUnlessHeld()
+
+    Peek {
         id: peek
 
         objectName: "peek"
@@ -167,10 +178,14 @@ Item {
         // trailing edge moves when it gains or loses a digit.
         property point at
         property point to
-        // 0 to 1 over duration-moderate, linear; each part eases its own share of it.
-        property real phase: 1
-        readonly property real leaving: news.easeOut.valueForProgress(Math.min(1, phase / Geometry.peekOutShare))
-        readonly property real rising: news.easeIn.valueForProgress(Math.max(0, (phase - Geometry.peekInDelay) / Geometry.peekInShare))
+        // The change of a new status, until the picture of the tile before it is taken.
+        property var change: null
+
+        // Should no frame take the picture, the change still comes before the new content shows.
+        onPhaseChanged: {
+            if (phase >= Geometry.peekInDelay)
+                news.applyChange();
+        }
     }
 
     // The wait before the peek, then the peek itself; its duration is the peek's own.
@@ -180,7 +195,10 @@ Item {
         readonly property alias duration: peekMotion.duration
 
         objectName: "peekRun"
-        onFinished: peek.target = null
+        onFinished: {
+            peek.target = null;
+            news.catchUpUnlessHeld();
+        }
 
         PauseAnimation {
             duration: news.wait
@@ -215,7 +233,7 @@ Item {
         id: markedGhost
 
         objectName: "markedGhost"
-        visible: news.peeking && !peek.ofStat
+        visible: news.peeking && !peek.ofStat && !news.leafing
         x: peek.at.x
         y: peek.at.y
         opacity: 1 - peek.leaving
@@ -238,38 +256,21 @@ Item {
         opacity: peek.rising
     }
 
-    QtObject {
-        id: flip
+    // What the tile said before a new status, leaving as a picture that lives only while it moves.
+    Loader {
+        active: news.leafing
 
-        objectName: "flip"
-        property var change: null
-        // 0 to 1 over duration-moderate, linear; the change comes halfway, with the tile edge on.
-        property real phase: 1
-
-        onPhaseChanged: {
-            if (phase >= 0.5)
-                news.turnOver();
-        }
-    }
-
-    SequentialAnimation {
-        id: flipRun
-
-        readonly property alias duration: flipMotion.duration
-
-        objectName: "flipRun"
-
-        PauseAnimation {
-            duration: news.wait
-        }
-        NumberAnimation {
-            id: flipMotion
-
-            target: flip
-            property: "phase"
-            from: 0
-            to: 1
-            duration: Tokens.durationModerate
+        sourceComponent: ShaderEffectSource {
+            objectName: "before"
+            live: false
+            sourceItem: news.content
+            width: news.content.width
+            height: news.content.height
+            x: peek.at.x
+            y: peek.at.y - Tokens.peekTravel * height * peek.leaving
+            opacity: 1 - peek.leaving
+            // It may be told while the frame is still being drawn, when nothing may change.
+            onScheduledUpdateCompleted: Qt.callLater(news.applyChange)
         }
     }
 }

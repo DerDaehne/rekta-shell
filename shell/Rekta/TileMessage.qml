@@ -9,7 +9,7 @@ Column {
     property string text
     property string kicker
     property string facts
-    readonly property bool wide: ((parent?.parent ?? null) as Tile)?.columns >= 2
+    readonly property bool wide: ((parent?.parent?.parent ?? null) as Tile)?.columns >= 2
 
     width: parent ? parent.width : 0
     spacing: Tokens.spaceS

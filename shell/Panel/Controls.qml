@@ -720,7 +720,7 @@ Item {
             visible: controls.battery.exists
             glyph: "battery"
             name: "akku"
-            // "knapp" is the product's own word for the state, on the error colour (colour.md:485–487); a new one turns the tile over.
+            // "knapp" is the product's own word for the state, on the error colour (colour.md:485–487); it comes and goes as news.
             property bool lowShown: false
             status: lowShown ? "error" : ""
             word: lowShown ? "knapp" : ""

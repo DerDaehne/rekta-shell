@@ -17,7 +17,7 @@ Item {
     property bool stale: false
     // False for a line that stands from the start, as a finished item's does (`.rk-spark--static`).
     property bool drawsIn: true
-    readonly property Tile tile: (parent?.parent ?? null) as Tile
+    readonly property Tile tile: (parent?.parent?.parent ?? null) as Tile
     // How its place arrives, as Tile.arrival; in a tile, the tile's.
     property string arrival: tile ? tile.arrival : ""
     readonly property var drawnPoints: onScreen(between(morph.from, morph.to, morph.progress)).map(p => Qt.point(p.x, p.y))

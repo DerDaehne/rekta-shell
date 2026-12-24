@@ -12,7 +12,7 @@ import QtQuick
 // deviation: an undo toast shows no seconds figure, only the running-out line (see Toast.qml).
 //
 // A notification's toast comes from its count: the count gives way (`countAway`), the toast comes in once the count is
-// turn-overlap through its way out (motion.md:146, the place change's hand-over; rekta.js:638), and the count comes back
+// as far on its way out as the old part of a tile's news is when the new one sets out (motion.md:421), and the count comes back
 // as soon as the toast has come in, so that it stays in reach while the toast stands. The toast leaves over the count,
 // and a notification's toast that follows one still in sight comes in without the count giving way again. It came from
 // another program, so it glides whole from the bottom edge and back without a fade (states.md:128–132; motion.md:166;
@@ -52,8 +52,10 @@ Item {
     property bool hangsFromTop: false
     // While a notification's toast waits or comes in: the count gives way. Set here only.
     property bool countAway: false
-    // The count leaves as the old count of a peek does; a notification's toast comes in turn-overlap into that way.
-    readonly property int countGoes: Math.round(Tokens.turnOverlap * Geometry.peekOutShare * Tokens.durationModerate)
+    // How much of its way out the old part of a tile's news has behind it when the new one sets out: the count and a
+    // notification's toast hand over alike.
+    readonly property real handOverShare: Geometry.peekInDelay / Geometry.peekOutShare
+    readonly property int countGoes: Math.round(handOverShare * Geometry.peekOutShare * Tokens.durationModerate)
     property var removeKeyLayers: []
 
     function now(): double {
@@ -127,12 +129,12 @@ Item {
     }
 
     // A toast that began to leave over `way` ms has ended, and its end may have shown the next toast. A notification's
-    // that had not come in yet hands its count back turn-overlap into that way; one that never rose leaves it to the toast
+    // that had not come in yet hands its count back handOverShare into that way; one that never rose leaves it to the toast
     // still on its way down.
     function handCountBack(toast: Toast, way: int) {
         if (!toast.notification || !countAway || (way === 0 && countBack.running))
             return;
-        countBack.interval = Math.round(Tokens.turnOverlap * way);
+        countBack.interval = Math.round(handOverShare * way);
         if (countBack.interval > 0)
             countBack.restart();
         else
@@ -145,7 +147,7 @@ Item {
         beginNext();
     }
 
-    // The count starts to give way; a notification's toast waits until it is turn-overlap through.
+    // The count starts to give way; a notification's toast waits until it is handOverShare through.
     function giveWay() {
         if (countAway)
             return;
