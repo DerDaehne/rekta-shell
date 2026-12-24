@@ -20,7 +20,7 @@ Item {
     property bool beside: true
     // Without its picture only the sentence is left.
     property bool pictured: true
-    readonly property alias thought: thought
+    readonly property alias thought: stageWords
 
     readonly property int place: app.shownPlace
     readonly property string scene: ["windows", "start", "panel", "windows", "windows"][place]
@@ -66,7 +66,7 @@ Item {
     implicitHeight: words.y + wordsHeight
     enabled: false
     Accessible.role: Accessible.Graphic
-    Accessible.name: `So sieht es aus: ${thought.name}, ${thought.word}.`
+    Accessible.name: `So sieht es aus: ${stage.thought.name}, ${stage.thought.word}.`
     onSceneChanged: play = ""
     onEscapeDoesChanged: playEscape()
     Component.onCompleted: opened = true
@@ -90,7 +90,7 @@ Item {
     }
 
     StageWords {
-        id: thought
+        id: stageWords
 
         app: stage.app
         tiling: tilingState
@@ -211,7 +211,7 @@ Item {
             objectName: "kicker"
             width: parent.width
             visible: stage.pictured
-            text: thought.preset === "" ? thought.name : `${thought.name} · vorgabe: ${thought.preset}`
+            text: stage.thought.preset === "" ? stage.thought.name : `${stage.thought.name} · vorgabe: ${stage.thought.preset}`
         }
         Title {
             id: word
@@ -222,14 +222,14 @@ Item {
             font.pixelSize: Tokens.fluid(stage.beside ? Tokens.fontSizeTitle : Tokens.fontSizeLead, placeWidth)
             font.weight: Tokens.fontWeightLight
             visible: stage.pictured
-            text: thought.word
+            text: stage.thought.word
         }
         Body {
             id: sentence
 
             objectName: "sentence"
             width: parent.width
-            text: thought.sentence
+            text: stage.thought.sentence
         }
     }
 }

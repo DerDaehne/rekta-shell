@@ -980,7 +980,7 @@ FocusScope {
         side: place?.side ?? "above"
     }
 
-    // Only a pointer that moves explains: one at rest does not when the page scrolls beneath it.
+    // Only a pointer that moves, or a finger that lands, explains: a pointer at rest does not when the page scrolls beneath it.
     HoverHandler {
         property point last
 
@@ -992,7 +992,5 @@ FocusScope {
         }
     }
 
-    InputWatch {
-        onPressed: at => view.explainAt(at)
-    }
+    InputWatch {}
 }

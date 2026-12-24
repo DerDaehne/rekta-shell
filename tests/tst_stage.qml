@@ -219,7 +219,7 @@ TestCase {
             { tag: "contrast", place: 0, text: '{"contrast":"more"}', words: ["mehr kontrast", "an"] },
             { tag: "transparency", place: 0, text: '{"transparency":"reduce"}', words: ["weniger transparenz", "an"] },
             { tag: "density", place: 0, text: '{"density":"comfortable"}', words: ["abstände", "bequem"] },
-            { tag: "escape", place: 1, text: '{"searchEscape":"back"}', words: ["escape in der suche", "leert die suche, zurück zum ort davor"] },
+            { tag: "escape", place: 1, text: '{"searchEscape":"back"}', words: ["escape in der suche", "zurück zum ort davor"] },
             { tag: "recent", place: 1, text: '{"showRecent":false}', words: ["zuletzt zeigen", "aus"] },
             { tag: "panel", place: 2, text: '{"panelWide":["battery"]}', words: ["kacheln im seitenpanel", "1 breit"] },
             { tag: "tiling", place: 3, text: '{"tiling":"off"}', words: ["fenster kacheln", "aus"] },
@@ -673,7 +673,7 @@ TestCase {
     }
 
     function test_the_picture_stays_as_large_whatever_setting_is_told_data() {
-        return [{ tag: "beside", width: 900, height: 700 }, { tag: "above", width: 560, height: 900 }];
+        return [{ tag: "beside", width: 900, height: 500 }, { tag: "above", width: 400, height: 620 }];
     }
 
     function test_the_picture_stays_as_large_whatever_setting_is_told(data) {
@@ -683,9 +683,11 @@ TestCase {
         host.app.userText = '{"background":"solid","theme":"system"}';
         for (let place = 0; place < view.places.length; place++) {
             show(place);
+            waitForItemPolished(part("words"));
             const height = part("wideScreen").height;
             for (const setting of stage.thought.told[place]) {
                 stage.thought.tellOf(setting);
+                waitForItemPolished(part("words"));
                 compare(part("wideScreen").height, height, setting);
             }
         }

@@ -1633,14 +1633,21 @@ TestCase {
     function test_a_page_scrolled_under_a_resting_pointer_leaves_the_words_to_the_focus() {
         host.height = 560;
         waitForRendering(view);
-        const theme = control("theme");
-        mouseMove(theme, 10, 10);
-        compare(kicker(), "thema");
-        control("density").forceActiveFocus(Qt.TabFocusReason);
-        verify(findChild(view, "scroll-0").contentY > 0, "premise: the focus scrolled the page");
+        const scroller = findChild(view, "scroll-0");
+        const density = control("density");
+        const transparency = settingOf(control("transparency"));
+        density.forceActiveFocus(Qt.TabFocusReason);
+        const scrolled = scroller.contentY;
+        verify(scrolled > 0, "premise: the focus scrolls the page");
+        const rest = transparency.mapToItem(view, 10, 10);
+        pivot().forceActiveFocus(Qt.TabFocusReason);
+        scroller.contentY = 0;
+        mouseMove(view, rest.x, rest.y);
+        density.forceActiveFocus(Qt.TabFocusReason);
+        compare(scroller.contentY, scrolled);
         waitForRendering(view);
         wait(50);
-        compare(kicker(), "abstände");
+        compare(kicker(), "abstände", "not the setting that came to lie under the pointer");
     }
 
     function test_a_press_of_a_finger_explains_what_it_lands_on() {
@@ -1676,7 +1683,7 @@ TestCase {
             const title = findChild(pivot(), `title-${place}`);
             const top = title.mapToItem(view, 0, 0).y;
             verify(top - reach >= 0, `top ${top}`);
-            verify(top + title.height + reach < findChild(view, "stage").y);
+            verify(findChild(view, "stage").y - (top + title.height + reach) >= Tokens.spaceXs);
         }
     }
 

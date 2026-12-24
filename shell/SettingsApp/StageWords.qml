@@ -2,7 +2,7 @@ import QtQml
 import Settings
 
 // What the stage says under its picture: the name of one setting, the choice that holds, large, and one sentence on it.
-// The words of a choice are its control's own.
+// The words of a choice are its control's own, a long one's last part, so they fit on one line.
 QtObject {
     id: words
 
@@ -75,7 +75,7 @@ QtObject {
             searchEscape: {
                 name: "escape in der suche",
                 preset: app.presetWord("searchEscape", app.escapeChoices),
-                word: chosen("searchEscape", app.escapeChoices),
+                word: app.settings.value("searchEscape") === "back" ? "zurück zum ort davor" : "schließt den start",
                 says: app.settings.value("searchEscape") === "back" ? "Escape leert die Suche, der Start bleibt offen." : "Einmal Escape, und du bist wieder bei deinen Fenstern."
             },
             showRecent: {
