@@ -11,11 +11,23 @@ const values = {
     tilingGap: ["none", "narrow", "wide"]
 };
 
+// What a person reads for each arrangement.
+const words = {
+    left: "eins groß links",
+    columns: "alle nebeneinander",
+    top: "eins groß oben",
+    halves: "immer halbieren",
+    free: "nicht kacheln"
+};
+const notInstalled = "kacheln ist nicht installiert";
+
 const layouts = { left: "tile", columns: "columns", top: "stacked", halves: "binarytree", free: "floating" };
 const gapNames = { between: "screenGapBetween", left: "screenGapLeft", right: "screenGapRight", top: "screenGapTop", bottom: "screenGapBottom" };
 const gapKeys = Object.values(gapNames);
 // The id KWin knows the script by.
 const script = "krohnkite";
+// Where it lies on the data path.
+const scriptFile = `kwin/scripts/${script}/metadata.json`;
 const layoutKey = "screenDefaultLayout";
 const header = [
     "# Written by rekta-shell for its own session, anew on every change: choose in \"rekta einstellungen\" or in",

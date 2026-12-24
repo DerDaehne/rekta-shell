@@ -33,6 +33,17 @@ TestCase {
         return JSON.parse(writes.signalArguments[writes.count - 1][0]);
     }
 
+    function test_a_file_that_cannot_be_written_refuses_the_change_and_the_next_one_that_can_does_not() {
+        const fail = () => layers.writeFailed = true;
+        layers.writable = true;
+        layers.writeRequested.connect(fail);
+        verify(!layers.set("density", "compact"));
+        verify(!layers.forget(["density"]));
+        layers.writeRequested.disconnect(fail);
+        verify(layers.set("density", "compact"));
+        verify(layers.forget(["density"]));
+    }
+
     function test_without_any_file_a_setting_has_the_shells_own_value() {
         compare(layers.value("background"), "solid");
         verify(!layers.differs("background"));

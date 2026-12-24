@@ -11,34 +11,8 @@ QtObject {
     // What the machine says about tiling (TilingFacts).
     required property var facts
 
-    readonly property var wideChoices: [
-        {
-            value: "left",
-            text: "eins groß links"
-        },
-        {
-            value: "columns",
-            text: "alle nebeneinander"
-        },
-        {
-            value: "free",
-            text: "nicht kacheln"
-        }
-    ]
-    readonly property var tallChoices: [
-        {
-            value: "top",
-            text: "eins groß oben"
-        },
-        {
-            value: "halves",
-            text: "immer halbieren"
-        },
-        {
-            value: "free",
-            text: "nicht kacheln"
-        }
-    ]
+    readonly property var wideChoices: choicesOf("tilingWide")
+    readonly property var tallChoices: choicesOf("tilingTall")
     readonly property var gapChoices: [
         {
             value: "none",
@@ -67,6 +41,10 @@ QtObject {
     // The px of every gap, each key from where the session's KWin finds it: a choice wins over both files, a preset over none.
     readonly property var gapsNow: TilingLayer.gapsIn(choices.gap.chosen ? [] : [facts.kwinrc, facts.option].map(readerOf), TilingLayer.gapsOf(Tokens)[choices.gap.value] ?? 0)
 
+    function choicesOf(key: string): var {
+        return TilingLayer.values[key].map(value => ({ value, text: TilingLayer.words[value] }));
+    }
+
     function readerOf(kwinrc: string): var {
         return (key, group) => Kconfig.valueIn(kwinrc, group, key);
     }
@@ -82,6 +60,6 @@ QtObject {
     }
 
     function wordOf(value: string): string {
-        return [...wideChoices, ...tallChoices].find(choice => choice.value === value)?.text ?? "";
+        return TilingLayer.words[value] ?? "";
     }
 }

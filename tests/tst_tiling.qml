@@ -19,6 +19,7 @@ TestCase {
     // The members KWin was called with, in order.
     property var asked: []
     property bool tiles: true
+    property bool installed: true
     property var services: []
     // Runs when KWin is told to read its configuration.
     property var onReconfigure: () => {}
@@ -76,7 +77,15 @@ TestCase {
         Tiling {
             sessionDesktop: "rekta"
             windows: ({ active: null })
+            primaryScreen: testCase.wide
+            isInstalled: () => testCase.installed
         }
+    }
+
+    SignalSpy {
+        id: answers
+
+        signalName: "told"
     }
 
     SignalSpy {
@@ -88,6 +97,7 @@ TestCase {
     function init() {
         asked = [];
         tiles = true;
+        installed = true;
         onReconfigure = () => {};
         failOnWarning(/TypeError|ReferenceError/);
         tryVerify(() => bus.nameOwner("org.kde.KWin") === "");
@@ -253,23 +263,73 @@ TestCase {
         verify(service.file.content.includes("screenDefaultLayout[$i]=TALL:stacked,:tile\n"));
     }
 
-    function test_the_shortcut_does_nothing_while_windows_float_or_do_not_tile_or_none_is_active_data() {
+    function test_the_shortcut_changes_nothing_while_windows_float_or_do_not_tile_and_says_why_data() {
         return [
-            { tag: "free", user: { tilingWide: "free" }, tiles: true, windows: on(wide) },
-            { tag: "tiling off", user: {}, tiles: false, windows: on(wide) },
-            { tag: "no active window", user: {}, tiles: true, windows: { active: null } }
+            { tag: "free", user: { tilingWide: "free" }, tiles: true, installed: true, says: "fenster kacheln hier nicht" },
+            { tag: "tiling off", user: {}, tiles: false, installed: true, says: "kacheln ist aus" },
+            { tag: "not installed", user: {}, tiles: false, installed: false, says: "kacheln ist nicht installiert" }
         ];
     }
 
-    function test_the_shortcut_does_nothing_while_windows_float_or_do_not_tile_or_none_is_active(data) {
+    function test_the_shortcut_changes_nothing_while_windows_float_or_do_not_tile_and_says_why(data) {
         tiles = data.tiles;
-        const service = tiling({ windows: data.windows }, data.user);
+        installed = data.installed;
+        const service = tiling({ windows: on(wide) }, data.user);
         settle(service);
         const before = service.settings.userText;
+        listenTo(service);
         service.switchArrangement();
         settle(service);
         compare(service.settings.userText, before);
         compare(service.file.writes, 1);
+        compare(answered(), ["window", data.says, "WIDE"]);
+    }
+
+    function test_the_shortcut_names_the_new_arrangement_and_its_screen_before_kwin_reads_the_file_data() {
+        return [
+            { tag: "wide", windows: on(wide), said: ["arrangement-columns", "alle nebeneinander", "WIDE"], back: ["arrangement-left", "eins groß links", "WIDE"] },
+            { tag: "tall", windows: on(tall), said: ["arrangement-halves", "immer halbieren", "TALL"], back: ["arrangement-top", "eins groß oben", "TALL"] },
+            { tag: "no active window, so the primary screen", windows: { active: null }, said: ["arrangement-columns", "alle nebeneinander", "WIDE"], back: ["arrangement-left", "eins groß links", "WIDE"] }
+        ];
+    }
+
+    function test_the_shortcut_names_the_new_arrangement_and_its_screen_before_kwin_reads_the_file(data) {
+        const service = tiling({ windows: data.windows });
+        settle(service);
+        listenTo(service);
+        let toldWhenRead = -1;
+        onReconfigure = () => toldWhenRead = answers.count;
+        service.switchArrangement();
+        settle(service);
+        compare(answered(), data.said);
+        compare(toldWhenRead, 1);
+        answers.clear();
+        service.switchArrangement();
+        settle(service);
+        compare(answered(), data.back);
+        verify(findIcon(data.said[0]) && findIcon(data.back[0]), "Icon draws both");
+    }
+
+    Component {
+        id: iconComponent
+
+        Icon {}
+    }
+
+    function findIcon(name: string): bool {
+        return createTemporaryObject(iconComponent, testCase, { name }).paths !== null;
+    }
+
+    function listenTo(service: var) {
+        answers.target = service;
+        answers.clear();
+    }
+
+    // The one answer there was, its screen by name.
+    function answered(): var {
+        compare(answers.count, 1);
+        const [icon, text, screen] = answers.signalArguments[0];
+        return [icon, text, screen.name];
     }
 
     function test_a_settings_file_that_cannot_be_written_refuses_the_shortcut() {
@@ -277,9 +337,11 @@ TestCase {
         refusals.target = service;
         refusals.clear();
         settle(service);
+        listenTo(service);
         service.switchArrangement();
         settle(service);
         compare(refusals.count, 1);
+        compare(answers.count, 0, "it names no arrangement that does not hold");
     }
 
     function test_an_unknown_value_is_named_once_in_the_journal() {

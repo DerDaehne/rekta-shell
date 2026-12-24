@@ -61,8 +61,9 @@ QtObject {
     // The theme: dusk where chosen, else the system's; light and dark are Plasma's alone, so no file pins one.
     readonly property string theme: value("theme") === "dusk" ? "dusk" : "system"
 
-    // The whole new settings.json, for the host to write.
+    // The whole new settings.json, for the host to write before it returns; where that fails, it sets writeFailed.
     signal writeRequested(string text)
+    property bool writeFailed: false
 
     function parsed(text: string): var {
         try {
@@ -103,31 +104,28 @@ QtObject {
 
     // Asks the host to write the user's file with the setting changed and every other key kept, also those this version
     // does not know. Refused behind a closed gate (for that key), over a file it cannot read as its own, and for a value that does not fit.
+    // Returns whether the file holds the value now.
     function set(key: string, newValue: var): bool {
-        if (!mayWrite(key) || !fits(key, newValue))
-            return false;
-        change(next => next[key] = newValue);
-        return true;
+        return mayWrite(key) && fits(key, newValue) && change(next => next[key] = newValue);
     }
 
     // Takes the user's own values of these settings out of the file, so that what lies below them holds again.
     function forget(keys: var): bool {
-        if (!keys.every(mayWrite))
-            return false;
-        change(next => keys.forEach(key => delete next[key]));
-        return true;
+        return keys.every(mayWrite) && change(next => keys.forEach(key => delete next[key]));
     }
 
     function mayWrite(key: string): bool {
         return (writable || writableKeys.includes(key)) && fault === "";
     }
 
-    function change(edit: var) {
+    function change(edit: var): bool {
         // Through JSON, so that a "__proto__" key of the file stays data, where Object.assign would make it the prototype.
         const next = JSON.parse(JSON.stringify(userValues));
         next.version = version;
         edit(next);
+        writeFailed = false;
         writeRequested(JSON.stringify(next, null, 2) + "\n");
+        return !writeFailed;
     }
 
     function reportFault() {

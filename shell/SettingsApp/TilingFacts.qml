@@ -10,7 +10,7 @@ import Start
 Scope {
     id: facts
 
-    readonly property bool installed: located("kwin/scripts/krohnkite/metadata.json") !== ""
+    readonly property bool installed: located(TilingLayer.scriptFile) !== ""
     readonly property string kwinrc: ownFile.text()
     readonly property string option: optionFile.text()
     readonly property bool inRekta: Quickshell.env("XDG_SESSION_DESKTOP") === "rekta"

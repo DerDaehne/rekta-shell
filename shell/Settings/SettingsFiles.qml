@@ -15,12 +15,18 @@ Layers {
         blockLoading: true
         printErrors: false
     }
-    property FileView userFile: UserFile {
+    property UserFile userFile: UserFile {
         path: `${files.userDirectory}/settings.json`
         blockLoading: true
         // Each write lands before the next set() reads the file, so quick changes build on each other.
         blockWrites: true
         atomicWrites: true
+        // Its text is by now the one that was not written.
+        onSaveFailed: error => {
+            console.warn(`rekta-shell: cannot write ${path}: ${FileViewError.toString(error)}; the settings stay as they are`);
+            files.writeFailed = true;
+            files.userFile.follow();
+        }
     }
 
     defaultsText: defaultsFile.text()

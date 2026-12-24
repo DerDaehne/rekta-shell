@@ -1,3 +1,4 @@
+import QtCore
 import QtQml
 import Rekta
 import RektaShell.DBus
@@ -16,8 +17,13 @@ QtObject {
     required property var windows
     // The kwinrc: text(), and setText(), which returns once it is written.
     required property var file
+    // The screen a switch is about while no window is active.
+    required property var primaryScreen
     // XDG_SESSION_DESKTOP of the session the shell runs in.
     required property string sessionDesktop
+
+    // Whether the script that tiles is on this machine; asked anew each time, as it may come while the shell runs.
+    property var isInstalled: () => StandardPaths.locate(StandardPaths.GenericDataLocation, TilingLayer.scriptFile).toString() !== ""
 
     readonly property var gaps: TilingLayer.gapsOf(Tokens)
     readonly property var choices: TilingLayer.choicesOf(settings)
@@ -26,6 +32,9 @@ QtObject {
 
     // The settings file cannot take the switch.
     signal refused
+    // What a switch came to on that screen, for the person: an icon and how windows tile there now, or why nothing
+    // changed.
+    signal told(string icon, string text, var screen)
 
     // A broken settings.json does not say that the person changed their mind: the last choice holds.
     function write() {
@@ -38,20 +47,28 @@ QtObject {
         kwin.call("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure", [], "");
     }
 
-    // Changes the setting for the format of the screen the active window is on, while windows tile.
+    // Changes the setting for the format of the screen the active window is on, while windows tile. KWin is only asked
+    // whether they do; the answer comes before it arranges anything.
     function switchArrangement() {
-        const screen = Array.from(screens).find(screen => windows.active?.isOn(screen));
+        const screen = Array.from(screens).find(screen => windows.active?.isOn(screen)) ?? primaryScreen;
         if (!screen)
             return;
         kwin.call("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "isScriptLoaded", [TilingLayer.script], "s", (error, values) => {
             if (!error && values[0] === true)
-                tiling.switchFormat(TilingLayer.settingOf(screen));
+                tiling.switchOn(screen);
+            else
+                tiling.told("window", isInstalled() ? "kacheln ist aus" : TilingLayer.notInstalled, screen);
         });
     }
 
-    function switchFormat(key: string) {
+    function switchOn(screen: var) {
+        const key = TilingLayer.settingOf(screen);
         const other = TilingLayer.otherOf(key, TilingLayer.choiceOf(settings, key).value);
-        if (other !== "" && !settings.set(key, other))
+        if (other === "")
+            told("window", "fenster kacheln hier nicht", screen);
+        else if (settings.set(key, other))
+            told(`arrangement-${other}`, TilingLayer.words[other], screen);
+        else
             refused();
     }
 

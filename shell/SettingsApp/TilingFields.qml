@@ -32,7 +32,7 @@ Column {
     readonly property bool ownTiling: choices.tiling.value === "system" && own.enabled !== undefined
     readonly property bool hasOwnValues: own.enabled !== undefined || own.layouts !== undefined || own.gap || option.layouts !== undefined || option.gap
     readonly property bool chosenHere: Object.values(choices).some(choice => choice.chosen)
-    readonly property string disabledReason: faultReason !== "" ? faultReason : facts.installed ? "" : "kacheln ist nicht installiert"
+    readonly property string disabledReason: faultReason !== "" ? faultReason : facts.installed ? "" : TilingLayer.notInstalled
 
     function placeOf(from: string): string {
         return from === "kwinrc" ? "deiner kwinrc" : "deiner nix-konfiguration";

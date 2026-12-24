@@ -147,10 +147,15 @@ ShellRoot {
         settings: settingsFiles
         screens: primary.screens
         windows: running
+        primaryScreen: primary.screen
         file: tilingFile
         sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
 
-        onRefused: sounds.board.refused()
+        onTold: (icon, text, screen) => keys.readout.arrangementTold(icon, text, screen)
+        onRefused: {
+            sounds.board.refused();
+            toasts.toaster.show("nicht gewechselt: settings.json ließ sich nicht schreiben.", { status: "error" });
+        }
     }
 
     GlobalShortcut {
