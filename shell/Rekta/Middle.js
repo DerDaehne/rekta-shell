@@ -4,14 +4,20 @@
 // What the middle of the app bar says (navigation.md, "The middle of the bar"): what runs leads, the window follows.
 
 // The window's words: the app's name, unless the title already holds it as whole words ("KCharSelect" under
-// "KCharSelect") or the bar names the app already (`appNamed`: its running thing stands there), then the title alone.
+// "KCharSelect") or the bar names the app already (`appNamed`: its running thing stands there), then the title alone,
+// without the "— name" it may end on.
 function windowParts(app, title, appNamed) {
     if (appNamed)
-        return [title].filter(part => part !== "");
+        return [withoutSuffix(title, app)].filter(part => part !== "");
     const appWords = Match.words(app);
     const titleWords = Match.words(title);
     const named = appWords.length > 0 && titleWords.some((_, start) => appWords.every((word, i) => titleWords[start + i] === word));
     return [named ? "" : app, title].filter(part => part !== "");
+}
+
+function withoutSuffix(title, app) {
+    const suffix = ` — ${app}`;
+    return title.toLowerCase().endsWith(suffix.toLowerCase()) ? title.slice(0, -suffix.length) : title;
 }
 
 // "2:14", or "1:02:14" from an hour on; the seconds are whole.

@@ -26,6 +26,14 @@ TestCase {
         compare(Middle.windowParts("Kate", "week plan.md", false), ["Kate", "week plan.md"]);
     }
 
+    function test_the_name_at_the_end_of_a_title_goes_while_the_bar_names_the_app() {
+        compare(Middle.windowParts("KWrite", "norway.md — KWrite", true), ["norway.md"]);
+        compare(Middle.windowParts("kwrite", "a — b — KWrite", true), ["a — b"], "only the last part, whatever the case");
+        compare(Middle.windowParts("KWrite", "KWrite — norway.md", true), ["KWrite — norway.md"], "not at the start");
+        compare(Middle.windowParts("Write", "norway.md — KWrite", true), ["norway.md — KWrite"], "not a part of a name");
+        compare(Middle.windowParts("KWrite", "norway.md — KWrite", false), ["norway.md — KWrite"], "nothing else names it");
+    }
+
     function test_a_window_lacking_name_or_title_shows_the_other() {
         compare(Middle.windowParts("Dolphin", ""), ["Dolphin"]);
         compare(Middle.windowParts("", "Untitled"), ["Untitled"]);
