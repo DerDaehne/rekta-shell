@@ -347,27 +347,144 @@ TestCase {
         verify(second.activeFocus);
     }
 
-    function test_a_key_during_the_wave_brings_the_display_as_soon_as_it_has_left_and_no_control_jumps() {
+    // What shows of every part and where it stands, the display last.
+    function stands(): var {
+        return unit().concat(display).map(part => [part.standing, part.lift]);
+    }
+
+    function verifyUnmoved(before: var) {
+        stands().forEach(([standing, lift], at) => {
+            fuzzyCompare(standing, before[at][0], 1e-6, `part ${at} shows as much as before`);
+            fuzzyCompare(lift, before[at][1], 1e-6, `part ${at} stands where it stood`);
+        });
+    }
+
+    // Lets the change run on until it rests, and returns how much of the display each step showed.
+    function runOn(): var {
+        const seen = [display.standing];
+        const record = () => seen.push(display.standing);
+        display.phaseChanged.connect(record);
+        leaf.resume();
+        tryVerify(() => !leaf.running, 2000);
+        display.phaseChanged.disconnect(record);
+        return seen;
+    }
+
+    function verifyOnlyGrows(seen: var) {
+        verify(seen.every((value, at) => at === 0 || value >= seen[at - 1]), `it only grows: ${seen}`);
+        verify(seen[seen.length - 1] === 1, `it stands whole: ${seen}`);
+    }
+
+    function test_a_key_early_in_the_wave_turns_it_round_from_where_everything_stands_data() {
+        return [{ tag: "at the start", phase: 0.1 }, { tag: "with the first window partly in", phase: 0.45 }];
+    }
+
+    function test_a_key_early_in_the_wave_turns_it_round_from_where_everything_stands(data) {
         makeScene(three);
         showStanding();
         runOutHold();
-        stopAt(0.5);
+        stopAt(data.phase);
+        const before = stands();
+        verify(display.standing > 0 && display.standing < 1, "premise: the display is on its way out");
         showVolume();
-        wait(20);
-        verify(!display.toDisplay, "the display leaves whole first");
-        display.phase = 0.65;
-        const before = unit().map(part => [part.standing, part.lift]);
-        verify(before[0][0] > 0.1 && before[0][0] < 0.9 && before[3][0] < before[0][0], `premise: the wave is under way: ${before}`);
-        tryCompare(display, "toDisplay", true, 200, "it does not wait for the wave");
-        stopAt(0);
-        unit().forEach((part, at) => {
-            fuzzyCompare(part.standing, before[at][0], 1e-6, `part ${at} sets out from what shows of it`);
-            fuzzyCompare(part.lift, before[at][1], 1e-6, `part ${at} sets out from where it stands`);
+        verify(display.toDisplay && leaf.running, "at once");
+        leaf.pause();
+        verifyUnmoved(before);
+        display.phase = data.phase - 0.05;
+        verify(display.standing > before[4][0], "the display grows from the next step on");
+        verify(unit().every((part, at) => part.standing <= before[at][0]), "no window or clock comes on");
+        fuzzyCompare(leaf.duration, data.phase * Tokens.durationModerate, 1, "as fast as it came");
+        display.phase = data.phase;
+        verifyOnlyGrows(runOn());
+        compare(display.lift, 0);
+        verify(standings().every(standing => standing === 0));
+    }
+
+    function test_a_key_late_in_the_wave_sends_the_unit_away_from_where_it_stands_also_what_has_not_come_yet() {
+        makeScene(three);
+        showStanding();
+        runOutHold();
+        stopAt(0.65);
+        const before = stands();
+        verify(before[0][0] > 0.1 && before[0][0] < 0.9 && before[3][0] === 0, `premise: the clock has not come yet: ${before}`);
+        showVolume();
+        verify(display.toDisplay && leaf.running, "at once");
+        leaf.pause();
+        stands().slice(0, 4).forEach(([standing, lift], at) => {
+            fuzzyCompare(standing, before[at][0], 1e-6, `part ${at} sets out from what shows of it`);
+            fuzzyCompare(lift, before[at][1], 1e-6, `part ${at} sets out from where it stands`);
         });
         stopAt(0.3);
         verify(unit().every((part, at) => part.standing <= before[at][0] && part.lift < before[at][1]), "and leaves upwards");
-        leaf.resume();
-        tryVerify(() => !leaf.running && display.opacity === 1, 1000);
+        compare(unit()[3].standing, 0, "the clock stays unseen");
+        runOn();
+        compare(display.standing, 1);
+        verify(standings().every(standing => standing === 0));
+    }
+
+    function test_a_press_while_the_unit_still_leaves_turns_the_unit_round_from_where_it_stands() {
+        makeScene(three);
+        showVolume();
+        stopAt(0.4);
+        const before = stands();
+        verify(before[0][0] > 0 && before[0][0] < 1, "premise: the unit is on its way out");
+        display.leave();
+        verify(!display.toDisplay && leaf.running, "at once");
+        leaf.pause();
+        verifyUnmoved(before);
+        display.phase = 0.3;
+        verify(unit().every((part, at) => part.standing > before[at][0]), "the whole unit comes back");
+        verify(display.standing < before[4][0]);
+        runOn();
+        verify(unit().every(part => part.standing === 1 && part.lift === 0));
+        verify(!display.visible);
+    }
+
+    function test_a_display_cut_short_and_called_back_goes_on_to_stand_whole() {
+        makeScene(three);
+        showVolume();
+        stopAt(0.65);
+        const seen = display.standing;
+        verify(seen > 0.1 && seen < 0.9, "premise: partly in");
+        display.leave();
+        stopAt(0.3);
+        showVolume();
+        verifyOnlyGrows(runOn());
+        compare(display.lift, 0);
+        verify(standings().every(standing => standing === 0));
+    }
+
+    function test_a_wave_cut_short_and_called_back_goes_on_until_every_part_stands_whole() {
+        makeScene(three);
+        showStanding();
+        runOutHold();
+        stopAt(0.65);
+        const before = stands();
+        verify(before[0][0] > 0 && before[0][0] < 1 && before[3][0] === 0, "premise: partly in");
+        showVolume();
+        stopAt(0.3);
+        display.leave();
+        const first = [];
+        const record = () => first.push(unit()[0].standing);
+        display.phaseChanged.connect(record);
+        runOn();
+        display.phaseChanged.disconnect(record);
+        verify(first.every((value, at) => at === 0 || value >= first[at - 1]), `the first only comes on: ${first}`);
+        verify(unit().every(part => part.standing === 1 && part.lift === 0));
+        verify(!display.visible);
+    }
+
+    function test_two_turns_in_one_change_end_where_the_last_one_wants() {
+        makeScene(three);
+        showVolume();
+        stopAt(0.4);
+        display.leave();
+        stopAt(0.3);
+        const before = stands();
+        showVolume();
+        leaf.pause();
+        verifyUnmoved(before);
+        verifyOnlyGrows(runOn());
         verify(standings().every(standing => standing === 0));
     }
 
@@ -411,18 +528,79 @@ TestCase {
         compare(findChild(content, "current").opacity, 1);
     }
 
-    function test_an_info_that_comes_while_the_display_leaves_waits_unseen_for_its_next_way_in() {
+    function test_another_info_that_comes_while_the_display_leaves_leafs_in_as_the_display_turns_round() {
         makeScene(three);
         showStanding();
         runOutHold();
         stopAt(0.2);
+        const before = display.standing;
+        verify(before > 0 && before < 1, "premise: the display is on its way out");
         readout.quietSet(false);
         const content = findChild(display, "content");
-        compare(content.info.text, "40%", "what leaves stays what it was");
-        leaf.resume();
-        tryCompare(display, "toDisplay", true, 1000);
-        compare(content.info.text, "nicht stören aus");
-        compare(findChild(content, "parting"), null, "nothing leafs in a display just coming in");
+        compare(content.info.text, "nicht stören aus", "the answer is there at once");
+        compare(findChild(content, "parting").valueText, "40%", "what stood there leaves");
+        fuzzyCompare(display.standing, before, 0.1);
+        verifyOnlyGrows(runOn());
+    }
+
+    function test_nothing_leafs_in_a_display_nobody_sees_yet() {
+        makeScene(three);
+        showVolume();
+        stopAt(0.1);
+        compare(display.standing, 0, "premise: unseen");
+        readout.quietSet(true);
+        const content = findChild(display, "content");
+        compare(content.info.text, "nicht stören an");
+        compare(findChild(content, "parting"), null);
+        compare(findChild(content, "current").opacity, 1);
+    }
+
+    function test_each_info_starts_the_time_anew() {
+        makeScene(three);
+        showStanding();
+        const hold = findChild(display, "hold");
+        hold.interval = 1000;
+        hold.restart();
+        wait(600);
+        showVolume();
+        wait(600);
+        verify(display.shown, "1000 ms have not passed since the last one");
+        tryVerify(() => !display.shown, 1000);
+    }
+
+    function test_a_press_while_the_display_rises_takes_it_away_from_where_it_stands() {
+        makeScene(three);
+        showVolume();
+        stopAt(0.65);
+        const seen = display.standing;
+        const stood = display.lift;
+        verify(seen > 0.1 && seen < 0.9, "premise: partly in");
+        display.leave();
+        stopAt(0);
+        fuzzyCompare(display.standing, seen, 1e-6);
+        fuzzyCompare(display.lift, stood, 1e-6);
+        stopAt(0.3);
+        verify(display.standing < seen && display.lift < stood, "and leaves upwards");
+    }
+
+    function test_the_focus_leaving_the_unit_lets_the_display_stay() {
+        makeScene(three);
+        unit()[0].forceActiveFocus();
+        showStanding();
+        bar.bell.forceActiveFocus();
+        verify(!unit()[0].activeFocus);
+        verify(display.shown);
+    }
+
+    function test_the_focus_moving_on_to_another_button_brings_the_unit_back() {
+        makeScene(three);
+        unit()[0].forceActiveFocus();
+        showStanding();
+        verify(display.shown, "the focus that was there before leaves the display alone");
+        keyClick(Qt.Key_Tab);
+        verify(unit()[1].activeFocus);
+        verify(!display.shown && !display.toDisplay, "at once, so that its ring is seen");
+        tryVerify(() => !leaf.running && unit()[1].opacity === 1, 2000);
     }
 
     function test_windows_that_come_go_or_change_places_meanwhile_stand_right_after_the_wave() {

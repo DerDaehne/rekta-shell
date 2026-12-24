@@ -207,23 +207,28 @@ TestCase {
         }
     }
 
-    // On every frame of a change and its way back, with more keys meanwhile: neither part ever jumps.
+    function standsNow(): var {
+        return [display.opacity, shiftOf(display), clock.opacity, shiftOf(clock)];
+    }
+
+    function pressUnmoved(phase: real) {
+        stopAt(phase);
+        const before = standsNow();
+        verify(display.opacity > 0 && display.opacity < 1, `premise: under way at ${phase}`);
+        display.press();
+        leaf.pause();
+        standsNow().forEach((value, at) => fuzzyCompare(value, before[at], 0.001, `${at} at ${phase}`));
+        leaf.resume();
+    }
+
     function test_keys_pressed_while_the_two_change_make_neither_jump() {
-        const seen = [];
-        const record = () => seen.push(display.opacity - clock.opacity);
-        display.phaseChanged.connect(record);
         display.press();
-        tryVerify(() => display.phase > 0.3, 1000);
-        display.press();
+        pressUnmoved(0.5);
         tryCompare(leaf, "running", false, 1000);
         runOutHold();
-        tryVerify(() => display.phase > 0.3 && !display.toDisplay, 1000);
-        display.press();
-        tryVerify(() => display.toDisplay && !leaf.running, 2000);
-        display.phaseChanged.disconnect(record);
-        verify(seen.length > 6, "over several frames");
-        const turns = seen.filter((value, k) => k > 0 && k < seen.length - 1 && (value - seen[k - 1]) * (seen[k + 1] - value) < 0);
-        verify(turns.every(value => Math.abs(value) === 1), `it turns round only where one of them stands whole: ${turns}`);
+        pressUnmoved(0.3);
+        tryVerify(() => display.toDisplay && !leaf.running, 1000);
+        compare(standsNow().slice(0, 3), [1, 0, 0]);
     }
 
     function test_on_its_way_out_the_display_is_no_longer_there_for_a_screen_reader() {
@@ -268,15 +273,15 @@ TestCase {
         verify(clock.enabled);
     }
 
-    function test_a_key_during_the_way_back_brings_the_display_again_after_it() {
+    function test_a_key_during_the_way_back_brings_the_display_again_at_once() {
         showDisplay();
         runOutHold();
-        tryCompare(leaf, "running", true, 500);
+        stopAt(0.3);
         display.press();
-        compare(display.toDisplay, false);
-        tryCompare(display, "toDisplay", true, 1000);
+        compare(display.toDisplay, true);
         tryCompare(leaf, "running", false, 1000);
-        verify(display.visible);
+        compare(display.opacity, 1);
+        compare(shiftOf(display), 0);
         compare(clock.opacity, 0);
     }
 

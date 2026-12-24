@@ -13,10 +13,12 @@ import QtQuick
 //
 // Deliberate deviations: Rekta's display takes the place of one control and that control is off meanwhile, and it brings
 // it back in one piece. Here the whole unit gives way; its controls stay in place unseen, take every press and keep the
-// focus, and a press brings them back at once; and they come back in a short wave, front to back, duration-greet apart.
+// focus, and a press on one or the focus moving to one brings them back at once; and they come back in a short wave, front
+// to back, duration-greet apart.
 //
-// A change never jumps: one may start as soon as what leaves in the change before has gone, and what has only partly come
-// by then leaves from where it stands.
+// A change never waits and never jumps. While something still leaves in the one before, that one turns round: everything
+// goes back the way it came. Once it has gone, the next change starts, and what has only partly come leaves from where it
+// stands.
 Item {
     id: display
 
@@ -31,6 +33,10 @@ Item {
     // The change running or last run: where it stands, in lengths of duration-moderate, and its direction.
     property alias phase: peek.phase
     property bool toDisplay: false
+    // It has turned round: `phase` runs back to 0.
+    property bool turned: false
+    // Where the change before stood when this one began: at its end, or earlier if this one cut it short.
+    property real leftAt: 1
     // The room the bar keeps free for the display.
     readonly property real room: toDisplay ? implicitWidth : 0
     // How much of it shows, and how far below its place it stands, as a share of peek-travel; above it below 0.
@@ -65,19 +71,51 @@ Item {
         display.announced(words, Accessible.Polite);
     }
 
-    // Starts the change `shown` asks for, once what leaves in the one before has gone.
+    // Brings what `shown` asks for.
     function swap() {
-        if (toDisplay === shown || (leaf.running && peek.phase < Geometry.peekOutShare))
+        if (toDisplay === shown)
             return;
+        if (leaf.running && peek.phase < Geometry.peekOutShare)
+            turnRound();
+        else
+            startChange();
+    }
+
+    function startChange() {
+        leftAt = peek.phase;
         foundControls = new Map(replaces.map(control => [control, stand(control)]));
         foundDisplay = stand(display);
-        steps = new Map(replaces.filter(control => control.visible).map((control, step) => [control, step]));
         toDisplay = shown;
         if (toDisplay)
             content.show(info, false);
+        else
+            steps = new Map(replaces.filter(control => control.visible).map((control, step) => [control, step]));
+        turned = false;
         peek.phase = 0;
         follow();
-        leaf.restart();
+        run(leaf.length);
+    }
+
+    function turnRound() {
+        turned = !turned;
+        toDisplay = shown;
+        takeInfo();
+        run(turned ? 0 : leaf.length);
+    }
+
+    // Back at the start: the change before goes on from where this one had cut it short.
+    function goOnWithTheOneBefore() {
+        turned = false;
+        peek.phase = leftAt;
+        run(leaf.length);
+    }
+
+    function run(end: real) {
+        leaf.stop();
+        leaf.from = peek.phase;
+        leaf.to = end;
+        leaf.duration = Math.abs(end - peek.phase) * Tokens.durationModerate;
+        leaf.start();
     }
 
     function stand(part: var): var {
@@ -99,15 +137,16 @@ Item {
     }
 
     function follow() {
-        Object.assign(display, toDisplay ? rising(peek.phase) : leaving(foundDisplay));
+        const displayRises = toDisplay !== turned;
+        Object.assign(display, displayRises ? rising(peek.phase) : leaving(foundDisplay));
         for (const control of replaces)
-            Object.assign(control, toDisplay ? leaving(foundControls.get(control) ?? inPlace) : comingBack(control));
+            Object.assign(control, displayRises ? leaving(foundControls.get(control) ?? inPlace) : comingBack(control));
     }
 
     // On its way out the display is a picture of what stood there.
     function takeInfo() {
         if (toDisplay)
-            content.show(info, true);
+            content.show(info, standing > 0);
     }
 
     implicitWidth: content.implicitWidth
@@ -130,12 +169,7 @@ Item {
     Peek {
         id: peek
 
-        onPhaseChanged: {
-            display.follow();
-            // Later: a change cannot start anew from within its own step.
-            if (display.toDisplay !== display.shown)
-                Qt.callLater(display.swap);
-        }
+        onPhaseChanged: display.follow()
     }
 
     Timer {
@@ -155,14 +189,14 @@ Item {
         objectName: "leaf"
         target: peek
         property: "phase"
-        from: 0
-        to: length
-        duration: length * Tokens.durationModerate
 
-        onRunningChanged: display.swap()
+        onFinished: {
+            if (display.turned)
+                display.goOnWithTheOneBefore();
+        }
     }
 
-    // A press on one of the controls, unseen or not, wants the unit.
+    // A press on one of the controls, unseen or not, wants the unit; so does the focus on its way to one, for its ring.
     Instantiator {
         model: display.replaces
 
@@ -177,6 +211,11 @@ Item {
 
             function onClicked() {
                 display.leave();
+            }
+
+            function onActiveFocusChanged() {
+                if (modelData.activeFocus)
+                    display.leave();
             }
         }
     }
