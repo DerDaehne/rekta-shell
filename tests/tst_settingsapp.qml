@@ -537,10 +537,11 @@ TestCase {
         compare(group.children[1].item.text, "kommt");
     }
 
-    function test_groups_stand_in_two_columns_on_a_wide_window() {
+    function test_groups_stand_under_each_other_on_a_wide_window_too_beside_the_stage() {
         compare(view.columns, 2);
-        tryVerify(() => groupAt("hintergrund").x > 0 && groupAt("hintergrund").y === groupAt("farben").y);
-        compare(groupAt("farben").width, groupAt("hintergrund").width);
+        tryVerify(() => groupAt("hintergrund").x === 0 && groupAt("hintergrund").y === groupAt("farben").height);
+        compare(groupAt("hintergrund").width, page(0).width);
+        verify(findChild(view, "stage").x > page(0).x + page(0).width);
     }
 
     function test_groups_stand_in_one_column_on_a_narrow_window() {
@@ -559,16 +560,24 @@ TestCase {
         compare(group.height, group.children[1].y + group.children[1].height + Tokens.spaceXl);
     }
 
-    function test_the_page_starts_at_its_first_group_and_sideways_groups_stand_space_xl_apart() {
+    function test_the_page_starts_at_its_first_group() {
         compare(findChild(view, "scroll-0").topMargin, 0);
         compare(findChild(view, "scroll-0").bottomMargin, 0);
         compare(groupAt("farben").y, 0);
-        tryVerify(() => groupAt("hintergrund").x > 0);
-        compare(groupAt("hintergrund").x - (groupAt("farben").x + groupAt("farben").width), Tokens.spaceXl);
     }
 
-    function test_sideways_columns_share_the_width_less_one_space_xl() {
-        compare(groupAt("farben").width, (page(0).width - Tokens.spaceXl) / 2);
+    function test_sideways_the_controls_take_half_the_room_up_to_two_and_a_half_tile_units_and_a_third_of_a_wide_window_data() {
+        return [
+            { width: 900, share: room => room / 2 },
+            { width: 1200, share: () => 2.5 * Tokens.tileUnit },
+            { width: 1800, share: room => room / 3 }
+        ].map(row => Object.assign(row, { tag: `${row.width} px` }));
+    }
+
+    function test_sideways_the_controls_take_half_the_room_up_to_two_and_a_half_tile_units_and_a_third_of_a_wide_window(data) {
+        view.parent.width = data.width;
+        compare(page(0).width, data.share(data.width - 3 * Tokens.spaceXl));
+        compare(findChild(view, "stage").x, page(0).x + page(0).width + Tokens.spaceXl);
     }
 
     // The controls of a page stand flush with its edges, so a ring standing outside them needs the page's scroller to reach past.
@@ -768,11 +777,12 @@ TestCase {
         verify(downs > 0 && ups > 0, `scrolled down ${downs} and up ${ups} times`);
     }
 
-    function test_sideways_the_pivot_and_the_pages_stand_space_xl_in() {
+    function test_sideways_the_pivot_the_pages_and_the_stage_stand_space_xl_in() {
         compare(pivot().x, Tokens.spaceXl);
         compare(pivot().width, view.width - 2 * Tokens.spaceXl);
         compare(page(0).x, Tokens.spaceXl);
-        compare(page(0).width, view.width - 2 * Tokens.spaceXl);
+        const stage = findChild(view, "stage");
+        compare(stage.x + stage.width, view.width - Tokens.spaceXl);
     }
 
     function test_stacked_the_pivot_and_the_pages_stand_space_m_in() {
@@ -789,21 +799,24 @@ TestCase {
         compare(page(0).y, pivot().height);
     }
 
-    function test_stacked_the_pivot_has_no_line_below_it_either_and_the_pages_start_under_it() {
+    function test_stacked_the_pivot_has_no_line_below_it_either_and_the_pages_start_under_the_stage() {
         view.parent.width = Tokens.bpSidewaysScrollMin - 1;
         tryVerify(() => view.columns === 1);
         compare(findChild(view, "underPivot"), null);
-        compare(page(0).y, pivot().height);
+        const stage = findChild(view, "stage");
+        compare(stage.y, pivot().height);
+        compare(page(0).y, stage.y + stage.height);
     }
 
-    function test_sideways_the_groups_have_no_line_and_each_its_space_above() {
-        compare(findChild(view, "hairline-hintergrund"), null);
-        compare(groupAt("hintergrund").topPadding, Tokens.spaceXl);
-        compare(groupAt("farben").topPadding, Tokens.spaceXl);
+    function test_a_group_has_no_line_and_stands_space_xl_below_the_one_before_it_data() {
+        return [
+            { tag: "sideways", width: 900 },
+            { tag: "stacked", width: Tokens.bpSidewaysScrollMin - 1 }
+        ];
     }
 
-    function test_stacked_a_group_has_no_line_and_stands_space_xl_below_the_one_before_it() {
-        view.parent.width = Tokens.bpSidewaysScrollMin - 1;
+    function test_a_group_has_no_line_and_stands_space_xl_below_the_one_before_it(data) {
+        view.parent.width = data.width;
         tryVerify(() => groupAt("hintergrund").y > groupAt("farben").y);
         compare(findChild(view, "hairline-hintergrund"), null);
         compare(groupAt("farben").topPadding, Tokens.spaceXl, "the first keeps its space above");
@@ -1763,9 +1776,10 @@ TestCase {
         const button = control("choosePicture");
         compare(button.text, "bild wählen…");
         verify(isInside(button, groupAt("hintergrund")));
+        // The focus brings it into sight.
+        button.forceActiveFocus();
         mouseClick(button);
         compare(pictureWantedSpy.count, 1);
-        button.forceActiveFocus();
         keyClick(Qt.Key_Space);
         compare(pictureWantedSpy.count, 2);
     }

@@ -8,3 +8,13 @@ PanelTileSizes 1.0 PanelTileSizes.qml
 TilingFields 1.0 TilingFields.qml
 TilingFacts 1.0 TilingFacts.qml
 TilingState 1.0 TilingState.qml
+WindowBoxes 1.0 WindowBoxes.js
+Glide 1.0 Glide.qml
+Stage 1.0 Stage.qml
+StagePanel 1.0 StagePanel.qml
+StagePart 1.0 StagePart.qml
+StageScreen 1.0 StageScreen.qml
+StageStart 1.0 StageStart.qml
+StageTiles 1.0 StageTiles.qml
+StageWindow 1.0 StageWindow.qml
+StageWords 1.0 StageWords.qml

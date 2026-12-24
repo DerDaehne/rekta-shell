@@ -7,8 +7,9 @@ import Settings
 import "../Panel/LookAndFeel.js" as LookAndFeel
 
 // The settings app's window content: the places as a strip along the top (navigation.md, "Pivot"; rekta.css:316–363),
-// each place a page of groups in two columns, one on a narrow window. A place change goes sideways as Rekta's does, and
-// back goes one place back through the places visited (navigation.md, "Places, history and back").
+// each place a page of groups, and the stage, which shows what they do: beside the groups, on a narrow window above them.
+// A place change goes sideways as Rekta's does, and back goes one place back through the places visited (navigation.md,
+// "Places, history and back").
 FocusScope {
     id: view
 
@@ -57,7 +58,10 @@ FocusScope {
     readonly property int columns: Prefs.sizeClass(width, height) === "sideways" ? 2 : 1
     // The pivot and the pages stand space-xl in sideways and space-m in compact (rekta.css:1342; Panorama.inset).
     readonly property real inset: columns === 2 ? Tokens.spaceXl : Tokens.spaceM
-    // Two columns of two tile units, with the gap between and the pivot's inset on both sides.
+    // Beside the stage the controls take half the room up to two and a half tile units, on a wide window a third.
+    readonly property real sharedWidth: width - 2 * inset - Tokens.spaceXl
+    readonly property real controlsWidth: columns === 1 ? width - 2 * inset : Math.max(sharedWidth / 3, Math.min(sharedWidth / 2, 2.5 * Tokens.tileUnit))
+    // The controls and the stage two tile units each, with the gap between and the pivot's inset on both sides.
     readonly property real minimumWidth: 4 * Tokens.tileUnit + Tokens.spaceXl + 2 * Tokens.spaceXl
     // Taller than Rekta's short viewport, so the window stays sideways (layout.md, size classes), with a space-xl of
     // margin.
@@ -804,7 +808,6 @@ FocusScope {
 
             required property var modelData
             required property int index
-            readonly property real columnWidth: (width - (view.columns - 1) * Tokens.spaceXl) / view.columns
 
             // Each group moves as one, its heading with its fields.
             function sections(): var {
@@ -815,31 +818,27 @@ FocusScope {
 
             objectName: `page-${index}`
             x: view.inset
-            y: pivot.height
-            width: view.width - 2 * view.inset
+            y: pivot.height + (stage.visible && !stage.beside ? stage.height : 0)
+            width: view.controlsWidth
             height: view.height - y
             visible: index === 0
 
-            // The scroller clips, so it reaches to the window's edges: no ring and no group on its way sideways is cut at the
-            // page's.
+            // The scroller clips, so it reaches to the edges of the window or the stage: no ring and no group on its way sideways
+            // is cut at the page's.
             Scroller {
                 objectName: `scroll-${page.index}`
                 x: -view.inset
-                width: view.width
+                width: stage.beside ? stage.x : view.width
                 height: page.height
                 clip: true
                 contentWidth: width
                 contentHeight: grid.height
                 flickableDirection: Flickable.VerticalFlick
 
-                Grid {
+                Column {
                     id: grid
 
                     x: view.inset
-                    columns: view.columns
-                    // Each group carries its own space-xl above and below (rekta.css:1346); sideways they stand space-xl apart (layout.md:104–107).
-                    columnSpacing: Tokens.spaceXl
-                    rowSpacing: 0
 
                     Repeater {
                         id: groups
@@ -853,10 +852,10 @@ FocusScope {
                             required property int index
 
                             objectName: `group-${modelData}`
-                            width: page.columnWidth
+                            width: page.width
                             // A section: space-xl above and below, its title space-l above what follows; stacked, one stands space-xl below the
                             // one before it with no line between (layout.md:88–149; rekta.css:1346–1349).
-                            topPadding: view.columns === 1 && index > 0 ? 0 : Tokens.spaceXl
+                            topPadding: index > 0 ? 0 : Tokens.spaceXl
                             bottomPadding: Tokens.spaceXl
                             spacing: Tokens.spaceL
 
@@ -876,6 +875,21 @@ FocusScope {
                 }
             }
         }
+    }
+
+    // A short window keeps its room for the controls.
+    Stage {
+        id: stage
+
+        objectName: "stage"
+        app: view
+        beside: view.columns === 2
+        visible: view.height > Tokens.bpShortHeight
+        x: beside ? view.inset + view.controlsWidth + Tokens.spaceXl : view.inset
+        y: pivot.height + (beside ? Tokens.spaceXl : 0)
+        width: view.width - view.inset - x
+        height: implicitHeight
+        maximumHeight: beside ? view.height - y - Tokens.spaceXl : (view.height - y) / 2
     }
 
     // The app has no app bar: its toasts hang from the top centre, as Rekta's do sideways (rekta.css:1390–1404, :1633).
