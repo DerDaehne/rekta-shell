@@ -266,6 +266,20 @@ TestCase {
         return jobOf(Object.assign({ title: "Kopieren", totalFiles: 10, processedFiles: 3, destUrl: "file:///data/Downloads", percent: 40 }, properties ?? {}));
     }
 
+    function test_out_of_sight_only_the_newest_have_rows_and_in_sight_all_do() {
+        for (let i = 1; i <= 50; i++)
+            notify({ summary: `mail ${i}` });
+        compare(rows().length, 20);
+        compare(rows()[0].summary, "mail 50");
+        openOnMessages();
+        tryVerify(() => rows().length === 50);
+        compare(rows()[49].summary, "mail 1");
+        side.close();
+        tryVerify(() => !messages.visible);
+        compare(rows().length, 20);
+        compare(board.rows.length, 50);
+    }
+
     function test_a_scroll_moves_each_row_as_a_whole() {
         for (let i = 0; i < 20; i++)
             job({ title: `Kopieren ${i}` });

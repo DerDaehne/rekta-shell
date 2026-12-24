@@ -23,6 +23,11 @@ Column {
     property var clock: () => new Date()
     property var now: clock()
     readonly property bool hasRows: shown.count > 0
+    // Out of sight only the newest have a row, enough for the panel to come in full: each row takes about 0.6 MB and time at
+    // every arrival. In sight the others join them a few a frame.
+    // ponytail: a list left open builds them all; draw only those in view, as LongList does, once that shows.
+    readonly property int roomOutOfSight: 20
+    property int room: roomOutOfSight
     // Runs from 0 to 1 as all rows leave at once.
     property real allLeaving: 0
 
@@ -32,17 +37,25 @@ Column {
     // The model follows the board's rows by their order of arrival, so rows that stay keep their item and its focus.
     // Both lists run newest first, and rows only come and go: drop the ones gone, then insert the ones new in place.
     function sync() {
-        const orders = board.rows.map(row => row.order);
+        const records = board.rows.slice(0, room);
+        const orders = records.map(row => row.order);
         for (let k = shown.count - 1; k >= 0; k--) {
             if (!orders.includes(shown.get(k).order))
                 shown.remove(k);
         }
-        board.rows.forEach((row, k) => {
+        records.forEach((row, k) => {
             if (k < shown.count && shown.get(k).order === row.order)
                 shown.set(k, fields(row));
             else
                 shown.insert(k, fields(row));
         });
+    }
+
+    function makeRoom(most: int) {
+        if (room === most)
+            return;
+        room = most;
+        sync();
     }
 
     function fields(row: var): var {
@@ -153,6 +166,18 @@ Column {
 
     ListModel {
         id: shown
+    }
+
+    onVisibleChanged: {
+        if (!visible)
+            makeRoom(roomOutOfSight);
+    }
+
+    Timer {
+        interval: 16
+        running: messages.visible && messages.room < messages.board.rows.length
+        repeat: true
+        onTriggered: messages.makeRoom(messages.room + 5)
     }
 
     // Once a minute while in sight; coming into sight it catches up at once.
