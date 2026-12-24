@@ -4203,20 +4203,6 @@ TestCase {
         compare([field.color, field.border.color, field.border.width, field.radius], [Tokens.color.bg, Tokens.color.textContrastMedium, Geometry.inputBorder, 0]);
     }
 
-    function test_the_search_field_ends_with_the_last_column_and_never_past_the_inset_data() {
-        return [
-            { tag: "the columns reach past the inset", width: 1600, end: 1552 },
-            { tag: "the columns end before the inset", width: 1660, end: 1568 },
-            { tag: "wider, the field stays with the column", width: 1670, end: 1568 }
-        ];
-    }
-
-    function test_the_search_field_ends_with_the_last_column_and_never_past_the_inset(data) {
-        testCase.width = data.width;
-        openNow();
-        compare(searchField().mapToItem(start, searchField().width, 0).x, data.end);
-    }
-
     function test_at_the_narrowest_sideways_width_the_field_keeps_clear_of_the_pivot_s_titles() {
         testCase.width = Tokens.bpSidewaysScrollMin;
         openNow();

@@ -39,8 +39,6 @@ Item {
     readonly property int currentIndex: reading.current
     // Everything fits: nothing scrolls, and no spacer lets the last section reach the left edge (rekta.css:1679).
     readonly property bool fit: fits()
-    // Where the last section ends, unscrolled.
-    readonly property alias contentEnd: reading.reach
     readonly property alias scroller: flick
     readonly property alias sectionParent: row
     readonly property alias gliding: glide.running
