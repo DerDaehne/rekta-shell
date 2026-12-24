@@ -168,7 +168,7 @@ in
     fi
     grep -qF 'QT_PLUGIN_PATH="${rekta-shell}/lib/rekta-kwin/plugins' libexec/rekta-kwin
     grep -qF 'XDG_DATA_DIRS="${rekta-shell}/share/rekta-kwin:' libexec/rekta-kwin
-    grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kwin/kwin$tiling:' libexec/rekta-kwin
+    grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kwin/kwin$tiling$chosen:' libexec/rekta-kwin
     grep -qF 'XDG_CONFIG_DIRS="${rekta-shell}/share/rekta-kded:' libexec/rekta-kded
     # rekta-kwin puts this directory on the import path of the greeter, whose lock screen asks the shell through it.
     test -f lib/qt-6/qml/RektaShell/DBus/qmldir
@@ -218,6 +218,45 @@ in
         printf '[Plugins]\nkrohnkiteEnabled=false\n[Script-krohnkite]\nscreenGapBetween=0\n' > home/.config/kwinrc
         expect Plugins krohnkiteEnabled false
         expect Script-krohnkite screenGapBetween 0
+        touch $out
+      '';
+
+  # The file the shell writes for a choice of tiling, as KConfig reads it below the tiling option's file and a person's own
+  # kwinrc that is a read-only link, as a configuration tool makes it: a chosen key wins over both, any other is only a default.
+  tiling-chosen-in-rekta-wins =
+    pkgs.runCommand "rekta-shell-tiling-chosen-in-rekta-wins"
+      {
+        nativeBuildInputs = [
+          qt.kconfig
+          pkgs.nodejs
+        ];
+      }
+      ''
+        kwin=${tiledSystem.programs.rekta-shell.package.unversioned}/share/rekta-kwin
+        mkdir -p home/.config state
+        export HOME=$PWD/home XDG_CONFIG_HOME=$PWD/home/.config
+        ln -s ${pkgs.writeText "kwinrc" "[Plugins]\nkrohnkiteEnabled=true\n[Script-krohnkite]\nscreenGapLeft=5\nscreenDefaultLayout=:spiral\n"} home/.config/kwinrc
+        choose() {
+          { sed 1d ${../shell/Settings/TilingLayer.js}
+            echo "const settings = { userValues: $1, nixValues: { tilingGap: 'wide' } };"
+            echo "process.stdout.write(textOf([{ name: 'TALL', width: 1, height: 2 }], choicesOf(settings), { narrow: 3, wide: 7 }));"
+          } | node - > state/kwinrc
+        }
+        expect() {
+          got=$(XDG_CONFIG_DIRS=$kwin/kwin:$kwin/kwin-tiling:$PWD/state kreadconfig6 --file kwinrc --group "$1" --key "$2")
+          test "$got" = "$3" || { echo "[$1] $2 is '$got', not '$3'" >&2; exit 1; }
+        }
+        choose "{}"
+        expect Plugins krohnkiteEnabled true
+        expect Script-krohnkite screenDefaultLayout :spiral
+        expect Script-krohnkite screenGapLeft 5
+        expect Script-krohnkite screenGapBetween 4
+        expect Script-krohnkite screenGapRight 7
+        choose "{ tiling: 'off', tilingTall: 'halves', tilingGap: 'narrow' }"
+        expect Plugins krohnkiteEnabled false
+        expect Script-krohnkite screenDefaultLayout TALL:binarytree,:tile
+        expect Script-krohnkite screenGapLeft 3
+        expect Script-krohnkite screenGapBetween 3
         touch $out
       '';
 
@@ -564,15 +603,17 @@ in
       plugins=${rekta-shell}/lib/rekta-kwin/plugins
       module=${rekta-shell}/share/rekta-shell:${rekta-shell}/lib/qt-6/qml
       style="QT_QUICK_CONTROLS_STYLE=org.kde.desktop PLASMA_DEFAULT_SHELL=rekta-lockscreen"
-      expect rekta-kwin "$rekta $session" "$rekta $session XDG_CONFIG_DIRS=$kwin/kwin:/session/xdg \
+      # The directory the shell writes the choice of tiling into comes last of the session's own, whether it is there or not.
+      expect rekta-kwin "$rekta $session HOME=/user" "$rekta $session HOME=/user XDG_CONFIG_DIRS=$kwin/kwin:/user/.local/state/rekta-shell/kwin:/session/xdg \
         XDG_DATA_DIRS=$kwin:/session/share QT_PLUGIN_PATH=$plugins:/session/plugins QML_IMPORT_PATH=$module:/session/qml $style"
-      expect rekta-kwin "$rekta" "$rekta XDG_CONFIG_DIRS=$kwin/kwin:/etc/xdg XDG_DATA_DIRS=$kwin:/usr/local/share:/usr/share \
+      state="XDG_STATE_HOME=/state HOME=/user"
+      expect rekta-kwin "$rekta $state" "$rekta $state XDG_CONFIG_DIRS=$kwin/kwin:/state/rekta-shell/kwin:/etc/xdg XDG_DATA_DIRS=$kwin:/usr/local/share:/usr/share \
         QT_PLUGIN_PATH=$plugins QML_IMPORT_PATH=$module $style"
 
       # The tiling option adds its directory behind the session's own kwinrc, and only in the rekta session.
       tiled=${tiled}/share/rekta-kwin
       expect_tiled() { diff <(env -i $2 ${child}) <(env -i $1 ${tiled}/libexec/rekta-kwin ${child}) >&2 || { echo "with tiling, rekta-kwin turns '$1' into more or less than '$2'" >&2; exit 1; }; }
-      expect_tiled "$rekta $session" "$rekta $session XDG_CONFIG_DIRS=$tiled/kwin:$tiled/kwin-tiling:/session/xdg \
+      expect_tiled "$rekta $session $state" "$rekta $session $state XDG_CONFIG_DIRS=$tiled/kwin:$tiled/kwin-tiling:/state/rekta-shell/kwin:/session/xdg \
         XDG_DATA_DIRS=$tiled:/session/share QT_PLUGIN_PATH=${tiled}/lib/rekta-kwin/plugins:/session/plugins \
         QML_IMPORT_PATH=${tiled}/share/rekta-shell:${tiled}/lib/qt-6/qml:/session/qml $style"
       expect_tiled "XDG_SESSION_DESKTOP=KDE $session" "XDG_SESSION_DESKTOP=KDE $session"
@@ -1366,6 +1407,29 @@ in
       .system.build.toplevel.drvPath
     ) "tiling settings without tiling.enable changed the system";
     assert lib.assertMsg (
+      toplevel [ plasma ] == toplevel [
+        plasma
+        module
+        {
+          programs.rekta-shell.tiling = {
+            wide = "columns";
+            tall = "halves";
+            gap = "narrow";
+          };
+        }
+      ]
+    ) "the choice of tiling changed a system that does not enable the module";
+    assert lib.assertMsg (lib.all
+      (
+        tiling: !(builtins.tryEval (withSettings { inherit tiling; }).system.build.toplevel.drvPath).success
+      )
+      [
+        { wide = "top"; }
+        { tall = "left"; }
+        { gap = "4"; }
+      ]
+    ) "a value the choice of tiling does not have does not stop the build";
+    assert lib.assertMsg (
       !lib.any (package: lib.getName package == "krohnkite") enabled.environment.systemPackages
       && lib.any (package: lib.getName package == "krohnkite") tiledSystem.environment.systemPackages
     ) "Krohnkite is not installed exactly with the tiling option";
@@ -1442,6 +1506,23 @@ in
         echo "the module names a picture without being asked to" >&2
         exit 1
       fi
+      if grep -q tiling $defaults; then
+        echo "the module names a choice of tiling without being asked to" >&2
+        exit 1
+      fi
+      tiling=${
+        (withSettings {
+          tiling = {
+            wide = "columns";
+            tall = "halves";
+            gap = "narrow";
+          };
+        }).programs.rekta-shell.package
+      }/share/rekta-shell/defaults.json
+      grep -qF '"tilingGap":"narrow","tilingTall":"halves","tilingWide":"columns"' $tiling || {
+        echo "the choice of tiling is not in the package defaults" >&2
+        exit 1
+      }
       if grep -q -e searchEscape -e showRecent -e sounds -e contrast -e transparency -e '"ground"' -e skyAccent -e theme $defaults; then
         echo "the module names a search escape, showRecent, sounds, contrast, transparency, ground, sky accent or theme without being asked to" >&2
         exit 1

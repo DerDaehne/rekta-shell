@@ -195,6 +195,7 @@ writeShellApplication {
       tiling_data=":${kdePackages.krohnkite}/share"
       tiling_qml=":${kdePackages.plasma-workspace}/lib/qt-6/qml"
     fi
+    config_dirs="$config_dirs:$home/.local/state/rekta-shell/kwin"
     session=(
       PATH="${
         lib.makeBinPath [

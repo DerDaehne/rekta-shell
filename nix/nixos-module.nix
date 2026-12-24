@@ -9,6 +9,19 @@ let
   cfg = config.programs.rekta-shell;
   shared = import ./shell-options.nix { inherit lib; };
   plymouth = cfg.plymouth;
+  # Unset ones stay out, as in shared.defaultsOf.
+  tilingDefaults = lib.filterAttrs (_: value: value != null) {
+    tilingWide = cfg.tiling.wide;
+    tilingTall = cfg.tiling.tall;
+    tilingGap = cfg.tiling.gap;
+  };
+  tilingChoice =
+    values: description:
+    lib.mkOption {
+      type = lib.types.nullOr (lib.types.enum values);
+      default = null;
+      description = "${description} The default that a choice in the user's ~/.config/rekta-shell/settings.json overrides; the same key in tiling.settings or in the user's own ~/.config/kwinrc wins over it.";
+    };
 in
 {
   imports = shared.removed;
@@ -21,7 +34,7 @@ in
       # Built with this system's nixpkgs, so Quickshell shares Qt with its Plasma.
       default = pkgs.callPackage ./with-version.nix {
         rekta-shell = pkgs.callPackage ./package.nix {
-          defaults = shared.defaultsOf cfg;
+          defaults = shared.defaultsOf cfg // tilingDefaults;
           tiling = if cfg.tiling.enable then cfg.tiling.settings else null;
         };
         suffix = cfg.versionSuffix;
@@ -32,6 +45,30 @@ in
 
     tiling = {
       enable = lib.mkEnableOption "tiling in the rekta session with the KWin script Krohnkite; the Plasma session stays as it is, and krohnkiteEnabled=false under [Plugins] in a user's own ~/.config/kwinrc turns it off again. It takes effect with the default package once the module is enabled";
+
+      wide =
+        tilingChoice
+          [
+            "left"
+            "columns"
+            "free"
+          ]
+          "How windows tile on a screen wider than high: \"left\" (one large on the left, the others stacked beside it), \"columns\" (all side by side, equally wide) or \"free\" (they float). null is \"left\".";
+
+      tall =
+        tilingChoice
+          [
+            "top"
+            "halves"
+            "free"
+          ]
+          "How windows tile on a screen higher than wide: \"top\" (one large at the top, the others below it), \"halves\" (each new window halves the space of the last) or \"free\" (they float). null is \"top\".";
+
+      gap = tilingChoice [
+        "none"
+        "narrow"
+        "wide"
+      ] "The gap between tiled windows and around them. null is \"none\".";
 
       settings = lib.mkOption {
         type = lib.types.attrsOf (
