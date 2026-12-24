@@ -988,7 +988,8 @@ in
       "    readonly property var recent: windows?.recentOn(modelData, Geometry.appBarRecentRuns) ?? []" \
       "        frontNamed: panel.recent.includes(panel.front)" \
       "            windows: panel.recent" \
-      "            front: panel.windows?.frontOn(panel.modelData) ?? null"; do
+      "    readonly property var front: windows?.frontOn(modelData) ?? null" \
+      "            front: panel.front"; do
       grep -qxF "$line" $bar || { echo "Bar.qml: must have $line" >&2; exit 1; }
     done
     windows=${../shell/services/Windows.qml}
