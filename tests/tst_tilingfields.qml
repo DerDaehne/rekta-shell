@@ -261,20 +261,29 @@ TestCase {
         fields.facts = facts({ shortcut: "Ctrl+Alt+K" });
         verify(said("shortcut").startsWith("Ctrl+Alt+K wechselt"), said("shortcut"));
         fields.facts = facts({ shortcut: "", kwinrc: ownLayouts });
-        verify(said("shortcut").includes("keine taste gesetzt"), said("shortcut"));
+        compare(said("shortcut"), "für den wechsel zwischen den anordnungen ist noch keine taste gesetzt. du setzt sie in den systemeinstellungen unter „kurzbefehle“.");
         verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
-        verify(said("shortcut").includes("„kurzbefehle“"));
     }
 
     function test_the_shortcut_is_told_with_the_arrangements_it_switches_between_also_over_own_ones() {
         fields.facts = facts({ kwinrc: ownLayouts });
-        compare(said("shortcut"), "Super+U wechselt auf dem bildschirm mit dem aktiven fenster die anordnung: breit zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. die taste änderst du in den systemeinstellungen unter „kurzbefehle“, rekta-shell.");
+        compare(said("shortcut"), "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. die taste änderst du in den systemeinstellungen unter „kurzbefehle“.");
     }
 
-    function test_a_format_whose_windows_float_has_nothing_to_switch() {
+    function test_only_the_format_that_tiles_is_named_data() {
+        return [
+            { tag: "wide floats", field: "tilingWide", words: "Super+U wechselt hochkant zwischen „eins groß oben“ und „immer halbieren“." },
+            { tag: "tall floats", field: "tilingTall", words: "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“." }
+        ];
+    }
+
+    function test_only_the_format_that_tiles_is_named(data) {
+        choose(data.field, "nicht kacheln");
+        compare(said("shortcut"), `${data.words} die taste änderst du in den systemeinstellungen unter „kurzbefehle“.`);
+    }
+
+    function test_where_no_format_tiles_no_shortcut_is_told() {
         choose("tilingWide", "nicht kacheln");
-        verify(!said("shortcut").includes("breit"), said("shortcut"));
-        verify(said("shortcut").includes("hochkant zwischen"), said("shortcut"));
         choose("tilingTall", "nicht kacheln");
         compare(said("shortcut"), "");
     }

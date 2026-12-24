@@ -101,12 +101,12 @@ Column {
         }).join(" ");
     }
 
-    // What the shortcut switches between, per format of screen; a format whose windows float has nothing to switch.
+    // What the shortcut switches between; a format whose windows float has nothing to switch.
     function switchedPairs(): string {
-        const formats = [["breit", "tilingWide", choices.wide], ["hochkant", "tilingTall", choices.tall]];
+        const formats = [["", "tilingWide", choices.wide], ["hochkant ", "tilingTall", choices.tall]];
         return formats.filter(([, key, choice]) => TilingLayer.otherOf(key, choice.value) !== "").map(([format, key]) => {
             const [first, second] = TilingLayer.pairOf(key).map(wordOf);
-            return `${format} zwischen „${first}“ und „${second}“`;
+            return `${format}zwischen „${first}“ und „${second}“`;
         }).join(", ");
     }
 
@@ -114,10 +114,10 @@ Column {
         const pairs = tilesHere ? switchedPairs() : "";
         if (pairs === "")
             return "";
-        const change = "in den systemeinstellungen unter „kurzbefehle“, rekta-shell";
+        const change = "in den systemeinstellungen unter „kurzbefehle“";
         if (facts.shortcut === "")
-            return `für den wechsel der anordnung ist keine taste gesetzt. sie wechselt ${pairs}. du setzt sie ${change}.`;
-        return `${facts.shortcut} wechselt auf dem bildschirm mit dem aktiven fenster die anordnung: ${pairs}. die taste änderst du ${change}.`;
+            return `für den wechsel zwischen den anordnungen ist noch keine taste gesetzt. du setzt sie ${change}.`;
+        return `${facts.shortcut} wechselt ${pairs}. die taste änderst du ${change}.`;
     }
 
     // The default in words while the choice here differs from it; where values of the person's own lie below, those are
