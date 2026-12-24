@@ -221,6 +221,18 @@ in
         touch $out
       '';
 
+  # The shell writes the choice of tiling where rekta-kwin has KWin look, and its shortcut reaches the service.
+  tiling-wiring = pkgs.runCommand "rekta-shell-tiling-wiring" { } ''
+    shell=${../shell/shell.qml}
+    grep -qF 'Quickshell.env("HOME"))}/kwin/kwinrc`' $shell || { echo "shell.qml: the chosen tiling must go to kwin/kwinrc in the state directory" >&2; exit 1; }
+    grep -qF '/rekta-shell/kwin"' ${../session/rekta-kwin} || { echo "rekta-kwin: KWin must read rekta-shell/kwin of the state directory" >&2; exit 1; }
+    for line in "settings: settingsFiles" "screens: primary.screens" "windows: running" "file: tilingFile"; do
+      grep -A7 -xF "        id: tiling" $shell | grep -qxF "        $line" || { echo "shell.qml: Tiling must have $line" >&2; exit 1; }
+    done
+    grep -A3 -xF '        name: "tiling"' $shell | grep -qxF "        onPressed: tiling.switchArrangement()" || { echo "shell.qml: the shortcut must switch the arrangement" >&2; exit 1; }
+    touch $out
+  '';
+
   # The file the shell writes for a choice of tiling, as KConfig reads it below the tiling option's file and a person's own
   # kwinrc that is a read-only link, as a configuration tool makes it: a chosen key wins over both, any other is only a default.
   tiling-chosen-in-rekta-wins =
@@ -982,8 +994,8 @@ in
   # Wiring no unit test can instantiate: the side panel keeps the sizes of its tiles in the user's settings, which the
   # shell may write (tst_settings.qml and tst_panel.qml hold what Layers and Controls make of them).
   panel-tile-sizes-wiring = pkgs.runCommand "rekta-shell-panel-tile-sizes-wiring" { } ''
-    grep -qF 'writableKeys: ["panelWide"]' ${../shell/shell.qml} || {
-      echo "shell.qml: the shell must be allowed to write panelWide, the sizes of the panel's tiles" >&2
+    grep -qF 'writableKeys: ["panelWide", "tilingWide", "tilingTall"]' ${../shell/shell.qml} || {
+      echo "shell.qml: the shell must be allowed to write panelWide, the sizes of the panel's tiles, and the arrangements its shortcut switches, and nothing else" >&2
       exit 1
     }
     for wiring in 'wide: surface.settings.value("panelWide")' 'wideReason: surface.settings.faultWord' 'floats: panel.floatLayer' 'toaster: surface.toaster'; do

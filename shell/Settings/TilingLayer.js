@@ -13,6 +13,8 @@ const values = {
 
 const layouts = { left: "tile", columns: "columns", top: "stacked", halves: "binarytree", free: "floating" };
 const gapKeys = ["screenGapBetween", "screenGapLeft", "screenGapRight", "screenGapTop", "screenGapBottom"];
+// The id KWin knows the script by.
+const script = "krohnkite";
 const layoutKey = "screenDefaultLayout";
 const header = [
     "# Written by rekta-shell for its own session, anew on every change: choose in \"rekta einstellungen\" or in",
@@ -84,7 +86,7 @@ function textOf(screens, choices, gaps) {
     return [
         ...header,
         "[Plugins]",
-        ...(tiling.value === "system" ? [] : [entry("krohnkiteEnabled", tiling.value === "on", tiling.chosen)]),
+        ...(tiling.value === "system" ? [] : [entry(`${script}Enabled`, tiling.value === "on", tiling.chosen)]),
         "",
         "[Script-krohnkite]",
         entry(layoutKey, layoutsOf(screens, choices), wide.chosen || tall.chosen),

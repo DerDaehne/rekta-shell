@@ -1,0 +1,242 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtTest
+import DBusCounterpart
+import RektaShell.DBus
+import Rekta
+import Settings
+import "../shell/services"
+
+TestCase {
+    id: testCase
+
+    name: "Tiling"
+
+    readonly property var wide: ({ name: "WIDE", width: 1920, height: 1080 })
+    readonly property var tall: ({ name: "TALL", width: 1080, height: 1920 })
+
+    // The members KWin was called with, in order.
+    property var asked: []
+    property bool tiles: true
+    property var services: []
+
+    Counterpart {
+        id: bus
+    }
+
+    Component {
+        id: kwinComponent
+
+        DBusConnection {
+            handler: (path, interfaceName, member, args) => {
+                testCase.asked.push(member);
+                return member === "isScriptLoaded" ? testCase.tiles && args[0] === "krohnkite" : undefined;
+            }
+        }
+    }
+
+    Component {
+        id: layersComponent
+
+        Layers {
+            writableKeys: ["tilingWide", "tilingTall"]
+            onWriteRequested: text => userText = text
+        }
+    }
+
+    Component {
+        id: fileComponent
+
+        QtObject {
+            property string content: ""
+            property int writes: 0
+
+            function text(): string {
+                return content;
+            }
+
+            function setText(text: string) {
+                content = text;
+                writes++;
+            }
+        }
+    }
+
+    Component {
+        id: tilingComponent
+
+        Tiling {
+            sessionDesktop: "rekta"
+            windows: ({ active: null })
+        }
+    }
+
+    SignalSpy {
+        id: refusals
+
+        signalName: "refused"
+    }
+
+    function init() {
+        asked = [];
+        tiles = true;
+        failOnWarning(/TypeError|ReferenceError/);
+        tryVerify(() => bus.nameOwner("org.kde.KWin") === "");
+        const kwin = createTemporaryObject(kwinComponent, testCase);
+        verify(kwin.own("org.kde.KWin", "/KWin", '<interface name="org.kde.KWin"><method name="reconfigure"/></interface>'));
+        verify(kwin.own("org.kde.KWin", "/Scripting", '<interface name="org.kde.kwin.Scripting"><method name="isScriptLoaded"><arg type="s" direction="in"/><arg type="b" direction="out"/></method></interface>'));
+    }
+
+    // Before the settings and files the test made for them go.
+    function cleanup() {
+        services.forEach(service => service.destroy());
+        services = [];
+        wait(0);
+    }
+
+    function tiling(properties: var, user: var): var {
+        const service = tilingComponent.createObject(testCase, Object.assign({
+            settings: createTemporaryObject(layersComponent, testCase, { userText: JSON.stringify(user ?? {}) }),
+            file: createTemporaryObject(fileComponent, testCase),
+            screens: [wide, tall]
+        }, properties));
+        verify(service);
+        services.push(service);
+        return service;
+    }
+
+    // Longer than the screens take to settle, and every call to KWin made before has been answered.
+    function settle(service: var) {
+        wait(service.settling.interval + 50);
+        let back = false;
+        service.kwin.call("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting", "isScriptLoaded", ["other"], "s", () => back = true);
+        tryVerify(() => back);
+    }
+
+    function reconfigured(): int {
+        return asked.filter(member => member === "reconfigure").length;
+    }
+
+    function on(screen: var): var {
+        return { active: { isOn: other => other.name === screen.name } };
+    }
+
+    function test_the_first_start_writes_once_and_tells_kwin_once() {
+        const service = tiling();
+        settle(service);
+        compare(service.file.writes, 1);
+        compare(service.file.content, service.wanted);
+        compare(reconfigured(), 1);
+    }
+
+    function test_a_start_with_nothing_changed_writes_nothing_and_leaves_kwin_alone() {
+        const first = tiling();
+        settle(first);
+        asked = [];
+        const again = tiling({ file: first.file });
+        settle(again);
+        compare(first.file.writes, 1);
+        compare(reconfigured(), 0);
+    }
+
+    function test_a_choice_changed_in_the_settings_is_written_at_once() {
+        const service = tiling();
+        settle(service);
+        service.settings.userText = '{"tilingGap":"narrow"}';
+        tryCompare(service.file, "writes", 2, service.settling.interval / 2);
+        verify(service.file.content.includes(`screenGapBetween[$i]=${Tokens.spaceS}\n`));
+        settle(service);
+        compare(service.file.writes, 2);
+        compare(reconfigured(), 2);
+    }
+
+    function test_another_setting_changed_writes_nothing() {
+        const service = tiling();
+        settle(service);
+        service.settings.userText = '{"density":"compact"}';
+        settle(service);
+        compare(service.file.writes, 1);
+    }
+
+    function test_several_changes_of_the_screens_make_one_file_and_a_screen_that_goes_makes_none() {
+        const service = tiling({ screens: [wide] });
+        settle(service);
+        service.screens = [{ name: "WIDE", width: 1080, height: 1080 }];
+        service.screens = [{ name: "WIDE", width: 1080, height: 1920 }];
+        wait(service.settling.interval / 4);
+        service.screens = [{ name: "WIDE", width: 1080, height: 1920 }, tall];
+        settle(service);
+        compare(service.file.writes, 2);
+        verify(service.file.content.includes("=WIDE:stacked,TALL:stacked,:tile\n"));
+        service.screens = [tall];
+        settle(service);
+        service.screens = [];
+        settle(service);
+        compare(service.file.writes, 2);
+        compare(reconfigured(), 2);
+    }
+
+    function test_outside_the_rekta_session_nothing_is_written() {
+        const service = tiling({ sessionDesktop: "KDE" });
+        settle(service);
+        compare(service.file.writes, 0);
+        compare(reconfigured(), 0);
+    }
+
+    function test_the_shortcut_changes_the_format_of_the_active_windows_screen_alone_and_back_data() {
+        return [
+            { tag: "wide", screen: wide, key: "tilingWide", other: "columns", first: "left" },
+            { tag: "tall", screen: tall, key: "tilingTall", other: "halves", first: "top" }
+        ];
+    }
+
+    function test_the_shortcut_changes_the_format_of_the_active_windows_screen_alone_and_back(data) {
+        const service = tiling({ windows: on(data.screen) });
+        settle(service);
+        service.switchArrangement();
+        settle(service);
+        compare(JSON.parse(service.settings.userText), { version: 1, [data.key]: data.other });
+        compare(service.file.writes, 2);
+        service.switchArrangement();
+        settle(service);
+        compare(JSON.parse(service.settings.userText), { version: 1, [data.key]: data.first });
+    }
+
+    function test_the_shortcut_does_nothing_while_windows_float_or_do_not_tile_or_none_is_active_data() {
+        return [
+            { tag: "free", user: { tilingWide: "free" }, tiles: true, windows: on(wide) },
+            { tag: "tiling off", user: {}, tiles: false, windows: on(wide) },
+            { tag: "no active window", user: {}, tiles: true, windows: { active: null } }
+        ];
+    }
+
+    function test_the_shortcut_does_nothing_while_windows_float_or_do_not_tile_or_none_is_active(data) {
+        tiles = data.tiles;
+        const service = tiling({ windows: data.windows }, data.user);
+        settle(service);
+        const before = service.settings.userText;
+        service.switchArrangement();
+        settle(service);
+        compare(service.settings.userText, before);
+        compare(service.file.writes, 1);
+    }
+
+    function test_a_settings_file_that_cannot_be_written_refuses_the_shortcut() {
+        const service = tiling({ windows: on(wide) }, { version: 2 });
+        refusals.target = service;
+        refusals.clear();
+        settle(service);
+        service.switchArrangement();
+        settle(service);
+        compare(refusals.count, 1);
+    }
+
+    function test_an_unknown_value_is_named_once_in_the_journal() {
+        ignoreWarning("rekta-shell: settings: tilingTall is \"rows\", not one of top, halves, free; it counts as not set");
+        failOnWarning(/counts as not set/);
+        const service = tiling({}, { tilingTall: "rows" });
+        settle(service);
+        verify(service.file.content.includes("=TALL:stacked,"));
+    }
+}

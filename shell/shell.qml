@@ -5,9 +5,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Rekta
 import RektaShell.Pace
 import Settings
+import Start
 import "services"
 
 ShellRoot {
@@ -29,12 +31,12 @@ ShellRoot {
         ready: Array.from(grounds.instances).every(ground => (ground as Ground).drawn) && (start.drawn || !start.visible)
     }
 
-    // The side panel writes the sizes of its tiles; every other setting is the app's alone, which the shell
-    // only follows.
+    // The side panel writes the sizes of its tiles and the shortcut for tiling the arrangement; every other setting is
+    // the app's alone, which the shell only follows.
     SettingsFiles {
         id: settingsFiles
 
-        writableKeys: ["panelWide"]
+        writableKeys: ["panelWide", "tilingWide", "tilingTall"]
     }
 
     Binding {
@@ -125,6 +127,37 @@ ShellRoot {
         effect: fadeBackEffect
         chosen: settingsFiles.value("seeThrough")
         step: settingsFiles.value("seeThroughStep")
+    }
+
+    // libexec/rekta-kwin puts this directory on KWin's XDG_CONFIG_DIRS.
+    FileView {
+        id: tilingFile
+
+        path: `${Rules.stateDir(Quickshell.env("XDG_STATE_HOME"), Quickshell.env("HOME"))}/kwin/kwinrc`
+        blockLoading: true
+        blockWrites: true
+        atomicWrites: true
+        printErrors: false
+        onSaveFailed: error => console.warn(`rekta-shell: cannot write ${path}: ${FileViewError.toString(error)}; windows keep tiling as before`)
+    }
+
+    Tiling {
+        id: tiling
+
+        settings: settingsFiles
+        screens: primary.screens
+        windows: running
+        file: tilingFile
+        sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
+
+        onRefused: sounds.board.refused()
+    }
+
+    GlobalShortcut {
+        name: "tiling"
+        text: "Switch the tiling arrangement"
+        keys: [Qt.MetaModifier | Qt.Key_U]
+        onPressed: tiling.switchArrangement()
     }
 
     Commands {
