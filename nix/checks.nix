@@ -1851,13 +1851,13 @@ in
         # the package that switches tiling on comes only when asked for, and from then on with every update
         : > dnf.log
         sh $update --yes --tiling
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --tiling
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         : > dnf.log
         FAKE_INSTALLED=0.9-1 FAKE_INSTALLED_TILING=0.9-1 sh $update --yes
-        dnf_calls | grep -Fx "sudo dnf -y install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45 rekta-shell-tiling-krohnkite-1.0-1.fc45.noarch.rpm"
         # --force installs the same version again with reinstall
         : > dnf.log
         FAKE_INSTALLED=1.0-1 sh $update --yes --force
