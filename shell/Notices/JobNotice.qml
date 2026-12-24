@@ -2,7 +2,7 @@ import QtQuick
 
 // A job another program runs, a file transfer for one, as KDE's job view protocol tells it (org.kde.JobViewV3). It
 // stands in for a notification on the board, so the board lists, toasts and removes it as one; on top it carries its
-// progress, its status and the verbs that steer it (live.md:125–127). What the program sends is read through `apply`
+// progress, its status and the verbs that steer it (live.md:173–175). What the program sends is read through `apply`
 // and `end`, field by field, and is never trusted for its type.
 QtObject {
     id: job
@@ -33,7 +33,7 @@ QtObject {
     // "", "done" or "failed" once the program has ended it.
     property string outcome: ""
     readonly property bool running: outcome === ""
-    // A status of the status vocabulary and its word (states.md:187–189; colour.md:480).
+    // A status of the status vocabulary and its word (states.md:193–195; colour.md:480).
     readonly property string status: outcome === "failed" ? "error" : outcome === "done" ? "success" : suspended ? "warning" : "info"
     readonly property string statusWord: ({ info: "aktiv", warning: "pausiert", success: "fertig", error: "fehlgeschlagen" })[status]
 

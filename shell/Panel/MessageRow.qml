@@ -8,7 +8,7 @@ import Rekta
 // when none is known) and a quiet "entfernen" button at the end, one line of the body, cut, and under it up to two of
 // the notification's actions as quiet buttons. A job another program runs has its status and progress between the
 // two. A click, Enter or Space presses the row, tinted on hover and press like a toast's text. A removable row always
-// has the button; Delete, or pulling it towards the trailing edge, are shortcuts to it (collections.md:237–239). Let go
+// has the button; Delete, or pulling it towards the trailing edge, are shortcuts to it (collections.md:326–328). Let go
 // past half its width the pulled row leaves, else it glides back. Leaving, it fades and drifts as a row that leaves a
 // list does, a pulled row on to its full width (motion.md, "Arriving, leaving"); then it has gone.
 Item {
@@ -29,7 +29,7 @@ Item {
     required property string actions
     property var now: new Date()
     property var locale: Qt.locale()
-    // A job (live.md:125–127): its status, empty for a notification, the word for it, and while it runs its progress, 0 to
+    // A job (live.md:173–175): its status, empty for a notification, the word for it, and while it runs its progress, 0 to
     // 1 or below 0 while the share is unknown.
     property string status
     property string statusWord
@@ -50,7 +50,7 @@ Item {
     // Runs from 0 to 1 as it leaves.
     property real leaving: 0
     readonly property bool going: leaving > 0 || goingOut.running
-    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:4036–4039).
+    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:4265–4268).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
 
@@ -232,8 +232,8 @@ Item {
         }
 
         // A job's state under its words, across the words and the time: its status tag, then while it runs its bar over
-        // the rest (Rekta's showcase, site/site.css:233–234; site/index.html:778). Once it ends, the bar is gone
-        // (site/site.js:1166).
+        // the rest (Rekta's showcase, site/site.css:234–235; site/index.html:817). Once it ends, the bar is gone
+        // (site/site.js:1249).
         Item {
             id: stateLine
 
@@ -264,7 +264,7 @@ Item {
             }
         }
 
-        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1379).
+        // Hover and press lay `hover` over the row, as over a toast's text (rekta.css:1450).
         Tint {
             objectName: "tint"
             lit: hover.hovered || tap.pressed

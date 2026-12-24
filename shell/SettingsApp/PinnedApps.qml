@@ -8,8 +8,8 @@ import Start
 // The group "angeheftet" of the place "start": one row for every entry of start.json's list, in the file's order, also
 // for apps that are not installed. Each row has its grip, the app's icon and name, its size and a quiet "lösen"; below
 // them a combobox picks an app and "anheften" pins it at the end. Delete or Backspace in a row, or pulling it towards the trailing
-// edge, unpin it too (collections.md:231–263); the grip orders the list (collections.md:265–274). Every change but a
-// move shows a toast with undo (live.md:157–171). The file is read and written only through `file`, so a change made
+// edge, unpin it too (collections.md:320–352); the grip orders the list (collections.md:354–363). Every change but a
+// move shows a toast with undo (live.md:212–226). The file is read and written only through `file`, so a change made
 // in the Start shows here at once and one made here in the Start. A broken file shows the defaults with everything
 // disabled and is never written.
 Column {
@@ -185,7 +185,7 @@ Column {
     }
 
     // Unpinning a row with the focus hands it to the next row, at the end to the one before, without any to the control
-    // before the list in the focus order (collections.md:240–250).
+    // before the list in the focus order (collections.md:329–339).
     function remove(row: PinnedRow) {
         if (disabledReason !== "" || row.going)
             return;

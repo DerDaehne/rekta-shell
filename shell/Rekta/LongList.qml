@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A long list (collections.md, "Long lists"; rekta.css:705–718; rekta.js virtual()): rows of any number in a
+// A long list (collections.md, "Long lists"; rekta.css:765–778; rekta.js virtual()): rows of any number in a
 // bounded scroller, where only the rows in view and a few either side exist. It is one tab stop; ↑ ↓ PageUp
 // PageDown Home End move the active row, which shows the focus ring inside. A click, Enter or Space chooses a row the
 // Metro way and shows it (`shown`); the choice stays until clear(). Its data states (states.md, "Data states"): while
@@ -49,7 +49,7 @@ FocusScope {
         answering.lead(view.itemAtIndex(active));
     }
 
-    // Where a key moves the active row, a page being the rows in view less one (rekta.js:4142–4143); undefined for a
+    // Where a key moves the active row, a page being the rows in view less one (rekta.js:4371–4372); undefined for a
     // key that does not.
     function target(key: int): var {
         const page = Math.max(1, Math.floor(view.height / Tokens.controlHeight) - 1);
@@ -64,7 +64,7 @@ FocusScope {
         return moves[key];
     }
 
-    // The keyboard presses the row in its centre, and it lets go once the sink has played (rekta.js:368).
+    // The keyboard presses the row in its centre, and it lets go once the sink has played (rekta.js:385).
     function chooseActive() {
         const row = view.itemAtIndex(active) as ListRow;
         if (row) {
@@ -77,7 +77,7 @@ FocusScope {
     activeFocusOnTab: true
     Accessible.role: Accessible.List
 
-    // On focus the keys start from the first row in view (rekta.js:4158).
+    // On focus the keys start from the first row in view (rekta.js:4387).
     onActiveFocusChanged: {
         if (activeFocus && active < 0 && rows.length > 0)
             active = Math.max(0, view.indexAt(0, view.contentY));
@@ -136,7 +136,7 @@ FocusScope {
         }
     }
 
-    // Still placeholders hold the rows' place until the first rows come (rekta.css:1015–1016); nothing shimmers.
+    // Still placeholders hold the rows' place until the first rows come (rekta.css:1075–1076); nothing shimmers.
     Column {
         objectName: "ghosts"
         visible: list.loading
@@ -161,7 +161,7 @@ FocusScope {
         }
     }
 
-    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:1017).
+    // A sentence where the rows would start, in text-contrast-high, says what is empty (rekta.css:1077).
     Body {
         objectName: "empty"
         y: Tokens.spaceM
@@ -171,7 +171,7 @@ FocusScope {
         color: Tokens.color.textContrastHigh
     }
 
-    // The list's own ring, outside (rekta.css:713).
+    // The list's own ring, outside (rekta.css:773).
     FocusRing {
         shown: list.activeFocus
     }

@@ -2,7 +2,7 @@ import QtQuick
 import Rekta
 
 // An app in the Start, pinned, in "alle apps" or found by a search, as Rekta's launch tile (tiles.md:144–159;
-// rekta.css:221–232): its icon at the top leading corner, the count of its unseen notifications at the top trailing one,
+// rekta.css:256–267): its icon at the top leading corner, the count of its unseen notifications at the top trailing one,
 // its name at the foot, and on a tile two units or more wide the app's newest line between them. It stays neutral, as a
 // count is no status; a press starts the app. The best hit of a search is wide and says which key starts it
 // (navigation.md, "a command shows its key").
@@ -37,7 +37,7 @@ Tile {
         shown: tile.entered && Prefs.moreContrast
     }
 
-    // The name is read first, then the count, then the line in sight (tiles.md:157–159; site/index.html:939).
+    // The name is read first, then the count, then the line in sight (tiles.md:157–159; site/index.html:990).
     Accessible.name: [name, shown > 0 ? `${shown} ungelesen` : "", lineText.visible ? shownLine : ""].filter(part => part !== "").join(", ")
     Accessible.description: best ? "bester treffer" : ""
     held: hovered || activeFocus
@@ -51,13 +51,13 @@ Tile {
         shownLine = line;
     }
 
-    // A tile peeks one part, as a page marks one (rekta.js:4711): the one with the news.
+    // A tile peeks one part, as a page marks one (rekta.js:5127): the one with the news.
     function tell(part: Body, replaces: bool, change: var) {
         peekPart = part;
         news(replaces ? "peek" : "", change);
     }
 
-    // About a third of the tile's height, at its padding (tiles.md:150–153; rekta.css:224–225).
+    // About a third of the tile's height, at its padding (tiles.md:150–153; rekta.css:259–260).
     PictureIcon {
         objectName: "icon"
         parent: tile
@@ -81,7 +81,7 @@ Tile {
         visible: tile.glyph !== ""
     }
 
-    // None at zero (tiles.md:146–147; rekta.css:226).
+    // None at zero (tiles.md:146–147; rekta.css:261).
     Body {
         id: count
 
@@ -99,7 +99,7 @@ Tile {
         wrapMode: Text.NoWrap
     }
 
-    // In s, two lines at most, space-s above the name (rekta.css:132–137, :227–231). By hand, not in the tile's column: a
+    // In s, two lines at most, space-s above the name (rekta.css:159–164, :262–266). By hand, not in the tile's column: a
     // column lays out at the next polish, and a new line has to rise where it will stand.
     Body {
         id: lineText
@@ -123,7 +123,7 @@ Tile {
         width: parent.width
         height: nameText.height
 
-        // As the app writes it, in the tile's type and semibold (rekta.css:137, :232); one line, cut at its end.
+        // As the app writes it, in the tile's type and semibold (rekta.css:164, :267); one line, cut at its end.
         Body {
             id: nameText
 

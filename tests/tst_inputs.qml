@@ -332,7 +332,7 @@ TestCase {
         verify(row.checked !== on, "a click held long");
     }
 
-    // rekta.css:562–571: the whole row, and space-s past both its edges.
+    // rekta.css:597–606: the whole row, and space-s past both its edges.
     function test_the_tint_and_the_focus_ring_of_a_toggle_row_take_in_the_whole_row_and_a_disabled_one_has_no_tint() {
         const scene = createTemporaryObject(toggleRowComponent, testCase);
         const row = findChild(scene, "row");

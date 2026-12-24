@@ -2,7 +2,7 @@ import QtQuick
 
 // A toggle switch, the Metro way (forms.md, "Inputs"): it acts at once. A square frame, an ink fill growing from
 // the leading edge when on whatever the accent (colour.md:275–282), a solid ink bar as the thumb, and the state word
-// beside it. As a row (forms.md:136–144; rekta.css:562–571) its name leads and the switch ends the row: the whole row is
+// beside it. As a row (forms.md:137–145; rekta.css:597–606) its name leads and the switch ends the row: the whole row is
 // one control, which takes the press, the tint and the focus ring.
 Item {
     id: toggle
@@ -78,7 +78,7 @@ Item {
             wrapMode: toggle.asRow ? Text.Wrap : Text.NoWrap
             anchors.verticalCenter: parent.verticalCenter
             visible: toggle.label !== ""
-            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:540, :558)
+            // `.rk-toggle-label { margin-right: space-s }` on top of the row's gap (rekta.css:575, :593)
             rightPadding: toggle.asRow ? 0 : Tokens.spaceS
             text: toggle.label
             font.family: Tokens.fontSans
@@ -156,7 +156,7 @@ Item {
         }
     }
 
-    // Its words stand on the edge the rows around it keep, so the tint reaches space-s past it (rekta.css:564–567).
+    // Its words stand on the edge the rows around it keep, so the tint reaches space-s past it (rekta.css:599–602).
     Item {
         id: line
 

@@ -3,7 +3,7 @@ import Rekta
 
 // An entry of the clipboard history as a row of the palette: its first line over "program · time", and two quiet icon
 // buttons at its end, "anheften" and "entfernen". The row the keys are on looks focused while the focus stays in the
-// field (rekta.css:1186), a press sinks it (rekta.css:386).
+// field (rekta.css:1246), a press sinks it (rekta.css:421).
 // A deviation from Rekta, whose palette row is one label and a key: the second line and the buttons.
 Item {
     id: row

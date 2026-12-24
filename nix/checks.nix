@@ -698,7 +698,7 @@ in
     touch $out
   '';
 
-  # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:267–279)
+  # Qt's font.features replaces the whole set, so a list without ss02 takes Rekta's disambiguation set (typography.md:307–319)
   # from its text: every list names ss02 or comes from Typeface, and a text that sets a family sets its list beside it.
   typeface-sets-ss02 = pkgs.runCommand "rekta-shell-typeface-sets-ss02" { } ''
     files=$(find ${../shell} ${../settings} ${../lockscreen} ${../splash} ${../kwin/tabbox/rekta-recent/contents/ui} ${../tests} -name '*.qml')

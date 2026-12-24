@@ -1,6 +1,6 @@
 import QtQuick
 
-// The one answer to a press (motion.md, "Press"; rekta.css:243–247, :381–386; rekta.js press()): what is pressed sinks
+// The one answer to a press (motion.md, "Press"; rekta.css:278–282, :416–421; rekta.js press()): what is pressed sinks
 // over duration-press and comes back over duration-short, both on ease-base and each from where it stands ("Turning
 // round"). The part that is pressed says when it is held and draws the sink: a tile tilts as well, the others scale by
 // `rowScale`. What answers by changing (a toggle button, segments, a toggle, a slider) has none.

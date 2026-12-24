@@ -9,14 +9,14 @@ import Settings
 // The facet "steuerung": the session's settings that act at once, as rows of toggles, segments and buttons. Its areas
 // are opener tiles in one grid at its foot, in a fixed order, ton, netz, bluetooth, "nicht stören", akku, sitzung:
 // a tile says how its area stands and opens the area's level, which covers the panel below its head
-// (states.md:315–394); a tile never changes data. What is used most stands directly above the grid: what a media
+// (states.md:321–400); a tile never changes data. What is used most stands directly above the grid: what a media
 // player plays while it plays, the output's mute button and volume, each display's brightness, and "dunkel" as a row
-// with a switch. All of it is one block at the foot, which grows upward; the free space lies above it (states.md:341–349), and
+// with a switch. All of it is one block at the foot, which grows upward; the free space lies above it (states.md:347–355), and
 // a panel taller than its room scrolls as one, the grid last. The host
 // runs what the rows ask for and feeds back the state they show. In ton each kind has two rows, a select of its devices,
 // then a button that mutes before the volume slider; between the output and the input each stream another program
 // plays has a row with a button and a slider of its own; netz,
-// bluetooth and "nicht stören" start with their toggle switch (states.md:322–324); while it is on, the strongest wireless
+// bluetooth and "nicht stören" start with their toggle switch (states.md:328–330); while it is on, the strongest wireless
 // networks or the paired Bluetooth devices follow as rows, up to five, and a list chosen in place holds them all; how
 // long "nicht stören" lasts follows its switch. A secured network the system does not know asks for its password in a
 // sheet. netz ends with the cable and, while its level stands, a row for each active VPN connection. akku (only with a
@@ -110,7 +110,7 @@ Item {
     property var shownWide: []
     // The area the open size menu is for.
     property string menuArea
-    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3608).
+    // Where the menu's tile stood as the menu opened; a scroll that moves it closes the menu (rekta.js:3702).
     property point menuTileAt
     readonly property bool bluetoothOn: bluetooth?.enabled ?? false
     readonly property bool wifiOn: networking?.wifiEnabled ?? false
@@ -141,7 +141,7 @@ Item {
     property DoNotDisturb quiet: DoNotDisturb {}
     // The name the user logs in with, which the tile of the session says.
     property string userName
-    // What each area's tile says of it (states.md:328–333): ton the output's name, "stumm" while it is muted, the input's
+    // What each area's tile says of it (states.md:334–339): ton the output's name, "stumm" while it is muted, the input's
     // without an output; netz and bluetooth as networkWord() and bluetoothWord() say; "nicht stören" "aus", its end or "an".
     readonly property string soundWord: output ? (output.audio?.muted ? "stumm" : deviceName(output)) : deviceName(input)
     readonly property string quietWord: !quiet.on ? "aus" : quiet.endWord || "an"
@@ -191,7 +191,7 @@ Item {
         return PanelTiles.columnsOf(shownWide, area);
     }
 
-    // The tiles whose width changes glide to their new places and sizes (motion.md:235), and what stands above the
+    // The tiles whose width changes glide to their new places and sizes (motion.md:324), and what stands above the
     // grid with them; nothing moves when the same tiles stay
     // wide, and a panel that does not show has no tiles to glide.
     function followWide() {
@@ -328,7 +328,7 @@ Item {
     }
 
     // What a stream's row shows: the program's icon and "program · what it plays", both as the program writes them
-    // (states.md:234–236), and the stream's volume.
+    // (states.md:240–242), and the stream's volume.
     // Read from the list itself: a property derived from it may not have followed yet when the rows are made.
     function streamLook(node: var): var {
         const words = numberedWords(inRowOrder(playing))[node.id];
@@ -355,7 +355,7 @@ Item {
 
     // The rows follow the streams by id: rows that stay keep their item and its focus, new ones are appended in the
     // order they came, so nothing moves under the pointer. They come and go as rows do, and what lies below makes room
-    // or closes the gap (motion.md:125).
+    // or closes the gap (motion.md:162).
     // The focus in a row that leaves goes to the next stream row that stays, at the end to the one before, and without
     // any to the control before the rows (collections.md, "Removing entries").
     function keepFocusPast(rows: var, going: var) {
@@ -502,9 +502,9 @@ Item {
         })
 
     width: parent ? parent.width : 0
-    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1240): space-m below the head
-    // (rekta.css:1216), what stands above the grid, space-m, then the grid; free room lies above them all
-    // (rekta.css:1269–1270).
+    // The room below the panel's head less the sheet's padding at its foot (rekta.css:1301): space-m below the head
+    // (rekta.css:1277), what stands above the grid, space-m, then the grid; free room lies above them all
+    // (rekta.css:1330–1331).
     readonly property real contentHeight: Tokens.spaceM + above.height + Tokens.spaceM + areaGrid.height
     implicitHeight: Math.max((levels?.height ?? 0) - Tokens.spaceL, contentHeight)
     onPlayingChanged: followStreams()
@@ -599,7 +599,7 @@ Item {
         }
     }
 
-    // What stands directly above the grid (states.md:350–360), its parts space-m apart (rekta.css:1269).
+    // What stands directly above the grid (states.md:356–366), its parts space-m apart (rekta.css:1330).
     Column {
         id: above
 
@@ -636,7 +636,7 @@ Item {
             }
         }
 
-        // A state that is only on or off has no tile of its own: a row with a switch, like the sliders above it (states.md:350–360).
+        // A state that is only on or off has no tile of its own: a row with a switch, like the sliders above it (states.md:356–366).
         Toggle {
             id: darkSwitch
 
@@ -652,7 +652,7 @@ Item {
         }
     }
 
-    // One tab stop at the foot, inside the sheet's padding (states.md:341–349), two columns of half the content's width.
+    // One tab stop at the foot, inside the sheet's padding (states.md:347–355), two columns of half the content's width.
     TileGrid {
         id: areaGrid
 
@@ -661,7 +661,7 @@ Item {
         width: parent.width
         placeWidth: width
         viewportHeight: controls.levels?.height ?? 0
-        // As low as what its tiles show, one height for all (rekta.css:126–128, `--rk-opener-h: 0`).
+        // As low as what its tiles show, one height for all (rekta.css:153–155, `--rk-opener-h: 0`).
         rowSize: shownTiles().reduce((most, tile) => Math.max(most, tile.implicitHeight), 0)
         oneTabStop: true
 
@@ -1266,7 +1266,7 @@ Item {
 
         present: node !== null
 
-        // A field's label above its control, space-xs apart (forms.md:73; rekta.css:453–454).
+        // A field's label above its control, space-xs apart (forms.md:73; rekta.css:488–489).
         Column {
             spacing: Tokens.spaceXs
 
@@ -1279,7 +1279,7 @@ Item {
                 id: picker
 
                 objectName: `${deviceRow.kind}Device`
-                // As wide as the row (rekta.css:455, an input is 100% wide).
+                // As wide as the row (rekta.css:490, an input is 100% wide).
                 implicitWidth: deviceRow.width
                 label: deviceRow.name
                 options: deviceRow.devices.map(node => ({ text: controls.deviceName(node), value: node }))
@@ -1370,7 +1370,7 @@ Item {
         required property string glyph
         required property real volume
         required property bool muted
-        // What a press does, as the button's tip; its name says what it sets too (forms.md:425–430).
+        // What a press does, as the button's tip; its name says what it sets too (forms.md:429–434).
         readonly property string pressWord: muted ? "ton an" : "stumm schalten"
 
         function settled() {
@@ -1396,7 +1396,7 @@ Item {
             }
         }
 
-        // The rest of the line, space-m after the button as the value is after the track (rekta.css:606).
+        // The rest of the line, space-m after the button as the value is after the track (rekta.css:641).
         Slider {
             id: volumeSlider
 

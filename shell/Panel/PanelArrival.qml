@@ -4,7 +4,7 @@ import QtQuick
 import Rekta
 
 // The picture the side panel shows of itself as it comes in: the panel takes its presses where it will stand
-// (motion.md:51) while the picture slides in whole. Called up from away its parts rise in it (motion.md, "Side panel"),
+// (motion.md:52) while the picture slides in whole. Called up from away its parts rise in it (motion.md, "Side panel"),
 // in waves from the top, the title first, a few at most: the picture is cut into bands, each from a part's top to the
 // next one's, and a band rises with what it holds. Every band reads one time, `at`, into the whole arrival: it runs on
 // its own clock (sent away or turned round meanwhile, the bands rise on while the picture moves), or a finger that draws

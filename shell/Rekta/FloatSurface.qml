@@ -1,10 +1,10 @@
 import QtQuick
 
-// A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1133–1144): bg, a
+// A surface that floats next to the control that opened it (states.md, "Floating surfaces"; rekta.css:1193–1204): bg, a
 // 1px text-contrast-medium edge, square, no shadow. As wide as its widest row, from 12rem up to 24rem (less in a
 // narrow window); at most 24rem, 60% of the window or the window less space-m above and below high
-// (rekta.js:2338), scrolling the rest. It opens from the edge at its control: that edge stands still while the last
-// eighth, on the side away from it, comes free with a fade (rekta.css:1139–1143); it leaves at once. The host
+// (rekta.js:2428), scrolling the rest. It opens from the edge at its control: that edge stands still while the last
+// eighth, on the side away from it, comes free with a fade (rekta.css:1199–1203); it leaves at once. The host
 // floats it above the window (an overlay, or a popup of its own where it must reach past the window) and places it with
 // Placement.float, which also gives its side.
 Item {
@@ -25,7 +25,7 @@ Item {
     property size area: Qt.size(Window.width, Window.height)
     // Runs from 0 to 1 as it comes in.
     property real entry: 1
-    // The room above and below its rows; none in a palette, whose field starts at the edge (rekta.css:1180).
+    // The room above and below its rows; none in a palette, whose field starts at the edge (rekta.css:1240).
     property real padding: Tokens.spaceXs
     // What is still hidden of its height, on the side away from its control.
     readonly property real hidden: (1 - entry) * Tokens.floatReveal * height
@@ -46,7 +46,7 @@ Item {
     }
 
     // Closed by a press outside it. It goes once that press has reached what it landed on: its own control then still
-    // sees it open and closes it rather than opening it again (rekta.js:2380–2381, a click on the trigger never counts
+    // sees it open and closes it rather than opening it again (rekta.js:2470–2471, a click on the trigger never counts
     // as a click outside), and the end of a popup's grab lets the release reach that control.
     function dismiss(reason: string) {
         Qt.callLater(() => surface.closeAs(reason));
@@ -171,7 +171,7 @@ Item {
     }
 
     // As it opens a picture of it is drawn, cut to the part that is free; the rows themselves take a press where they
-    // will stand (motion.md:51).
+    // will stand (motion.md:52).
     Item {
         id: opening
 

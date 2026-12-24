@@ -3,13 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// One pinned app in "angeheftet", a row of a list at the density's row height (rekta.css:98–99, :708–718): the
+// One pinned app in "angeheftet", a row of a list at the density's row height (rekta.css:98–99, :768–778): the
 // grip, the app's 20px icon, its name, cut with its whole as a tip, its size as a select, and a quiet "lösen" at the
-// end (collections.md:237–239). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
+// end (collections.md:326–328). An app that is not installed shows its id, and "nicht installiert" beside it. Delete or Backspace
 // anywhere in the row, or pulling the row towards the trailing edge, unpin it too; a pull starts never on a control,
-// and with a finger never within space-l of the window's edge (rekta.js:3972ff.). Let go past half its width the row
+// and with a finger never within space-l of the window's edge (rekta.js:4205ff.). Let go past half its width the row
 // leaves, else it glides back. A row leaves drifting 12px, a pulled one on to its full width, fading over
-// duration-quick, and arrives 6px from above, fading in over duration-moderate (motion.md:125–126).
+// duration-quick, and arrives 6px from above, fading in over duration-moderate (motion.md:162–163).
 SortableRow {
     id: row
 
@@ -32,7 +32,7 @@ SortableRow {
     property real leaving: 0
     property real arriving: 0
     readonly property bool going: leaving > 0 || goingOut.running
-    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:4036–4039).
+    // Pulled past half its width: let go, it leaves the rest of its width (rekta.js:4265–4268).
     readonly property bool pulledAway: pulled > Geometry.rowPullAway * width
     readonly property real leaveDistance: pulledAway ? width - pulled : Geometry.rowLeaveDrift
     // A row holds its controls space-s from its edges (rekta.css:99), at least the density's row height.

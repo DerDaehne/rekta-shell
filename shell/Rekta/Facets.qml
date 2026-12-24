@@ -4,7 +4,7 @@ import QtQuick
 // from the trailing edge going forward, from the leading edge going back, by slide-distance with a fade, over
 // 0.75 × duration-moderate; the one left goes at once.
 //
-// With a `facetStrip` and from pivot-wide up (navigation.md:58–75; rekta.css:334–349; rekta.js pivot(), :1313–1355)
+// With a `facetStrip` and from pivot-wide up (navigation.md:58–75; rekta.css:369–384; rekta.js pivot(), :1323–1365)
 // every facet shows at once, side by side as a panorama row, sized in tile units. The strip stays while a facet reaches
 // out of the row, and steps aside once each shows whole (Panorama.asideStrip); it follows the scroll
 // (the facet scrolled into view is the one chosen) and jumps to a facet; Tab on the strip enters the facet chosen. A
@@ -133,7 +133,7 @@ Item {
         Item {
             required property Item facet
 
-            // A facet is no tab stop of its own (rekta.js:1415 gives its panel tabindex -1); once the strip has led Tab
+            // A facet is no tab stop of its own (rekta.js:1425 gives its panel tabindex -1); once the strip has led Tab
             // into it, Tab goes on through what it holds.
             activeFocusOnTab: activeFocus
 

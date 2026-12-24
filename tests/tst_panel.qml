@@ -793,7 +793,7 @@ TestCase {
         compare(findChild(side, "scroller").y, pivot.y + pivot.height, "the facet starts right below it");
     }
 
-    // Its ground is bg, not glass, so an inactive title keeps the pivot colour of Rekta (rekta.css:295).
+    // Its ground is bg, not glass, so an inactive title keeps the pivot colour of Rekta (rekta.css:330).
     function test_on_its_ground_the_pivots_inactive_title_keeps_text_contrast_medium() {
         side.show(0);
         compare(findChild(findChild(findChild(side, "pivot"), "title-1"), "word").color, Tokens.color.textContrastMedium);
@@ -887,7 +887,7 @@ TestCase {
         letTheWavesEnd(bands);
     }
 
-    // motion.md:81–94: a level opened or left meanwhile hands no part to another wave, where it would stand elsewhere at once.
+    // motion.md:84–99: a level opened or left meanwhile hands no part to another wave, where it would stand elsewhere at once.
     function test_a_level_opened_from_its_tile_while_the_parts_rise_moves_none_of_them_to_another_wave() {
         giveSound(controls);
         testCase.height = 960;
@@ -975,7 +975,7 @@ TestCase {
         compare(within, 0, "nothing shows through before its parts have come");
     }
 
-    // motion.md:294: arrive-distance over duration-long, whole after duration-short, duration-greet between two waves.
+    // motion.md:406: arrive-distance over duration-long, whole after duration-short, duration-greet between two waves.
     function test_each_wave_rises_arrive_distance_over_duration_long_and_is_whole_after_duration_short_a_greet_after_the_one_before() {
         giveSound(controls);
         scene.height = 620;
@@ -1112,7 +1112,7 @@ TestCase {
         verify(bandsShown().every(band => band.risen < 1), "premise: none has risen yet");
     }
 
-    // motion.md:81–94: the waves keep their clock, whatever way the panel goes meanwhile.
+    // motion.md:84–99: the waves keep their clock, whatever way the panel goes meanwhile.
     function test_sent_away_and_called_back_while_its_parts_rise_nothing_jumps() {
         giveSound(controls);
         Prefs.motion = "on";
@@ -4028,7 +4028,7 @@ TestCase {
         compare(Tips.target, null);
     }
 
-    // bluetooth (states.md:328–333): with an adapter, its tile says how Bluetooth stands.
+    // bluetooth (states.md:334–339): with an adapter, its tile says how Bluetooth stands.
     function test_the_bluetooth_tile_stands_with_an_adapter_and_says_funk_gesperrt_aus_the_device_n_verbunden_or_an() {
         showSettled(0);
         const tile = control("bluetoothTile");
@@ -4054,7 +4054,7 @@ TestCase {
         verify(!tile.visible, "the adapter gone");
     }
 
-    // The level of bluetooth (states.md:322–324, :361–390): the back row, then its switch, which takes the focus.
+    // The level of bluetooth (states.md:328–330, :367–396): the back row, then its switch, which takes the focus.
     function test_the_bluetooth_level_starts_with_its_switch_which_takes_the_focus_and_switches_the_adapter() {
         const bluetooth = giveBluetooth(controls);
         showSettled(0);
@@ -4145,7 +4145,7 @@ TestCase {
         verify(level.open);
     }
 
-    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:98–99, :1250–1254): the rows, the switch, the
+    // `.rk-rows` and `.rk-in-back` have no room before or after (rekta.css:98–99, :1311–1315): the rows, the switch, the
     // back rows and the list of all start at the content's edge, and the rows end at it.
     function test_the_rows_of_netz_and_bluetooth_and_their_lists_of_all_stand_at_the_contents_edges_data() {
         return [
@@ -4313,7 +4313,7 @@ TestCase {
         compare(label.x + label.width, findChild(row, "end").x - Tokens.spaceS);
     }
 
-    // netz (states.md:328–333): with a wireless or a wired device, its tile says how the network stands.
+    // netz (states.md:334–339): with a wireless or a wired device, its tile says how the network stands.
     function test_the_netz_tile_stands_with_a_wireless_or_a_wired_device_and_is_gone_without_both() {
         showSettled(0);
         const tile = control("networkTile");
@@ -4352,7 +4352,7 @@ TestCase {
         compare(stateOf("networkTile"), "getrennt", "aus speaks of the wireless switch: with a cable alone it is getrennt");
     }
 
-    // The level of netz (states.md:322–324, :361–390): the back row, then the wlan switch, which takes the focus.
+    // The level of netz (states.md:328–330, :367–396): the back row, then the wlan switch, which takes the focus.
     function test_the_netz_level_starts_with_the_wlan_switch_which_takes_the_focus_and_switches_wireless() {
         giveNetworks(controls);
         showSettled(0);
@@ -4394,7 +4394,7 @@ TestCase {
         compare(wifiSwitches, []);
     }
 
-    // Up to five networks stand right below the switch; all of them are a list chosen in place (states.md:294–305).
+    // Up to five networks stand right below the switch; all of them are a list chosen in place (states.md:300–311).
     function test_with_eight_networks_the_five_strongest_stand_below_the_switch_and_alle_netze_opens_all_in_place() {
         giveNetworks(controls);
         const level = showLevel("network");
@@ -4878,7 +4878,7 @@ TestCase {
         verify(findChild(level, "back").activeFocus, "the focus on the back row then");
     }
 
-    // Each step up takes its key (rekta.js:2252–2257): none reaches what lies behind the panel; Escape on the tile
+    // Each step up takes its key (rekta.js:2342–2347): none reaches what lies behind the panel; Escape on the tile
     // closes the panel, ← on it stays in the grid.
     function test_escape_left_and_the_back_rows_go_from_the_list_of_all_up_to_the_level_and_then_to_the_tile_data() {
         const areas = [
@@ -5014,8 +5014,8 @@ TestCase {
         return (item instanceof type ? [item] : []).concat(...Array.from(item.children).map(child => allOf(child, type)));
     }
 
-    // Above the grid (states.md:350–360): the output's volume, each display's brightness and dunkel, nothing
-    // more; at the foot the tiles in their fixed order (states.md:341–349).
+    // Above the grid (states.md:356–366): the output's volume, each display's brightness and dunkel, nothing
+    // more; at the foot the tiles in their fixed order (states.md:347–355).
     function test_above_the_grid_stand_only_volume_brightness_and_dunkel_and_the_tiles_go_ton_netz_bluetooth_nicht_stoeren_akku_sitzung() {
         giveSound(controls);
         giveDisplays(controls);
@@ -5048,7 +5048,7 @@ TestCase {
         compare(control("areas").shownTiles(), [control("quietTile"), control("sessionTile")]);
     }
 
-    // A state that is only on or off has no tile (states.md:350–360): a row with a switch, like the sliders above it.
+    // A state that is only on or off has no tile (states.md:356–366): a row with a switch, like the sliders above it.
     function test_dunkel_is_a_row_with_a_switch_as_wide_and_as_tall_as_the_sliders_rows_its_word_at_the_trailing_end() {
         giveSound(controls);
         for (const density of ["comfortable", "compact"]) {
@@ -5215,7 +5215,7 @@ TestCase {
         verify(control("powerProfile").activeFocus, "the focus on its first control");
     }
 
-    // Orca reads each tile as "name, word" (states.md:328–333).
+    // Orca reads each tile as "name, word" (states.md:334–339).
     function test_each_tile_reads_its_name_and_its_word() {
         giveSound(controls);
         giveNetworks(controls);
@@ -5293,7 +5293,7 @@ TestCase {
         return Array.from(findChild(control("quietLength"), "options").children).filter(item => item instanceof Rectangle);
     }
 
-    // The grid of opener tiles at the foot of steuerung and the levels its tiles open (states.md:315–394).
+    // The grid of opener tiles at the foot of steuerung and the levels its tiles open (states.md:321–400).
 
     function arrow(code: int): var {
         return { key: code, text: "", modifiers: Qt.NoModifier };
@@ -5445,7 +5445,7 @@ TestCase {
         compare(session.y, ton.y + grid.rowSize + Tokens.spaceS, "the next row space-s below");
     }
 
-    // The height a tile has from what it shows: its padding, icon, name and state word (states.md:334–340).
+    // The height a tile has from what it shows: its padding, icon, name and state word (states.md:340–346).
     function heightFromParts(tile: var): real {
         return 2 * Geometry.tilePadding + Tokens.tileIcon + findChild(tile, "name").height + findChild(tile, "state").height;
     }
@@ -6240,7 +6240,7 @@ TestCase {
         growth.run.resume();
     }
 
-    // rekta.css:1263: a level's ground lies under its rows, as the panel's ground did.
+    // rekta.css:1324: a level's ground lies under its rows, as the panel's ground did.
     function test_a_standing_level_shows_its_rows_on_its_ground() {
         giveSound(controls);
         const level = showLevel("sound");
@@ -6255,7 +6255,7 @@ TestCase {
         verify(ink > 50, `the back row's words show on the ground: ${ink} px`);
     }
 
-    // rekta.js grow() (:2162–2163): without a box to start on, or with nothing that shows to grow, it stands at once.
+    // rekta.js grow() (:2251–2252): without a box to start on, or with nothing that shows to grow, it stands at once.
     function test_a_level_whose_tile_does_not_show_stands_at_once_and_a_tile_that_does_not_show_does_not_grow_back() {
         giveSound(controls);
         showSettled(0);
@@ -6306,7 +6306,7 @@ TestCase {
         verify(pivot.activeFocus, "a focus in the head stays while a level stood");
     }
 
-    // Rekta's levels take Escape only from inside them (rekta.js:2255–2256); in the head it is the panel's.
+    // Rekta's levels take Escape only from inside them (rekta.js:2345–2346); in the head it is the panel's.
     function test_escape_in_the_panels_head_while_a_level_stands_closes_the_panel() {
         giveSound(controls);
         for (const name of ["pivot", "close"]) {
@@ -6408,7 +6408,7 @@ TestCase {
         }
     }
 
-    // motion.md, "Growing into a level"; rekta.js go() and grow() (:2157–2225): the box and the fill the tile shows as it
+    // motion.md, "Growing into a level"; rekta.js go() and grow() (:2241–2315): the box and the fill the tile shows as it
     // is let go, its press on it, scaled to the level's own over duration-moderate on ease-base.
     function test_a_level_grows_from_the_box_its_tile_shows_to_its_own_on_ease_base_its_fill_turning_from_the_tiles_to_the_ground() {
         giveSound(controls);
@@ -6455,7 +6455,7 @@ TestCase {
         compare(content.opacity, 1);
     }
 
-    // rekta.js out() (:2226–2234): the level is gone at once; the tile starts on the level's box in the ground and scales
+    // rekta.js out() (:2316–2324): the level is gone at once; the tile starts on the level's box in the ground and scales
     // to its own, its words fading in over the last 45 %, over the rest of the facet, which stands still.
     function test_leaving_a_level_it_is_gone_at_once_and_its_tile_grows_back_from_the_levels_box_over_what_stood_there() {
         giveSound(controls);
@@ -6506,8 +6506,8 @@ TestCase {
         compare(ton.fillFrom, Qt.rgba(0, 0, 0, 0));
     }
 
-    // A newer change starts from what shows (rekta.js:2167, :2217, :2229): Escape mid-growth, and a press while the tile
-    // grows back; the keys never wait for the motion (states.md:388–390).
+    // A newer change starts from what shows (rekta.js:2256, :2307, :2319): Escape mid-growth, and a press while the tile
+    // grows back; the keys never wait for the motion (states.md:394–396).
     function test_escape_mid_growth_shrinks_from_the_box_and_fill_that_show_and_a_press_mid_way_back_grows_from_the_tiles() {
         giveSound(controls);
         showSettled(0);
@@ -6554,7 +6554,7 @@ TestCase {
         compare(shownBox(level, levels), ownBox(level));
     }
 
-    // motion.md:236 and states.md:391–392: the level stands at once, and so does the tile on the way back.
+    // motion.md:325 and states.md:397–398: the level stands at once, and so does the tile on the way back.
     function test_under_reduced_motion_the_level_stands_at_once_and_so_does_its_tile_on_the_way_back() {
         const sound = giveSound(controls);
         showSettled(0);
@@ -6579,7 +6579,7 @@ TestCase {
         compare(stateOf("soundTile"), "stumm", "and the word the level set");
     }
 
-    // tiles.md:187–191 and motion.md:116: a tile that opens sinks while it is held; it grows when it is let go, a finger
+    // tiles.md:212–216 and motion.md:152: a tile that opens sinks while it is held; it grows when it is let go, a finger
     // and the space bar too, Enter as it goes down.
     function test_the_tile_sinks_while_held_and_grows_into_its_level_only_as_a_pointer_a_finger_or_space_lets_go_and_at_once_on_enter() {
         giveSound(controls);
@@ -6621,7 +6621,7 @@ TestCase {
         keyRelease(Qt.Key_Return);
     }
 
-    // The room below the head cuts the level off (rekta.css:1206, :1241): growing from a tile that shows only in part
+    // The room below the head cuts the level off (rekta.css:1267, :1302): growing from a tile that shows only in part
     // under the head, nothing of it reaches the pivot, and the close button over it takes a press.
     function test_a_level_growing_from_a_tile_under_the_head_paints_nothing_over_the_head_and_the_close_button_takes_a_press() {
         giveSound(controls);
@@ -6834,7 +6834,7 @@ TestCase {
         }
     }
 
-    // rekta.css:1263, motion.md:236: what the level grows over stays where it was and shows unchanged beside its box,
+    // rekta.css:1324, motion.md:325: what the level grows over stays where it was and shows unchanged beside its box,
     // but for a part the standing level will cut off.
     // Tall enough for the grid to stand well below the panel's head.
     function test_what_a_level_grows_over_shows_unchanged_beside_it_while_it_grows() {

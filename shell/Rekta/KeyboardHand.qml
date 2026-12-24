@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 
 // Which hand last led the focus, for every focus ring at once (accessibility.md, "When the ring shows"; rekta.js
-// ringTravels(), :5114–5190): the ring comes with the first key that moves the focus, goes with the next press of a
+// ringTravels(), :5603–5680): the ring comes with the first key that moves the focus, goes with the next press of a
 // pointer or a finger, and travels from one control of a group to the next. InputWatch hears both in each window; a key
 // or a finger only the compositor hears, such as a global shortcut, is told by led() or pressed().
 QtObject {

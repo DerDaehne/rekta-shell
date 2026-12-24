@@ -1,6 +1,6 @@
 import QtQuick
 
-// A tile that opens an area's level in a side panel (states.md:315–394; tiles.md:170–175, :187–199; rekta.css:235–238):
+// A tile that opens an area's level in a side panel (states.md:321–400; tiles.md:170–175, :212–224; rekta.css:270–273):
 // the area's icon at the top leading corner, its name in semibold at the foot and its state word right under it, each
 // one line cut with an ellipsis, the whole words in their tip. It opens and never switches: no pressed state and no
 // accent fill, so a tile that says "aus" looks like one that says "an"; a status fills it only for a real status. A
@@ -14,7 +14,7 @@ Tile {
     property string stateWord
 
     opens: true
-    // As low as what it shows: its padding, icon, name and state word (states.md:334–340).
+    // As low as what it shows: its padding, icon, name and state word (states.md:340–346).
     implicitHeight: 2 * Geometry.tilePadding + Tokens.tileIcon + words.implicitHeight
     Accessible.name: stateWord !== "" ? `${name}, ${stateWord}` : name
 
@@ -28,7 +28,7 @@ Tile {
         name: tile.glyph
     }
 
-    // Name and state word with no gap between them (`.rk-opener { gap: 0 }`), in the tile's type (rekta.css:137).
+    // Name and state word with no gap between them (`.rk-opener { gap: 0 }`), in the tile's type (rekta.css:164).
     Column {
         id: words
 

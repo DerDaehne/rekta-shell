@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// A panorama (layout.md "Panorama" and "Sideways scrolling by mouse wheel"; navigation.md:58–75, :631–660; motion.md
-// "Panorama scroll"; rekta.css:1280–1288, :1653–1680; rekta.js panorama(), :1022–1232): sections side by side, each
+// A panorama (layout.md "Panorama" and "Sideways scrolling by mouse wheel"; navigation.md:58–75, :672–706; motion.md
+// "Panorama scroll"; rekta.css:1342–1350, :1695–1722; rekta.js panorama(), :1032–1242): sections side by side, each
 // sized in tile units, so a wider window shows more sections, never wider ones. Each child is a section (see
 // Section); a section scrolls vertically within itself, and the panorama is never taller than its box. When every
 // section fits nothing scrolls. Compact the sections stack and the panorama scrolls vertically, the wheel untouched.
@@ -11,13 +11,13 @@ import QtQuick
 // out of the window, and once every section shows whole it steps aside (navigation.md:62–69): the keys then go from
 // section to section from the panorama itself.
 //
-// facetRow is the same machinery for the facets of a wide pivot (rekta.css:339–349; rekta.js pivot(), :1313–1355):
+// facetRow is the same machinery for the facets of a wide pivot (rekta.css:374–384; rekta.js pivot(), :1323–1365):
 // no inset and no trailing spacer, the wheel not redirected, and the facet chosen is the one scrolled into view.
 Item {
     id: panorama
 
     default property alias content: row.data
-    // --rk-sec-w (rekta.css:1673)
+    // --rk-sec-w (rekta.css:1715)
     property real sectionWidth: 3 * Tokens.tileUnit + 2 * Tokens.spaceS + 2 * Tokens.spaceXl
     property real placeWidth: width
     property real viewportHeight: Window.height
@@ -29,7 +29,7 @@ Item {
     // The strip that steps aside; one that picks the place is the place's title and never does (navigation.md:68).
     property Pivot asideStrip: sectionStrip
     // How high the panorama is with the strip aside. The answer is measured there, so the strip's coming and going does
-    // not turn it (rekta.js allInView(), :1163).
+    // not turn it (rekta.js allInView(), :1173).
     property real freeHeight: height
     readonly property alias stripAside: reading.whole
     readonly property bool sideways: facetRow || Prefs.sizeClass(placeWidth, viewportHeight) === "sideways"
@@ -37,7 +37,7 @@ Item {
     // The gap between the sections: space-xl, or as spread() makes it so that the window's edge never falls flush.
     readonly property real gap: reading.gap
     readonly property int currentIndex: reading.current
-    // Everything fits: nothing scrolls, and no spacer lets the last section reach the left edge (rekta.css:1679).
+    // Everything fits: nothing scrolls, and no spacer lets the last section reach the left edge (rekta.css:1721).
     readonly property bool fit: fits()
     readonly property alias scroller: flick
     readonly property alias sectionParent: row
@@ -47,7 +47,7 @@ Item {
     // once, a swipe when it ends), forward being right and down. A panorama that fits has both ends under every gesture.
     signal pastEnd(bool forward)
 
-    // The nearest section's start: flush left, or as far as the panorama scrolls (rekta.js startOf(), :1032).
+    // The nearest section's start: flush left, or as far as the panorama scrolls (rekta.js startOf(), :1042).
     function startOf(index: int): real {
         const section = sectionItems()[index];
         if (!section)
@@ -55,7 +55,7 @@ Item {
         return Math.min(sideways ? section.x - inset : section.y, mostScroll());
     }
 
-    // Aligns a section and marks it (rekta.js goTo(), :1042); focusHeading puts the focus on its heading.
+    // Aligns a section and marks it (rekta.js goTo(), :1052); focusHeading puts the focus on its heading.
     function goTo(index: int, focusHeading: bool, instant: bool) {
         const section = sectionItems()[index];
         if (!section)
@@ -67,7 +67,7 @@ Item {
             section.focusHeading();
     }
 
-    // One wheel event at wheel.x/wheel.y; true when the panorama took it (rekta.js wheel(), :1088). The row of a wide
+    // One wheel event at wheel.x/wheel.y; true when the panorama took it (rekta.js wheel(), :1098). The row of a wide
     // facet pivot takes only Shift+wheel (layout.md:203–205): a vertical wheel over its facets never moves it sideways.
     function handleWheel(wheel: var, now: real): bool {
         userScroll();
@@ -93,7 +93,7 @@ Item {
     }
 
     // Wheeled on at its end the panorama gives, but not over a section that scrolls: that one hears the wheel itself, and
-    // only the nearest scroller answers (rekta.js boxAt(), :5092).
+    // only the nearest scroller answers (rekta.js boxAt(), :5570).
     function giveAtEnd(e: var) {
         const vertical = Math.abs(e.dy) > Math.abs(e.dx);
         if (!e.ctrl && !e.shift && !(vertical && (innerScrollerAt(true) ?? innerScrollerAt(false))))
@@ -124,7 +124,7 @@ Item {
     // The sections in sight of the layout: a hidden one takes no room (display: none). While the panorama itself is
     // hidden every child counts, as nothing says which of them is hidden for itself. It counts as hidden until it has
     // shown whole: Qt shows the sections one by one before the row, and a layout of the first few would fit and pull
-    // the view back to the start (rekta.js:1172).
+    // the view back to the start (rekta.js:1182).
     function sectionItems(): var {
         return [...row.children].filter(child => !reading.shown || !row.visible || child.visible);
     }
@@ -150,7 +150,7 @@ Item {
     }
 
     // The strip steps aside or comes back. A panorama that is away keeps everything as it was; focus that stood on the
-    // strip goes to the panorama, and back once a row of facets has no tab stop of its own again (rekta.js stripAside(), :1436).
+    // strip goes to the panorama, and back once a row of facets has no tab stop of its own again (rekta.js stripAside(), :1446).
     function settleStrip(sections: var) {
         if (!row.visible || !sections.length)
             return;
@@ -166,7 +166,7 @@ Item {
     }
 
     // A panorama that reaches past its window never ends flush on a section's edge (layout.md "Never flush at the edge";
-    // rekta.js spread(), :1129–1153): with the first section at the start, the window's edge falls inside a section, at
+    // rekta.js spread(), :1139–1163): with the first section at the start, the window's edge falls inside a section, at
     // least space-xl from either of its ends. The gap changes from space-xl by as little as that takes, never below
     // space-m; a last section cut by less than space-xl fits instead, when a smaller gap lets it.
     function spread(sizes: var, edge: real): real {
@@ -194,7 +194,7 @@ Item {
     function extent(): size {
         if (!sideways)
             return Qt.size(width, reading.stackHeight);
-        // The last section can reach the left edge: a spacer after it, as wide as is left (rekta.css:1678–1679).
+        // The last section can reach the left edge: a spacer after it, as wide as is left (rekta.css:1720–1721).
         const spacer = facetRow ? 0 : Math.max(0, width - 2 * inset - sectionWidth - gap);
         return Qt.size(fits() ? width : reading.reach + gap + spacer + inset, height);
     }
@@ -217,7 +217,7 @@ Item {
         glide.start();
     }
 
-    // Anything the user does with the panorama makes the scroll that follows worth following again (rekta.js:1073).
+    // Anything the user does with the panorama makes the scroll that follows worth following again (rekta.js:1083).
     function userScroll() {
         reading.jumped = false;
     }
@@ -230,7 +230,7 @@ Item {
     }
 
     // A focused item beyond the edge scrolls into view with space-xl clear, as a browser does with
-    // `scroll-padding-inline` (rekta.css:1663), at once like the wheel.
+    // `scroll-padding-inline` (rekta.css:1705), at once like the wheel.
     // ponytail: sideways only; a stacked panorama's vertical reveal is the nearest scroller's.
     function revealFocus() {
         const focused = Window.activeFocusItem;
@@ -284,7 +284,7 @@ Item {
         return item.contentHeight > item.height + 1 && host.room(item, down);
     }
 
-    // The reach before a section is the section's own: its scroller starts there (rekta.css:1673, `.rk-sec` padding).
+    // The reach before a section is the section's own: its scroller starts there (rekta.css:1715, `.rk-sec` padding).
     function childAtReach(item: Item, at: point): var {
         const child = item.childAt(at.x, at.y);
         if (child || item !== row)
@@ -292,7 +292,7 @@ Item {
         return item.childAt(at.x + Geometry.focusRingReach, at.y);
     }
 
-    // The nearest flick at the pointer with room in the wheel's direction (rekta.js:1099–1102).
+    // The nearest flick at the pointer with room in the wheel's direction (rekta.js:1109–1112).
     function innerScrollerAt(down: bool): var {
         let at = row.mapFromItem(panorama, reading.pointer.x, reading.pointer.y);
         let leaf = row;
@@ -318,7 +318,7 @@ Item {
         });
     }
 
-    // Sections side by side from the inset, or stacked top to bottom (rekta.css:1661–1673, :1280–1286).
+    // Sections side by side from the inset, or stacked top to bottom (rekta.css:1703–1715, :1342–1348).
     // One that waits to be deleted can have lost what `reading` stored, `gone` with it: the set then reads undefined.
     function relayout() {
         if (reading.gone || !reading.wired)
@@ -358,7 +358,7 @@ Item {
     }
 
     // A gap new since the panorama last showed keeps the section being read, not an offset, at once (rekta.js fit(),
-    // :1171–1183): a panorama laid out while hidden jumps as it shows.
+    // :1181–1193): a panorama laid out while hidden jumps as it shows.
     function keepReading() {
         if (!row.visible)
             return;
@@ -371,7 +371,7 @@ Item {
     }
 
     // A section that comes or goes moves the others under a still view, so the mark goes to the section the view now
-    // shows, whatever jump held it (behaviour.md:539–542). Only a panorama that shows knows which sections are in sight.
+    // shows, whatever jump held it (behaviour.md:566–569). Only a panorama that shows knows which sections are in sight.
     // ponytail: a glide under way goes on to its old offset, the mark following; re-aim it at its section if that shows.
     function markInSight(sections: var) {
         if (facetRow || !row.visible || !sections.length)
@@ -394,7 +394,7 @@ Item {
             section.sectionWidthChanged.connect(relayout);
     }
 
-    // The section being read follows the scroll (rekta.js follow(), :1051; a wide pivot's follow(), :1347).
+    // The section being read follows the scroll (rekta.js follow(), :1061; a wide pivot's follow(), :1357).
     function follow() {
         const sections = sectionItems();
         if (fit || !sections.length)
@@ -405,7 +405,7 @@ Item {
     }
 
     // The last section whose leading edge lies within a third of the view, stacked of the window's height; sideways at the
-    // start the first and at the end the last, however narrow the sections (rekta.js follow(), :1051–1068).
+    // start the first and at the end the last, however narrow the sections (rekta.js follow(), :1061–1078).
     function sectionAtEdge(sections: var): int {
         const reach = (sideways ? flick.width : viewportHeight) / 3;
         const here = sideways ? flick.contentX : flick.contentY;
@@ -456,7 +456,7 @@ Item {
     }
 
     // Stacked the panorama is the page, and the keys scroll it as they scroll a page, which Rekta leaves to the platform
-    // (layout.md:35–40; rekta.js key(), :1114): PageUp PageDown by the height in view, as Qt's own scroll areas step,
+    // (layout.md:35–40; rekta.js key(), :1124): PageUp PageDown by the height in view, as Qt's own scroll areas step,
     // wherever the focus is in it; Home End to the top and the bottom on the panorama itself, as a grid takes them.
     function pageKey(event: KeyEvent, onItself: bool): bool {
         if (sideways || facetRow || (event.modifiers & (Qt.AltModifier | Qt.ControlModifier | Qt.MetaModifier)))
@@ -499,7 +499,7 @@ Item {
     }
 
     // Sideways: ← → PageUp PageDown jump a section, Home End to the ends; only on the panorama itself (rekta.js key(),
-    // :1113). Stacked: pageKey().
+    // :1123). Stacked: pageKey().
     Keys.onPressed: event => {
         userScroll();
         if (pageKey(event, Window.activeFocusItem === panorama)) {
@@ -526,7 +526,7 @@ Item {
             focusSection(to);
         // A key is the user's: the scroll its jump causes is followed, only a click wins over that.
         // ponytail: following a key's own jump is Rekta 0.5.0's; 0.6.0 keeps its target marked for the whole glide, as
-        // a click's (rekta.js:1071–1073).
+        // a click's (rekta.js:1081–1083).
         userScroll();
         event.accepted = true;
     }
@@ -600,7 +600,7 @@ Item {
     Scroller {
         id: flick
 
-        // The scroll padding of a focus a stacked panorama brings into view (rekta.css:1673 `scroll-padding-block`).
+        // The scroll padding of a focus a stacked panorama brings into view (rekta.css:1715 `scroll-padding-block`).
         readonly property real ringRoom: Geometry.focusRingReach
 
         objectName: "scroller"

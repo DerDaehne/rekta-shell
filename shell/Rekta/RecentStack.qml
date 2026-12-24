@@ -3,14 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "Reveal.js" as Reveal
 
-// Rekta's recent stack (navigation.md:589–617; rekta.css:180–187): the running items, the last used first, as preview
+// Rekta's recent stack (navigation.md:630–658; rekta.css:215–222): the running items, the last used first, as preview
 // tiles side by side over the sheet's shading, a modal surface. Each tile is four units wide and two high (a column of
 // two units and space-s, spanned twice), the row centred while it fits and scrolled to keep the focus in view with
-// space-xl clear, as a panorama does. ← → move the focus and stay at the ends, as in any grid (rekta.js:3685 grid()); Home
-// and End go to the ends (rekta.js:3686; navigation.md:595–596). Enter, a press or the host's own choosing key brings an item to the front,
-// and a click on the shading closes it (site.js:1284–1287); one on the row between the tiles does nothing. It and its
-// shading fade in over duration-moderate (rekta.css:185–186); nothing in it builds in or turns.
-// ponytail: letters (type-ahead by title, behaviour.md:406) are not handled: KWin ends the stack when the calling key is
+// space-xl clear, as a panorama does. ← → move the focus and stay at the ends, as in any grid (rekta.js:3779 grid()); Home
+// and End go to the ends (rekta.js:3780; navigation.md:636–637). Enter, a press or the host's own choosing key brings an item to the front,
+// and a click on the shading closes it (site.js:1368–1371); one on the row between the tiles does nothing. It and its
+// shading fade in over duration-moderate (rekta.css:220–221); nothing in it builds in or turns.
+// ponytail: letters (type-ahead by title, behaviour.md:420) are not handled: KWin ends the stack when the calling key is
 // let go, so a letter always comes with that key held; until Rekta says whether a grid's keys act while the calling key
 // is held, letters stay unhandled.
 Item {

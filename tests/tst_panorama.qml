@@ -450,7 +450,7 @@ TestCase {
         compare(panorama.scroller.contentWidth, reach + panorama.gap + spacer + Tokens.spaceXl);
     }
 
-    // Never flush at the edge (layout.md:77–86; rekta.js spread(), :1129–1153). Five sections of 622 px, the inset 48.
+    // Never flush at the edge (layout.md:77–86; rekta.js spread(), :1139–1163). Five sections of 622 px, the inset 48.
 
     // The window's edge with the first section at the start lies at least space-xl inside one section.
     function edgeInsideASection(panorama: var): bool {
@@ -649,7 +649,7 @@ TestCase {
         compare(panorama.scroller.contentX, 1340);
     }
 
-    // The wheel latch, rules 1 to 6 (layout.md:151–179; rekta.js:1088–1112).
+    // The wheel latch, rules 1 to 6 (layout.md:151–179; rekta.js:1098–1122).
 
     function test_events_closer_than_the_latch_are_one_gesture_however_long_it_lasts() {
         const down = {
@@ -1025,7 +1025,7 @@ TestCase {
         }
     }
 
-    // Keys (navigation.md:635–637).
+    // Keys (navigation.md:676–678).
 
     function test_arrow_and_page_keys_jump_to_the_previous_and_next_section_flush_left() {
         Prefs.motion = "off";

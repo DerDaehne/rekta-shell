@@ -1,11 +1,11 @@
 import QtQuick
 
-// A panorama section (layout.md:88–149; rekta.css `.rk-sec`, :1280–1288, :1673): a heading and what belongs to it,
+// A panorama section (layout.md:88–149; rekta.css `.rk-sec`, :1342–1350, :1715): a heading and what belongs to it,
 // space-xl above and below, the heading space-l above what follows it and the blocks after it space-m apart. Sideways
 // it scrolls vertically within itself when its content is taller than the panorama's box; stacked (compact) it takes
-// its content's height and stands space-xl below the section above, with no line between (rekta.css:1283–1285).
+// its content's height and stands space-xl below the section above, with no line between (rekta.css:1345–1347).
 // Sideways its scroller clips, so it reaches a focus ring's reach past the section's leading edge and keeps the content
-// where the section stands (rekta.css:1669–1673); stacked nothing clips.
+// where the section stands (rekta.css:1711–1715); stacked nothing clips.
 Item {
     id: section
 
@@ -36,12 +36,12 @@ Item {
     readonly property alias moving: scroller.moving
     default property alias content: blocks.data
 
-    // The section's heading takes the focus when a jump asks for it (rekta.js focusHeading(), :232–238).
+    // The section's heading takes the focus when a jump asks for it (rekta.js focusHeading(), :247–253).
     function focusHeading() {
         headline.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1285).
+    // A stacked section after the first stands space-xl below the one before it, which gives the space (rekta.css:1347).
     readonly property real topSpace: stacked && separated ? 0 : Tokens.spaceXl
 
     implicitHeight: topSpace + column.height + Tokens.spaceXl
@@ -63,7 +63,7 @@ Item {
     Scroller {
         id: scroller
 
-        // The scroll padding of a focus brought into view (rekta.css:1673 `scroll-padding-block`).
+        // The scroll padding of a focus brought into view (rekta.css:1715 `scroll-padding-block`).
         readonly property real ringRoom: section.ringReach
 
         x: -section.ringReach
@@ -86,7 +86,7 @@ Item {
                 id: column
 
                 y: section.topSpace
-                // Sideways a section keeps space-s clear on the right (rekta.css:1673).
+                // Sideways a section keeps space-s clear on the right (rekta.css:1715).
                 width: section.stacked ? section.width : section.bodyWidth - Tokens.spaceS
                 spacing: Tokens.spaceL
 
@@ -99,7 +99,7 @@ Item {
                     placeWidth: section.placeWidth
                     text: section.title
                     visible: text !== ""
-                    // No tab stop of its own (rekta.js:232–238 gives it tabindex -1); once a jump has put the focus on it, Tab
+                    // No tab stop of its own (rekta.js:247–253 gives it tabindex -1); once a jump has put the focus on it, Tab
                     // goes on into the section.
                     activeFocusOnTab: activeFocus
                     Accessible.role: Accessible.Heading

@@ -3,7 +3,7 @@ import QtQuick
 // A short display with no bar to stand in, in a glass of its own along the bottom edge: the same line of icon, meter and
 // value as in the bar (ReadoutFace), the bar's padding around it; the word is only said. It comes only while `away`
 // holds, the bar being out of sight. It rises from below the glass edge with a fade, as a compact toast does
-// (rekta.css:1330–1335, :1399–1400, :1581; motion.md:129) and the bar's mode change (rekta.css:1110–1111; motion.md:127),
+// (rekta.css:1401–1406, :1470–1471, :1623; motion.md:166) and the bar's mode change (rekta.css:1170–1171; motion.md:164),
 // and goes back down after the last key and its hold. `press()` is a key: the first brings the display, every later one
 // only keeps it, and one during the way back turns it round. `say()` announces news politely while it shows, as a live
 // region does (navigation.md, "A short indicator in place of a control").

@@ -1,8 +1,8 @@
 pragma Singleton
 import QtQuick
 
-// How a window glides to its new place and size as something re-arranges it ("Resize and re-flow", motion.md:265, and
-// "A window's box while it re-flows", motion.md:425–432).
+// How a window glides to its new place and size as something re-arranges it ("Resize and re-flow", motion.md:324, and
+// "A window's box while it re-flows", motion.md:506–513).
 // KWin's rekta-reflow draws the windows by these rules and reads them by these names. Times are in ms since the window
 // set off, `duration` the time its whole way takes.
 QtObject {
@@ -10,7 +10,7 @@ QtObject {
     readonly property real duration: Tokens.durationModerate
     // How long a box waits for its program to draw the new size before it glides back.
     readonly property real programWait: Geometry.aheadGlideProgramWait
-    // How long a new window waits at most until the others have made room and it has drawn its size (motion.md:394).
+    // How long a new window waits at most until the others have made room and it has drawn its size (motion.md:475).
     readonly property real newcomerWait: Geometry.aheadGlideNewWindowWait
 
     // How much of its way a box has behind it, exactly 1 once there.

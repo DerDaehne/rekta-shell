@@ -4,13 +4,13 @@ import QtQuick
 import Rekta
 
 // The windows used last on one screen as running things in its app bar (navigation.md, "A few running things, by last
-// use", :386–430): the one used last first, each its program's picture icon and
+// use", :427–471): the one used last first, each its program's picture icon and
 // name, the window's name as its tooltip and in its accessible name "‹program›, ‹window›". Placed after the middle they
 // stand as one group against the clock's leading edge, and with the clock they are one unit in the middle of the bar.
 // Each window keeps its control while it stays among them, so a switch is seen as the chosen one gliding to the front,
 // and the focus stays on it. One that drops out fades out first and is let go once it has gone; one that comes in
 // arrives as any control of the bar does. They give way into "more" before any command, the one used longest ago first
-// and the one in front last (rekta.js runRank, :3037).
+// and the one in front last (rekta.js runRank, :3131).
 Repeater {
     id: host
 

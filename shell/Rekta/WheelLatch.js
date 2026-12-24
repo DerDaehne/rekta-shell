@@ -1,7 +1,7 @@
 .pragma library
 
-// Rekta's wheel latch (layout.md "Sideways scrolling by mouse wheel", rules 1–6; rekta.js panorama() wheel(), :1088–1112,
-// and stripWheel(), :1234–1241), as plain functions over web-signed deltas: positive dy scrolls down, positive dx right.
+// Rekta's wheel latch (layout.md "Sideways scrolling by mouse wheel", rules 1–6; rekta.js panorama() wheel(), :1098–1122,
+// and stripWheel(), :1244–1251), as plain functions over web-signed deltas: positive dy scrolls down, positive dx right.
 // route() takes the gesture so far and one wheel event and says what to do with it.
 //
 // ponytail: Qt hands a wheel event to the item under the pointer and has no "native" scroll to leave to, so the
@@ -26,27 +26,27 @@ function begin(horizontal, down, host) {
     return inner ? { target: "inner", inner } : { target: "pan", inner: null };
 }
 
-// host: innerAt(down) the nearest scroller under the pointer with room in that direction (rekta.js:1099–1102),
+// host: innerAt(down) the nearest scroller under the pointer with room in that direction (rekta.js:1109–1112),
 // room(scroller, down) whether it still has room, panRoom(down) whether the panorama has.
 // Returns { gesture, fresh, action }, action being "pass", "swallow", "inner" or "pan".
 function route(gesture, e, now, latch, host) {
     if (e.ctrl)
-        return { gesture, fresh: false, action: "pass" };              // rule 5 (rekta.js:1089)
-    const horizontal = e.shift || Math.abs(e.dx) >= Math.abs(e.dy);    // rule 3 (:1091)
+        return { gesture, fresh: false, action: "pass" };              // rule 5 (rekta.js:1099)
+    const horizontal = e.shift || Math.abs(e.dx) >= Math.abs(e.dy);    // rule 3 (:1101)
     const down = e.dy > 0;
-    const fresh = !gesture || now - gesture.last > latch;              // one gesture: events less than the latch apart (:1093)
+    const fresh = !gesture || now - gesture.last > latch;              // one gesture: events less than the latch apart (:1103)
     const started = fresh ? begin(horizontal, down, host) : gesture;
-    const next = { target: started.target, inner: started.inner, last: now };    // :1105
+    const next = { target: started.target, inner: started.inner, last: now };    // :1115
     if (next.target === "native" || horizontal)
-        return { gesture: next, fresh, action: "pass" };               // :1106
-    if (next.target === "inner")                                       // rule 1: kept at its end, never sideways nor on (:1107)
+        return { gesture: next, fresh, action: "pass" };               // :1116
+    if (next.target === "inner")                                       // rule 1: kept at its end, never sideways nor on (:1117)
         return { gesture: next, fresh, action: host.room(next.inner, down) ? "inner" : "swallow" };
     if (!host.panRoom(down))
-        return { gesture: next, fresh, action: "pass" };               // rule 4: the ends fall through (:1108–1109)
+        return { gesture: next, fresh, action: "pass" };               // rule 4: the ends fall through (:1118–1119)
     return { gesture: next, fresh, action: "pan" };
 }
 
-// A strip of titles moves sideways under a plain vertical wheel, inside its own box (rekta.js:1234–1241): the new
+// A strip of titles moves sideways under a plain vertical wheel, inside its own box (rekta.js:1244–1251): the new
 // position, or null where the event is not the strip's (modifier, horizontal input, no room, an end).
 function stripMove(e, position, most) {
     if (e.ctrl || e.shift || Math.abs(e.dx) >= Math.abs(e.dy))

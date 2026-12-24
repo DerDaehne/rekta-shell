@@ -3,15 +3,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Rekta
 
-// The level of an area of the panel, which the area's opener tile opens (states.md:315–394; rekta.css:1256–1271). It
+// The level of an area of the panel, which the area's opener tile opens (states.md:321–400; rekta.css:1317–1332). It
 // stands in the panel's `levels`, over the facet below the panel's head, on a ground of its own: as tall as the tallest
 // level of the tiles that show (at most the room that shows), its top edge at its tile's, and it scrolls in itself when
 // it is longer than that. Its controls stand a focus ring's reach inside its edges. It starts with the back row
 // "zurück · name", then the area's rows space-m apart, without the group's heading, as in Rekta's own panel
-// (site/index.html:1054–1057). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
+// (site/index.html:1121–1124). It grows out of its tile and, leaving, the tile grows back out of it (motion.md,
 // "Growing into a level"); the focus goes in as it opens, to its first control, and back to its tile as it leaves, at
-// once (states.md:388–390): by the back row here, by Escape and ← through the panel.
-// Choosing in place works inside it (states.md:294–305, :363–364): a list it opens (a PanelLevel among its `levels`)
+// once (states.md:394–396): by the back row here, by Escape and ← through the panel.
+// Choosing in place works inside it (states.md:300–311, :369–370): a list it opens (a PanelLevel among its `levels`)
 // stands in place of its rows below its back row and slides in as the next item of a place.
 Scroller {
     id: level
@@ -38,7 +38,7 @@ Scroller {
     property color fillFrom: "transparent"
     property real contentOpacity: 1
 
-    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2213–2225).
+    // Opens out of its tile, from the box and the fill the tile shows (rekta.js go(), :2303–2315).
     function show() {
         const box = tile?.visible ? tile.mapToItem(parent, 0, 0, tile.width, tile.height) : Qt.rect(0, 0, 0, 0);
         const fill = tile ? Qt.tint(tile.fillColor, tile.fillFrom) : Tokens.color.bg;
@@ -48,7 +48,7 @@ Scroller {
     }
 
     // Opens as a press on its tile does: the second press of a double click on the tile then acts on nothing in it
-    // (states.md:385–387).
+    // (states.md:391–393).
     function showFromTile() {
         show();
         if (!tile?.visible)
@@ -68,7 +68,7 @@ Scroller {
         focusFirst();
     }
 
-    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2226–2234).
+    // Gone at once, and its tile grows back from the box and the fill it shows (rekta.js out(), :2316–2324).
     function leave() {
         if (!open)
             return;
@@ -90,7 +90,7 @@ Scroller {
     }
 
     // The part of the region that shows, measured from the top of the levels' room: the room less what lies beyond the
-    // region (rekta.js visibleRoom(), :2192–2201).
+    // region (rekta.js visibleRoom(), :2282–2291).
     function visibleRoom(): var {
         const own = region.mapToItem(parent, 0, 0, region.width, region.height);
         return {
@@ -100,7 +100,7 @@ Scroller {
     }
 
     // What its content makes it now. A level that is closed is shown unseen for the measure (rekta.js natural(),
-    // :2184–2190): a positioner out of sight misses a row that comes or goes by its `visible`, and lays itself out at the
+    // :2274–2280): a positioner out of sight misses a row that comes or goes by its `visible`, and lays itself out at the
     // next frame.
     function measure(): real {
         measuring = !open;
@@ -117,7 +117,7 @@ Scroller {
         return Math.max(measure(), ...others.map(other => other.measure()));
     }
 
-    // Measured as the level opens, as rekta.js placeLevel() (:2204–2212) does, and kept while it stands: the height all
+    // Measured as the level opens, as rekta.js placeLevel() (:2294–2302) does, and kept while it stands: the height all
     // the panel's levels share, at most the room that shows; its top edge at its tile's, moved up only as far as it needs
     // to end at the room's foot; as wide as the region.
     function placeInRoom() {
@@ -137,7 +137,7 @@ Scroller {
         return [y, y + height].some(edge => edge > top + 0.5 && edge < bottom - 0.5);
     }
 
-    // Its first control after the back row, else the back row (rekta.js:2172).
+    // Its first control after the back row, else the back row (rekta.js:2262).
     function focusFirst() {
         const first = back.nextItemInFocusChain(true);
         (first && isMine(first) ? first : back).forceActiveFocus(Qt.TabFocusReason);
@@ -181,7 +181,7 @@ Scroller {
         objectName: "growth"
     }
 
-    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1263), which does not scroll: what it covers
+    // Its own ground (`.rk-levels > * { background-color: bg }`, rekta.css:1324), which does not scroll: what it covers
     // shows beside it while it grows.
     Rectangle {
         objectName: "ground"
@@ -192,7 +192,7 @@ Scroller {
     }
 
     // The second press of a double click on its tile acts on nothing in it: a press arriving within the double-click
-    // interval of the one that opened it (states.md, "A double click"; rekta.js:2237–2243).
+    // interval of the one that opened it (states.md, "A double click"; rekta.js:2327–2333).
     Timer {
         id: armedFor
 
@@ -226,7 +226,7 @@ Scroller {
         target: level.parent
     }
 
-    // A focus ring's reach inside the level's edges, which clip (rekta.css:1264–1267).
+    // A focus ring's reach inside the level's edges, which clip (rekta.css:1325–1328).
     Column {
         id: column
 
@@ -237,7 +237,7 @@ Scroller {
         spacing: Tokens.spaceM
         opacity: level.contentOpacity
 
-        // `.rk-in-back { padding: 0 }` (rekta.css:1250–1254): at the rows' edge.
+        // `.rk-in-back { padding: 0 }` (rekta.css:1311–1315): at the rows' edge.
         MenuItem {
             id: back
 

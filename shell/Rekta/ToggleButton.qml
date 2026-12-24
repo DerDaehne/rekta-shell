@@ -1,15 +1,15 @@
 import QtQuick
 
-// A toggle button (forms.md:146–162; rekta.css:397–409): one frequent state that a press switches at once, for a
+// A toggle button (forms.md:147–163; rekta.css:432–444): one frequent state that a press switches at once, for a
 // row of two to four of them. Its icon beside its word, the state word below in xs. Pressed, it takes an ink fill with
 // ground-coloured words whatever the accent, as a chosen segment does (colour.md:275–282); not pressed, it is a quiet
-// button. The fill eases in and out like every button's background (rekta.css:381); changing is its whole
-// answer to a press, so it does not sink as well (rekta.css:384–386). Its frame is
-// transparent, and more contrast colours it in its word's colour (rekta.css:1739). Focus and a disabled
+// button. The fill eases in and out like every button's background (rekta.css:416); changing is its whole
+// answer to a press, so it does not sink as well (rekta.css:419–421). Its frame is
+// transparent, and more contrast colours it in its word's colour (rekta.css:1781). Focus and a disabled
 // reason are every button's: the ring shows only for the keyboard, and disabled it keeps its state (pressed, a
 // disabled fill) and says why below. Its place gives its width; words too long for it are cut. It has one action:
 // what belongs to the state (the networks behind wireless) is in the level its area opens, never a second part of the
-// button (forms.md:154–158).
+// button (forms.md:155–159).
 Item {
     id: toggleButton
 
@@ -33,7 +33,7 @@ Item {
             return Tokens.color.bg;
         return hovered ? Tokens.color.textPrimary : Tokens.color.textContrastHigh;
     }
-    // From the outer edge to the content: the frame and the padding (rekta.css:379).
+    // From the outer edge to the content: the frame and the padding (rekta.css:414).
     readonly property real inner: Geometry.buttonBorder + Tokens.controlPadding
 
     signal toggled
@@ -73,7 +73,7 @@ Item {
 
         objectName: "box"
         width: toggleButton.width
-        // No padding above or below: the two lines may make it taller than the control height (rekta.css:379, :407).
+        // No padding above or below: the two lines may make it taller than the control height (rekta.css:414, :442).
         height: Math.max(Tokens.controlHeight, 2 * Geometry.buttonBorder + word.height + stateLine.height)
 
         Rectangle {

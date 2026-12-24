@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "WheelLatch.js" as WheelLatch
 
-// What answers while someone scrolls `view` (motion.md "Scrolling"; rekta.js elastic(), :5019–5112): the gaps between its
+// What answers while someone scrolls `view` (motion.md "Scrolling"; rekta.js elastic(), :5439–5601): the gaps between its
 // items stretch with the speed, more the farther they are from the middle of the view, and at its end the content gives.
 // The position itself is set at once; the answer lies over it as a shift of each item near the view, taken away at rest,
 // when nothing runs. A focus ring, a press and the pointer stay with the picture, as on the web (behaviour.md "elastic(root)").

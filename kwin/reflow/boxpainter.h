@@ -35,7 +35,7 @@ struct BoxPicture {
     qreal scale = 1;
 };
 
-// Draws the box of a window that re-flows (motion.md:425–432): in the colour of its content, or with its last picture
+// Draws the box of a window that re-flows (motion.md:506–513): in the colour of its content, or with its last picture
 // unscaled in it, cut off at the box, and with the window's shadow around it, of which only the straight parts stretch.
 //
 // ponytail: the box has square corners, also where the window's are round. Should that show, clip it as KWin's

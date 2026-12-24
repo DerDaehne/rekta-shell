@@ -172,7 +172,7 @@ void ReflowEffect::watch(EffectWindow *w)
 }
 
 // Every new window waits until KWin is about to draw it, and longer only while others make room or it is asked for another
-// size (motion.md:394). It is shown in time in any case: a program that never draws the size must not stay unseen.
+// size (motion.md:475). It is shown in time in any case: a program that never draws the size must not stay unseen.
 void ReflowEffect::arrive(EffectWindow *w)
 {
     if (!mayMove(w)) {
@@ -224,8 +224,8 @@ void ReflowEffect::show(EffectWindow *w)
     qCDebug(lcReflow) << "shows" << w->window()->caption() << w->frameGeometry() << "with others gliding" << !m_glides.empty();
 }
 
-// Entering and leaving full screen is a movement of its own (motion.md:395), and what the hand moves follows the hand
-// (motion.md:397).
+// Entering and leaving full screen is a movement of its own (motion.md:476), and what the hand moves follows the hand
+// (motion.md:478).
 bool ReflowEffect::mayMove(const EffectWindow *w) const
 {
     const Window *window = w->window();

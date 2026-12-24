@@ -5,7 +5,7 @@ import Rekta
 import RektaShell.Clipboard
 import "ClipWords.js" as ClipWords
 
-// The clipboard history as Rekta's palette (navigation.md, "Go to"; rekta.css:1180–1187; rekta.js palette(), :2908):
+// The clipboard history as Rekta's palette (navigation.md, "Go to"; rekta.css:1240–1247; rekta.js palette(), :3002):
 // a field over a list that rises from the app bar, centred. The focus stays in the field; typing filters, ↑ ↓ Home End
 // move the active row, Enter copies it back and closes, Escape clears the text, then closes, Tab does nothing. The
 // entries stand in two groups, "angeheftet" over "zuletzt", newest first, also while filtered. A row's menu (right
@@ -436,7 +436,7 @@ FocusScope {
                         color: Tokens.color.textContrastMedium
                     }
 
-                    // Where a key led, the active option carries the ring instead (rekta.css:1184).
+                    // Where a key led, the active option carries the ring instead (rekta.css:1244).
                     FocusRing {
                         objectName: "fieldRing"
                         shown: input.activeFocus && (clips.activeKey < 0 || !KeyboardHand.leads)

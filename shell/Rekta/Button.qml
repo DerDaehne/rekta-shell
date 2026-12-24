@@ -1,10 +1,10 @@
 import QtQuick
 import "Status.js" as Status
 
-// A button is its word (forms.md, "Buttons"; rekta.css:372–417). One height per density; the kind ranks it, not its
+// A button is its word (forms.md, "Buttons"; rekta.css:407–452). One height per density; the kind ranks it, not its
 // size: the primary takes the accent, a destructive one puts the error square before its word and is never filled.
-// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:372–375, :1739); a
-// press sinks the whole button (rekta.css:381, :386). A running action says what it does at the same width and runs
+// The frame is there, transparent, so more contrast only colours it and nothing moves (rekta.css:407–410, :1781); a
+// press sinks the whole button (rekta.css:416, :421). A running action says what it does at the same width and runs
 // the line under it (states.md, "Pending actions"); a button that cannot act stays focusable and says why beside it
 // (forms.md, "Disabled controls say why"). A click gives no focus, so the ring shows only for the keyboard, like
 // :focus-visible.
@@ -24,10 +24,10 @@ Row {
     // In a list row or a table an icon button takes the row's height; there the row says why it cannot act, below its
     // controls, as a list's row wraps (rekta.css:99), so the reason is not said again beside each button.
     property bool inRow: false
-    // A running action refuses clicks but keeps its colours (rekta.css:393–395).
+    // A running action refuses clicks but keeps its colours (rekta.css:428–430).
     readonly property bool refuses: pending || disabledReason !== ""
     readonly property bool disabled: disabledReason !== "" && !pending
-    // In an actions row the row says why, after its controls (rekta.css:487).
+    // In an actions row the row says why, after its controls (rekta.css:522).
     readonly property bool inActions: (parent?.parent as Actions) !== null
     readonly property bool hovered: hover.hovered
     readonly property bool pressed: tap.pressed
@@ -69,7 +69,7 @@ Row {
     Accessible.onPressAction: click()
 
     // Focus the keyboard gives shows the tip at once; focus a pointer gave, behind hidden rings, does not
-    // (`:focus-visible`, rekta.js:3499).
+    // (`:focus-visible`, rekta.js:3593).
     onActiveFocusChanged: {
         if (tip === "")
             return;
@@ -150,7 +150,7 @@ Row {
             anchors.centerIn: parent
             spacing: Tokens.spaceS
 
-            // `.rk-btn[data-status='error']::before` (rekta.css:392), a tag's square; it stays while the action runs.
+            // `.rk-btn[data-status='error']::before` (rekta.css:427), a tag's square; it stays while the action runs.
             Rectangle {
                 objectName: "mark"
                 anchors.verticalCenter: parent.verticalCenter
@@ -195,22 +195,22 @@ Row {
             font: label.font
         }
 
-        // `inset: auto 0 -6px` on the padding box (rekta.css:1023): under the button, as wide as inside its frame.
+        // `inset: auto 0 -6px` on the padding box (rekta.css:1083): under the button, as wide as inside its frame.
         BusyLine {
             objectName: "pendingLine"
             x: Geometry.buttonBorder
             y: box.height - Geometry.buttonBorder + Geometry.pendingLineBelow - height
             width: box.width - 2 * Geometry.buttonBorder
             busy: button.pending
-            // pending() takes the line away with the label (rekta.js:2304–2324): no busy-min under a button, and a
-            // new run waits busy-delay again. ponytail: at once; Rekta's fades out over duration-short (rekta.css:1001–1004).
+            // pending() takes the line away with the label (rekta.js:2394–2414): no busy-min under a button, and a
+            // new run waits busy-delay again. ponytail: at once; Rekta's fades out over duration-short (rekta.css:1061–1064).
             onBusyChanged: {
                 if (!busy)
                     shown = false;
             }
         }
 
-        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1424).
+        // On a status fill the ring takes the text colour, which clears AA there (rekta.css:1495).
         FocusRing {
             id: ring
 

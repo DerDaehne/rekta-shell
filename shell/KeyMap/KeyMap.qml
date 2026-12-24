@@ -4,10 +4,10 @@ import QtQuick
 import Rekta
 import Start
 
-// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:659–660): a sheet
-// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:974–997). The
+// The shell's keyboard shortcuts, listed in the shell itself as Rekta lists an app's (navigation.md:705–706): a sheet
+// with a row per shortcut, its words and its key, and "schließen" (Rekta's showcase, site/index.html:1027–1050). The
 // keys of the session's shortcuts are read from kglobalaccel as it opens, so what the user bound shows; a shortcut with
-// no key bound has no row. `?` outside a text field asks for it (navigation.md:654).
+// no key bound has no row. `?` outside a text field asks for it (navigation.md:697).
 Sheet {
     id: keyMap
 
@@ -128,7 +128,7 @@ Sheet {
     // Held, the keys go to the window underneath: no control may wear the ring that says they come to it.
     initialFocus: held ? rowList : null
 
-    // Below the open toast's undo, as Rekta's showcase puts it (site.js:447–450).
+    // Below the open toast's undo, as Rekta's showcase puts it (site.js:503–506).
     property var removeLayer
 
     Component.onCompleted: removeLayer = KeyLayers.on(5, event => keyMap.asksForList(event))

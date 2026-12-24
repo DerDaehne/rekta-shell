@@ -37,7 +37,7 @@ Item {
         }
     }
 
-    // The ring under way (rekta.js ringTravels(), :5139–5159), the only thing of the watch that shows: the control has
+    // The ring under way (rekta.js ringTravels(), :5630–5649), the only thing of the watch that shows: the control has
     // the focus from the first frame, this is only its picture. Both ends are read anew each frame, so it lands right when
     // the focus scrolls.
     Rectangle {
@@ -45,7 +45,7 @@ Item {
 
         property FocusRing from: null
         property FocusRing to: null
-        // Where a ring turned on its way was, which it goes on from (rekta.js travel(), :5140).
+        // Where a ring turned on its way was, which it goes on from (rekta.js travel(), :5630).
         property var turned: null
         property real way: 0
 

@@ -1,9 +1,9 @@
 import QtQuick
 
-// One row of a long list (rekta.css:708–718): an icon and its text at the density's row height. Chosen,
+// One row of a long list (rekta.css:768–778): an icon and its text at the density's row height. Chosen,
 // it takes the accent fill with on-accent text and shows a checkmark in its leading padding, at
 // once, as a row drawn again while scrolling does (motion.md, "Checkmark"). It nudges where it is pressed, by up to
-// row-tilt, and shrinks to row-press-scale; under reduced motion it only shrinks (rekta.css:1069–1077, :1711).
+// row-tilt, and shrinks to row-press-scale; under reduced motion it only shrinks (rekta.css:1129–1137, :1753).
 Item {
     id: row
 
@@ -41,7 +41,7 @@ Item {
     }
 
     // perspective(turnstile-perspective) rotateX(-py · tilt) rotateY(px · tilt) scale(press-scale) around the centre
-    // (rekta.css:1075), flattened to the item's plane as Qt's own Rotation does.
+    // (rekta.css:1135), flattened to the item's plane as Qt's own Rotation does.
     transform: Matrix4x4 {
         matrix: {
             const rad = Math.PI / 180;
@@ -80,7 +80,7 @@ Item {
         }
     }
 
-    // Hover tints the row over its fill (rekta.css:1519).
+    // Hover tints the row over its fill (rekta.css:1553).
     Tint {
         objectName: "tint"
         lit: hover.hovered
@@ -138,7 +138,7 @@ Item {
         }
     }
 
-    // On the chosen row's fill the ring, the accent, would sink into it: it takes the fill's text colour (rekta.css:1080).
+    // On the chosen row's fill the ring, the accent, would sink into it: it takes the fill's text colour (rekta.css:1140).
     FocusRing {
         objectName: "ring"
         offset: -Geometry.focusRingInsetInRow
@@ -160,14 +160,14 @@ Item {
         onTriggered: area.pressAtStart()
     }
 
-    // The press, after rekta.js press() (:330–370): a mouse presses at once, a finger after tap-delay, so the start of
+    // The press, after rekta.js press() (:347–387): a mouse presses at once, a finger after tap-delay, so the start of
     // a scroll never sinks the row; moving past the slop, or the list taking over to scroll, gives up.
     MouseArea {
         id: area
 
         property point start
         // Where it began in the window: the way a pointer has gone is counted on the screen, as rekta.js counts it in
-        // client coordinates (:348), never on the row that shrinks and tilts under it as it sinks.
+        // client coordinates (:365), never on the row that shrinks and tilts under it as it sinks.
         property point startInWindow
         property bool touch: false
         property bool moved: false

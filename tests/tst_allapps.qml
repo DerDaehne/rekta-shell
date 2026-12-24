@@ -390,7 +390,7 @@ TestCase {
         panorama.userScroll();
         panorama.scroller.contentX = panorama.mostScroll();
         compare(strip.currentIndex, sections().length - 1, "at the end, the last");
-        // Rekta's rule (rekta.js:1057–1058): the last section whose left edge lies within a third of the width.
+        // Rekta's rule (rekta.js:1067–1068): the last section whose left edge lies within a third of the width.
         const at = flushLeft(titled("l–p"));
         panorama.scroller.contentX = at;
         compare(strip.currentIndex, sections().filter(section => section.x - at <= panorama.width / 3).length - 1);
@@ -734,7 +734,7 @@ TestCase {
         compare(named("appsStrip").currentIndex, 0);
     }
 
-    // Away and back (rekta.js:1172)
+    // Away and back (rekta.js:1182)
 
     function standOnFifthSection(): real {
         Prefs.motion = "off";

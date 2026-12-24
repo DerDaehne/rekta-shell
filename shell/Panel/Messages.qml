@@ -8,7 +8,7 @@ import "../Rekta/Reveal.js" as Reveal
 // The facet "meldungen", the notification centre: the board's list, newest first, a row each (live.md, "A growing
 // list"). In sight, it has seen them all. A press on a row does what a press on its toast does, and the panel goes. A
 // row pulled away past half its width, Delete on it, or its "entfernen" button is removed, and the focus goes to the
-// next row; "alle entfernen", a quiet button at the end of the list, removes them all (live.md:142–147). The board
+// next row; "alle entfernen", a quiet button at the end of the list, removes them all (live.md:190–195). The board
 // offers undo for each removal. Rows that leave drift and fade, then the rest close the gap; rows that arrive or come
 // back slide in from above while the rest make room (motion.md, "Arriving, leaving", "Reordering"). Home and End go to
 // the first and the last row. The times in the rows are told against `now`, which is renewed once a minute, and only
@@ -223,7 +223,7 @@ Column {
         }
     }
 
-    // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:1017).
+    // What is empty, in a sentence where the rows would start (states.md, "Data states"; rekta.css:1077).
     Item {
         id: empty
 

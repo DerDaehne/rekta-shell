@@ -3,10 +3,10 @@ import Rekta
 import State
 
 // Where the notifications the server receives go: the list of the notification centre, newest first, and a toast as
-// each arrives, which takes the place of the toast open (live.md:128–131; behaviour.md `toaster()`). No toast waits for
+// each arrives, which takes the place of the toast open (live.md:176–180; behaviour.md `toaster()`). No toast waits for
 // another, so none follows one that has gone. A toast runs duration-toast, whatever timeout its app gives; a critical
 // one stays until it is pressed or sent away, and what arrives meanwhile, a critical one too, goes into the list only
-// (live.md:132–134). A low one goes to the list only, open and without a toast (live.md:132), and is never unseen; a
+// (live.md:187–189). A low one goes to the list only, open and without a toast (live.md:187), and is never unseen; a
 // fleeting one toasts but stays out of the list, as Plasma's defaults have it. While `quiet` only critical ones toast;
 // the others go into the list unseen, and none follows as a toast later. A toast that ran out unseen stays in the list
 // too, without its actions, as Plasma keeps an expired one in its history; one whose app gives it no timeout (0) never
@@ -14,7 +14,7 @@ import State
 // the unseen ones; opening the list sees them all, and what comes into the list while it is in sight is seen there.
 // Rows removed from the list leave it at once and offer undo in a toast; their notifications close only once that
 // window has run out, as a closed notification cannot come back. A toast that takes the undo toast's place leaves the
-// window running, and Ctrl+Z still brings the rows back until it ends (states.md:69–71; live.md:165–166).
+// window running, and Ctrl+Z still brings the rows back until it ends (states.md:73–75; live.md:220–221).
 // A notification here is the server's: appName, appIcon, summary, body, urgency, actions ({ identifier, text,
 // invoke() }), image, desktopEntry, fleeting, expireTimeout, lastGeneration, expire(), dismiss() and closed(reason); one
 // kept over a restart also brings the time it arrived and whether it was unseen (Notice).
@@ -208,7 +208,7 @@ QtObject {
         row?.notification?.actions.find(action => action.identifier === identifier)?.invoke();
     }
 
-    // While `quiet` only critical ones toast, and behind a critical toast that stands none does (live.md:133–134).
+    // While `quiet` only critical ones toast, and behind a critical toast that stands none does (live.md:188–189).
     function silenced(notification: var): bool {
         const critical = notification.urgency === NoticeBoard.Critical;
         return (quiet && !critical) || showing?.notification?.urgency === NoticeBoard.Critical;
@@ -224,7 +224,7 @@ QtObject {
         rows = rows.slice();
     }
 
-    // A critical one says so in a neutral tag, without a status colour: urgency is not a status (live.md:132–137).
+    // A critical one says so in a neutral tag, without a status colour: urgency is not a status (live.md:187–192).
     function show(record: var, status = "") {
         const notification = record.notification;
         // A job carries its verbs in its row: "abbrechen" as the one action of its toast would end the work with a press.
@@ -266,7 +266,7 @@ QtObject {
 
     // A pressed text or action has done its work by the time its toast ends, and a run-out one expires unless its app
     // says it never does. Sending a toast away takes only the toast: the list keeps its notification open and unseen, as
-    // it does one whose toast another replaced or one collected quietly (live.md:128–129); one the list never holds closes.
+    // it does one whose toast another replaced or one collected quietly (live.md:176–177); one the list never holds closes.
     function ended(record: var, reason: string) {
         if (showing === record)
             showing = null;
@@ -299,7 +299,7 @@ QtObject {
             undoToast.leave(false, "dismissed");
     }
 
-    // A job that failed says so in a toast with the error fill, naming what failed and why (states.md:41–47), unless toasts
+    // A job that failed says so in a toast with the error fill, naming what failed and why (states.md:45–51), unless toasts
     // are silenced; its sound is a refusal's and comes either way. One taken out of the list stays quiet.
     function fail(record: var) {
         if (!rows.includes(record))

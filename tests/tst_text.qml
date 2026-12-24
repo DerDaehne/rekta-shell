@@ -162,7 +162,7 @@ TestCase {
         compare(r.meta.font.features["tnum"], 1);
     }
 
-    // Every text role with the line-height token rekta.css gives it (:38, :75, :77, :137, :152, :166, :294, :904).
+    // Every text role with the line-height token rekta.css gives it (:38, :75, :77, :164, :179, :201, :329, :964).
     function linesOf(r) {
         return [
             ["kicker", r.kicker, Tokens.lineHeightBody],

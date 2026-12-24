@@ -37,7 +37,7 @@ QtObject {
     }
 
     // Where a window's opacity is `elapsed` ms after it set off from `from` towards `to`: a state change
-    // (motion.md:370), exactly `to` once there. Turned round on the way it has the share of the time that is left of the
+    // (motion.md:487), exactly `to` once there. Turned round on the way it has the share of the time that is left of the
     // `whole` change, how much a window's opacity differs between its ends (TurnRound).
     function along(from: real, to: real, elapsed: real, whole: real): real {
         return FadeBack.along(from, to, elapsed, TurnRound.timeFor(Tokens.durationShort, Math.abs(to - from) / whole), easeBase);
