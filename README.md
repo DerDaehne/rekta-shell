@@ -328,7 +328,8 @@ Both modules offer the same options, all under `programs.rekta-shell`:
 | `sounds` | `false` silences the shell: notifications, a refusal, the volume set in the side panel | on |
 | `installFont` | `false` when your configuration provides Figtree itself | `true` |
 
-The NixOS module alone also has `tiling.enable` and `tiling.settings`, see [Tiling](#tiling).
+The NixOS module alone also has `tiling.enable`, `tiling.wide`, `tiling.tall`, `tiling.gap` and `tiling.settings`, see
+[Tiling](#tiling).
 
 The module's options are the shell's defaults. Each user can set their own in
 `~/.config/rekta-shell/settings.json`, which wins over them and takes effect
@@ -402,11 +403,33 @@ stays as it is. Programs' windows are tiled; dialogs, full-screen windows and th
 - **Fedora:** install the package `rekta-shell-tiling-krohnkite`: run `rekta-update --tiling` once, later runs keep it up to date.
   `sudo dnf remove rekta-shell-tiling-krohnkite` goes back.
 
-Either takes effect at the next login. To switch it off for one user, put `krohnkiteEnabled=false` under `[Plugins]` in
-`~/.config/kwinrc`. The other way round, a `krohnkiteEnabled=true` there tiles Plasma too, as in every session; remove
-it if you want tiling in rekta only.
+Either takes effect at the next login. A `krohnkiteEnabled=true` in your own `~/.config/kwinrc` tiles Plasma too, as in
+every session.
 
-**Your own values.** Without any, windows touch, as Krohnkite leaves no gap. Its settings are the keys of the group
+**How windows tile** follows each screen's format, also after it is turned or plugged in. These keys in
+`~/.config/rekta-shell/settings.json` choose it, for the rekta session alone and without logging out:
+
+| Key | Values | Default |
+| --- | --- | --- |
+| `tiling` | `"on"`, `"off"` or `"system"` (whatever is set elsewhere); `"on"` needs Krohnkite installed | `"system"` |
+| `tilingWide` | on a screen wider than high: `"left"` (one large on the left), `"columns"` (all side by side) or `"free"` (windows float) | `"left"` |
+| `tilingTall` | on a screen higher than wide: `"top"` (one large at the top), `"halves"` (each window halves the space of the last) or `"free"` | `"top"` |
+| `tilingGap` | `"none"`, `"narrow"` or `"wide"`, between the windows and around them | `"none"` |
+
+Meta+U switches the format of the screen with the active window between its first two arrangements. It changes the same
+key, so the choice stays after you log out; where windows float or do not tile it does nothing. System Settings lists it
+under Shortcuts, rekta-shell, as "Switch the tiling arrangement".
+
+**To switch tiling off in rekta only,** while Plasma keeps tiling by your own `kwinrc`, put `"tiling": "off"` into
+`settings.json`; `"on"` does the reverse. rekta never writes your `~/.config/kwinrc`: the choice goes into a file of its
+own, `~/.local/state/rekta-shell/kwin/kwinrc`, which only the rekta session reads.
+
+**Which value wins:** what you chose in `settings.json`, then `~/.config/kwinrc`, then the NixOS option
+`tiling.settings`, then `tiling.wide`, `tiling.tall` and `tiling.gap`, then the defaults above. The layouts of all
+screens are one key for KWin, so once you choose `tilingWide` or `tilingTall`, a `screenDefaultLayout` of your own no
+longer counts for either.
+
+**Krohnkite's own settings** are the keys of the group
 `[Script-krohnkite]` in `kwinrc`, such as `screenGapBetween`, `screenGapLeft`, `screenGapRight`, `screenGapTop`,
 `screenGapBottom` and `screenDefaultLayout` (a layout per output; `kscreen-doctor -o` lists the names of your outputs).
 On NixOS they go into the module, and only the rekta session reads them:
@@ -414,10 +437,9 @@ On NixOS they go into the module, and only the rekta session reads them:
 ```nix
 programs.rekta-shell.tiling = {
   enable = true;
-  settings = {
-    screenGapBetween = 4;
-    screenDefaultLayout = "OUTPUT-1:columns,OUTPUT-2:tile";
-  };
+  tall = "halves";
+  gap = "narrow";
+  settings.screenGapTop = 0;
 };
 ```
 
@@ -431,7 +453,8 @@ screenDefaultLayout=OUTPUT-1:columns,OUTPUT-2:tile
 
 **Shortcuts.** Krohnkite brings its own, for example Meta+J and Meta+K for the next window below and above. A key
 the session already uses stays with the session: Meta+L locks the screen, Meta+T opens KWin's tile editor and Meta+D
-shows the desktop. Krohnkite's "Focus Right", "Select Layout - Tile" and "Decrease" ask for the same keys and do nothing
+shows the desktop. Its keys for layouts, such as Meta+\ for the next one, hold for the current screen and desktop only
+until the next change of a setting or the next login; Meta+U stays. Krohnkite's "Focus Right", "Select Layout - Tile" and "Decrease" ask for the same keys and do nothing
 until you give them others in System Settings under Shortcuts, KWin.
 
 ## Installation on Fedora

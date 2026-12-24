@@ -35,6 +35,12 @@
   read the new file first), without the parts that write into the home directory; NixOS takes `kdePackages.krohnkite`.
   Installing the RPM switches tiling on, so `rekta-update` skips it unless `--tiling` is given or it is installed. `nix run
   .#nested -- --tiling` shows it. `tiling-is-an-option` guards the file, `drop-ins-change-only-rekta` the paths.
+- What the person chose for tiling (`tiling`, `tilingWide`, `tilingTall`, `tilingGap` in `settings.json`) reaches KWin through a
+  kwinrc the shell writes, `${XDG_STATE_HOME:-~/.local/state}/rekta-shell/kwin/kwinrc`, the last of our directories on KWin's
+  `XDG_CONFIG_DIRS`: a key with `[$i]` was chosen and wins over the person's own `kwinrc`, any other is only a default.
+  `TilingLayer.js` alone knows Krohnkite's names. `services/Tiling.qml` writes only when a screen that is there would tile
+  otherwise, then calls KWin's `reconfigure`: on a real change Krohnkite orders the windows anew, which can swap places.
+  Output names stand in that file alone. `tiling-chosen-in-rekta-wins` guards what wins.
 - `lockscreen/` is the Plasma shell package `rekta-lockscreen` with only
   `contents/lockscreen/`: Rekta's lock screen, which `kscreenlocker_greet` loads from
   `share/rekta-kwin/plasma/shells/`. The greeter inherits KWin's environment, so it finds
