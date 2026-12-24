@@ -416,7 +416,8 @@ through `sudo`), checks them against the release's `SHA256SUMS` and stops before
 a file does not match. It says so when everything is already up to date. All RPMs go to `dnf` in one call, which also
 brings KWin, Qt and Plasma up to what the release needs. When that cannot be done, for example because Fedora's KWin or Qt
 is newer than the one the release was built against, `dnf` names the reason and nothing is changed or downgraded; a daily
-job rebuilds the newest release for them, so run it again a day or two later. It sends nothing about you or your
+job rebuilds the newest release for Fedora's regular KWin and Qt updates, so run it again a day or two later (a new KWin
+series, such as 6.9, needs a new release first). It sends nothing about you or your
 machine, only plain requests to GitHub.
 
 The RPMs are not signed, so neither `dnf` nor the script can verify who built them: the

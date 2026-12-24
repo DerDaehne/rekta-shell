@@ -1797,7 +1797,7 @@ in
           : > dnf.log
           if FAKE_DNF=$dnf sh $update --yes > out.log 2> error.log; then exit 1; fi
           if grep "Downgrading" out.log error.log; then exit 1; fi
-          test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again in a day or two, when the release has been rebuilt."
+          test "$(tail -n 1 error.log)" = "rekta-update: dnf cannot fit release v1.0 to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again once a release for your versions is out."
           if grep "is installed" out.log; then exit 1; fi
           test "$(dnf_calls)" = "sudo dnf -y $no_downgrade --refresh install $pkgs45
         sudo dnf $no_downgrade --assumeno install $pkgs45"
