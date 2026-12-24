@@ -7,7 +7,7 @@ import Rekta
 // of its host at the trailing edge, on the ground, with no line along its leading edge. It slides all the way in from
 // the trailing edge over duration-long and leaves the way it came over duration-short (motion.md:294). As it arrives a
 // picture of it slides in while the panel itself takes a press where it will stand (motion.md:51); called up from away,
-// its parts rise in that picture (PanelArrival).
+// its parts rise in that picture, led by the finger where one draws it in (PanelArrival).
 // Unlike Rekta's side panel (`.rk-sheet--side`, rekta.css:1235–1246) nothing beside it is
 // shaded or blocked. Its pivot picks a facet. Escape, its close button at the top trailing corner
 // (states.md:447–453), a touch swipe towards the trailing edge and close() send it away; a tip that shows takes Escape
@@ -125,8 +125,10 @@ FocusScope {
             appear(0);
             KeyboardHand.pressed();
             drawingIn = true;
+            LayOut.now(facets[0]);
         }
         entry = Math.min(Math.max(0, share), 1);
+        arrival.lead(entry);
     }
 
     // Let go at half its width or more (the half as at pull()), it comes in all the way with the focus on its first
@@ -169,6 +171,7 @@ FocusScope {
     function pull(by: real) {
         passage.halt();
         entry = 1 - Math.min(Math.max(0, by), panelWidth) / panelWidth;
+        arrival.takeBack(entry);
     }
 
     function letGo() {

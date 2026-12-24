@@ -829,18 +829,16 @@ TestCase {
         passage.pause();
         side.entry = 1;
         waitForFrame(side);
+        const picture = findChild(side, "picture");
+        findChild(picture, "waves").pause();
+        picture.at = picture.wholeTime;
         const bands = bandsShown();
-        for (const band of bands) {
-            findChild(band, "waves").pause();
-            band.risen = 1;
-            band.opacity = 1;
-        }
         waitForFrame(side);
         return bands;
     }
 
     function letTheWavesEnd(bands: var) {
-        bands.forEach(band => findChild(band, "waves").complete());
+        findChild(findChild(side, "picture"), "waves").complete();
         findChild(side, "passage").complete();
     }
 
@@ -1138,14 +1136,14 @@ TestCase {
         compare(bands.filter(band => band.sourceItem !== null).length, 0);
     }
 
-    function test_the_parts_rise_only_as_it_is_called_up_from_away() {
+    function test_the_parts_rise_on_their_own_only_as_it_is_called_up_from_away_or_let_go_to_open() {
         Prefs.motion = "on";
         const picture = findChild(side, "picture");
         side.drawIn(0.6);
-        verify(!picture.rising, "a swipe holds it in the hand");
+        verify(!picture.rising, "a swipe holds them in the hand");
         side.letGoIn();
-        verify(!picture.rising && picture.visible, "and let go it slides in as it stands");
-        tryVerify(() => !findChild(side, "passage").arriving, Tokens.durationLong * 4);
+        verify(picture.rising && picture.visible, "and let go they rise on");
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
         side.show(1);
         verify(!picture.rising, "a turn to another facet");
         side.close();
@@ -1158,6 +1156,138 @@ TestCase {
         side.close();
         tryVerify(() => !side.open, Tokens.durationLong * 4);
         verify(!picture.rising && !picture.visible, "gone, nothing runs on");
+    }
+
+    // Every wave as it shows: how far it has risen and how whole it is.
+    function wavesShown(): var {
+        const bands = Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band");
+        return bands.map(band => [band.risen, band.opacity]);
+    }
+
+    // What the waves show `time` ms into their arrival (motion.md:334): a greet apart, each rising over duration-long
+    // and whole after duration-short.
+    function wavesAt(time: real): var {
+        const share = (wave, duration) => landing.valueForProgress(Math.min(1, Math.max(0, (time - wave * Tokens.durationGreet) / duration)));
+        return [0, 1, 2, 3].map(wave => [share(wave, Tokens.durationLong), share(wave, Tokens.durationShort)]);
+    }
+
+    // Qt's controller takes whole ms, so a wave may stand a step of the curve behind.
+    function compareWaves(time: real, context: string) {
+        const shown = wavesShown();
+        wavesAt(time).forEach((wave, k) => {
+            fuzzyCompare(shown[k][0], wave[0], 0.02, `${context}: wave ${k} has risen`);
+            fuzzyCompare(shown[k][1], wave[1], 0.02, `${context}: wave ${k} is whole`);
+        });
+    }
+
+    // 3 × 75 + 600 = 825 ms, from the start of the first wave to the rest of the last (motion.md, "A finger on a surface").
+    function readyToDraw() {
+        giveSound(controls);
+        scene.height = 620;
+        Prefs.motion = "on";
+    }
+
+    function test_a_finger_drawing_it_in_brings_the_parts_as_far_into_their_arrival_as_the_panel_is_into_its_way() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        side.drawIn(1 / 3);
+        compareWaves(275, "a third of the way");
+        waitForFrame(side);
+        compare(bandsShown().length, 4, "each band lies at its part");
+        verify(picture.visible && !picture.rising, "they move with the finger alone");
+        side.drawIn(2 / 3);
+        compareWaves(550, "farther");
+        side.drawIn(0.1);
+        compareWaves(82.5, "the finger goes back, and so do they");
+        side.drawIn(1);
+        compareWaves(825, "all the way in");
+        verify(!picture.visible, "the parts stand as soon as the panel does");
+    }
+
+    function test_let_go_to_open_the_parts_run_on_in_time_from_what_shows_for_the_share_left() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        const waves = findChild(picture, "waves");
+        side.drawIn(0.6);
+        const standing = wavesShown();
+        side.letGoIn();
+        compare(wavesShown(), standing, "none jumps and none starts over");
+        verify(picture.rising);
+        fuzzyCompare(waves.duration, 0.4 * 825, 1);
+        compare([waves.from, waves.to], [picture.at, 825]);
+        waves.complete();
+        compareWaves(825, "all of it");
+    }
+
+    function test_let_go_to_close_the_parts_stay_as_they_show_and_leave_with_the_panel() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        const passage = findChild(side, "passage");
+        side.drawIn(0.3);
+        const standing = wavesShown();
+        side.letGoIn();
+        passage.pause();
+        side.entry = 0.1;
+        verify(passage.leaving && !picture.rising, "nothing runs on or back");
+        verify(picture.visible);
+        compare(picture.x, 900 - 0.1 * side.panelWidth, "they leave with the panel");
+        compare(wavesShown(), standing);
+        passage.resume();
+        tryVerify(() => !side.open, Tokens.durationLong * 4);
+        verify(!picture.visible);
+    }
+
+    function test_called_back_while_it_leaves_with_its_parts_half_there_they_come_in_from_what_shows() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        side.drawIn(0.3);
+        const standing = wavesShown();
+        side.letGoIn();
+        side.show(0);
+        compare(wavesShown(), standing);
+        verify(picture.rising);
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
+    }
+
+    function test_a_finger_catching_it_while_its_parts_run_on_takes_them_back_with_it_and_none_jumps_ahead() {
+        readyToDraw();
+        const picture = findChild(side, "picture");
+        const waves = findChild(picture, "waves");
+        side.drawIn(0.6);
+        side.letGoIn();
+        waves.pause();
+        picture.at = 500;
+        side.drawOut(0.1);
+        verify(!waves.running, "the finger has them");
+        compareWaves(500, "caught, they stay as they show");
+        side.drawOut(0.7);
+        compareWaves(0.3 * 825, "drawn back");
+        side.drawOut(0.2);
+        compareWaves(500, "and on again, no farther than where they were caught");
+        side.letGoOut();
+        verify(picture.rising, "let go to stay, they run on");
+        fuzzyCompare(waves.duration, 825 - 500, 1);
+        tryVerify(() => !picture.visible, Tokens.durationLong * 4);
+    }
+
+    function test_a_standing_panel_drawn_out_keeps_its_parts_standing() {
+        readyToDraw();
+        showSettled(0);
+        tryVerify(() => !findChild(side, "picture").visible, Tokens.durationLong * 4);
+        side.drawOut(0.7);
+        verify(!findChild(side, "picture").visible);
+        compareWaves(825, "they leave as they do when it is closed");
+    }
+
+    function test_under_reduced_motion_the_parts_stand_in_the_panel_that_follows_the_finger() {
+        readyToDraw();
+        Prefs.motion = "off";
+        side.drawIn(0.3);
+        verify(!findChild(side, "picture").visible);
+        fuzzyCompare(findChild(side, "panel").x, 900 - 0.3 * side.panelWidth, 0.01);
+        verify(wavesShown().every(wave => wave[0] === 1 && wave[1] === 1));
+        side.letGoIn();
+        verify(!findChild(side, "picture").visible);
     }
 
     function test_it_slides_out_the_way_it_came_over_duration_short_on_ease_out_and_is_closed_once_gone() {
