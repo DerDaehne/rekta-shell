@@ -454,7 +454,8 @@ sh rekta-update
 ```
 
 The RPM installs the same script as `/usr/bin/rekta-update`, so an update is the one
-command `rekta-update`; `rekta-update --force` installs the newest release again, and
+command `rekta-update`. When the release is newer than the installed package, it first downloads that release's own `rekta-update`, checks
+it against the same `SHA256SUMS` and runs it instead (not when you start it as root: run it as yourself, it asks for `sudo` when it needs it); `rekta-update --force` installs the newest release again, and
 `--yes` answers dnf's questions with yes. It does the steps below for you: it finds the
 newest release, picks the RPMs built for your Fedora version (44 or 45; for any other it names the
 built versions in one sentence and changes nothing), downloads them as you (only `dnf` runs

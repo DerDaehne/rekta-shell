@@ -1716,7 +1716,8 @@ in
   # rekta-update picks every rekta-shell and Quickshell RPM of the release that matches the system's Fedora version (and none else),
   # checks every download against SHA256SUMS before dnf is called, calls dnf with exactly the right words,
   # gives up on a stalled server with a message, replaces an older Quickshell, leaves KWin and Qt to dnf's solver and explains its refusal in one sentence,
-  # and leaves a newer installed version alone.
+  # leaves a newer installed version alone,
+  # and as the installed script hands over once to the checked script of a newer release.
   # rpm, dnf, uname, sudo and id are stand-ins that log (rpm names a missing package on stdout, as the real one does); curl reads the release from files.
   # The release holds a sub-package the script has never heard of (extra), debug and source packages, and two Fedora versions.
   rekta-update-checks-before-dnf =
@@ -1754,6 +1755,9 @@ in
         #!/bin/sh
         case "$*" in
         "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
+        -qf*) for last; do :; done
+          if [ "$last" = "''${FAKE_OWNED:-}" ]; then echo rekta-shell; else echo "file $last is not owned by any package"; exit 1; fi ;;
+        "-q --qf %{version} rekta-shell") printf '%s' "''${FAKE_INSTALLED%-*}" ;;
         -qp*--requires*) printf 'kwin-libs(x86-64) = 6.8.4\nlibQt6Qml.so.6(Qt_6.12_PRIVATE_API)(64bit)\n' ;;
         -qp*) case "$*" in *quickshell-0*) printf 0.3.2-1.rekta.qt612.fc45 ;; *) printf 1.0-1 ;; esac ;;
         -q*) for last; do :; done
@@ -1983,6 +1987,95 @@ in
         if PATH=$PWD/hang:$PATH sh $update --yes 2> error.log; then exit 1; fi
         grep "could not download quickshell-0.3.2-1.rekta.qt612.fc45.x86_64.rpm" error.log
         grep -F -e "--proto =file,https --proto-redir =https" curl.log
+
+        # The installed script of an older package runs the release's own script in its place: once, with the same arguments and its exit status.
+        installed=$PWD/installed-rekta-update
+        cp $update $installed
+        printf '#!/bin/sh\nprintf "<%%s>" "$@" >> "%s"\nexit 7\n' $PWD/renewed.log > new-script
+        # <tag> <file for the release's script>: an API answer over the release with that script in it, listed in SHA256SUMS
+        renewing_release() {
+          cp pristine/* release/
+          cp "$2" release/rekta-update
+          (cd release && rm SHA256SUMS && sha256sum * > SHA256SUMS)
+          sed "s/\"tag_name\":\"v1.0\"/\"tag_name\":\"$1\"/" api.json > api-renew.json
+        }
+        # <installed version> <arguments...>: runs the installed script; sets status
+        run_installed() {
+          version=$1; shift
+          : > dnf.log; : > curl.log; : > renewed.log
+          status=0
+          FAKE_OWNED=$installed FAKE_INSTALLED=$version TMPDIR=$PWD/tmp PATH=$PWD/logcurl:$PATH REKTA_UPDATE_API=file://$PWD/api-renew.json \
+            timeout 60 sh $installed "$@" > out.log 2> error.log || status=$?
+          test -z "$(ls -A tmp)"
+          cmp $update $installed
+        }
+        fetched_scripts() { grep -c '/rekta-update$' curl.log || true; }
+        renewing_release v1.0 new-script
+        run_installed 0.9-1 --yes --force
+        test "$status" -eq 7
+        test "$(cat renewed.log)" = "<--yes><--force>"
+        test "$(cat out.log)" = "Continuing with the rekta-update of release v1.0."
+        test ! -s dnf.log
+        # the real script as the release's hands over no further and does the update
+        renewing_release v1.0 $update
+        run_installed 0.9-1 --yes
+        test "$status" -eq 0
+        test "$(fetched_scripts)" -eq 1
+        test "$(dnf_calls)" = "sudo dnf -y $no_downgrade --refresh install $pkgs45"
+
+        # a session release is compared in the package's spelling; the same or an older release hands over nothing
+        newer=v0.1.5+20261224.0100.0a1b2c3
+        renewing_release $newer new-script
+        for have in 0.1.4 0.1.5 0.1.5^20261222.1433git082e33a; do
+          run_installed $have-1 --yes
+          test "$status" -eq 7
+        done
+        for have in 0.1.5^20261224.0100git0a1b2c3 0.1.5^20261225.0100git082e33a 0.1.6; do
+          run_installed $have-1 --yes
+          test ! -s renewed.log
+          test "$(fetched_scripts)" -eq 0
+        done
+        # a tag that is no plain version never reaches rpm, which would evaluate it
+        renewing_release 'v9%(touch evaluated)' new-script
+        run_installed 0.9-1 --yes
+        test ! -s renewed.log
+        test ! -e evaluated
+        # root never runs a downloaded script, and a script that is not the package's stays itself
+        renewing_release v1.0 new-script
+        FAKE_UID=0 run_installed 0.9-1 --yes
+        test ! -s renewed.log
+        dnf_calls | grep -Fx "dnf -y $no_downgrade --refresh install $pkgs45"
+        cp $update copy
+        FAKE_INSTALLED=0.9-1 REKTA_UPDATE_API=file://$PWD/api-renew.json sh copy --yes
+        test ! -s renewed.log
+
+        # a wrong checksum stops with one sentence before a line of the script runs; two checksums for it do the same
+        printf tampered >> release/rekta-update
+        run_installed 0.9-1 --yes
+        test "$status" -eq 1
+        test "$(cat error.log)" = "rekta-update: a downloaded file does not match SHA256SUMS; nothing was installed."
+        test ! -s renewed.log
+        test ! -s dnf.log
+        renewing_release v1.0 new-script
+        grep ' rekta-update$' pristine/SHA256SUMS >> release/SHA256SUMS
+        run_installed 0.9-1 --yes
+        test "$status" -eq 1
+        test ! -s renewed.log
+        test ! -s dnf.log
+        # a release without the script, or without a checksum for it, is installed by the script at hand
+        renewing_release v1.0 new-script
+        sed -i '/ rekta-update$/d' release/SHA256SUMS
+        run_installed 0.9-1 --yes
+        test "$status" -eq 0
+        test ! -s renewed.log
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
+        renewing_release v1.0 new-script
+        sed -i 's|{"browser_download_url":"[^"]*/rekta-update"},||' api-renew.json
+        if grep '/rekta-update"' api-renew.json; then exit 1; fi
+        run_installed 0.9-1 --yes
+        test "$status" -eq 0
+        dnf_calls | grep -Fx "sudo dnf -y $no_downgrade --refresh install $pkgs45"
+        cp pristine/* release/
 
         # only https and file lists are accepted
         : > curl.log

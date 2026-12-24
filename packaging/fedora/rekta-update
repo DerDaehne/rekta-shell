@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs or updates every RPM (rekta-shell and the Quickshell it needs) of the newest GitHub release that was built for
 # this Fedora version, pre-releases included. Usage: rekta-update [--tiling] [--force] [--yes] | --help
+# Installed and older than that release, it first downloads the release's own rekta-update and leaves the work to it.
 #   --tiling  install rekta-shell-tiling-krohnkite too, which makes the rekta session tile its windows; later runs keep it up to date
 #   --force   install the release again even when it is installed
 #   --yes     let dnf answer its questions with yes
@@ -106,7 +107,7 @@ choose_rpms() {
 	die "release $tag has RPMs for Fedora $list only, not for Fedora $fedora; nothing was changed."
 }
 
-download_rpms() {
+download_files() {
 	for name; do
 		fetch --output "$work/$name" "$(asset_url "$name")" || die "could not download $name; nothing was installed. Try again later."
 	done
@@ -129,12 +130,17 @@ installed_version() {
 	rpm -q --qf '%{version}-%{release}' "$1"
 }
 
+# Prints 1, 0 or -1: the first version is newer than, the same as or older than the second.
+compare_versions() {
+	rpm --eval "%{lua: print(rpm.vercmp('$1', '$2'))}"
+}
+
 # Prints missing, older, same or newer: the installed package against the release's RPM.
 installed_state() {
 	have=$(installed_version "$1")
 	[ -n "$have" ] || { echo missing; return; }
 	want=$(rpm -qp --qf '%{version}-%{release}' "$2" 2>/dev/null)
-	case $(rpm --eval "%{lua: print(rpm.vercmp('$want', '$have'))}") in
+	case $(compare_versions "$want" "$have") in
 	1) echo older ;;
 	-1) echo newer ;;
 	*) echo same ;;
@@ -156,6 +162,36 @@ explain_failure() {
 		die "dnf cannot fit release $tag to this system; its reason is above. Nothing was changed. If it names kwin-libs or a Qt PRIVATE_API, the release was built for another KWin or Qt than this system has or can be upgraded to: check that Fedora's updates are enabled, or run rekta-update again once a release for your versions is out."
 	fi
 	die "dnf did not install release $tag; its messages above say why."
+}
+
+# Prints the release's version as its RPMs spell it: v0.1.5+20261122.1830.abc1234 is 0.1.5^20261122.1830gitabc1234.
+release_version() {
+	printf '%s\n' "$tag" | sed 's/^v//;s/+\(.*\)\.\([^.]*\)$/^\1git\2/'
+}
+
+# True for the package's own script, as a user, when the release is newer than the package. A copy from anywhere else has
+# no known version, and so the release's script, which runs from the work directory, never hands over again.
+renewal_is_due() {
+	[ "$(id -u)" != 0 ] || return 1
+	[ "$(rpm -qf --qf '%{name}' "$0" 2>/dev/null)" = rekta-shell ] || return 1
+	version=$(release_version)
+	# rpm evaluates what it compares, so nothing but a plain version may reach it
+	case $version in *[!A-Za-z0-9.^~]*) return 1 ;; esac
+	[ "$(compare_versions "$version" "$(rpm -q --qf '%{version}' rekta-shell)")" = 1 ]
+}
+
+# Runs the release's rekta-update in place of this one, with the same arguments, once its checksum is right.
+# A release without the script, or without a checksum for it, leaves the work to this one.
+renew() {
+	[ -n "$(asset_url rekta-update)" ] && [ -n "$(asset_url SHA256SUMS)" ] || return 0
+	download_files SHA256SUMS
+	[ -n "$(awk '$2 == "rekta-update"' "$work/SHA256SUMS")" ] || return 0
+	download_files rekta-update
+	verify_checksums rekta-update
+	echo "Continuing with the rekta-update of release $tag."
+	status=0
+	sh "$work/rekta-update" "$@" || status=$?
+	exit "$status"
 }
 
 parse_args() {
@@ -209,10 +245,11 @@ main() {
 	release=$(fetch "$api") || die "could not read the release list (GitHub may limit requests); try again in an hour."
 	tag=$(printf '%s\n' "$release" | grep -oE '"tag_name": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/' | head -n 1)
 	[ -n "$tag" ] || die "no release found."
+	if renewal_is_due; then renew "$@"; fi
 	choose_rpms
 	# shellcheck disable=SC2086 # names hold file names without blanks, one per line
 	set -- $names
-	download_rpms "$@"
+	download_files "$@"
 	fetch --output "$work/SHA256SUMS" "$(asset_url SHA256SUMS)" || die "the release has no SHA256SUMS."
 	verify_checksums "$@"
 	decide_action "$@"
