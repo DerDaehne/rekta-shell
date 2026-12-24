@@ -9,6 +9,7 @@ import Rekta
 import "../shell/Rekta/Reveal.js" as Reveal
 import "ContactSheets.js" as ContactSheets
 import "Glide.js" as Glide
+import "RingCut.js" as RingCut
 
 TestCase {
     id: testCase
@@ -727,9 +728,26 @@ TestCase {
         const at = clear.mapToItem(messages, 0, 0);
         compare(clear.text, "alle entfernen");
         compare(clear.variant, "quiet");
-        compare(findChild(clear, "label").mapToItem(messages, 0, 0).x, findChild(rows()[0], "icon").mapToItem(messages, 0, 0).x, "its word where the rows' content begins");
+        compare(at.x, rows()[0].mapToItem(messages, 0, 0).x, "at the leading edge, where the rows begin");
         compare(at.y, list.mapToItem(messages, 0, 0).y + list.height + Tokens.spaceM, "space-m below the last row");
         compare(messages.height, at.y + clear.height + Tokens.spaceL, "nothing below it");
+    }
+
+    function test_alle_entfernen_keeps_its_focus_ring_whole_data() {
+        return [{ tag: "compact" }, { tag: "comfortable" }];
+    }
+
+    function test_alle_entfernen_keeps_its_focus_ring_whole(data) {
+        const density = Tokens.density;
+        Tokens.density = data.tag;
+        three();
+        openOnMessages();
+        named("clear").forceActiveFocus(Qt.TabFocusReason);
+        const rings = RingCut.rings(named("clear")).length;
+        const cut = RingCut.side(RingCut.cut(named("clear")));
+        Tokens.density = density;
+        verify(rings > 0, "a ring shows");
+        compare(cut, "");
     }
 
     function test_pressed_from_the_keyboard_alle_entfernen_hands_the_focus_to_what_comes_before_the_list() {
