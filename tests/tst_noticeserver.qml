@@ -82,7 +82,7 @@ TestCase {
                 version: "1.2.3"
                 most: scene.most
                 askToken: done => Qt.callLater(() => done(testCase.token))
-                iconOf: desktopEntry => desktopEntry === "org.example.chat" ? "chat-icon" : ""
+                iconOf: (desktopEntry, appName) => desktopEntry === "org.example.chat" ? "chat-icon" : appName === "Mail" ? "mail-icon" : ""
                 folder: NoticeFolder {
                     path: files.path("notices")
                 }
@@ -167,6 +167,17 @@ TestCase {
         tryVerify(() => counterpart.nameOwner(service) === "");
     }
 
+    // Ends the shell before the keeper wrote what has changed, as a crash does.
+    function crashShell() {
+        keeper.hold.stop();
+        stopShell();
+    }
+
+    function restartAfterCrash() {
+        crashShell();
+        startShell({});
+    }
+
     function restartShell(properties) {
         stopShell();
         startShell(properties ?? {});
@@ -208,7 +219,7 @@ TestCase {
     }
 
     function keptText() {
-        return files.text(`file://${files.path("notices/notices.json")}`);
+        return files.text(`file://${files.path("notices/notices.jsonl")}`);
     }
 
     // The pixels of a grey picture as the hint has them, each row `stride` bytes.
@@ -251,13 +262,16 @@ TestCase {
         compare(toaster.open.title, "anna");
         notify({ icon: "own", hints: { "desktop-entry": "org.example.chat" } });
         compare(board.rows[0].notification.appIcon, "own");
+        notify({ appName: "Mail" });
+        compare(board.rows[0].notification.appIcon, "mail-icon", "its name finds its app where no hint does");
     }
 
     function test_an_urgency_that_does_not_exist_is_normal_and_a_flag_may_be_a_number() {
-        notify({ hints: { urgency: 7, transient: 1 } });
-        const notice = Object.values(server.open)[0];
-        compare(notice.urgency, NoticeBoard.Normal);
-        verify(notice.fleeting);
+        for (const yes of [true, 1, "true", "1"]) {
+            const number = notify({ hints: { urgency: 7, transient: yes } });
+            compare(server.open[number].urgency, NoticeBoard.Normal);
+            verify(server.open[number].fleeting, `${typeof yes} ${yes}`);
+        }
         compare(board.rows.length, 0, "a transient one stays out of the list");
     }
 
@@ -350,22 +364,30 @@ TestCase {
 
     function test_a_name_or_path_that_is_too_long_is_left_out_as_cut_it_would_name_another() {
         const long = longText(4097);
-        notify({ icon: `/${long}`, actions: [long, "a", "b", "b"], hints: { "desktop-entry": long, "image-path": `/${long}`, "sound-file": long, "sound-name": longText(4096) } });
+        notify({ icon: `/${long}`, actions: [longText(1025), "a", longText(1024), "b"], hints: { "desktop-entry": longText(1025), "image-path": `/${long}`, "sound-file": long, "sound-name": longText(4096) } });
         const notice = board.rows[0].notification;
         compare([notice.appIcon, notice.desktopEntry, notice.image], ["", "", ""]);
-        compare(notice.actions.map(action => action.identifier), ["b"]);
+        compare(notice.actions.map(action => action.text), ["b"]);
         compare(Object.keys(notice.hints), ["sound-name"]);
     }
 
-    function test_only_so_many_actions_and_plain_hints_are_kept() {
-        const hints = { a_list: [1, 2], a_map: { a: 1 } };
-        for (let i = 0; i < 80; i++)
-            hints[`h${i}`] = i;
+    function test_only_so_many_actions_and_the_hints_the_shell_reads_are_kept() {
+        const read = { "sound-name": "bell", "sound-file": "/bell.oga", "suppress-sound": true, "x-kde-appname": "chat", "x-kde-eventId": "message" };
+        const hints = Object.assign({ other: 1, "x-kde-urls": ["a"] }, read);
         notify({ actions: Array.from({ length: 100 }, (_, i) => `a${i}`), hints });
         const notice = board.rows[0].notification;
         compare(notice.actions.length, 20);
-        compare(Object.keys(notice.hints).length, 50);
-        verify(!("a_list" in notice.hints) && !("a_map" in notice.hints));
+        compare(notice.hints, read);
+        notify({ hints: { "sound-name": ["a", "list"], "sound-file": { a: "map" } } });
+        compare(board.rows[0].notification.hints, {});
+    }
+
+    function test_a_notification_that_has_gone_leaves_no_memory_behind() {
+        const number = notify({});
+        let freed = false;
+        board.rows[0].notification.Component.destruction.connect(() => freed = true);
+        close(number);
+        tryVerify(() => freed);
     }
 
     function test_actions_that_do_not_pair_up_are_none() {
@@ -411,6 +433,54 @@ TestCase {
         const image = createTemporaryObject(imageComponent, testCase, { source: icon });
         tryCompare(image, "status", Image.Ready);
         compare([image.implicitWidth, image.implicitHeight], [192, 128]);
+    }
+
+    function test_a_long_picture_is_kept_small_on_both_sides_data() {
+        return [
+            { tag: "flat", width: 4096, height: 127, kept: [512, 15] },
+            { tag: "high", width: 127, height: 4096, kept: [15, 512] },
+            { tag: "a line", width: 4096, height: 1, kept: [512, 1] },
+            { tag: "large and flat", width: 4096, height: 512, kept: [512, 64] }
+        ];
+    }
+
+    function test_a_long_picture_is_kept_small_on_both_sides(data) {
+        notify({ hints: { "image-data": pixels(data.width, data.height, data.width * 3) } });
+        const image = createTemporaryObject(imageComponent, testCase, { source: board.rows[0].icon });
+        tryCompare(image, "status", Image.Ready);
+        compare([image.implicitWidth, image.implicitHeight], data.kept);
+    }
+
+    function test_when_the_pictures_fill_their_room_the_icon_of_the_app_stands_in() {
+        letKeep();
+        files.write("notices/full.png", longText(32 * 1024 * 1024));
+        const withPicture = { icon: "chat-icon", hints: { "image-data": pixels(10, 10, 30) } };
+        notify(withPicture);
+        compare(board.rows[0].icon, "image://icon/chat-icon");
+        compare(pictures(), ["full.png"]);
+        letKeep();
+        notify(withPicture);
+        verify(board.rows[0].icon.startsWith("file://"), "there is room again");
+    }
+
+    function test_a_picture_is_found_under_each_name_its_hint_ever_had_data() {
+        const small = pixels(10, 10, 30);
+        return [
+            { tag: "image-data", hints: { "image-data": small }, asPixels: true },
+            { tag: "image_data", hints: { image_data: small }, asPixels: true },
+            { tag: "icon_data", hints: { icon_data: small }, asPixels: true },
+            { tag: "image-path", hints: { "image-path": "named" }, asPixels: false },
+            { tag: "image_path", hints: { image_path: "named" }, asPixels: false },
+            { tag: "pixels before a path", hints: { "image-path": "named", "image-data": small }, asPixels: true }
+        ];
+    }
+
+    function test_a_picture_is_found_under_each_name_its_hint_ever_had(data) {
+        notify({ hints: data.hints });
+        if (data.asPixels)
+            verify(board.rows[0].icon.startsWith("file://"), board.rows[0].icon);
+        else
+            compare(board.rows[0].icon, "image://icon/named");
     }
 
     function test_a_small_picture_keeps_its_size_and_pixels() {
@@ -552,6 +622,133 @@ TestCase {
         compare(notify({}), number + 1);
     }
 
+    function test_one_that_came_right_before_a_crash_is_kept_and_its_number_not_given_again() {
+        notify({ summary: "first" });
+        const last = notify({ summary: "last", hints: { "desktop-entry": "org.example.chat" } });
+        const { time: arrived } = board.rows[0];
+        crashShell();
+        entriesRead = false;
+        startShell({});
+        compare(board.rows.map(row => row.summary), ["last", "first"]);
+        compare(board.rows[0].sender, "Chat");
+        verify(Math.abs(board.rows[0].time - arrived) < 100, "with the time it came");
+        compare(board.unseen, 2);
+        compare(notify({}), last + 1);
+    }
+
+    function test_the_number_of_one_that_came_and_went_right_before_a_crash_is_not_given_again() {
+        const number = notify({ hints: { transient: true } });
+        close(number);
+        restartAfterCrash();
+        compare(board.rows, []);
+        compare(notify({}), number + 1);
+    }
+
+    function test_a_quiet_one_that_came_right_before_a_crash_is_not_unseen() {
+        notify({ hints: { urgency: NoticeBoard.Low } });
+        restartAfterCrash();
+        compare(board.rows.length, 1);
+        compare(board.unseen, 0);
+    }
+
+    function test_new_words_right_before_a_crash_are_kept_in_their_old_place() {
+        const number = notify({ summary: "anna" });
+        notify({ summary: "carl" });
+        letKeep();
+        board.seen();
+        letKeep();
+        const { time: arrived } = board.rows[1];
+        notify({ replaces: number, summary: "ben" });
+        restartAfterCrash();
+        compare(board.rows.map(row => row.summary), ["carl", "ben"]);
+        compare(board.rows[1].time.getTime(), arrived.getTime());
+        verify(!board.rows[1].unseen);
+    }
+
+    function test_the_same_words_again_and_again_do_not_make_the_file_grow() {
+        const number = notify({});
+        for (let i = 0; i < 5; i++) {
+            notify({ replaces: number });
+            letKeep();
+        }
+        compare(keptText().trim().split("\n").length, 2, "a line for the session and one for the notification");
+    }
+
+    function test_a_flood_that_keeps_the_timer_waiting_does_not_make_the_file_grow() {
+        const number = notify({});
+        for (let i = 0; i < 250; i++) {
+            notify({ replaces: number, body: longText(5000) });
+            keeper.hold.stop();
+        }
+        verify(keptText().length < 1000000, keptText().length);
+    }
+
+    function test_old_words_of_one_without_a_row_go_from_the_file() {
+        const warning = { hints: { "x-kde-appname": "freespacenotifier", "x-kde-eventId": "freespacenotif" } };
+        const number = notify(Object.assign({ body: "old words" }, warning));
+        letKeep();
+        notify(Object.assign({ body: "new words", replaces: number }, warning));
+        tryVerify(() => !keptText().includes("old words"));
+        verify(keptText().includes("new words"));
+    }
+
+    function test_what_has_gone_goes_from_the_file_while_changes_go_on() {
+        close(notify({ summary: "secret" }));
+        for (let i = 0; i < 20 && keptText().includes("secret"); i++) {
+            server.changed();
+            wait(30);
+        }
+        verify(!keptText().includes("secret"));
+    }
+
+    function test_the_largest_notifications_fill_the_file_only_so_far_and_the_newest_come_back() {
+        const long = longText(4096);
+        const hints = { "sound-name": long, "sound-file": long, "x-kde-appname": long, "x-kde-eventId": long, "image-path": long };
+        for (let i = 0; i < 40; i++)
+            hints[`${i}`.padEnd(4096, "k")] = long;
+        const actions = Array(40).fill(longText(1024));
+        notify({ summary: "0", hints: { "image-data": pixels(10, 10, 30) } });
+        for (let i = 1; i <= 40; i++)
+            notify({ summary: `${i}`, body: longText(5000), icon: long, actions, hints });
+        letKeep();
+        verify(keptText().length < 1001000, keptText().length);
+        compare(board.rows.length, 41, "the list still has them all");
+        compare(pictures().length, 1, "and their pictures");
+        restartShell();
+        compare(board.rows[0].summary, "40");
+        verify(board.rows.length > 10 && board.rows.length < 41, board.rows.length);
+        compare(board.rows.map(row => Number(row.summary)), board.rows.map((_, i) => 40 - i), "without a gap");
+    }
+
+    function test_what_could_not_be_written_is_written_with_the_next_change() {
+        notify({ summary: "kept" });
+        letToastRunOut();
+        letKeep();
+        files.remove("notices/notices.jsonl");
+        files.makeDir("notices/notices.jsonl");
+        ignoreWarning(/cannot keep the notifications/);
+        board.seen();
+        letKeep();
+        files.remove("notices/notices.jsonl");
+        server.changed();
+        letKeep();
+        verify(keptText().includes("kept"));
+    }
+
+    function test_a_row_that_ran_out_still_finds_its_app_and_picture_after_a_restart() {
+        notify({ hints: { "desktop-entry": "org.example.chat", "image-data": pixels(10, 10, 30) } });
+        letToastRunOut();
+        const { icon } = board.rows[0];
+        restartShell();
+        compare(board.rows[0].notification, null);
+        compare([board.rows[0].desktopEntry, board.rows[0].icon], ["org.example.chat", icon]);
+        compare(pictures().length, 1);
+        const wanted = [];
+        board.appWanted.connect(desktopEntry => wanted.push(desktopEntry));
+        board.press(board.rows[0]);
+        compare(wanted, ["org.example.chat"]);
+    }
+
     function test_a_replacement_reaches_one_kept_over_a_restart() {
         const number = notify({});
         restartShell();
@@ -591,18 +788,39 @@ TestCase {
         notify({ summary: "secret", hints: { "image-data": pixels(10, 10, 30) } });
         restartShell({ sessionId: "4" });
         compare(board.rows, []);
-        compare(files.names("notices"), ["notices.json"]);
+        compare(files.names("notices"), ["notices.jsonl"]);
         verify(!keptText().includes("secret"));
-        compare(files.mode("notices/notices.json"), "600");
+        compare(files.mode("notices/notices.jsonl"), "600");
     }
 
-    function test_a_kept_file_that_cannot_be_read_is_as_none() {
+    function test_a_kept_file_of_another_form_is_as_none_data() {
+        return [
+            { tag: "empty", text: "" },
+            { tag: "null", text: "null" },
+            { tag: "an object", text: "{}" },
+            { tag: "a number", text: "5" },
+            { tag: "a list", text: "[]" },
+            { tag: "broken off", text: `{"sessionId": "3", "entr` },
+            { tag: "lines that are no notification", text: `{"sessionId": "3"}\nnull\n{}\n{"number": 4}\n{"number": "4", "fields": {}}` }
+        ];
+    }
+
+    function test_a_kept_file_of_another_form_is_as_none(data) {
         stopShell();
-        files.write("notices/notices.json", "{\"sessionId\": \"3\", \"entr");
+        files.write("notices/notices.jsonl", data.text);
         startShell({});
         compare(board.rows, []);
-        notify({});
-        compare(board.rows.length, 1);
+        compare(notify({ summary: "after" }), 1);
+        restartShell();
+        compare(board.rows.map(row => row.summary), ["after"]);
+    }
+
+    function test_a_line_that_broke_off_takes_no_other_with_it() {
+        notify({ summary: "whole" });
+        stopShell();
+        files.write("notices/notices.jsonl", keptText() + `{"number": 2, "fie`);
+        startShell({});
+        compare(board.rows.map(row => row.summary), ["whole"]);
     }
 
     function test_what_has_gone_is_no_longer_kept() {

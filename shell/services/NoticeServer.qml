@@ -22,8 +22,10 @@ QtObject {
     // for some, so its own limit does not reach them.
     property int most: 1000
 
+    // A program sent this, and does not know its number yet; one that is open already is replaced.
+    signal coming(int number, var fields)
     signal arrived(Notice notice)
-    // A notice came, was replaced or went.
+    // A notice came or went.
     signal changed
 
     readonly property string path: "/org/freedesktop/Notifications"
@@ -96,14 +98,15 @@ QtObject {
         const fields = Received.fields(args, data => folder.keepPicture(data));
         fields.appIcon = fields.appIcon || iconOf(fields.desktopEntry, fields.appName);
         const replaced = open[args[1]];
-        reply.send(null, replaced?.number ?? lastNumber + 1);
+        const number = replaced?.number ?? ++lastNumber;
+        coming(number, fields);
+        reply.send(null, number);
         if (replaced) {
             replaced.fields = fields;
             replaced.progressed();
-            changed();
             return reply;
         }
-        const notice = add(++lastNumber, fields);
+        const notice = add(number, fields);
         Object.values(open).slice(0, -most).forEach(oldest => oldest.dismiss());
         arrived(notice);
         return reply;

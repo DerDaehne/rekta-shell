@@ -21,7 +21,8 @@ The clipboard module, `plugins/clipboard/`, is described with its history and su
   `shell/services/` cannot do in QML: `ActivationTokens` asks the compositor for the token an action sends along (KWin
   grants it to the client that got the last press; KWindowSystem's Wayland plugin has to be on `QT_PLUGIN_PATH`), and
   `NoticeFolder` keeps the session's notifications and the pictures sent as pixels in
-  `$XDG_RUNTIME_DIR/rekta-shell/notices`. `NoticeServer.qml` is the bus side, `shell/Notices/Received.js` bounds what a
+  `$XDG_RUNTIME_DIR/rekta-shell/notices`: `notices.jsonl`, a line for the session and one for each notification, to which
+  each one is added before its program has its number, and which is written anew at most every 100 ms. `NoticeServer.qml` is the bus side, `shell/Notices/Received.js` bounds what a
   program sends, `NoticeKeeper.qml` brings the notifications back after a restart. Nothing imports Quickshell's
   notification service, whose `DesktopEntries` watcher would start again (`notices-wiring` guards it).
 - `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui, QtQuick and QtQml), built and put on the import
