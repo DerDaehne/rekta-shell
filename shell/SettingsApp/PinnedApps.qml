@@ -21,7 +21,9 @@ Column {
     property var apps: null
     property Toaster toaster: null
     readonly property string disabledReason: file.fault === "broken" ? "datei nicht lesbar" : ""
-    readonly property string problem: file.fault === "broken" ? "start.json ist kein gültiges json. korrigiere oder lösche die datei, dann lässt sich hier wieder etwas ändern." : ""
+    // What a screen reader hears of the group's controls.
+    property string description
+    readonly property string problem: file.fault === "broken" ? "In start.json steckt ein Fehler, rekta kann sie nicht lesen. Korrigiere oder lösche die Datei, dann kannst du hier wieder etwas ändern." : ""
     // None until the file has been read, so neither the defaults nor the empty state show before the list does.
     readonly property var entries: !file.settled ? [] : Array.isArray(file.list) ? file.list : Pins.defaultPinned
     readonly property var sizes: Rules.pinSizes.map(size => ({
@@ -231,12 +233,20 @@ Column {
         id: model
     }
 
+    // Once above the list, for every control in the group.
+    SpokenHint {
+        objectName: "fault"
+        width: pinned.width
+        visible: text !== ""
+        text: pinned.problem
+    }
+
     // Shown when the list is empty (states.md:12); the way on is the combobox below.
     Empty {
         objectName: "empty"
         width: pinned.width
         visible: pinned.file.settled && model.count === 0
-        text: "nichts angeheftet."
+        text: "Noch nichts angeheftet. Such unten eine App aus."
     }
 
     SortableRows {
@@ -258,7 +268,6 @@ Column {
         width: pinned.width
         topPadding: Tokens.spaceM
         label: "app"
-        problem: pinned.problem
 
         Item {
             width: parent.width
@@ -271,9 +280,11 @@ Column {
                 width: parent.width - Tokens.spaceS - measure.width
                 label: "app"
                 placeholder: "app suchen"
+                description: pinned.description
                 disabledReason: pinned.disabledReason
-                noMatch: typed => `keine app passt zu „${typed}“.`
-                nothingYet: "noch keine apps gefunden."
+                whyElsewhere: true
+                noMatch: typed => `Keine App passt zu „${typed}“.`
+                nothingYet: "Noch keine Apps gefunden."
                 options: (pinned.apps ?? []).map(app => ({
                             label: app.name,
                             value: app.id,
@@ -287,6 +298,7 @@ Column {
                 objectName: "pin"
                 x: combo.width + Tokens.spaceS
                 text: "anheften"
+                whyElsewhere: pinned.disabledReason !== ""
                 disabledReason: pinned.disabledReason || (combo.value === undefined ? "wähle eine app" : "")
                 onClicked: pinned.pin(combo.value)
             }
@@ -298,6 +310,7 @@ Column {
                 visible: false
                 activeFocusOnTab: false
                 text: button.text
+                whyElsewhere: button.whyElsewhere
                 disabledReason: pinned.disabledReason || "wähle eine app"
             }
         }

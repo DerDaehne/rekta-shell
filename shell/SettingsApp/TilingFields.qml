@@ -16,40 +16,40 @@ Column {
     required property var facts
     // Why settings.json cannot be written, short and as a sentence; "" when it can be.
     property string faultReason
-    property string problem
+    // What the settings are for, in words; null without a stage.
+    property StageWords words: null
 
+    readonly property alias tilingState: tilingState
     readonly property var wideChoices: tilingState.wideChoices
     readonly property var tallChoices: tilingState.tallChoices
     readonly property var gapChoices: tilingState.gapChoices
     readonly property var choices: tilingState.choices
-    readonly property var own: tilingState.own
-    readonly property var option: tilingState.option
     readonly property string layoutsFrom: tilingState.layoutsFrom
     readonly property string gapFrom: tilingState.gapFrom
     readonly property bool tiles: tilingState.tiles
     // Only then does the shortcut switch anything.
     readonly property bool tilesHere: facts.installed && facts.inRekta && tiles
-    readonly property bool ownTiling: choices.tiling.value === "system" && own.enabled !== undefined
-    readonly property bool hasOwnValues: own.enabled !== undefined || own.layouts !== undefined || own.gap || option.layouts !== undefined || option.gap
+    readonly property bool ownTiling: choices.tiling.value === "system" && tilingState.own.enabled !== undefined
+    readonly property bool hasOwnValues: tilingState.hasOwnValues
     readonly property bool chosenHere: Object.values(choices).some(choice => choice.chosen)
     readonly property string disabledReason: faultReason !== "" ? faultReason : facts.installed ? "" : TilingLayer.notInstalled
 
     function placeOf(from: string): string {
-        return from === "kwinrc" ? "deiner kwinrc" : "deiner nix-konfiguration";
+        return from === "kwinrc" ? "deiner kwinrc" : "deiner Nix-Konfiguration";
     }
 
     // What to know before the first choice: it ends the person's own line of arrangements for both formats at once.
     function ownLayoutsHint(): string {
         const press = !tilesHere || facts.shortcut === "" ? "" : ` oder drückst du ${facts.shortcut}`;
-        const where = layoutsFrom === "kwinrc" ? " sie gelten in plasma und hier." : "";
-        return `in ${placeOf(layoutsFrom)} stehen eigene anordnungen.${where} wählst du hier eine${press}, zählen sie in rekta nicht mehr, für beide formate. du kannst jederzeit zu ihnen zurück.`;
+        const where = layoutsFrom === "kwinrc" ? " Sie gelten in Plasma und hier." : "";
+        return `In ${placeOf(layoutsFrom)} stehen eigene Anordnungen.${where} Wählst du hier eine${press}, zählen sie in rekta nicht mehr, für beide Formate. Du kannst jederzeit zu ihnen zurück.`;
     }
 
     function unknownHint(): string {
-        const line = layoutsFrom === "kwinrc" ? own.layouts : layoutsFrom === "nix" ? option.layouts : "";
+        const line = layoutsFrom === "kwinrc" ? tilingState.own.layouts : layoutsFrom === "nix" ? tilingState.option.layouts : "";
         return TilingLayer.unknownLayouts(line).map(unknown => {
             const word = tilingState.wordOf(TilingLayer.valueOf(unknown.instead) ?? "");
-            return `„${unknown.name}“ kennt das kacheln nicht, ${word === "" ? "der eintrag zählt nicht" : `es gilt „${word}“`}.`;
+            return `„${unknown.name}“ kennt das Kacheln nicht, ${word === "" ? "der Eintrag zählt nicht" : `es gilt „${word}“`}.`;
         }).join(" ");
     }
 
@@ -66,18 +66,14 @@ Column {
         const pairs = tilesHere ? switchedPairs() : "";
         if (pairs === "")
             return "";
-        const change = "in den systemeinstellungen unter „kurzbefehle“";
+        const change = "in den Systemeinstellungen unter „Kurzbefehle“";
         if (facts.shortcut === "")
-            return `für den wechsel zwischen den anordnungen ist noch keine taste gesetzt. du setzt sie ${change}.`;
-        return `${facts.shortcut} wechselt ${pairs}. die taste änderst du ${change}.`;
+            return `Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie ${change}.`;
+        return `${facts.shortcut} wechselt ${pairs}. Die Taste änderst du ${change}.`;
     }
 
-    // The default in words while the choice here differs from it; where values of the person's own lie below, those are
-    // what comes back.
-    function presetWord(key: string, options: var): string {
-        if (hasOwnValues || !settings.differs(key))
-            return "";
-        return options.find(option => option.value === settings.preset(key))?.text ?? "";
+    function spoken(key: string): string {
+        return words?.spoken(key) ?? "";
     }
 
     function takeBack() {
@@ -97,24 +93,26 @@ Column {
 
     Notice {
         objectName: "notInstalled"
-        text: fields.facts.installed ? "" : "kacheln ist noch nicht installiert. nixos: setz programs.rekta-shell.tiling.enable auf true. fedora: führ rekta-update --tiling aus. melde dich danach neu an."
+        text: fields.facts.installed ? "" : "Das Kacheln ist noch nicht installiert. Auf NixOS setz programs.rekta-shell.tiling.enable auf true, auf Fedora führ rekta-update --tiling aus. Melde dich danach neu an."
     }
 
     Notice {
         objectName: "notInRekta"
-        text: fields.facts.inRekta ? "" : "du bist gerade nicht in rekta. was du hier wählst, gilt ab der nächsten rekta-sitzung."
+        text: fields.facts.inRekta ? "" : "Du bist gerade nicht in rekta. Was du hier wählst, gilt ab der nächsten rekta-Sitzung."
     }
 
     Setting {
         width: parent.width
-        hint: `fenster ordnen sich von selbst an, statt sich zu verdecken. ${fields.ownTiling ? "der wert kommt aus deiner kwinrc und gilt in plasma und hier. änderst du ihn hier, gilt das nur in rekta." : "was du hier wählst, gilt nur in rekta."}`
-        problem: fields.problem
+        about: "tiling"
 
         Toggle {
             id: tilingToggle
 
             objectName: "tiling"
             width: parent.width
+            asRow: true
+            description: fields.spoken("tiling")
+            whyElsewhere: true
             disabledReason: fields.disabledReason
             label: "fenster kacheln"
             onWord: "an"
@@ -125,6 +123,11 @@ Column {
                 checked = Qt.binding(() => fields.tiles);
             }
         }
+    }
+
+    Notice {
+        objectName: "ownTiling"
+        text: fields.ownTiling ? "Das kommt aus deiner kwinrc und gilt in Plasma und hier. Änderst du es hier, gilt das nur in rekta." : ""
     }
 
     Notice {
@@ -140,7 +143,6 @@ Column {
     Arrangement {
         name: "tilingWide"
         label: "breiter bildschirm"
-        hint: "wie sich fenster auf einem bildschirm anordnen, der breiter als hoch ist."
         choice: fields.choices.wide
         choices: fields.wideChoices
     }
@@ -148,7 +150,6 @@ Column {
     Arrangement {
         name: "tilingTall"
         label: "hochkanter bildschirm"
-        hint: "wie sich fenster auf einem bildschirm anordnen, der höher als breit ist."
         choice: fields.choices.tall
         choices: fields.tallChoices
     }
@@ -161,9 +162,7 @@ Column {
     Setting {
         width: parent.width
         label: "abstand"
-        hint: `zwischen den fenstern und am rand.${fields.gapFrom === "" ? "" : ` zurzeit gilt der abstand aus ${fields.placeOf(fields.gapFrom)}.`}`
-        problem: fields.problem
-        presetWord: fields.presetWord("tilingGap", fields.gapChoices)
+        about: "tilingGap"
 
         Segments {
             // None is chosen while a gap of the person's own holds.
@@ -171,6 +170,8 @@ Column {
 
             objectName: "tilingGap"
             width: parent.width
+            description: fields.spoken("tilingGap")
+            whyElsewhere: true
             disabledReason: fields.disabledReason
             label: "abstand"
             options: fields.gapChoices.map(option => option.text)
@@ -182,6 +183,11 @@ Column {
         }
     }
 
+    Notice {
+        objectName: "ownGap"
+        text: fields.gapFrom === "" ? "" : `Zurzeit gilt der Abstand aus ${fields.placeOf(fields.gapFrom)}.`
+    }
+
     Column {
         width: parent.width
         spacing: Tokens.spaceXs
@@ -191,7 +197,7 @@ Column {
         SpokenHint {
             objectName: "wayBack"
             width: parent.width
-            text: `„wieder eigene werte“ nimmt zurück, was du hier gewählt hast. dann gilt wieder, was in ${fields.placeOf(fields.own.enabled !== undefined || fields.own.layouts !== undefined || fields.own.gap ? "kwinrc" : "nix")} steht.`
+            text: `„wieder eigene werte“ nimmt zurück, was du hier gewählt hast. Dann gilt wieder, was in ${fields.placeOf(tilingState.own.enabled !== undefined || tilingState.own.layouts !== undefined || tilingState.own.gap ? "kwinrc" : "nix")} steht.`
         }
 
         Button {
@@ -200,6 +206,7 @@ Column {
             objectName: "ownValues"
             text: "wieder eigene werte"
             disabledReason: fields.faultReason
+            whyElsewhere: true
             onClicked: fields.takeBack()
         }
     }
@@ -228,12 +235,13 @@ Column {
         readonly property int shownIndex: fields.layoutsFrom !== "" ? 0 : choices.findIndex(option => option.value === choice.value)
 
         width: parent.width
-        problem: fields.problem
-        presetWord: fields.presetWord(name, choices)
+        about: name
 
         Select {
             objectName: arrangement.name
             width: parent.width
+            description: fields.spoken(arrangement.name)
+            whyElsewhere: true
             disabledReason: fields.disabledReason
             label: arrangement.label
             options: arrangement.options

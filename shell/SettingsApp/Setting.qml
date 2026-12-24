@@ -1,17 +1,14 @@
 import QtQuick
 import Rekta
 
-// One setting as a form lays it out (forms.md, "Fields"): the label above, the control, and below it a hint. The hint
-// names the Nix default once the user's value differs from it.
+// One setting as a form lays it out (forms.md, "Fields"): the label above, the control below. What it is for is told by the
+// stage while the pointer or the focus is on it, and by the control to a screen reader (StageWords).
 Column {
     id: setting
 
     property string label
-    property string hint
-    // The default in words, set while the user's value differs from it.
-    property string presetWord
-    // Why the field cannot be changed, as a sentence with its remedy; it stands in place of the hint.
-    property string problem
+    // Its key in StageWords.
+    property string about
     default property alias control: holder.data
 
     spacing: Tokens.spaceXs
@@ -27,11 +24,5 @@ Column {
 
         width: setting.width
         height: children.length > 0 ? children[0].height : 0
-    }
-
-    SpokenHint {
-        objectName: "hint"
-        width: setting.width
-        text: setting.problem !== "" ? setting.problem : setting.presetWord === "" ? setting.hint : `${setting.hint} vorgabe: ${setting.presetWord}.`
     }
 }

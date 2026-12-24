@@ -24,6 +24,8 @@ Row {
     // In a list row or a table an icon button takes the row's height; there the row says why it cannot act, below its
     // controls, as a list's row wraps (rekta.css:99), so the reason is not said again beside each button.
     property bool inRow: false
+    // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
+    property bool whyElsewhere: inRow
     // A running action refuses clicks but keeps its colours (rekta.css:428–430).
     readonly property bool refuses: pending || disabledReason !== ""
     readonly property bool disabled: disabledReason !== "" && !pending
@@ -256,7 +258,7 @@ Row {
     Hint {
         objectName: "why"
         anchors.baseline: box.baseline
-        visible: button.disabledReason !== "" && !button.inActions && !button.inRow
+        visible: button.disabledReason !== "" && !button.inActions && !button.whyElsewhere
         text: button.disabledReason
     }
 }

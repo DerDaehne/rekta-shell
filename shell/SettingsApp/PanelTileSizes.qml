@@ -15,6 +15,8 @@ Column {
     required property Layers settings
     // Why the rows cannot be changed now, "" when they can.
     property string disabledReason: settings.faultWord
+    // What a screen reader hears of each row's select.
+    property string description
     readonly property var options: PanelTiles.sizes.map(size => ({
                 value: size.columns,
                 text: size.name
@@ -25,8 +27,8 @@ Column {
         return options.findIndex(option => option.value === columns);
     }
 
-    // A row holds its controls space-s from its edges (rekta.css:99), at least the density's row height.
-    readonly property real lineHeight: Tokens.controlHeight + 2 * Tokens.spaceS
+    // The rows stand as far apart as the fields of every other group.
+    spacing: Tokens.spaceM
 
     Repeater {
         model: PanelTiles.areas
@@ -38,12 +40,12 @@ Column {
 
             objectName: `tile-${modelData.key}`
             width: sizes.width
-            height: sizes.lineHeight
+            height: Tokens.controlHeight
 
             Body {
                 objectName: "name"
-                x: Tokens.spaceS
                 anchors.verticalCenter: parent.verticalCenter
+                font.weight: Tokens.fontWeightSemibold
                 text: row.modelData.name
             }
 
@@ -52,10 +54,11 @@ Column {
 
                 objectName: "size"
                 x: row.width - width
-                y: (row.height - Tokens.controlHeight) / 2
                 width: Geometry.inputPadding + widest.implicitWidth + Geometry.selectPaddingEnd
                 label: `größe von ${row.modelData.name}`
+                description: sizes.description
                 disabledReason: sizes.disabledReason
+                whyElsewhere: true
                 options: sizes.options
                 currentIndex: sizes.indexOf(row.modelData.key)
                 onActivated: index => {

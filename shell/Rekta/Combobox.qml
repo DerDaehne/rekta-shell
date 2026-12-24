@@ -24,6 +24,7 @@ FocusScope {
     property string description
     // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
     property bool whyElsewhere: false
+    readonly property bool saysWhy: disabled && !whyElsewhere
     readonly property bool disabled: disabledReason !== ""
     // The option chosen, or null; take() sets it with its words.
     property var chosen: null
@@ -178,7 +179,7 @@ FocusScope {
         return true;
     }
 
-    implicitHeight: why.visible ? why.y + why.height : box.height
+    implicitHeight: saysWhy ? why.y + why.height : box.height
     onVisibleChanged: {
         if (!visible)
             close();
@@ -327,7 +328,7 @@ FocusScope {
         objectName: "why"
         y: box.height + Tokens.spaceXs
         width: combo.width
-        visible: combo.disabled && !combo.whyElsewhere
+        visible: combo.saysWhy
         text: combo.disabledReason
     }
 

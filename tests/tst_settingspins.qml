@@ -185,7 +185,7 @@ TestCase {
     }
 
     function group(): var {
-        return findChild(view, "group-angeheftet").children[1].item;
+        return findChild(view, "group-angeheftet").children[1].item.control[0];
     }
 
     function rowsOf(pinned: var): var {
@@ -299,7 +299,7 @@ TestCase {
         compare(rows().length, 0);
         const empty = findChild(group(), "empty");
         verify(empty.visible);
-        compare(empty.text, "nichts angeheftet.");
+        compare(empty.text, "Noch nichts angeheftet. Such unten eine App aus.");
         verify(combo().visible, "the way on, pinning, stays below");
     }
 
@@ -320,12 +320,12 @@ TestCase {
             compare(each.grip.disabledReason, "datei nicht lesbar");
             compare(findChild(each, "size").disabledReason, "datei nicht lesbar");
             compare(findChild(each, "remove").disabledReason, "datei nicht lesbar");
-            verify(!findChild(findChild(each, "remove"), "why").visible, "the row says it once, below its size");
-            verify(findChild(findChild(each, "size"), "why").visible);
+            verify(!findChild(findChild(each, "remove"), "why").visible, "the list says it once, above its rows");
+            verify(!findChild(findChild(each, "size"), "why").visible);
         }
         compare(combo().disabledReason, "datei nicht lesbar");
         compare(pinButton().disabledReason, "datei nicht lesbar");
-        compare(findChild(findChild(group(), "add"), "hint").text, "start.json ist kein gültiges json. korrigiere oder lösche die datei, dann lässt sich hier wieder etwas ändern.");
+        compare(findChild(group(), "fault").text, "In start.json steckt ein Fehler, rekta kann sie nicht lesen. Korrigiere oder lösche die Datei, dann kannst du hier wieder etwas ändern.");
     }
 
     // A long name is cut, with its whole as the tip; a short one shows whole.
@@ -410,7 +410,7 @@ TestCase {
     function test_nothing_shows_until_the_file_has_been_read_and_its_rows_then_do_not_arrive() {
         Prefs.motion = "on";
         const fresh = createTemporaryObject(hostComponent, testCase, { startText: usersFile, settled: false });
-        const pinned = findChild(fresh.view, "group-angeheftet").children[1].item;
+        const pinned = findChild(fresh.view, "group-angeheftet").children[1].item.control[0];
         compare(rowsOf(pinned).length, 0, "not the defaults");
         verify(!findChild(pinned, "empty").visible, "nor the empty state");
         fresh.settled = true;

@@ -205,7 +205,9 @@ SortableRow {
         y: (row.lineHeight - Tokens.controlHeight) / 2
         width: Geometry.inputPadding + widest.implicitWidth + Geometry.selectPaddingEnd
         label: `größe von ${row.title}`
+        description: row.group.description
         disabledReason: row.group.disabledReason
+        whyElsewhere: true
         options: row.sizeOptions
         currentIndex: row.sizeOptions.findIndex(option => option.value === row.size)
         onActivated: index => {

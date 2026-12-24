@@ -63,11 +63,8 @@ TestCase {
         return notice.visible ? notice.text : "";
     }
 
-    function hintOf(name: string): string {
-        let at = control(name);
-        while (at.presetWord === undefined)
-            at = at.parent;
-        return findChild(at, "hint").text;
+    function presetOf(name: string, choices: string): string {
+        return fields.tilingState.presetOf(name, fields[choices]);
     }
 
     function wordsOf(name: string): var {
@@ -145,10 +142,9 @@ TestCase {
 
     function test_the_toggle_says_that_its_value_comes_from_the_persons_kwinrc_until_one_is_chosen() {
         fields.facts = facts({ kwinrc: optionOn });
-        verify(hintOf("tiling").includes("aus deiner kwinrc und gilt in plasma und hier"), hintOf("tiling"));
+        verify(said("ownTiling").includes("aus deiner kwinrc und gilt in Plasma und hier"), said("ownTiling"));
         control("tiling").activate();
-        verify(!hintOf("tiling").includes("kwinrc"), hintOf("tiling"));
-        verify(hintOf("tiling").includes("gilt nur in rekta"));
+        compare(said("ownTiling"), "");
     }
 
     function test_own_arrangements_are_named_in_both_fields_and_what_a_choice_does_to_them_is_said_before_it() {
@@ -156,9 +152,9 @@ TestCase {
         for (const name of ["tilingWide", "tilingTall"])
             compare(control(name).currentText, "aus deiner kwinrc", name);
         const hint = said("ownLayouts");
-        verify(hint.includes("in plasma und hier"), hint);
+        verify(hint.includes("in Plasma und hier"), hint);
         verify(hint.includes("oder drückst du Super+U"), hint);
-        verify(hint.includes("für beide formate"), hint);
+        verify(hint.includes("für beide Formate"), hint);
         control("tilingWide").choose(0);
         compare(writes, 0, "to stay with the own ones chooses nothing");
     }
@@ -171,7 +167,7 @@ TestCase {
         compare(control("tilingWide").currentText, "eins groß links");
         compare(wordsOf("tilingWide").length, 3, "the own ones are no option any more");
         compare(said("ownLayouts"), "");
-        verify(!hintOf("tilingTall").includes("vorgabe"), "the way back leads to the own ones, not to the default");
+        compare(presetOf("tilingTall", "tallChoices"), "", "the way back leads to the own ones, not to the default");
         verify(control("ownValues").visible);
         control("ownValues").clicked();
         compare(written(), { version: 1 });
@@ -193,31 +189,31 @@ TestCase {
         compare(control("tilingWide").currentText, "alle nebeneinander");
         choose("tilingWide", "nicht kacheln");
         verify(!control("ownValues").visible);
-        verify(hintOf("tilingWide").endsWith("vorgabe: alle nebeneinander."), hintOf("tilingWide"));
+        compare(presetOf("tilingWide", "wideChoices"), "alle nebeneinander");
     }
 
     function test_arrangements_of_the_nix_configuration_are_named_as_such() {
         fields.facts = facts({ option: optionOn + ownLayouts });
-        compare(control("tilingWide").currentText, "aus deiner nix-konfiguration");
-        verify(said("ownLayouts").startsWith("in deiner nix-konfiguration"));
-        verify(!said("ownLayouts").includes("plasma"));
+        compare(control("tilingWide").currentText, "aus deiner Nix-Konfiguration");
+        verify(said("ownLayouts").startsWith("In deiner Nix-Konfiguration"));
+        verify(!said("ownLayouts").includes("Plasma"));
     }
 
     function test_an_own_gap_leaves_the_segments_open_and_the_hint_names_where_it_comes_from() {
         fields.facts = facts({ kwinrc: "[Script-krohnkite]\nscreenGapTop=9\n" });
         compare(control("tilingGap").currentIndex, -1);
-        verify(hintOf("tilingGap").includes("aus deiner kwinrc"), hintOf("tilingGap"));
+        compare(said("ownGap"), "Zurzeit gilt der Abstand aus deiner kwinrc.");
         control("tilingGap").forceActiveFocus();
         keyClick(Qt.Key_Right);
         compare(written().tilingGap, "none");
-        verify(!hintOf("tilingGap").includes("kwinrc"));
+        compare(said("ownGap"), "");
     }
 
     function test_an_unknown_name_in_the_own_kwinrc_is_told_with_what_holds_instead_data() {
         return [
-            { tag: "nothing else", line: ":btree", words: "„btree“ kennt das kacheln nicht, es gilt „eins groß links“." },
-            { tag: "another entry", line: "TALL:btree,:columns", words: "„btree“ kennt das kacheln nicht, es gilt „alle nebeneinander“." },
-            { tag: "one without a word", line: "TALL:btree,:spiral", words: "„btree“ kennt das kacheln nicht, der eintrag zählt nicht." }
+            { tag: "nothing else", line: ":btree", words: "„btree“ kennt das Kacheln nicht, es gilt „eins groß links“." },
+            { tag: "another entry", line: "TALL:btree,:columns", words: "„btree“ kennt das Kacheln nicht, es gilt „alle nebeneinander“." },
+            { tag: "one without a word", line: "TALL:btree,:spiral", words: "„btree“ kennt das Kacheln nicht, der Eintrag zählt nicht." }
         ];
     }
 
@@ -252,7 +248,7 @@ TestCase {
 
     function test_opened_in_plasma_it_says_when_a_choice_counts_and_still_takes_one() {
         fields.facts = facts({ inRekta: false });
-        verify(said("notInRekta").includes("ab der nächsten rekta-sitzung"));
+        verify(said("notInRekta").includes("ab der nächsten rekta-Sitzung"));
         choose("tilingWide", "alle nebeneinander");
         compare(written().tilingWide, "columns");
     }
@@ -261,13 +257,13 @@ TestCase {
         fields.facts = facts({ shortcut: "Ctrl+Alt+K" });
         verify(said("shortcut").startsWith("Ctrl+Alt+K wechselt"), said("shortcut"));
         fields.facts = facts({ shortcut: "", kwinrc: ownLayouts });
-        compare(said("shortcut"), "für den wechsel zwischen den anordnungen ist noch keine taste gesetzt. du setzt sie in den systemeinstellungen unter „kurzbefehle“.");
+        compare(said("shortcut"), "Für den Wechsel zwischen den Anordnungen ist noch keine Taste gesetzt. Du setzt sie in den Systemeinstellungen unter „Kurzbefehle“.");
         verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
     }
 
     function test_the_shortcut_is_told_with_the_arrangements_it_switches_between_also_over_own_ones() {
         fields.facts = facts({ kwinrc: ownLayouts });
-        compare(said("shortcut"), "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. die taste änderst du in den systemeinstellungen unter „kurzbefehle“.");
+        compare(said("shortcut"), "Super+U wechselt zwischen „eins groß links“ und „alle nebeneinander“, hochkant zwischen „eins groß oben“ und „immer halbieren“. Die Taste änderst du in den Systemeinstellungen unter „Kurzbefehle“.");
     }
 
     function test_only_the_format_that_tiles_is_named_data() {
@@ -279,7 +275,7 @@ TestCase {
 
     function test_only_the_format_that_tiles_is_named(data) {
         choose(data.field, "nicht kacheln");
-        compare(said("shortcut"), `${data.words} die taste änderst du in den systemeinstellungen unter „kurzbefehle“.`);
+        compare(said("shortcut"), `${data.words} Die Taste änderst du in den Systemeinstellungen unter „Kurzbefehle“.`);
     }
 
     function test_where_no_format_tiles_no_shortcut_is_told() {
@@ -313,7 +309,7 @@ TestCase {
     function test_a_gap_of_the_nix_configuration_holds_and_is_named_as_such() {
         fields.facts = facts({ option: optionOn + "[Script-krohnkite]\nscreenGapTop=9\n" });
         compare(control("tilingGap").currentIndex, -1);
-        verify(hintOf("tilingGap").includes("aus deiner nix-konfiguration"), hintOf("tilingGap"));
+        compare(said("ownGap"), "Zurzeit gilt der Abstand aus deiner Nix-Konfiguration.");
     }
 
     function test_the_gap_follows_a_change_from_outside_after_a_choice() {
@@ -324,13 +320,13 @@ TestCase {
 
     function test_an_unknown_name_in_the_nix_configuration_is_told_too() {
         fields.facts = facts({ option: optionOn + "[Script-krohnkite]\nscreenDefaultLayout=:btree\n" });
-        compare(said("unknownLayouts"), "„btree“ kennt das kacheln nicht, es gilt „eins groß links“.");
+        compare(said("unknownLayouts"), "„btree“ kennt das Kacheln nicht, es gilt „eins groß links“.");
     }
 
     function test_the_way_back_names_the_nix_configuration_where_the_values_are_from_there() {
         fields.facts = facts({ option: optionOn + ownLayouts });
         choose("tilingWide", "nicht kacheln");
-        verify(said("wayBack").endsWith("was in deiner nix-konfiguration steht."), said("wayBack"));
+        verify(said("wayBack").endsWith("was in deiner Nix-Konfiguration steht."), said("wayBack"));
     }
 
     function test_the_keyboard_alone_reaches_and_changes_every_field_in_their_order() {

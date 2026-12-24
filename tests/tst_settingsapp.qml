@@ -429,7 +429,7 @@ TestCase {
 
     function test_a_page_come_back_to_scrolled_down_starts_with_the_group_in_sight() {
         host.width = Tokens.bpSidewaysScrollMin - 1;
-        host.height = 400;
+        host.height = 300;
         waitForRendering(view);
         const scroller = findChild(page(0), "scroll-0");
         scroller.contentY = scroller.contentHeight - scroller.height;
@@ -547,7 +547,7 @@ TestCase {
     function test_a_group_without_fields_says_that_they_are_still_to_come() {
         const group = groupAt("problem melden");
         verify(group);
-        compare(group.children[1].item.text, "kommt");
+        compare(group.children[1].item.text, "Kommt noch.");
     }
 
     function test_groups_stand_under_each_other_on_a_wide_window_too_beside_the_stage() {
@@ -809,7 +809,7 @@ TestCase {
 
     function test_sideways_the_pivot_has_no_line_below_it_and_the_pages_start_under_it() {
         compare(findChild(view, "underPivot"), null);
-        compare(page(0).y, pivot().height);
+        compare(page(0).y, pivot().y + pivot().height);
     }
 
     function test_stacked_the_pivot_has_no_line_below_it_either_and_the_pages_start_under_the_stage() {
@@ -817,7 +817,7 @@ TestCase {
         tryVerify(() => view.columns === 1);
         compare(findChild(view, "underPivot"), null);
         const stage = findChild(view, "stage");
-        compare(stage.y, pivot().height);
+        compare(stage.y, pivot().y + pivot().height + Tokens.spaceS);
         compare(page(0).y, stage.y + stage.height);
     }
 
@@ -871,16 +871,17 @@ TestCase {
         return Array.from(findChild(segments, "options").children).filter(child => child.modelData !== undefined);
     }
 
-    // The field a control stands in, label and hint around it.
+    // The field a control stands in.
     function settingOf(item: var): var {
         let at = item;
-        while (at && at.presetWord === undefined)
+        while (at && at.about === undefined)
             at = at.parent;
         return at;
     }
 
+    // What a screen reader hears of the control besides its name, as the stage shows it.
     function hintOf(name: string): string {
-        return findChild(settingOf(control(name)), "hint").text;
+        return view.words.spoken(settingOf(control(name)).about);
     }
 
     function written(): var {
@@ -911,7 +912,7 @@ TestCase {
         verify(isInside(segments, groupAt("abstände")));
         compare(segments.options.join(" "), "automatisch bequem kompakt");
         compare(segments.label, "abstände");
-        verify(hintOf("density").includes("automatisch ist zurzeit kompakt"));
+        verify(hintOf("density").includes("zurzeit kompakt"));
         compare(segments.currentIndex, 0, "automatic by default");
         segments.choose(2);
         compare(written().density, "compact");
@@ -930,7 +931,6 @@ TestCase {
     function test_the_aussehen_place_offers_the_theme_as_hell_dunkel_daemmerung_and_schwarz_in_farben_above_more_contrast() {
         const segments = control("theme");
         compare(segments.options.join(" "), "hell dunkel dämmerung schwarz");
-        verify(hintOf("theme").includes("schwarz: reines schwarz statt dunkelgrau"));
         verify(!hintOf("theme").includes("#"), "no colour codes in the words");
         verify(findChild(segments, "options").width <= segments.parent.width, "the four fit on one line");
         verify(isInside(segments, groupAt("farben")));
@@ -1196,20 +1196,19 @@ TestCase {
     }
 
     function test_with_dusk_set_in_nix_daemmerung_is_chosen_and_the_hint_names_that_default() {
-        verify(hintOf("theme").includes("hell oder dunkel wie das system"));
         host.app.defaultsText = '{"theme":"dusk"}';
         compare(control("theme").currentIndex, 2);
-        verify(!hintOf("theme").includes("vorgabe"));
+        verify(!hintOf("theme").includes("Vorgabe"));
         control("theme").choose(1);
-        verify(hintOf("theme").endsWith("vorgabe: dämmerung."));
+        verify(hintOf("theme").endsWith("Vorgabe: dämmerung."));
         host.app.defaultsText = "";
         host.app.userText = '{"version":1,"theme":"dusk"}';
-        verify(hintOf("theme").endsWith("vorgabe: nicht dämmerung."));
+        verify(hintOf("theme").endsWith("Vorgabe: nicht dämmerung."));
     }
 
     function test_choosing_sky_picks_daemmerung_once_and_the_theme_stays_free_and_survives_another_ground() {
-        verify(hintOf("background").includes("himmel ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, "));
         control("background").choose(2);
+        verify(hintOf("background").includes("Er bringt das Thema Dämmerung mit."));
         compare(written().background, "sky");
         compare(written().theme, "dusk");
         compare(control("theme").currentIndex, 2);
@@ -1247,12 +1246,12 @@ TestCase {
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
         host.app.defaultsText = '{"ground":"black"}';
         compare(control("theme").currentIndex, 3);
-        verify(!hintOf("theme").includes("vorgabe"));
+        verify(!hintOf("theme").includes("Vorgabe"));
         control("theme").choose(1);
-        verify(hintOf("theme").endsWith("vorgabe: schwarz."));
+        verify(hintOf("theme").endsWith("Vorgabe: schwarz."));
         host.app.defaultsText = "";
         host.app.userText = '{"version":1,"ground":"black"}';
-        verify(hintOf("theme").endsWith("vorgabe: nicht schwarz."));
+        verify(hintOf("theme").endsWith("Vorgabe: nicht schwarz."));
     }
 
     function test_the_aussehen_place_offers_more_contrast_in_farben_off_by_default() {
@@ -1294,12 +1293,12 @@ TestCase {
     function test_with_more_contrast_set_in_nix_the_toggle_is_on_and_the_hint_names_that_default() {
         host.app.defaultsText = '{"contrast":"more"}';
         verify(control("contrast").checked);
-        verify(!hintOf("contrast").includes("vorgabe"));
+        verify(!hintOf("contrast").includes("Vorgabe"));
         host.app.userText = '{"version":1,"contrast":"normal"}';
         verify(!control("contrast").checked);
-        verify(hintOf("contrast").endsWith("vorgabe: an."));
+        verify(hintOf("contrast").endsWith("Vorgabe: an."));
         host.app.defaultsText = "";
-        verify(hintOf("contrast").endsWith("vorgabe: wie das system."));
+        verify(hintOf("contrast").endsWith("Vorgabe: wie das system."));
     }
 
     function test_the_aussehen_place_offers_less_transparency_in_flaeche_below_the_ground_off_by_default() {
@@ -1310,8 +1309,8 @@ TestCase {
         const ground = settingOf(control("background"));
         const button = control("choosePicture");
         const transparency = settingOf(toggle);
-        compare(button.y - (ground.y + ground.height), Tokens.spaceM, "the button to choose a picture after the ground");
-        compare(transparency.y - (button.y + button.height), Tokens.spaceM);
+        verify(isInside(button, ground), "the button to choose a picture stands with the ground");
+        compare(transparency.y - (ground.y + ground.height), Tokens.spaceM);
     }
 
     function test_less_transparency_writes_reduce_then_normal_and_the_shell_follows_at_once() {
@@ -1339,12 +1338,12 @@ TestCase {
     function test_with_less_transparency_set_in_nix_the_toggle_is_on_and_the_hint_names_that_default() {
         host.app.defaultsText = '{"transparency":"reduce"}';
         verify(control("transparency").checked);
-        verify(!hintOf("transparency").includes("vorgabe"));
+        verify(!hintOf("transparency").includes("Vorgabe"));
         host.app.userText = '{"version":1,"transparency":"normal"}';
         verify(!control("transparency").checked);
-        verify(hintOf("transparency").endsWith("vorgabe: an."));
+        verify(hintOf("transparency").endsWith("Vorgabe: an."));
         host.app.defaultsText = "";
-        verify(hintOf("transparency").endsWith("vorgabe: wie das system."));
+        verify(hintOf("transparency").endsWith("Vorgabe: wie das system."));
     }
 
     function test_choosing_what_escape_does_writes_it_and_the_shell_follows() {
@@ -1424,9 +1423,7 @@ TestCase {
         const accent = control("skyAccent");
         const field = settingOf(accent);
         const ground = settingOf(control("background"));
-        const button = control("choosePicture");
         verify(!field.visible, "einfarbig brings no accent");
-        compare(button.y - (ground.y + ground.height), Tokens.spaceM);
         control("background").choose(2);
         verify(field.visible);
         waitForItemPolished(field.parent);
@@ -1434,7 +1431,6 @@ TestCase {
         compare(accent.options.join(" "), "rosé himmel");
         compare(accent.currentIndex, 0);
         compare(field.y - (ground.y + ground.height), Tokens.spaceM);
-        compare(button.y - (field.y + field.height), Tokens.spaceM, "the button follows the accent, as in Rekta's showcase");
         verify(isInside(accent, groupAt("hintergrund")));
         control("background").choose(1);
         verify(!field.visible, "the echo brings none");
@@ -1509,10 +1505,10 @@ TestCase {
         host.app.defaultsText = '{"background":"sky","skyAccent":"himmel"}';
         verify(settingOf(control("skyAccent")).visible, "sky from Nix brings the accent's choice");
         compare(control("skyAccent").currentIndex, 1);
-        verify(!hintOf("skyAccent").includes("vorgabe"));
+        verify(!hintOf("skyAccent").includes("Vorgabe"));
         host.app.userText = '{"version":1,"skyAccent":"rose"}';
         compare(control("skyAccent").currentIndex, 0);
-        verify(hintOf("skyAccent").endsWith("vorgabe: himmel."));
+        verify(hintOf("skyAccent").endsWith("Vorgabe: himmel."));
     }
 
     function test_a_newer_file_locks_the_accent_too() {
@@ -1526,7 +1522,8 @@ TestCase {
     function test_the_start_place_offers_zuletzt_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
         pivot().select(1);
         verify(groupAt("zuletzt"));
-        compare(control("showRecent").label, "zuletzt zeigen");
+        compare(control("showRecent").label, "im start zeigen", "the group already says zuletzt");
+        compare(control("showRecent").Accessible.name, "zuletzt im start zeigen");
         verify(control("showRecent").checked);
         control("showRecent").activate();
         compare(written().showRecent, false);
@@ -1540,7 +1537,7 @@ TestCase {
         verify(!control("showRecent").checked);
         host.app.userText = '{"version":1,"showRecent":true}';
         verify(control("showRecent").checked);
-        verify(hintOf("showRecent").endsWith("vorgabe: aus."));
+        verify(hintOf("showRecent").endsWith("Vorgabe: aus."));
     }
 
     function test_the_session_place_offers_the_sounds_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
@@ -1553,16 +1550,16 @@ TestCase {
         control("sounds").activate();
         compare(written().sounds, true);
         host.app.defaultsText = '{"sounds":false}';
-        verify(hintOf("sounds").endsWith("vorgabe: aus."));
+        verify(hintOf("sounds").endsWith("Vorgabe: aus."));
     }
 
     function test_a_value_that_differs_from_the_nix_default_names_the_default_in_the_hint() {
         host.app.defaultsText = '{"searchEscape":"back","background":"solid"}';
         compare(control("searchEscape").currentIndex, 1);
-        verify(!hintOf("searchEscape").includes("vorgabe"));
+        verify(!hintOf("searchEscape").includes("Vorgabe"));
         host.app.userText = '{"version":1,"searchEscape":"close","background":"sky"}';
-        verify(hintOf("searchEscape").endsWith("vorgabe: leert die suche, zurück zum ort davor."));
-        verify(hintOf("background").endsWith("vorgabe: einfarbig."));
+        verify(hintOf("searchEscape").endsWith("Vorgabe: leert die suche, zurück zum ort davor."));
+        verify(hintOf("background").endsWith("Vorgabe: einfarbig."));
     }
 
     // The names of the shown nodes of one role at and under an item, as a screen reader finds them.
@@ -1583,20 +1580,110 @@ TestCase {
         }
     }
 
-    function test_a_screen_reader_finds_each_hint_once_and_no_hint_without_words() {
-        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["fenster ordnen", "wie sich", "wie sich", "Super+U wechselt", "zwischen den"], ["ein klang", "kommt"]];
-        for (let place = 0; place < openings.length; place++) {
+    function test_every_control_of_a_setting_tells_a_screen_reader_what_it_is_for() {
+        const told = [["theme", "contrast", "background", "transparency", "density"], ["searchEscape", "app", "showRecent"], ["size"], ["tiling", "tilingWide", "tilingTall", "tilingGap"], ["sounds"]];
+        for (let place = 0; place < told.length; place++) {
             turnTo(place);
-            const hints = spoken(page(place), Accessible.StaticText);
-            compare(hints.length, openings[place].length, hints.join(" | "));
-            openings[place].forEach((opening, index) => verify(hints[index].startsWith(opening), hints[index]));
+            for (const name of told[place]) {
+                const item = findChild(page(place), name);
+                const heard = name === "app" ? item.description : item.Accessible.description;
+                verify(heard.endsWith("."), `${name}: ${heard}`);
+            }
+        }
+        ignoreWarning(/settings.json holds no JSON object/);
+        host.app.userText = "{ not json";
+        compare(control("theme").Accessible.description, "datei nicht lesbar. Heller Grund, dunkle Schrift.", "the cause comes first");
+    }
+
+    function test_a_page_shows_no_explanation_only_what_is_missing_or_to_come() {
+        const shown = [[], [], [], ["Super+U wechselt"], ["Kommt noch."]];
+        for (let place = 0; place < shown.length; place++) {
+            turnTo(place);
+            const sentences = spoken(page(place), Accessible.StaticText);
+            compare(sentences.length, shown[place].length, sentences.join(" | "));
+            shown[place].forEach((opening, index) => verify(sentences[index].startsWith(opening), sentences[index]));
+        }
+    }
+
+    function kicker(): string {
+        return findChild(view, "kicker").text;
+    }
+
+    function test_the_stage_explains_the_setting_the_focus_reaches() {
+        const reached = [];
+        pivot().forceActiveFocus();
+        for (let tab = 0; tab < 6; tab++) {
+            keyClick(Qt.Key_Tab);
+            reached.push(kicker());
+        }
+        compare(reached, ["thema", "mehr kontrast", "muster und bild", "muster und bild", "weniger transparenz", "abstände"]);
+    }
+
+    function test_the_stage_explains_the_setting_under_a_pointer_that_moves_and_keeps_it_on_the_way_to_the_picture() {
+        const contrast = control("contrast");
+        mouseMove(contrast, 10, contrast.height / 2);
+        compare(kicker(), "mehr kontrast");
+        const stage = findChild(view, "stage");
+        mouseMove(stage, stage.width / 2, 40);
+        compare(kicker(), "mehr kontrast");
+        mouseMove(settingOf(control("theme")), 4, 4);
+        compare(kicker(), "thema", "its label counts too");
+    }
+
+    function test_a_page_scrolled_under_a_resting_pointer_leaves_the_words_to_the_focus() {
+        host.height = 560;
+        waitForRendering(view);
+        const theme = control("theme");
+        mouseMove(theme, 10, 10);
+        compare(kicker(), "thema");
+        control("density").forceActiveFocus(Qt.TabFocusReason);
+        verify(findChild(view, "scroll-0").contentY > 0, "premise: the focus scrolled the page");
+        waitForRendering(view);
+        wait(50);
+        compare(kicker(), "abstände");
+    }
+
+    function test_a_press_of_a_finger_explains_what_it_lands_on() {
+        const contrast = control("contrast");
+        const finger = touchEvent(contrast);
+        finger.press(0, contrast, 10, contrast.height / 2).commit();
+        compare(kicker(), "mehr kontrast");
+        finger.release(0, contrast, 10, contrast.height / 2).commit();
+    }
+
+    function test_an_open_list_covers_the_settings_beneath_it() {
+        turnTo(3);
+        const wide = control("tilingWide");
+        mouseClick(wide, 10, 10);
+        const tall = control("tilingTall").mapToItem(view, 10, 10);
+        tryVerify(() => findChild(view, "floats").childAt(tall.x, tall.y) !== null, 5000, "premise: the list lies over the next field");
+        mouseMove(view, tall.x, tall.y);
+        compare(kicker(), "breiter bildschirm");
+    }
+
+    function test_the_ring_of_a_place_is_whole_at_the_top_of_the_window_and_clear_of_the_stage_data() {
+        return [{ tag: "sideways", width: 900 }, { tag: "stacked", width: 560 }];
+    }
+
+    function test_the_ring_of_a_place_is_whole_at_the_top_of_the_window_and_clear_of_the_stage(data) {
+        host.width = data.width;
+        waitForRendering(view);
+        pivot().forceActiveFocus(Qt.TabFocusReason);
+        const reach = Geometry.focusRingOffset + Geometry.focusRingWidth;
+        for (let place = 0; place < view.places.length; place++) {
+            turnTo(place);
+            ringIsWholeVertically(view.places[place].title);
+            const title = findChild(pivot(), `title-${place}`);
+            const top = title.mapToItem(view, 0, 0).y;
+            verify(top - reach >= 0, `top ${top}`);
+            verify(top + title.height + reach < findChild(view, "stage").y);
         }
     }
 
     function test_the_advice_on_a_picture_is_found_while_it_stands() {
         const advice = findChild(view, "groundAdvice");
-        view.sayGround("dieses bild ist unruhig.");
-        compare(spoken(advice, Accessible.StaticText), ["dieses bild ist unruhig."]);
+        view.sayGround("Dieses Bild ist unruhig.");
+        compare(spoken(advice, Accessible.StaticText), ["Dieses Bild ist unruhig."]);
         view.sayGround("");
         compare(spoken(advice, Accessible.StaticText), []);
     }
@@ -1622,14 +1709,23 @@ TestCase {
         for (const name of ["searchEscape", "background", "contrast", "transparency", "theme"]) {
             verify(control(name).disabled, name);
             compare(control(name).disabledReason, "datei nicht lesbar", name);
-            verify(hintOf(name).includes("kein gültiges json") && hintOf(name).includes("korrigiere oder lösche"), name);
-            const why = findChild(control(name), "why");
-            verify(why.x + why.width <= control(name).width, `${name}: the reason stays within the column`);
+            verify(!findChild(control(name), "why").visible, `${name} leaves the cause to the one sentence`);
         }
+        faultStandsOnceAbove("Korrigiere oder lösche die Datei");
         control("background").choose(1);
         compare(writes, 0);
         compare(host.app.userText, "{ not json");
         compare(control("background").currentIndex, 0);
+    }
+
+    function faultStandsOnceAbove(remedy: string) {
+        const fault = findChild(view, "fault");
+        verify(fault.visible && fault.text.includes(remedy), fault.text);
+        for (let place = 0; place < view.places.length; place++) {
+            turnTo(place);
+            compare(AccessibleNodes.under(view).filter(node => node.name === fault.text).length, 1);
+            verify(fault.y >= pivot().y + pivot().height && fault.y + fault.height <= page(place).y);
+        }
     }
 
     function test_a_newer_file_locks_the_fields_and_says_it_comes_from_a_newer_version() {
@@ -1637,7 +1733,7 @@ TestCase {
         compare(control("searchEscape").currentIndex, 1, "it is still read");
         verify(control("searchEscape").disabled);
         compare(control("searchEscape").disabledReason, "datei zu neu");
-        verify(hintOf("searchEscape").includes("neueren rekta-version") && hintOf("searchEscape").includes("aktualisiere rekta"));
+        faultStandsOnceAbove("Aktualisiere rekta");
         control("searchEscape").activated(0);
         compare(host.app.userText, '{"version":2,"searchEscape":"back"}');
     }
@@ -1824,10 +1920,10 @@ TestCase {
     function test_each_picture_the_advice_speaks_against_gets_its_words_once_beneath_the_choice_and_the_choice_stands() {
         verify(files.write("notes.png", "not a picture"));
         const cases = [
-            [stripes("busy.png", 1280, 720, "black"), "dieses bild ist unruhig; glas und schrift bleiben lesbar."],
-            [gradient("tinted.png"), "dieses bild färbt das glas; die schrift bleibt lesbar."],
-            [stripes("both.png", 1280, 720, "black", "#00ff00", 2), "dieses bild ist unruhig und färbt das glas; glas und schrift bleiben lesbar."],
-            [`file://${files.path("notes.png")}`, "diese datei ist kein bild, das die shell zeigen kann."]
+            [stripes("busy.png", 1280, 720, "black"), "Dieses Bild ist unruhig. Glas und Schrift bleiben lesbar."],
+            [gradient("tinted.png"), "Dieses Bild färbt das Glas. Die Schrift bleibt lesbar."],
+            [stripes("both.png", 1280, 720, "black", "#00ff00", 2), "Dieses Bild ist unruhig und färbt das Glas. Glas und Schrift bleiben lesbar."],
+            [`file://${files.path("notes.png")}`, "Dieses Bild kann rekta nicht zeigen. Nimm ein anderes."]
         ];
         for (const [file, words] of cases) {
             measuredSpy.clear();
@@ -1853,7 +1949,7 @@ TestCase {
         control("background").choose(3);
         compare(control("groundAdvice").text, "", "choosing it again measures it again, and nothing stands meanwhile");
         tryCompare(measuredSpy, "count", 2, 10000);
-        compare(control("groundAdvice").text, "dieses bild ist unruhig; glas und schrift bleiben lesbar.");
+        compare(control("groundAdvice").text, "Dieses Bild ist unruhig. Glas und Schrift bleiben lesbar.");
         compare(announcedSpy.count, 2, "said again for the new choice");
     }
 
@@ -1874,7 +1970,7 @@ TestCase {
         compare(adviceOn(lines), "", "light: the lines show a bg as light as the picture");
         Prefs.systemColorScheme = Qt.ColorScheme.Dark;
         measuredSpy.clear();
-        compare(adviceOn(lines), "dieses bild ist unruhig; glas und schrift bleiben lesbar.", "dark: dark lines on white");
+        compare(adviceOn(lines), "Dieses Bild ist unruhig. Glas und Schrift bleiben lesbar.", "dark: dark lines on white");
     }
 
     function test_an_own_picture_that_is_gone_stays_chosen_in_grey_says_why_and_the_shell_shows_bg() {

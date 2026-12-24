@@ -13,11 +13,12 @@ QtObject {
     required property int pinned
     // The index of the place that shows.
     required property int place
-    // The setting it speaks of: the one changed last, else the one the place opens with.
+    // The setting it speaks of: the one touched or changed last, else the one the place opens with.
     property string about: opensWith[0]
     readonly property string name: thoughts[about].name
     readonly property string word: thoughts[about].word
     readonly property string sentence: thoughts[about].says
+    readonly property string preset: thoughts[about].preset ?? ""
 
     readonly property var opensWith: ["theme", "pins", "panelWide", "tilingWide", "sounds"]
     // The settings of each place. Of two that change at once the first counts: a new ground brings its theme along.
@@ -26,35 +27,42 @@ QtObject {
     readonly property var held: Object.keys(thoughts).reduce((all, key) => Object.assign(all, { [key]: thoughts[key].at ?? thoughts[key].word }), {})
     property var heldBefore: null
 
-    // By setting: its name, its choice, a sentence, and `at` where the words alone do not tell one state from another.
+    // By setting: its name, its choice, a sentence, the default in words while the choice differs from it (`preset`), and `at`
+    // where the words alone do not tell one state from another.
     readonly property var thoughts: ({
             theme: {
                 name: "thema",
+                preset: app.themePresetWord(),
                 word: app.themeSteps[app.shownStep],
                 says: ["Heller Grund, dunkle Schrift.", "Dunkler, warmer Grund.", "Die Farben des Abendhimmels, hell oder dunkel wie dein System.", "Reines Schwarz. Das spart Strom auf OLED-Bildschirmen."][app.shownStep]
             },
             contrast: {
                 name: "mehr kontrast",
+                preset: app.settings.differs("contrast") ? app.contrastWord(app.settings.preset("contrast")) : "",
                 word: onOff(app.contrastOn()),
                 says: "Jeder Text hebt sich stärker ab, und Glas wird deckend."
             },
             background: {
                 name: "muster und bild",
+                preset: app.presetWord("background", app.groundChoices),
                 word: app.groundChoices[app.groundIndex()].text,
                 says: ["Nur eine ruhige Farbe hinter den Fenstern.", "Ein blasser Abdruck von Kacheln, unten rechts.", "Ein weicher Abendhimmel. Er bringt das Thema Dämmerung mit.", "Ein Bild, das du selbst wählst."][app.groundIndex()]
             },
             skyAccent: {
                 name: "akzent",
+                preset: app.presetWord("skyAccent", app.skyAccentChoices),
                 word: app.skyAccentChoices[app.skyAccentIndex()].text,
                 says: "Die Farbe für den Hauptknopf, die Auswahl und den Fokusring."
             },
             transparency: {
                 name: "weniger transparenz",
+                preset: app.settings.differs("transparency") ? app.transparencyWord(app.settings.preset("transparency")) : "",
                 word: onOff(app.transparencyReduced()),
                 says: "Glas wird deckend, nichts dahinter verschwimmt."
             },
             density: {
                 name: "abstände",
+                preset: app.presetWord("density", app.densityChoices),
                 word: chosen("density", app.densityChoices),
                 says: densitySays(app.settings.value("density"))
             },
@@ -66,13 +74,15 @@ QtObject {
             },
             searchEscape: {
                 name: "escape in der suche",
+                preset: app.presetWord("searchEscape", app.escapeChoices),
                 word: chosen("searchEscape", app.escapeChoices),
                 says: app.settings.value("searchEscape") === "back" ? "Escape leert die Suche, der Start bleibt offen." : "Einmal Escape, und du bist wieder bei deinen Fenstern."
             },
             showRecent: {
                 name: "zuletzt zeigen",
+                preset: presetOnOff("showRecent"),
                 word: onOff(app.settings.value("showRecent")),
-                says: "Die zuletzt geöffneten Dateien als letzter Abschnitt im Start."
+                says: "Die zuletzt geöffneten Dateien im Start. Ausgeschaltet liest rekta nicht, was du geöffnet hast."
             },
             panelWide: {
                 name: "kacheln im seitenpanel",
@@ -83,29 +93,49 @@ QtObject {
             tiling: {
                 name: "fenster kacheln",
                 word: onOff(tiling.tiles),
-                says: tiling.tiles ? "Fenster ordnen sich von selbst an, statt sich zu verdecken." : arrangementSays("free")
+                says: tiling.tiles ? "Fenster ordnen sich von selbst an, statt sich zu verdecken. Was du hier wählst, gilt nur in rekta." : arrangementSays("free")
             },
             tilingWide: {
                 name: "breiter bildschirm",
+                preset: tiling.presetOf("tilingWide", tiling.wideChoices),
                 word: arranged(tiling.wideNow),
                 says: arrangementSays(tiling.wideNow)
             },
             tilingTall: {
                 name: "hochkanter bildschirm",
+                preset: tiling.presetOf("tilingTall", tiling.tallChoices),
                 word: arranged(tiling.tallNow),
                 says: arrangementSays(tiling.tallNow)
             },
             tilingGap: {
                 name: "abstand",
+                preset: tiling.presetOf("tilingGap", tiling.gapChoices),
                 word: tiling.gapFrom !== "" ? "eigener" : tiling.gapChoices.find(option => option.value === tiling.choices.gap.value).text,
                 says: "Der Platz zwischen den Fenstern und am Rand."
             },
             sounds: {
                 name: "klänge",
+                preset: presetOnOff("sounds"),
                 word: onOff(app.settings.value("sounds")),
-                says: "Ein Klang, wenn eine Meldung ankommt, etwas nicht geht oder du die Lautstärke stellst."
+                says: "Für Meldungen, Fehler und die Lautstärke. Was Programme selbst abspielen, bleibt."
             }
         })
+
+    // The pointer or the focus is on `setting`; one of a place on its way out no longer counts.
+    function tellOf(setting: string) {
+        if (told[place].includes(setting))
+            about = setting;
+    }
+
+    // What a screen reader hears of a setting at its control.
+    function spoken(setting: string): string {
+        const { says, preset } = thoughts[setting];
+        return preset ? `${says} Vorgabe: ${preset}.` : says;
+    }
+
+    function presetOnOff(key: string): string {
+        return app.settings.differs(key) ? onOff(app.settings.preset(key)) : "";
+    }
 
     function onOff(on: bool): string {
         return on ? "an" : "aus";

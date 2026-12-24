@@ -18,6 +18,9 @@ Item {
     property real maximumHeight: Infinity
     // Beside the controls, else above them, where the words are smaller.
     property bool beside: true
+    // Without its picture only the sentence is left.
+    property bool pictured: true
+    readonly property alias thought: thought
 
     readonly property int place: app.shownPlace
     readonly property string scene: ["windows", "start", "panel", "windows", "windows"][place]
@@ -26,9 +29,9 @@ Item {
     property real split: two ? 1 : 0
     readonly property real gap: beside ? Tokens.spaceL : Tokens.spaceM
     // Room for a sentence of two lines, so the picture stays as large when one of them is short.
-    readonly property real wordsHeight: Math.max(words.height, words.heightOfTwoLines)
+    readonly property real wordsHeight: pictured ? Math.max(words.height, words.heightOfTwoLines) : Math.max(sentence.height, 2 * sentence.lineHeight)
     readonly property real pictureRoom: Math.max(0, maximumHeight - wordsHeight - words.space)
-    readonly property real aloneWidth: Math.min(width, pictureRoom * wide.ratio)
+    readonly property real aloneWidth: pictured ? Math.min(width, pictureRoom * wide.ratio) : 0
     // The width of the wide screen when both stand side by side, equally high, in that same width.
     readonly property real sharedWidth: (aloneWidth - gap) * wide.ratio / (wide.ratio + 1 / wide.ratio)
     readonly property string escapeDoes: app.settings.value("searchEscape")
@@ -119,6 +122,7 @@ Item {
         id: wide
 
         objectName: "wideScreen"
+        visible: stage.pictured
         width: Math.round(stage.aloneWidth + (stage.sharedWidth - stage.aloneWidth) * stage.split)
         height: Math.round(implicitHeight)
         restingWidth: stage.aloneWidth
@@ -136,7 +140,7 @@ Item {
         x: wide.width + stage.gap
         width: Math.round(wide.height / wide.ratio)
         height: wide.height
-        active: stage.two || stage.split > 0
+        active: stage.pictured && (stage.two || stage.split > 0)
         visible: opacity > 0
         opacity: stage.split
 
@@ -194,7 +198,7 @@ Item {
         readonly property real heightOfTwoLines: kicker.height + word.lineHeight + 2 * sentence.lineHeight + 2 * spacing
 
         objectName: "words"
-        y: wide.height + space
+        y: stage.pictured ? wide.height + space : 0
         width: stage.width
         spacing: Tokens.spaceXs
         transform: Translate {
@@ -206,7 +210,8 @@ Item {
 
             objectName: "kicker"
             width: parent.width
-            text: thought.name
+            visible: stage.pictured
+            text: thought.preset === "" ? thought.name : `${thought.name} · vorgabe: ${thought.preset}`
         }
         Title {
             id: word
@@ -216,6 +221,7 @@ Item {
             placeWidth: stage.app.width
             font.pixelSize: Tokens.fluid(stage.beside ? Tokens.fontSizeTitle : Tokens.fontSizeLead, placeWidth)
             font.weight: Tokens.fontWeightLight
+            visible: stage.pictured
             text: thought.word
         }
         Body {

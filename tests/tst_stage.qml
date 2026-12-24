@@ -186,7 +186,7 @@ TestCase {
     }
 
     function wordsShown(): var {
-        return [part("kicker").text, part("word").text];
+        return [stage.thought.name, part("word").text];
     }
 
     function framesWhile(act: var): int {
@@ -563,7 +563,7 @@ TestCase {
         compare([words.opacity, shift()], [1, 0]);
         opened.app.userText = '{"density":"comfortable"}';
         tryVerify(() => shift() > 0 && shift() < Tokens.slideDistance && words.opacity < 1, 1000, "midway");
-        compare(findChild(opened, "kicker").text, "abstände");
+        compare(findChild(opened, "kicker").text, "abstände · vorgabe: automatisch");
         tryVerify(() => shift() === 0 && words.opacity === 1);
     }
 
@@ -648,12 +648,47 @@ TestCase {
         tryVerify(() => stage.height <= (view.height - stage.y) / 2, 1000, "as wide as it could be it would take more than half");
     }
 
-    function test_a_narrow_window_that_is_short_too_keeps_its_room_for_the_controls() {
+    function test_a_narrow_window_that_is_short_too_keeps_of_the_stage_its_sentence_alone() {
         host.width = 400;
         host.height = Tokens.bpShortHeight;
         const page = findChild(view, "page-0");
-        tryCompare(stage, "visible", false);
-        compare(page.y, findChild(view, "pivot").height);
+        tryVerify(() => !part("wideScreen").visible);
+        verify(!part("word").visible && !part("kicker").visible);
+        verify(part("sentence").visible && part("sentence").text !== "");
+        tryVerify(() => page.y === stage.y + stage.height);
+        verify(stage.height <= 2 * part("sentence").lineHeight + 1, `${stage.height}`);
+    }
+
+    function test_the_words_name_the_default_a_choice_differs_from() {
+        host.app.defaultsText = '{"showRecent":false,"tilingGap":"wide"}';
+        host.app.userText = '{"showRecent":true,"tilingGap":"narrow"}';
+        show(1);
+        stage.thought.tellOf("showRecent");
+        compare(part("kicker").text, "zuletzt zeigen · vorgabe: aus");
+        show(3);
+        stage.thought.tellOf("tilingGap");
+        compare(part("kicker").text, "abstand · vorgabe: breit");
+        stage.thought.tellOf("sounds");
+        compare(part("kicker").text, "abstand · vorgabe: breit", "a setting of another place is not told");
+    }
+
+    function test_the_picture_stays_as_large_whatever_setting_is_told_data() {
+        return [{ tag: "beside", width: 900, height: 700 }, { tag: "above", width: 560, height: 900 }];
+    }
+
+    function test_the_picture_stays_as_large_whatever_setting_is_told(data) {
+        host.width = data.width;
+        host.height = data.height;
+        host.app.defaultsText = '{"background":"sky","theme":"dusk"}';
+        host.app.userText = '{"background":"solid","theme":"system"}';
+        for (let place = 0; place < view.places.length; place++) {
+            show(place);
+            const height = part("wideScreen").height;
+            for (const setting of stage.thought.told[place]) {
+                stage.thought.tellOf(setting);
+                compare(part("wideScreen").height, height, setting);
+            }
+        }
     }
 
     function test_at_fenster_a_tall_screen_stands_beside_the_wide_one_as_high() {

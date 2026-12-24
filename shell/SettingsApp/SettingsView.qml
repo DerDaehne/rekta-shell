@@ -52,6 +52,8 @@ FocusScope {
         }
     ]
     readonly property int place: pivot.currentIndex
+    // What the settings are for, in words: the stage shows those of the one last touched, a screen reader hears each.
+    readonly property alias words: stage.thought
     // The window's title is the place's, then the app (navigation.md, "Places, history and back").
     readonly property string windowTitle: `${places[place].title} · rekta einstellungen`
     // The same rule as the pivot's: sideways when wide and tall enough, else compact.
@@ -76,6 +78,8 @@ FocusScope {
             text: "leert die suche, zurück zum ort davor"
         }
     ]
+    // Under the strip of places, and under the sentence on a broken file while there is one.
+    readonly property real contentTop: fault.visible ? fault.y + fault.height : pivot.y + pivot.height
     // How much room the shell's controls take, by the word on screen.
     readonly property var densityChoices: [
         {
@@ -154,12 +158,12 @@ FocusScope {
             "zuletzt": recentField,
             "klänge": soundField
         })
-    // Why the fields cannot be changed (forms.md, "Disabled controls say why"): the short cause stands beside each
-    // control, as Rekta's disabled examples do, and the hint below says cause and remedy in one sentence.
+    // Why the fields cannot be changed (forms.md, "Disabled controls say why"): a screen reader hears the short cause at
+    // each control; cause and remedy stand once above every place, as one file holds them all.
     readonly property string disabledReason: settings.faultWord
     readonly property string problem: ({
-            broken: "settings.json ist kein gültiges json. korrigiere oder lösche die datei, dann lässt sich hier wieder etwas ändern.",
-            newer: "settings.json stammt von einer neueren rekta-version. aktualisiere rekta, um hier etwas zu ändern."
+            broken: "In settings.json steckt ein Fehler, rekta kann sie nicht lesen. Korrigiere oder lösche die Datei, dann kannst du hier wieder etwas ändern.",
+            newer: "settings.json stammt von einer neueren Fassung von rekta. Aktualisiere rekta, dann kannst du hier wieder etwas ändern."
         })[settings.fault] ?? ""
 
     // The place whose page shows (or glides in), and the places left behind it, newest last.
@@ -294,12 +298,12 @@ FocusScope {
     // Rekta's advice in the person's terms: none for a calm picture that keeps the glass grey.
     function adviceOn(answer: var): string {
         if (!answer.picture)
-            return "diese datei ist kein bild, das die shell zeigen kann.";
+            return "Dieses Bild kann rekta nicht zeigen. Nimm ein anderes.";
         if (!answer.calm && !answer.grey)
-            return "dieses bild ist unruhig und färbt das glas; glas und schrift bleiben lesbar.";
+            return "Dieses Bild ist unruhig und färbt das Glas. Glas und Schrift bleiben lesbar.";
         if (!answer.calm)
-            return "dieses bild ist unruhig; glas und schrift bleiben lesbar.";
-        return answer.grey ? "" : "dieses bild färbt das glas; die schrift bleibt lesbar.";
+            return "Dieses Bild ist unruhig. Glas und Schrift bleiben lesbar.";
+        return answer.grey ? "" : "Dieses Bild färbt das Glas. Die Schrift bleibt lesbar.";
     }
 
     // The advice comes after the choice, once it is measured, so it is said politely too.
@@ -329,6 +333,29 @@ FocusScope {
                 return;
             }
         }
+    }
+
+    // The stage tells of the setting `item` stands in, if it stands in one.
+    function explain(item: Item) {
+        for (let at = item; at; at = at.parent) {
+            const setting = at as Setting;
+            if (setting) {
+                words.tellOf(setting.about);
+                return;
+            }
+        }
+    }
+
+    // The same for what lies at `point`; an open list covers the settings beneath it.
+    function explainAt(point: point) {
+        if (floats.childAt(point.x, point.y))
+            return;
+        let item = pages.itemAt(shownPlace);
+        while (item && !(item as Setting)) {
+            const inside = view.mapToItem(item, point);
+            item = item.childAt(inside.x, inside.y);
+        }
+        explain(item);
     }
 
     function showPlace(index: int) {
@@ -384,13 +411,13 @@ FocusScope {
         id: escapeField
 
         Setting {
-            label: "escape in der suche"
-            hint: "was escape tut, solange du im start suchst."
-            problem: view.problem
-            presetWord: view.presetWord("searchEscape", view.escapeChoices)
+            label: "escape"
+            about: "searchEscape"
 
             Select {
                 objectName: "searchEscape"
+                description: view.words.spoken("searchEscape")
+                whyElsewhere: true
                 disabledReason: view.disabledReason
                 width: parent.width
                 label: "escape in der suche"
@@ -409,12 +436,12 @@ FocusScope {
 
         Setting {
             width: parent.width
-            hint: "wie viel platz die bedienelemente brauchen: bequem mit größeren zielen, kompakt enger; automatisch ist zurzeit kompakt."
-            problem: view.problem
-            presetWord: view.presetWord("density", view.densityChoices)
+            about: "density"
 
             Segments {
                 objectName: "density"
+                description: view.words.spoken("density")
+                whyElsewhere: true
                 disabledReason: view.disabledReason
                 label: "abstände"
                 options: view.densityChoices.map(choice => choice.text)
@@ -437,14 +464,14 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "thema"
-                hint: "dämmerung trägt die farben des abendhimmels, hell oder dunkel wie das system. schwarz: reines schwarz statt dunkelgrau. spart strom auf oled-bildschirmen. im hellen thema bleibt der eigene hintergrund."
-                problem: view.problem
-                presetWord: view.themePresetWord()
+                about: "theme"
 
                 Segments {
                     id: themeSegments
 
                     objectName: "theme"
+                    description: view.words.spoken("theme")
+                    whyElsewhere: true
                     label: "thema"
                     // Segments only where their options fit on one line, else a Select (forms.md); the focus goes along.
                     readonly property bool fits: optionsWidth <= parent.width
@@ -469,6 +496,8 @@ FocusScope {
                     id: themeSelect
 
                     objectName: "themeSelect"
+                    description: view.words.spoken("theme")
+                    whyElsewhere: true
                     visible: !themeSegments.visible
                     width: parent.width
                     disabledReason: view.disabledReason
@@ -487,13 +516,14 @@ FocusScope {
 
             Setting {
                 width: parent.width
-                hint: "jeder text hebt sich stärker ab, statuskacheln tragen einen rahmen in ihrer farbe, glas wird deckend."
-                problem: view.problem
-                presetWord: view.settings.differs("contrast") ? view.contrastWord(view.settings.preset("contrast")) : ""
+                about: "contrast"
 
                 Toggle {
                     objectName: "contrast"
+                    description: view.words.spoken("contrast")
+                    whyElsewhere: true
                     width: parent.width
+                    asRow: true
                     disabledReason: view.disabledReason
                     label: "mehr kontrast"
                     onWord: "an"
@@ -519,9 +549,7 @@ FocusScope {
             Setting {
                 width: parent.width
                 label: "muster und bild"
-                hint: "was hinter den fenstern liegt: einfarbig nur eine farbe, kachelmuster dazu ein blasser abdruck der kacheln unten rechts, himmel ein weich verschwommener abendhimmel, der das thema dämmerung mitbringt, eigenes bild ein bild, das du wählst."
-                problem: view.problem
-                presetWord: view.presetWord("background", view.groundChoices)
+                about: "background"
 
                 // The advice on a picture just chosen stands right beneath the choice (shell.md:199–204).
                 Column {
@@ -532,6 +560,8 @@ FocusScope {
                         id: groundChoice
 
                         objectName: "background"
+                        description: view.words.spoken("background")
+                        whyElsewhere: true
                         label: "muster und bild"
                         // Segments only where their options fit on one line, else a Select (forms.md:208–209); the focus
                         // goes along.
@@ -560,6 +590,8 @@ FocusScope {
                         id: groundSelect
 
                         objectName: "backgroundSelect"
+                        description: view.words.spoken("background")
+                        whyElsewhere: true
                         visible: !groundChoice.visible
                         width: parent.width
                         disabledReason: view.disabledReason
@@ -582,6 +614,14 @@ FocusScope {
                         visible: text !== ""
                         text: view.groundAdvice
                     }
+
+                    Button {
+                        objectName: "choosePicture"
+                        text: "bild wählen…"
+                        disabledReason: view.disabledReason
+                        whyElsewhere: true
+                        onClicked: view.pictureWanted()
+                    }
                 }
             }
 
@@ -591,9 +631,7 @@ FocusScope {
                 width: parent.width
                 visible: sky
                 label: "akzent"
-                hint: "die farbe, die der himmel mitbringt, für den hauptknopf, die auswahl und den fokusring: rosé gedämpft oder das kühle blaugrau des himmels."
-                problem: view.problem
-                presetWord: view.presetWord("skyAccent", view.skyAccentChoices)
+                about: "skyAccent"
                 // Gone with another ground while it holds the focus (a change to the file), it hands the focus to the ground.
                 onSkyChanged: {
                     if (!sky && skyAccentChoice.activeFocus)
@@ -604,6 +642,8 @@ FocusScope {
                     id: skyAccentChoice
 
                     objectName: "skyAccent"
+                    description: view.words.spoken("skyAccent")
+                    whyElsewhere: true
                     label: "akzent"
                     width: parent.width
                     disabledReason: view.disabledReason
@@ -616,23 +656,17 @@ FocusScope {
                 }
             }
 
-            // After the choice and its accent, as in Rekta's showcase (site/index.html:818–826).
-            Button {
-                objectName: "choosePicture"
-                text: "bild wählen…"
-                disabledReason: view.disabledReason
-                onClicked: view.pictureWanted()
-            }
 
             Setting {
                 width: parent.width
-                hint: "glas wird deckend wie der hintergrund, und nichts dahinter verschwimmt."
-                problem: view.problem
-                presetWord: view.settings.differs("transparency") ? view.transparencyWord(view.settings.preset("transparency")) : ""
+                about: "transparency"
 
                 Toggle {
                     objectName: "transparency"
+                    description: view.words.spoken("transparency")
+                    whyElsewhere: true
                     width: parent.width
+                    asRow: true
                     disabledReason: view.disabledReason
                     label: "weniger transparenz"
                     onWord: "an"
@@ -651,15 +685,17 @@ FocusScope {
         id: recentField
 
         Setting {
-            hint: "die zuletzt geöffneten dateien als letzter abschnitt im start. ausgeschaltet liest die shell nicht, was du geöffnet hast."
-            problem: view.problem
-            presetWord: view.settings.differs("showRecent") ? (view.settings.preset("showRecent") ? "an" : "aus") : ""
+            about: "showRecent"
 
             Toggle {
                 objectName: "showRecent"
+                description: view.words.spoken("showRecent")
+                whyElsewhere: true
                 width: parent.width
+                asRow: true
                 disabledReason: view.disabledReason
-                label: "zuletzt zeigen"
+                label: "im start zeigen"
+                Accessible.name: "zuletzt im start zeigen"
                 onWord: "an"
                 offWord: "aus"
                 checked: view.settings.value("showRecent")
@@ -675,15 +711,17 @@ FocusScope {
         id: soundField
 
         Setting {
-            hint: "ein klang, wenn eine meldung ankommt, etwas nicht geht oder du im seitenpanel die lautstärke stellst. was programme selbst abspielen, bleibt; ihre klänge wählst du in den systemeinstellungen."
-            problem: view.problem
-            presetWord: view.settings.differs("sounds") ? (view.settings.preset("sounds") ? "an" : "aus") : ""
+            about: "sounds"
 
             Toggle {
                 objectName: "sounds"
+                description: view.words.spoken("sounds")
+                whyElsewhere: true
                 width: parent.width
+                asRow: true
                 disabledReason: view.disabledReason
-                label: "klänge"
+                label: "abspielen"
+                Accessible.name: "klänge abspielen"
                 onWord: "an"
                 offWord: "aus"
                 checked: view.settings.value("sounds")
@@ -698,10 +736,16 @@ FocusScope {
     Component {
         id: pinnedField
 
-        PinnedApps {
-            file: view.startFile
-            apps: view.apps
-            toaster: view.toaster
+        Setting {
+            about: "pins"
+
+            PinnedApps {
+                width: parent.width
+                file: view.startFile
+                apps: view.apps
+                toaster: view.toaster
+                description: view.words.spoken("pins")
+            }
         }
     }
 
@@ -709,12 +753,12 @@ FocusScope {
         id: tilesField
 
         Setting {
-            hint: "wie breit jede kachel im seitenpanel „steuerung“ steht: klein ist die halbe, breit die ganze breite."
-            problem: view.problem
+            about: "panelWide"
 
             PanelTileSizes {
                 width: parent.width
                 settings: view.settings
+                description: view.words.spoken("panelWide")
             }
         }
     }
@@ -726,7 +770,7 @@ FocusScope {
             settings: view.settings
             facts: view.tiling
             faultReason: view.disabledReason
-            problem: view.problem
+            words: view.words
         }
     }
 
@@ -734,7 +778,7 @@ FocusScope {
         id: comingSoon
 
         SpokenHint {
-            text: "kommt"
+            text: "Kommt noch."
         }
     }
 
@@ -767,6 +811,7 @@ FocusScope {
                 return;
             view.lastFocus = now;
             view.revealFocus(now);
+            view.explain(now);
         }
     }
 
@@ -790,12 +835,25 @@ FocusScope {
         objectName: "pivot"
         focus: true
         x: view.inset
+        // Clear of the window's edge, so the ring of its title is whole.
+        y: view.columns === 2 ? Tokens.spaceM : Tokens.spaceS
         width: view.width - 2 * view.inset
         level: "nav"
         titles: view.places.map(place => place.title)
         placeWidth: view.width
         viewportHeight: view.height
         onSelected: index => view.showPlace(index)
+    }
+
+    SpokenHint {
+        id: fault
+
+        objectName: "fault"
+        x: view.inset
+        y: pivot.y + pivot.height + Tokens.spaceS
+        width: view.width - 2 * view.inset
+        visible: text !== ""
+        text: view.problem
     }
 
     Repeater {
@@ -818,7 +876,7 @@ FocusScope {
 
             objectName: `page-${index}`
             x: view.inset
-            y: pivot.height + (stage.visible && !stage.beside ? stage.height : 0)
+            y: stage.beside ? view.contentTop : stage.y + stage.height
             width: view.controlsWidth
             height: view.height - y
             visible: index === 0
@@ -877,16 +935,16 @@ FocusScope {
         }
     }
 
-    // A short window keeps its room for the controls.
+    // A short window keeps its room for the controls: there the stage is its sentence alone.
     Stage {
         id: stage
 
         objectName: "stage"
         app: view
         beside: view.columns === 2
-        visible: view.height > Tokens.bpShortHeight
+        pictured: view.height > Tokens.bpShortHeight
         x: beside ? view.inset + view.controlsWidth + Tokens.spaceXl : view.inset
-        y: pivot.height + (beside ? Tokens.spaceXl : 0)
+        y: view.contentTop + (beside ? Tokens.spaceXl : Tokens.spaceS)
         width: view.width - view.inset - x
         height: implicitHeight
         maximumHeight: beside ? view.height - y - Tokens.spaceXl : (view.height - y) / 2
@@ -922,5 +980,19 @@ FocusScope {
         side: place?.side ?? "above"
     }
 
-    InputWatch {}
+    // Only a pointer that moves explains: one at rest does not when the page scrolls beneath it.
+    HoverHandler {
+        property point last
+
+        onPointChanged: {
+            if (point.position === last)
+                return;
+            last = point.position;
+            view.explainAt(last);
+        }
+    }
+
+    InputWatch {
+        onPressed: at => view.explainAt(at)
+    }
 }
