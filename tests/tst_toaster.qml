@@ -140,6 +140,14 @@ TestCase {
     readonly property easingCurve landing: ({ type: Easing.Bezier, bezierCurve: Tokens.easeLanding })
     readonly property easingCurve easeOut: ({ type: Easing.Bezier, bezierCurve: Tokens.easeOut })
 
+    Component {
+        id: nothingSpy
+
+        SignalSpy {
+            signalName: "nothingStays"
+        }
+    }
+
     function init() {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         Prefs.motion = "off";
@@ -964,14 +972,18 @@ TestCase {
     }
 
     function test_reaching_finds_nothing_without_a_standing_toast() {
+        const none = createTemporaryObject(nothingSpy, testCase, { target: toaster });
         verify(!toaster.reach(), "none open");
+        compare(none.count, 1, "and it says so");
         toaster.show("saved", { act: { label: "show", run: () => {} } });
         verify(!toaster.reach(), "one with a window");
+        compare(none.count, 2);
         compare(toaster.reached, null);
         Prefs.motion = "on";
         const waiting = standing({});
         verify(waiting.waiting);
         verify(!toaster.reach(), "one still waiting to come in");
+        compare(none.count, 2, "there is one, only not in reach yet");
         compare(toaster.reached, null);
     }
 

@@ -718,6 +718,18 @@ TestCase {
         compare(with_[0].rows.map(row => row.best === true), [false, false]);
     }
 
+    function test_a_command_chosen_in_the_search_tells_what_it_will_do_and_then_does_it() {
+        const calls = [];
+        const command = { text: "stumm an", run: () => calls.push("run"), tells: () => calls.push("tells") };
+        const plain = { text: "sperren", run: () => calls.push("lock") };
+        const rowOf = typed => Rules.rowGroups({ apps: [], windows: [], commands: [command, plain], settings: [], decimalPoint: "," }, typed, {}, true).find(group => group.name === "befehle").rows[0];
+        rowOf("stu").run();
+        rowOf("sperren").run();
+        compare(calls, ["tells", "run", "lock"]);
+        command.run();
+        compare(calls.slice(3), ["run"], "another program's run tells nothing");
+    }
+
     function test_a_command_that_takes_an_amount_is_said_with_it_and_comes_first() {
         const commands = [
             { text: "stumm an", keywords: ["ton"], run: () => {} },

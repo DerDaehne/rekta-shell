@@ -51,34 +51,44 @@ QtObject {
         latest = player;
     }
 
-    // The media keys act on what "läuft gerade" shows, as far as that player lets itself be controlled so.
-    function togglePlaying() {
-        if (player?.canTogglePlaying)
-            player.togglePlaying();
+    // The media keys act on what "läuft gerade" shows, as far as that player lets itself be controlled so. Each answers
+    // what it did: "play", "pause", "stop", "next", "previous", or "none".
+    function togglePlaying(): string {
+        if (!player?.canTogglePlaying)
+            return "none";
+        const answer = player.isPlaying ? "pause" : "play";
+        player.togglePlaying();
+        return answer;
     }
 
-    function pause() {
-        if (player?.canPause)
-            player.pause();
+    function pause(): string {
+        if (!player?.canPause)
+            return "none";
+        player.pause();
+        return "pause";
     }
 
-    function stop() {
-        if (player?.canControl)
-            player.stop();
+    function stop(): string {
+        if (!player?.canControl)
+            return "none";
+        player.stop();
+        return "stop";
     }
 
-    function next() {
+    function next(): string {
         if (!player?.canGoNext)
-            return;
+            return "none";
         wentBack = false;
         player.next();
+        return "next";
     }
 
-    function previous() {
+    function previous(): string {
         if (!player?.canGoPrevious)
-            return;
+            return "none";
         wentBack = true;
         player.previous();
+        return "previous";
     }
 
     // Quickshell lists a player only once it has read its state, so one that comes playing never changes isPlaying:

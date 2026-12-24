@@ -34,6 +34,8 @@ Scope {
     signal opening
     // The surface is off the screen, so the keyboard is free.
     signal closed
+    // An entry was copied back, and the palette has gone.
+    signal copied
 
     function show() {
         if (open || locked || sheetOpen || primaryScreen === null)
@@ -69,8 +71,11 @@ Scope {
     function end() {
         Qt.callLater(() => {
             const parting = palette.parting;
+            const endedCopied = palette.endedCopied;
             palette = null;
             loader.active = false;
+            if (endedCopied)
+                copied();
             // Building a toast takes some frames, which would keep the keyboard from the program.
             if (parting)
                 Qt.callLater(() => toaster.show(parting.text, parting.options));

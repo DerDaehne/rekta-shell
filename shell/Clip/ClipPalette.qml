@@ -23,6 +23,8 @@ FocusScope {
     property var removals: []
     // What is still to be said once it has gone, for the shell's toaster: {text, options}, or null.
     property var parting: null
+    // It ended with an entry copied back.
+    property bool endedCopied: false
     // The name of the program an entry comes from, by its desktop ID; "" for none.
     property var programName: id => id
     property var locale: Qt.locale()
@@ -189,7 +191,8 @@ FocusScope {
         if (!open)
             return;
         surface.open = false;
-        parting = copied ? { text: "kopiert", options: {} } : handOverUndo();
+        parting = copied ? null : handOverUndo();
+        endedCopied = copied;
         toasts.dismiss();
         closed();
     }

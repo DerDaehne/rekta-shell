@@ -56,6 +56,9 @@ Item {
     readonly property int countGoes: Math.round(Tokens.turnOverlap * Tokens.durationShort)
     property var removeKeyLayers: []
 
+    // reach() was asked for a toast that stays while there is none, not even one still coming in.
+    signal nothingStays
+
     function now(): double {
         return clock();
     }
@@ -109,6 +112,8 @@ Item {
     // A key of the host's brings the keyboard to the toast that stands, so that Escape and Tab reach it there; a toast
     // with a window, or none, is left alone. Returns whether there was one.
     function reach(): bool {
+        if (!open?.stays)
+            nothingStays();
         if (!open?.stays || open.waiting)
             return false;
         reached = open;

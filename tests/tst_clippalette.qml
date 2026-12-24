@@ -249,8 +249,14 @@ TestCase {
         verify(!clips.open);
         compare(closedSpy.count, 1);
         tryVerify(() => decode(compositor.paste(plain)) === "alpha", 2000, "the selection holds the entry");
-        const toast = shellToast();
-        compare(toast.text, "kopiert");
+        verify(clips.endedCopied, "the bar's display says it");
+        compare(shellToast(), null, "no toast does");
+    }
+
+    function test_closed_without_a_choice_nothing_counts_as_copied() {
+        showWith(["alpha"]);
+        clips.close();
+        verify(!clips.endedCopied);
     }
 
     function test_escape_clears_the_text_first_and_then_closes() {

@@ -100,6 +100,8 @@ ShellRoot {
 
     ReadoutSources {
         id: keys
+
+        media: music
     }
 
     SystemState {
@@ -175,6 +177,8 @@ ShellRoot {
         clipboard: clipboardList
         sink: keys.sink
         banner: systemBanner
+
+        onTold: (what, value) => what === "quiet" ? keys.readout.quietSet(value) : keys.readout.soundSet(value)
     }
 
     Notifications {
@@ -483,6 +487,7 @@ ShellRoot {
         sheetOpen: sessionBanner.visible || shortcutList.hasKeyboard
 
         onOpening: sidePanel.close()
+        onCopied: keys.readout.copied()
         // Not from a surface that took the palette's place.
         onClosed: {
             if (!clipboardList.open && !sessionBanner.visible && !shortcutList.visible && sidePanel.shownFacet < 0)
@@ -494,5 +499,7 @@ ShellRoot {
         id: toasts
 
         primaryScreen: primary.screen
+
+        onNothingUrgent: keys.readout.nothingUrgent()
     }
 }

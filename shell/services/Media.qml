@@ -28,6 +28,12 @@ Scope {
     readonly property real position: player?.positionSupported ? player.position : 0
     readonly property real length: player?.lengthSupported ? player.length : 0
 
+    // What the media keys act on, for the display that answers them.
+    readonly property string keyedTitle: choice.player?.trackTitle || choice.player?.identity || ""
+
+    // A media key was pressed and the player asked: what it did (PlayerChoice.togglePlaying).
+    signal keyed(string answer)
+
     Timer {
         interval: 1000
         repeat: true
@@ -41,34 +47,34 @@ Scope {
         name: "play-pause"
         text: "Play or pause media"
         keys: [Qt.Key_MediaPlay]
-        onPressed: media.choice.togglePlaying()
+        onPressed: media.keyed(media.choice.togglePlaying())
     }
 
     GlobalShortcut {
         name: "pause"
         text: "Pause media"
         keys: [Qt.Key_MediaPause]
-        onPressed: media.choice.pause()
+        onPressed: media.keyed(media.choice.pause())
     }
 
     GlobalShortcut {
         name: "stop"
         text: "Stop media"
         keys: [Qt.Key_MediaStop]
-        onPressed: media.choice.stop()
+        onPressed: media.keyed(media.choice.stop())
     }
 
     GlobalShortcut {
         name: "next"
         text: "Next track"
         keys: [Qt.Key_MediaNext]
-        onPressed: media.choice.next()
+        onPressed: media.keyed(media.choice.next())
     }
 
     GlobalShortcut {
         name: "previous"
         text: "Previous track"
         keys: [Qt.Key_MediaPrevious]
-        onPressed: media.choice.previous()
+        onPressed: media.keyed(media.choice.previous())
     }
 }

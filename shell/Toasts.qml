@@ -23,6 +23,9 @@ PanelWindow {
     property bool stepsBack: false
     readonly property bool hasKeyboard: region.Window.active
 
+    // The key was pressed for an urgent notification while there is none.
+    signal nothingUrgent
+
     screen: primaryScreen
     visible: primaryScreen !== null && (region.open !== null || region.leaving > 0)
     anchors.left: true
@@ -45,6 +48,7 @@ PanelWindow {
         dismissWord: "entfernen"
 
         width: host.width
+        onNothingStays: host.nothingUrgent()
         Keys.onPressed: event => KeyLayers.dispatch(event, Window.activeFocusItem)
     }
 

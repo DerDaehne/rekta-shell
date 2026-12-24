@@ -22,6 +22,10 @@ QtObject {
     // The banner of the lasting states: mayHide, shownWord, hide().
     required property var banner
 
+    // The person ran a command of the search that leaves nothing else to see (`tells`): "volume", which it changes or
+    // not, or "quiet", on or off.
+    signal told(string what, bool value)
+
     // The keys of the session's own actions, by command: "Meta+L". The session registers them with kglobalaccel under
     // the component ksmserver (kscreenlocker's "Lock Session", plasma-workspace's logout actions).
     property var shortcuts: ({})
@@ -58,7 +62,8 @@ QtObject {
             becomes: () => !commands.muted,
             available: commands.hasOutput,
             reason: commands.noOutput,
-            run: () => commands.audio.muted = !commands.muted
+            run: () => commands.audio.muted = !commands.muted,
+            tells: () => commands.told("volume", true)
         },
         {
             id: "volume",
@@ -69,14 +74,16 @@ QtObject {
             reason: commands.noOutput,
             at: percent => ({
                     text: `ton auf ${percent} %`,
-                    run: () => commands.audio.volume = percent / 100
+                    run: () => commands.audio.volume = percent / 100,
+                    tells: () => commands.told("volume", !commands.muted && Math.round(commands.audio.volume * 100) !== percent)
                 })
         }
     ]
     // {id, text, keywords, description, run}, or {id, word, at(n)} for one that takes an amount: "ton 30" (Rules.commandHits).
     // `readOnly` marks one that changes nothing, `destructive` one that ends the session. `state()` reads what it sets now,
     // `becomes()` what a run will set (a look changes only after Plasma has applied it), `acts()` whether a run really
-    // happens, and `available` with a `reason` whether it can run at all; the search shows only those that can.
+    // happens, and `available` with a `reason` whether it can run at all; the search shows only those that can. `tells()`
+    // says what a run will do; the search calls it before the run, another program's run says nothing.
     readonly property var list: [
         {
             id: "lock",
@@ -138,7 +145,8 @@ QtObject {
             description: "Silences notifications, or lets them through again. The state is true while they are silenced.",
             state: () => commands.panel.doNotDisturb,
             becomes: () => !commands.panel.doNotDisturb,
-            run: () => commands.panel.setDoNotDisturb(!commands.panel.doNotDisturb)
+            run: () => commands.panel.setDoNotDisturb(!commands.panel.doNotDisturb),
+            tells: () => commands.told("quiet", !commands.panel.doNotDisturb)
         },
         {
             id: "key-map",

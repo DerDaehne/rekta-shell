@@ -504,6 +504,12 @@ function commandHits(listed, text) {
     return [...said, ...Rekta.Match.ranked(plain, command => Rekta.Match.score(command.text, (command.keywords ?? []).join(" "), typed))];
 }
 
+// A command that leaves nothing else to see tells the person what it is about to do.
+function runToldOf(command) {
+    command.tells?.();
+    command.run();
+}
+
 // The windows whose title or app matches, the most recent first among equals.
 function windowHits(windows, text) {
     const typed = text.trim();
@@ -538,7 +544,7 @@ function rowGroups(sources, text, starts, noApp) {
         apps: (sources.apps ?? []).map(app => ({ text: app.name, lead: "", icon: app.icon, glyph: ownGlyph(app.id), run: () => app.launch() })),
         fenster: windowHits(sources.windows, text).map(entry => ({ text: entry.title, lead: windowLead(entry), icon: entry.icon, run: () => entry.activate() })),
         einstellungen: hits(sources.settings, text, starts).map(page => ({ text: page.name, lead: "", icon: page.icon, run: () => page.launch() })),
-        befehle: commandHits(sources.commands, text).map(command => ({ text: command.text, lead: "", icon: "", key: command.key ?? "", run: () => command.run() }))
+        befehle: commandHits(sources.commands, text).map(command => ({ text: command.text, lead: "", icon: "", key: command.key ?? "", run: () => runToldOf(command) }))
     };
     const groups = rowGroupNames.map(name => ({
                 name: name,

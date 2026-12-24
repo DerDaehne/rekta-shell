@@ -158,6 +158,32 @@ TestCase {
         compare(commands.sink.audio.volume, 1);
     }
 
+    Component {
+        id: toldComponent
+
+        SignalSpy {
+            signalName: "told"
+        }
+    }
+
+    function test_nicht_stoeren_stumm_and_ton_tell_what_they_will_do_and_the_others_have_nothing_to_tell() {
+        const told = createTemporaryObject(toldComponent, testCase, { target: commands });
+        const tell = typed => {
+            told.clear();
+            Rules.commandHits(commands.list, typed)[0].tells();
+            return Array.from(told.signalArguments[0]);
+        };
+        compare(tell("nicht stören"), ["quiet", true]);
+        commands.panel.doNotDisturb = true;
+        compare(tell("nicht stören"), ["quiet", false]);
+        compare(tell("stumm"), ["volume", true]);
+        compare(tell("ton 30"), ["volume", true]);
+        compare(tell("ton 50"), ["volume", false], "it is there already, so no new value will come");
+        commands.sink.audio.muted = true;
+        compare(tell("ton 30"), ["volume", false], "the display keeps saying stumm");
+        verify(commands.list.filter(command => command.tells).every(command => ["mute", "do-not-disturb"].includes(command.id)));
+    }
+
     function test_ton_without_a_number_sets_no_volume() {
         for (const command of Rules.commandHits(commands.list, "ton"))
             verify(!command.text.startsWith("ton auf"), command.text);
