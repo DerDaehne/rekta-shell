@@ -152,7 +152,8 @@ what you see on screen.
   Start rises in section by section, new rows arrive and old ones leave, tiles peek when their
   news changes, and virtual desktops turn like a turnstile.
 - Small KWin effects carry the motion that belongs to the windows: they step back behind
-  the Start, turn with the desktops, and a held Meta key is noticed.
+  the Start, glide to their places when they are tiled, maximised or restored, turn with the desktops, and a held
+  Meta key is noticed.
 - Set KDE's animation speed to instant, and everything is immediate; other speeds do not change the shell's motion.
 
 ### Keyboard, touch and touchpad
@@ -429,8 +430,6 @@ screenDefaultLayout=OUTPUT-1:columns,OUTPUT-2:tile
 the session already uses stays with the session: Meta+L locks the screen, Meta+T opens KWin's tile editor and Meta+D
 shows the desktop. Krohnkite's "Focus Right", "Select Layout - Tile" and "Decrease" ask for the same keys and do nothing
 until you give them others in System Settings under Shortcuts, KWin.
-
-**Known limit.** When windows are re-arranged they jump to their new places; there is no motion for it yet.
 
 ## Installation on Fedora
 

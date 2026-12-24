@@ -25,7 +25,7 @@
 - The nested session reports its state on request, so nobody guesses PIDs: `--state FILE` keeps a JSON in FILE for as
   long as the session runs and deletes it on exit. FILE must not lie directly in `/tmp` or `$TMPDIR` (the shell's file
   watcher rescans there); use a subdirectory. With `--wait-ready` (needs `--state`) the session runs detached, with its
-  log in `FILE.log`, and the command prints the JSON and returns once the shell and the three rekta effects stand; it
+  log in `FILE.log`, and the command prints the JSON and returns once the shell and the four rekta effects stand; it
   exits 1, with the log's tail, if KWin dies or `--timeout S` (default 120) passes, and then every process is stopped
   and only `FILE.log` stays (a clean stop deletes it too). Stop the session by `kill <pids.nested>`: its cleanup stops
   every process in the JSON. Quickshell lives outside KWin's process tree; it is found through the session's own

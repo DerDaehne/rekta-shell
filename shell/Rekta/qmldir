@@ -80,6 +80,7 @@ singleton Turnstile 1.0 Turnstile.qml
 singleton TurnRound 1.0 TurnRound.qml
 singleton FadeBack 1.0 FadeBack.qml
 singleton SeeThrough 1.0 SeeThrough.qml
+singleton WindowGlide 1.0 WindowGlide.qml
 Sparkline 1.0 Sparkline.qml
 singleton Greet 1.0 Greet.qml
 TileNews 1.0 TileNews.qml

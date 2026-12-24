@@ -214,6 +214,11 @@ QtObject {
     readonly property int presenceAtOnceAbove: 60
     // A resized box's content stays hidden to `{ opacity: 0, offset: 0.55 }` of its glide, then fades in (rekta.js:4584)
     readonly property real resizeContentFrom: 0.55
+    // Ahead of Rekta, which has no rule for these yet and takes them up in 0.8.0: a window that glides to a size within
+    // a third of its own keeps its last picture until the new one is there; a box waits 2 s from setting off for a slow
+    // program, then glides back.
+    readonly property real aheadGlideKeepsPictureWithin: 1 / 3
+    readonly property int aheadGlideProgramWait: 2000
     // A context menu opened by the keys stands at `r.left + Math.min(24, r.width / 2)`, `r.top + Math.min(r.height, 32)`
     // of its item; a long press gives up past `> 8`px; a scroll that moves the item `> 2`px closes the menu
     // (rekta.js:3569, :3593, :3611)

@@ -239,7 +239,7 @@ writeShellApplication {
     session+=(DBUS_SESSION_BUS_ADDRESS="''${bus[0]}" DBUS_SYSTEM_BUS_ADDRESS="''${system_bus[0]}")
 
     # What the state file reports; the shell and the effects are ready once all of these stand.
-    rekta_effects='["rekta-fadeback","rekta-metahold","rekta-turnstile"]'
+    rekta_effects='["rekta-fadeback","rekta-metahold","rekta-reflow","rekta-turnstile"]'
     session_bus() { busctl --address="''${bus[0]}" --json=short "$@" 2>/dev/null; }
 
     # Quickshell leaves KWin's process tree, but registers by PID in the session's own runtime directory.

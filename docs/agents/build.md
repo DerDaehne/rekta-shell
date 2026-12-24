@@ -4,7 +4,7 @@
   comes from nixpkgs, so it is built against the same Qt as Plasma; the package
   refuses any Quickshell other than 0.3.x.
 - The build is one CMake project at the repository root (ECM `KDEInstallDirs`): it
-  builds the DBus, Apps and Picture modules and the KWin effects `rekta-fadeback` and `rekta-metahold` (only
+  builds the DBus, Apps and Picture modules and the KWin effects `rekta-fadeback`, `rekta-metahold` and `rekta-reflow` (only
   against KWin 6.8.x) and installs
   the shell, KWin parts, session files and the two starters, filling the `@…@`
   placeholders with `configure_file(@ONLY)`; other programs' paths are cache

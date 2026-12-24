@@ -24,6 +24,7 @@ endif()
 # KWin knows a plugin by its file name.
 add_library(rekta-fadeback MODULE fadeback.cpp seethrough.cpp blurbehind.cpp)
 set_target_properties(rekta-fadeback PROPERTIES PREFIX "")
+target_include_directories(rekta-fadeback PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 qt_add_resources(rekta-fadeback rekta_fadeback_shaders PREFIX /rekta-fadeback
     FILES shaders/blur.vert shaders/down.frag shaders/up.frag)
 # REKTA_VERSION comes from the project around it, the spec's version as the shell's starter has it.

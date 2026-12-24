@@ -78,6 +78,8 @@ public:
     // What lies behind the window, blurred where it is drawn by `data`.
     void blurBehind(const RenderTarget &target, const RenderViewport &viewport, EffectWindow *w,
                     const WindowPaintData &data, const Region &deviceRegion);
+    // rekta-reflow has the window on its way, and draws it where GlidingBoxRole says.
+    static bool glides(const EffectWindow *w);
     void forget(LogicalOutput *screen);
     // Some window shows what lies behind it, or is on its way.
     bool active() const;

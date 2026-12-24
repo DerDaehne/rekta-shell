@@ -480,6 +480,45 @@ in
         touch $out
       '';
 
+  # rekta-reflow takes a window's last picture and its new place as KWin announces a change of its frame: KWin must have
+  # set what it asks for by then, and not yet have changed the frame, neither of a Wayland window nor of an X11 one.
+  reflow-hears-of-a-new-place-before-the-frame-changes =
+    pkgs.runCommand "rekta-shell-reflow-hears-of-a-new-place-before-the-frame-changes" { }
+      ''
+        for file in window xdgshellwindow x11window; do
+          tar -xOf ${qt.kwin.src} --wildcards "*/src/$file.cpp" > $file.cpp
+        done
+        # in <file> <function> <first> <second>: the function's first two lines that hold either are these, in this order.
+        in_order() {
+          sed -n "/^void $2(/,/^}/p" "$1" | grep -oF -e "$3" -e "$4" | head -2 | diff <(printf '%s\n' "$3" "$4") - >&2 || {
+            echo "KWin's $2 ($1) no longer has '$3' before '$4'; rekta-reflow counts on it" >&2
+            exit 1
+          }
+        }
+        in_order window.cpp Window::moveResize 'setMoveResizeGeometry(rect);' 'moveResizeInternal(rect, MoveResizeMode::MoveResize);'
+        in_order window.cpp Window::move 'setMoveResizeGeometry(' 'moveResizeInternal('
+        in_order xdgshellwindow.cpp XdgSurfaceWindow::moveResizeInternal 'Q_EMIT frameGeometryAboutToChange();' 'const QSizeF requestedFrameSize'
+        in_order x11window.cpp X11Window::moveResizeInternal 'Q_EMIT frameGeometryAboutToChange();' 'm_frameGeometry = '
+        for signal in frameGeometryAboutToChange frameGeometryChanged; do
+          grep -qF "&Window::$signal," ${../kwin/reflow/reflow.cpp} || {
+            echo "rekta-reflow no longer listens to $signal; drop or change this check with it" >&2
+            exit 1
+          }
+        done
+        touch $out
+      '';
+
+  # The two effects that share a gliding window name the same role: rekta-reflow says where its box is, rekta-fadeback
+  # blurs there and nowhere else (no test holds the picture: it takes a KWin).
+  gliding-window-keeps-its-blur = pkgs.runCommand "rekta-shell-gliding-window-keeps-its-blur" { } ''
+    has() { grep -qF "$2" "$1" || { echo "$(basename "$1"): must have '$2'" >&2; exit 1; }; }
+    has ${../kwin/reflow/reflow.cpp} 'w->setData(GlidingBoxRole, QRectF(shownBox(w, glide)));'
+    has ${../kwin/reflow/reflow.cpp} 'w->setData(GlidingBoxRole, QVariant());'
+    has ${../kwin/fadeback/seethrough.cpp} 'const RectF box = w->data(GlidingBoxRole).toRectF();'
+    has ${../kwin/fadeback/fadeback.cpp} '&& !SeeThrough::glides(w);'
+    touch $out
+  '';
+
   # Both drop-ins run Plasma's commands through their scripts in Plasma too, so only in the rekta session may a script
   # change what the command gets. A child stands in for the command: it sees the same, run through a script with one
   # environment, as run directly with the environment the script must hand on.

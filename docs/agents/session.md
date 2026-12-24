@@ -6,7 +6,7 @@
   `plasma-workspace.target`. A drop-in on `plasma-kwin_wayland.service` runs Plasma's
   KWin command through `libexec/rekta-kwin`, which only in the rekta session puts the
   `rekta-kwin` directories (`kwin/`: effects, the window switcher `tabbox/rekta-recent` (its `ShellLook` reads the
-  shell's look from `rekta.State1`), kwinrc defaults, `rekta-fadeback`, `rekta-metahold`), the
+  shell's look from `rekta.State1`), kwinrc defaults, `rekta-fadeback`, `rekta-metahold`, `rekta-reflow`), the
   Rekta module, `RektaShell.DBus`, the `org.kde.desktop` controls style and
   `PLASMA_DEFAULT_SHELL=rekta-lockscreen` into KWin's environment; the
   `kwin-drop-in-follows-plasma` check fails once Plasma's command changes. In the same way
@@ -22,6 +22,12 @@
   onto; `ksplash-drop-in-follows-plasma` guards it. The package
   installs them with their paths filled in (`share/wayland-sessions`, `libexec`,
   `lib/systemd/user`).
+- `rekta-reflow` (`kwin/reflow/`) glides windows that something other than the hand re-arranges, by the rules of `WindowGlide`
+  in the Rekta module. It sets off as KWin announces a new place (`frameGeometryAboutToChange`), before the program has
+  drawn it, and hides the new picture until the end of the way. Where a gliding window is it says in the window data
+  `GlidingBoxRole` (`kwin/glidingbox.h`), by which `rekta-fadeback` blurs behind a see-through one. With
+  `QT_LOGGING_RULES=rekta.reflow.debug=true` in KWin's environment it logs each window as it sets off, turns, gives up on a
+  slow program and arrives.
 - Tiling is an option of the rekta session (Krohnkite, off by default): the switch is the file `kwin/tiling/kwinrc`, installed as
   `share/rekta-kwin/kwin-tiling/kwinrc` only by `programs.rekta-shell.tiling.enable` (with `tiling.settings` appended as
   `[Script-krohnkite]`) and by the RPM `rekta-shell-tiling-krohnkite`; `rekta-kwin` puts that directory on `XDG_CONFIG_DIRS` where it exists.

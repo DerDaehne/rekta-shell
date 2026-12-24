@@ -5,6 +5,7 @@
 rekta-turnstileEnabled=true
 rekta-fadebackEnabled=true
 rekta-metaholdEnabled=true
+rekta-reflowEnabled=true
 
 # A window opening and closing is a tile arriving and leaving; Rekta gives glide, scale and fade no curve of their own.
 glideEnabled[$i]=false

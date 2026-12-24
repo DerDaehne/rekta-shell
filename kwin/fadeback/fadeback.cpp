@@ -805,12 +805,12 @@ bool FadeBackEffect::paintScreen(const RenderTarget &renderTarget, const RenderV
     return effects->paintScreen(renderTarget, viewport, mask, region, screen);
 }
 
-// The blur follows a window stepping back; another effect that moves or deforms a window takes it where the blur
-// would not follow.
+// The blur follows a window stepping back and one gliding with rekta-reflow; another effect that moves or deforms a
+// window takes it where the blur would not follow.
 bool FadeBackEffect::drawWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w,
                                 int mask, const Region &deviceRegion, WindowPaintData &data)
 {
-    const bool transformedByOthers = (mask & PAINT_WINDOW_TRANSFORMED) && !stepsBack(w);
+    const bool transformedByOthers = (mask & PAINT_WINDOW_TRANSFORMED) && !stepsBack(w) && !SeeThrough::glides(w);
     if (!transformedByOthers) {
         m_seeThrough.blurBehind(renderTarget, viewport, w, data, deviceRegion);
     }

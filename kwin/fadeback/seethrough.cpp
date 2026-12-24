@@ -1,5 +1,7 @@
 #include "seethrough.h"
 
+#include "glidingbox.h"
+
 #include "core/region.h"
 #include "core/renderviewport.h"
 #include "effect/effect.h"
@@ -41,10 +43,18 @@ static bool seenThrough(EffectWindow *w)
     return program && !layer && !main->window()->isInternal() && !w->isLockScreen() && !w->isInputMethod();
 }
 
-// Where the window's frame is drawn: KWin scales a window about its position and shifts it by the paint data.
+// Where the window's frame shows before the windows step back: on its way while rekta-reflow glides it.
+static RectF shownFrame(const EffectWindow *w)
+{
+    const RectF box = w->data(GlidingBoxRole).toRectF();
+    return box.isEmpty() ? w->frameGeometry() : box;
+}
+
+// Where the window's frame is drawn: KWin scales a window about its position and shifts it by the paint data, which holds
+// the way of a gliding window too.
 static RectF drawnFrame(const EffectWindow *w, const WindowPaintData &data)
 {
-    const RectF frame = w->frameGeometry();
+    const RectF frame(w->frameGeometry().topLeft(), shownFrame(w).size());
     const QPointF inset = frame.topLeft() - w->pos();
     const QPointF shift(data.xTranslation() + inset.x() * data.xScale(), data.yTranslation() + inset.y() * data.yScale());
     return RectF(w->pos() + shift, QSizeF(frame.width() * data.xScale(), frame.height() * data.yScale()));
@@ -71,20 +81,22 @@ static Region opaqueOf(EffectWindow *w)
     return insideCorners(w, opaque);
 }
 
-// ponytail: a window that another effect fades or moves still hides what it covers at rest, and a see-through window
-// under it shows unblurred for as long. Should such an effect be turned on, ask its paint data instead.
+// ponytail: a window that another effect than rekta-reflow fades or moves still hides what it covers at rest, and a
+// see-through window under it shows unblurred for as long. Should such an effect be turned on, ask its paint data instead.
 static bool hides(EffectWindow *w)
 {
-    return !w->isDeleted() && w->isVisible() && w->opacity() == 1;
+    return !w->isDeleted() && w->isVisible() && w->opacity() == 1 && !SeeThrough::glides(w);
 }
 
 // A window blurred behind shows where nothing in `hidden` covers its frame. While it shows anywhere, KWin repaints all
 // of its frame with whatever changes behind or in it: the item lies over the window's own surfaces to count theirs too.
+// A gliding window shows all of its box, which rekta-reflow has repainted in every frame.
 static void show(EffectWindow *w, Shade &shade, const Region &hidden)
 {
     const bool blurred = shade.opacity < 1 && w->isVisible();
-    shade.shows = blurred ? Region(w->frameGeometry().toAlignedRect()) - hidden : Region();
-    if (shade.shows.isEmpty()) {
+    const bool glides = SeeThrough::glides(w);
+    shade.shows = blurred ? Region(shownFrame(w).toAlignedRect()) - (glides ? Region() : hidden) : Region();
+    if (shade.shows.isEmpty() || glides) {
         shade.behind.reset();
         return;
     }
@@ -357,7 +369,7 @@ void SeeThrough::beginScreen(bool windowsYield, const std::function<LogicalOutpu
 // lies under it, also near the edges of what it covers.
 void SeeThrough::prePaint(EffectWindow *w, WindowPrePaintData &data)
 {
-    const Rect frame = w->frameGeometry().toAlignedRect();
+    const Rect frame = shownFrame(w).toAlignedRect();
     if (m_blurredBelow.intersects(frame)) {
         data.setTranslucent();
     }
@@ -392,7 +404,7 @@ Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &v
     };
     std::vector<Blurred> blurred;
     for (const auto &[w, shade] : m_shades) {
-        if (shade.shows.isEmpty()) {
+        if (shade.shows.isEmpty() || glides(w)) {
             continue;
         }
         WindowPaintData data;
@@ -417,17 +429,24 @@ Region SeeThrough::withWholeBlurs(LogicalOutput *screen, const RenderViewport &v
 void SeeThrough::blurBehind(const RenderTarget &target, const RenderViewport &viewport, EffectWindow *w,
                             const WindowPaintData &data, const Region &deviceRegion)
 {
+    const QVariant glidingBox = w->data(GlidingBoxRole);
+    const bool onlyPictured = glidingBox.isValid() && glidingBox.toRectF().isEmpty();
     const auto it = m_shades.find(w);
-    if (it == m_shades.end()) {
+    if (it == m_shades.end() || onlyPictured) {
         return;
     }
     const Shade &shade = it->second;
-    const bool repainted = m_windowsYield || deviceRegion.intersects(viewport.mapToDeviceCoordinatesAligned(shade.shows));
+    const bool repainted = m_windowsYield || glides(w) || deviceRegion.intersects(viewport.mapToDeviceCoordinatesAligned(shade.shows));
     if (shade.shows.isEmpty() || !repainted) {
         return;
     }
     const BorderRadius radius = w->window()->borderRadius().scaled(data.xScale());
     m_blur.draw(target, viewport, drawnFrame(w, data), radius, deviceRegion, data.opacity() / shade.opacity);
+}
+
+bool SeeThrough::glides(const EffectWindow *w)
+{
+    return !w->data(GlidingBoxRole).toRectF().isEmpty();
 }
 
 void SeeThrough::forget(LogicalOutput *screen)

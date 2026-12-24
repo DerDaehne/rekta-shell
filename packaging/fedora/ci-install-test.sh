@@ -62,6 +62,13 @@ rpm -q --requires rekta-shell | grep -Fx "kwin-libs(x86-64) = $(rpm -q --qf '%{v
 test "$(rpm -q --qf '%{version}' rekta-shell)" = "$(sh packaging/version.sh rpm)"
 # The session's KWin defaults are the source tree's.
 cmp kwin/kwinrc /usr/share/rekta-kwin/kwin/kwinrc
+# Each effect the session's kwinrc turns on as a plugin is there and finds its libraries.
+for effect in rekta-fadeback rekta-metahold rekta-reflow; do
+	grep -qx "${effect}Enabled=true" /usr/share/rekta-kwin/kwin/kwinrc
+	plugin=/usr/lib64/rekta-kwin/plugins/kwin/effects/plugins/$effect.so
+	test -f "$plugin"
+	if ldd "$plugin" | grep "not found"; then exit 1; fi
+done
 # The window switcher's layout is among the session's KWin parts and not where every session's KWin looks.
 test -f /usr/share/rekta-kwin/kwin/tabbox/rekta-recent/contents/ui/main.qml
 test ! -e /usr/share/kwin/tabbox/rekta-recent

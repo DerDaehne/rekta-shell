@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Glides the windows to their new place and size as they are tiled, maximised, restored or sent elsewhere by a key",
+        "EnabledByDefault": false,
+        "License": "MIT",
+        "Name": "Rekta re-flow"
+    }
+}
