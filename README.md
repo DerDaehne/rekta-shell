@@ -406,8 +406,9 @@ stays as it is. Programs' windows are tiled; dialogs, full-screen windows and th
 Either takes effect at the next login. A `krohnkiteEnabled=true` in your own `~/.config/kwinrc` tiles Plasma too, as in
 every session.
 
-**How windows tile** follows each screen's format, also after it is turned or plugged in. These keys in
-`~/.config/rekta-shell/settings.json` choose it, for the rekta session alone and without logging out:
+**How windows tile** follows each screen's format, also after it is turned or plugged in. Choose it in "rekta einstellungen"
+under "fenster", for the rekta session alone and without logging out. The app writes these keys of
+`~/.config/rekta-shell/settings.json`:
 
 | Key | Values | Default |
 | --- | --- | --- |
@@ -420,14 +421,15 @@ Meta+U switches the format of the screen with the active window between its firs
 key, so the choice stays after you log out; where windows float or do not tile it does nothing. System Settings lists it
 under Shortcuts, rekta-shell, as "Switch the tiling arrangement".
 
-**To switch tiling off in rekta only,** while Plasma keeps tiling by your own `kwinrc`, put `"tiling": "off"` into
-`settings.json`; `"on"` does the reverse. rekta never writes your `~/.config/kwinrc`: the choice goes into a file of its
+**To switch tiling off in rekta only,** while Plasma keeps tiling by your own `kwinrc`, turn "fenster kacheln" off there, or put
+`"tiling": "off"` into `settings.json`; `"on"` does the reverse. rekta never writes your `~/.config/kwinrc`: the choice goes into a file of its
 own, `~/.local/state/rekta-shell/kwin/kwinrc`, which only the rekta session reads.
 
 **Which value wins:** what you chose in `settings.json`, then `~/.config/kwinrc`, then the NixOS option
 `tiling.settings`, then `tiling.wide`, `tiling.tall` and `tiling.gap`, then the defaults above. The layouts of all
 screens are one key for KWin, so once you choose `tilingWide` or `tilingTall`, a `screenDefaultLayout` of your own no
-longer counts for either. To have your own layouts back, remove both keys from `settings.json`.
+longer counts for either. "wieder eigene werte" in the settings app brings your own values back; by hand, remove the keys
+from `settings.json`.
 
 **Krohnkite's own settings** are the keys of the group
 `[Script-krohnkite]` in `kwinrc`, such as `screenGapBetween`, `screenGapLeft`, `screenGapRight`, `screenGapTop`,

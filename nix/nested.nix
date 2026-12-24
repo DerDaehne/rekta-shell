@@ -193,6 +193,9 @@ writeShellApplication {
     if [ "$tiling" = true ]; then
       config_dirs="$config_dirs:${../kwin/tiling}"
       tiling_data=":${kdePackages.krohnkite}/share"
+      # On the data path too, as installed, where the settings app reads whether the option is on.
+      mkdir "$home/rekta-kwin/rekta-kwin"
+      ln -s ${../kwin/tiling} "$home/rekta-kwin/rekta-kwin/kwin-tiling"
       tiling_qml=":${kdePackages.plasma-workspace}/lib/qt-6/qml"
     fi
     config_dirs="$config_dirs:$home/.local/state/rekta-shell/kwin"
