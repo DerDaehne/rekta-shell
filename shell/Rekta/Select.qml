@@ -23,6 +23,10 @@ Item {
     // What it chooses, for the screen reader.
     property string label
     property string disabledReason
+    // What the control is for, read after its name (`aria-describedby`), for a page that shows it elsewhere or not at all.
+    property string description
+    // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
+    property bool whyElsewhere: false
     readonly property bool disabled: disabledReason !== ""
     readonly property bool expanded: list.open
     // Where the focus was as the list opened, so a list closed by a pointer leaves it where it was.
@@ -112,11 +116,11 @@ Item {
         return false;
     }
 
-    implicitHeight: disabled ? why.y + why.height : box.height
+    implicitHeight: why.visible ? why.y + why.height : box.height
     activeFocusOnTab: true
     Accessible.role: Accessible.ComboBox
     Accessible.name: `${label} ${currentText}`.trim()
-    Accessible.description: disabledReason
+    Accessible.description: [disabledReason, description].filter(words => words !== "").join(". ")
 
     ExpandedState {
         target: select
@@ -224,7 +228,7 @@ Item {
         objectName: "why"
         y: box.height + Tokens.spaceXs
         width: select.width
-        visible: select.disabled
+        visible: select.disabled && !select.whyElsewhere
         text: select.disabledReason
     }
 

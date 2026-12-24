@@ -20,6 +20,10 @@ FocusScope {
     property string label
     property string placeholder
     property string disabledReason
+    // What the control is for, read after its name (`aria-describedby`), for a page that shows it elsewhere or not at all.
+    property string description
+    // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
+    property bool whyElsewhere: false
     readonly property bool disabled: disabledReason !== ""
     // The option chosen, or null; take() sets it with its words.
     property var chosen: null
@@ -174,7 +178,7 @@ FocusScope {
         return true;
     }
 
-    implicitHeight: disabled ? why.y + why.height : box.height
+    implicitHeight: why.visible ? why.y + why.height : box.height
     onVisibleChanged: {
         if (!visible)
             close();
@@ -231,7 +235,7 @@ FocusScope {
             selectedTextColor: Tokens.color.textOnAccent
             Accessible.role: Accessible.ComboBox
             Accessible.name: combo.label
-            Accessible.description: combo.disabledReason
+            Accessible.description: [combo.disabledReason, combo.description].filter(words => words !== "").join(". ")
             Accessible.editable: true
 
             Keys.onPressed: event => event.accepted = combo.handleKey(event)
@@ -323,7 +327,7 @@ FocusScope {
         objectName: "why"
         y: box.height + Tokens.spaceXs
         width: combo.width
-        visible: combo.disabled
+        visible: combo.disabled && !combo.whyElsewhere
         text: combo.disabledReason
     }
 

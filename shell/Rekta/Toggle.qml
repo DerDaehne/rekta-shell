@@ -12,6 +12,10 @@ Item {
     property string onWord: "on"
     property string offWord: "off"
     property string disabledReason
+    // What the control is for, read after its name (`aria-describedby`), for a page that shows it elsewhere or not at all.
+    property string description
+    // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
+    property bool whyElsewhere: false
     property bool asRow: false
     readonly property bool disabled: disabledReason !== ""
     readonly property color frame: disabled ? Tokens.color.disabled : Tokens.color.textPrimary
@@ -36,16 +40,17 @@ Item {
     readonly property real lineHeight: Math.max(Tokens.controlHeight, row.height)
     // The switch and its word with the gaps before them, which end a row.
     readonly property real ends: Tokens.spaceS + track.width + Tokens.spaceS + word.width
+    readonly property bool saysWhy: disabled && !whyElsewhere
     readonly property bool whyBeside: row.width + Tokens.spaceS + why.implicitWidth <= width
 
-    implicitWidth: (asRow ? words.implicitWidth + ends : row.implicitWidth) + (disabled && !asRow ? Tokens.spaceS + why.implicitWidth : 0)
-    implicitHeight: disabled && !whyBeside ? why.y + why.height : lineHeight
+    implicitWidth: (asRow ? words.implicitWidth + ends : row.implicitWidth) + (saysWhy && !asRow ? Tokens.spaceS + why.implicitWidth : 0)
+    implicitHeight: saysWhy && !whyBeside ? why.y + why.height : lineHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Switch
     Accessible.checkable: true
     Accessible.checked: checked
     Accessible.name: label
-    Accessible.description: disabledReason
+    Accessible.description: [disabledReason, description].filter(words => words !== "").join(". ")
     Accessible.onToggleAction: activate()
     Accessible.onPressAction: activate()
     Keys.onSpacePressed: event => handleSpace(event)
@@ -181,7 +186,7 @@ Item {
         x: toggle.whyBeside ? row.width + Tokens.spaceS : 0
         y: toggle.whyBeside ? row.y + word.y + word.baselineOffset - baselineOffset : toggle.lineHeight + Tokens.spaceXs
         width: toggle.whyBeside ? implicitWidth : toggle.width
-        visible: toggle.disabled
+        visible: toggle.saysWhy
         text: toggle.disabledReason
     }
 }

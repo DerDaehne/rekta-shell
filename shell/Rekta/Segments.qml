@@ -20,12 +20,17 @@ Item {
     // The field's word, read before the choice.
     property string label
     property string disabledReason
+    // What the control is for, read after its name (`aria-describedby`), for a page that shows it elsewhere or not at all.
+    property string description
+    // The page places the reason itself, once for several controls (forms.md, `data-rk-why`); it is still read here.
+    property bool whyElsewhere: false
     readonly property bool disabled: disabledReason !== ""
     // The options that cannot be chosen now, by index, and why.
     property list<int> disabledOptions
     property string disabledOptionsReason
     // The reason beside the options: the whole control's first.
     readonly property string reason: disabled ? disabledReason : disabledOptions.length > 0 ? disabledOptionsReason : ""
+    readonly property string shownReason: disabled && whyElsewhere ? "" : reason
     // True while a choice made here slides; the first drawing and a choice set from outside stand still.
     property bool sliding: false
 
@@ -67,12 +72,12 @@ Item {
     // Beside the options as wide as the reason runs; the width it is given decides where the reason stands.
     readonly property bool whyBeside: group.width + Tokens.spaceS + why.implicitWidth <= width
 
-    implicitWidth: group.width + (reason !== "" ? Tokens.spaceS + why.implicitWidth : 0)
-    implicitHeight: reason !== "" && !whyBeside ? why.y + why.height : group.height
+    implicitWidth: group.width + (shownReason !== "" ? Tokens.spaceS + why.implicitWidth : 0)
+    implicitHeight: shownReason !== "" && !whyBeside ? why.y + why.height : group.height
     activeFocusOnTab: true
     Accessible.role: Accessible.RadioButton
     Accessible.name: `${label} ${options[currentIndex] ?? ""}`.trim()
-    Accessible.description: reason
+    Accessible.description: [reason, description].filter(words => words !== "").join(". ")
     Accessible.checkable: true
     Accessible.checked: options[currentIndex] !== undefined
 
@@ -233,7 +238,7 @@ Item {
         x: segments.whyBeside ? group.width + Tokens.spaceS : 0
         y: segments.whyBeside ? group.baselineOffset - baselineOffset : group.height + Tokens.spaceXs
         width: segments.whyBeside ? implicitWidth : segments.width
-        visible: segments.reason !== ""
-        text: segments.reason
+        visible: segments.shownReason !== ""
+        text: segments.shownReason
     }
 }
