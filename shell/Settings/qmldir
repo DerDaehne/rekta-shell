@@ -2,6 +2,7 @@ module Settings
 Layers 1.0 Layers.qml
 Pins 1.0 Pins.js
 PanelTiles 1.0 PanelTiles.js
+TilingLayer 1.0 TilingLayer.js
 SettingsFiles 1.0 SettingsFiles.qml
 OwnPicture 1.0 OwnPicture.qml
 Sky 1.0 Sky.qml

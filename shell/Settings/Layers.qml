@@ -37,6 +37,10 @@ QtObject {
             skyAccent: "rose",
             sounds: true,
             theme: "system",
+            tiling: "system",
+            tilingGap: "none",
+            tilingTall: "top",
+            tilingWide: "left",
             transparency: "system"
         })
     readonly property var nixValues: parsed(defaultsText) ?? {}
