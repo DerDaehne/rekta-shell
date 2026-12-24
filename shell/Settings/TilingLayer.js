@@ -115,3 +115,50 @@ function withoutLayouts(text) {
 function same(first, second, screens) {
     return withoutLayouts(first) === withoutLayouts(second) && screens.every(screen => layoutIn(first, screen.name) === layoutIn(second, screen.name));
 }
+
+// The layouts in the script's own order, which is also the number each may be given by.
+const layoutNames = ["tile", "monocle", "threecolumn", "spiral", "quarter", "stacked", "columns", "spread", "floating", "stair", "binarytree", "cascade"];
+
+// What a kwinrc that is not ours sets: whether windows tile (undefined where it does not say), the line of layouts and
+// whether it sets a gap. `read(key, group)` gives a key's text, undefined where the file has none.
+function foundIn(read) {
+    return {
+        enabled: read(`${script}Enabled`, "Plugins"),
+        layouts: read(layoutKey, "Script-krohnkite"),
+        gap: gapKeys.some(key => read(key, "Script-krohnkite") !== undefined)
+    };
+}
+
+// The layout a name or number stands for, undefined where the script knows none: it takes either case and an ending "layout".
+function knownLayout(name) {
+    const number = parseInt(name);
+    if (!isNaN(number))
+        return layoutNames[number];
+    const lower = name.toLowerCase();
+    return layoutNames.find(layout => layout === lower || `${layout}layout` === lower);
+}
+
+// The entries of a line of layouts: "output:layout", with the activity and the desktop between them where it names those.
+function entriesOf(line) {
+    return line.split(",").map(entry => entry.trim().split(":")).filter(parts => parts.length >= 2 && parts.length <= 4).map(parts => ({
+        output: parts[0],
+        everywhere: parts.slice(1, -1).every(part => part === ""),
+        name: parts[parts.length - 1]
+    }));
+}
+
+// The names in a line of layouts that the script does not know, each with the layout that holds instead: the first other
+// entry for that output, else the script's first layout.
+function unknownLayouts(line) {
+    const entries = entriesOf(line);
+    const known = entries.filter(entry => entry.everywhere && knownLayout(entry.name) !== undefined);
+    return entries.filter(entry => knownLayout(entry.name) === undefined).map(entry => {
+        const instead = known.find(other => other.output === entry.output || other.output === "");
+        return { name: entry.name, instead: instead ? knownLayout(instead.name) : layoutNames[0] };
+    });
+}
+
+// The value of tilingWide or tilingTall that stands for a layout, undefined for one there is no word for.
+function valueOf(layout) {
+    return Object.keys(layouts).find(value => layouts[value] === layout);
+}

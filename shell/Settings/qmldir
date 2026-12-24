@@ -10,3 +10,4 @@ StartFile 1.0 StartFile.qml
 SystemMotion 1.0 SystemMotion.qml
 UserFile 1.0 UserFile.qml
 Kdeglobals 1.0 Kdeglobals.js
+Kconfig 1.0 Kconfig.js

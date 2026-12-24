@@ -152,4 +152,60 @@ TestCase {
     function test_no_file_yet_is_never_the_same() {
         verify(!TilingLayer.same("", TilingLayer.textOf([wide], TilingLayer.choicesOf(settings()), gaps), [wide]));
     }
+
+    // What the settings app reads from a kwinrc that is not ours
+
+    function found(text: string): var {
+        return TilingLayer.foundIn((key, group) => Kconfig.valueIn(text, group, key));
+    }
+
+    function test_a_kwinrc_says_whether_windows_tile_how_and_whether_with_a_gap() {
+        const own = found("[Plugins]\nkrohnkiteEnabled[$i]=true\n[Script-krohnkite]\nscreenDefaultLayout=:spiral\nscreenGapTop=0\n");
+        compare(own.enabled, "true");
+        compare(own.layouts, ":spiral");
+        verify(own.gap);
+    }
+
+    function test_a_kwinrc_without_tiling_says_nothing() {
+        const own = found("[Plugins]\nblurEnabled=true\n[Windows]\nscreenGapTop=4\n");
+        compare(own.enabled, undefined);
+        compare(own.layouts, undefined);
+        verify(!own.gap);
+    }
+
+    function test_every_name_and_number_the_script_knows_counts_as_known_data() {
+        const names = ["tile", "monocle", "threecolumn", "spiral", "quarter", "stacked", "columns", "spread", "floating", "stair", "binarytree", "cascade"];
+        return names.map((name, number) => ({ tag: name, number: number }));
+    }
+
+    function test_every_name_and_number_the_script_knows_counts_as_known(data) {
+        const spellings = [data.tag, data.tag.toUpperCase(), `${data.tag}Layout`, `${data.number}`];
+        compare(TilingLayer.unknownLayouts(spellings.map(name => `:${name}`).join(",")), []);
+        for (const name of spellings)
+            compare(TilingLayer.knownLayout(name), data.tag, name);
+    }
+
+    function test_an_unknown_name_is_told_with_the_layout_that_holds_instead_data() {
+        return [
+            { tag: "alone", line: ":btree", name: "btree", instead: "tile" },
+            { tag: "a number too high", line: ":12", name: "12", instead: "tile" },
+            { tag: "before one for every screen", line: "TALL:btree, :columns", name: "btree", instead: "columns" },
+            { tag: "beside another screen's", line: "WIDE:columns,TALL:btree", name: "btree", instead: "tile" },
+            { tag: "beside one for a single desktop", line: "TALL:btree,TALL:work:columns", name: "btree", instead: "tile" },
+            { tag: "for a desktop and an activity", line: "TALL:home:work:btree", name: "btree", instead: "tile" }
+        ];
+    }
+
+    function test_an_unknown_name_is_told_with_the_layout_that_holds_instead(data) {
+        compare(TilingLayer.unknownLayouts(data.line), [{ name: data.name, instead: data.instead }]);
+    }
+
+    function test_an_entry_without_a_layout_is_no_unknown_name() {
+        compare(TilingLayer.unknownLayouts("columns,,a:b:c:d:e"), []);
+    }
+
+    function test_a_layout_there_is_a_word_for_leads_back_to_its_value() {
+        compare(TilingLayer.valueOf("binarytree"), "halves");
+        compare(TilingLayer.valueOf("spiral"), undefined);
+    }
 }
