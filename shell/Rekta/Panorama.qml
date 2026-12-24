@@ -22,7 +22,7 @@ Item {
     property real placeWidth: width
     property real viewportHeight: Window.height
     property bool facetRow: false
-    // A place turns the parts of the sections, not the panorama as one (PlaceTurn.turnsWhole; rekta.js turnUnits() opens boxes).
+    // A place moves the parts of the sections, not the panorama as one (PlaceTurn.turnsWhole; rekta.js partsIn() opens boxes).
     property bool turnsWhole: false
     // The section strip: it follows the scroll, and choosing a title jumps to that section.
     property Pivot sectionStrip

@@ -170,51 +170,33 @@ TestCase {
     }
 
     Component {
-        id: clippedComponent
+        id: sectionsComponent
 
-        // A place away from the window's corner: two tiles laid out in a box inside a box that clips them, its edge at
-        // 100, 80 on the screen, and a tile beside it, under the place's own edge at 40, 30.
-        Rectangle {
+        // A place that names no waves: its title, then six headings with a line each.
+        Item {
+            objectName: "sections"
             width: 672
             height: 480
-            color: Tokens.color.bg
 
-            PlaceTurn {
-                objectName: "turner"
-            }
+            Column {
+                Title {
+                    text: "builds"
+                }
+                Repeater {
+                    model: 6
 
-            Item {
-                objectName: "place"
-                x: 40
-                y: 30
-                width: 632
-                height: 450
+                    delegate: Column {
+                        id: section
 
-                Item {
-                    x: 60
-                    y: 50
-                    width: 400
-                    height: 250
-                    clip: true
+                        required property int index
 
-                    Item {
-                        x: 20
-                        width: 380
-                        height: 250
-
-                        Tile {
-                            objectName: "flush"
+                        GroupHeading {
+                            text: `group ${section.index}`
                         }
-                        Tile {
-                            objectName: "lower"
-                            x: 180
-                            y: 40
+                        Body {
+                            text: `line ${section.index}`
                         }
                     }
-                }
-                Tile {
-                    objectName: "beside"
-                    x: 480
                 }
             }
         }
@@ -287,12 +269,7 @@ TestCase {
         return turns.find(turn => turn.part.item === item);
     }
 
-    // The rotation a turning part carries, or null when it rests.
-    function rotationOf(item: Item): var {
-        return Array.from(item.transform).find(transform => (transform as Rotation) !== null) ?? null;
-    }
-
-    // The lift a rising part carries, or null when it rests.
+    // The shift a moving part carries, or null when it rests.
     function translateOf(item: Item): var {
         return Array.from(item.transform).find(transform => (transform as Translate) !== null) ?? null;
     }
@@ -305,10 +282,6 @@ TestCase {
     function turnToSecond(options: var) {
         turner.go(first, second, options);
         turner.paused = true;
-    }
-
-    function startOf(heft: real): real {
-        return (heft - Tokens.heftMin) * Tokens.heftSpread * Tokens.durationStagger;
     }
 
     function test_a_tile_turns_as_one_part_and_a_layout_box_lets_its_children_turn_one_by_one() {
@@ -334,129 +307,76 @@ TestCase {
         verify(!parts.includes(findChild(progress, "fill")));
     }
 
-    function test_a_part_turns_about_the_leading_edge_of_the_box_that_clips_it_wherever_its_place_lies() {
-        const clipped = createTemporaryObject(clippedComponent, testCase);
-        const clippedTurner = findChild(clipped, "turner");
-        clippedTurner.go(findChild(clipped, "place"), null);
-        clippedTurner.paused = true;
-        // The edge's x and the part's top against the edge's y, from the part's top left, and the reach of its row.
-        const expected = [["flush", -20, 0, 20 + Tokens.tileUnit], ["lower", -200, Tokens.tileUnit / 2, 200 + Tokens.tileUnit], ["beside", -480, 0, 480 + Tokens.tileUnit]];
-        for (const [name, x, y, reach] of expected) {
-            const rotation = rotationOf(findChild(clipped, name));
-            compare(rotation.origin.x, x, name);
-            compare(rotation.origin.y, y, name);
-            fuzzyCompare(rotation.distanceToPlane, Tokens.turnstilePerspective + Tokens.turnstileReach * reach, 1e-9);
-        }
-        clippedTurner.finish();
-    }
-
-    function test_each_part_starts_and_lasts_by_its_heft_leaving_and_arriving() {
+    function test_the_place_you_leave_goes_32_px_to_the_left_and_fades_every_part_at_once_in_150_ms() {
         turnToSecond();
-        const title = named("title");
-        const titleTurn = turnOf(turner.leavingTurns, title);
-        const titleHeft = Turnstile.heft(title.width, title.height);
-        fuzzyCompare(titleTurn.at, startOf(titleHeft), 1e-9);
-        fuzzyCompare(titleTurn.duration, Tokens.durationShort * titleHeft, 1e-9);
-        const tile = named("tile0");
-        const tileTurn = turnOf(turner.leavingTurns, tile);
-        const tileHeft = Turnstile.heft(tile.width, tile.height);
-        fuzzyCompare(tileTurn.at, startOf(tileHeft), 1e-9);
-        fuzzyCompare(tileTurn.duration, Tokens.durationShort * tileHeft, 1e-9);
-
-        turner.elapsed = turner.handOverAt;
-        const summary = named("summary");
-        const summaryTurn = turnOf(turner.arrivingTurns, summary);
-        const summaryHeft = Turnstile.heft(summary.width, summary.height);
-        fuzzyCompare(summaryTurn.at, turner.handOverAt + startOf(summaryHeft), 1e-9);
-        fuzzyCompare(summaryTurn.duration, Tokens.durationModerate * summaryHeft, 1e-9);
-    }
-
-    function test_tiles_of_one_heft_follow_in_reading_order_half_a_stagger_apart_six_steps_at_most() {
-        turnToSecond();
-        const tiles = turner.leavingTurns.filter(turn => turn.part.item.objectName.startsWith("tile"));
-        compare(tiles.map(turn => turn.part.item.objectName), ["tile0", "tile1", "tile2", "tile3", "tile4", "tile5", "tile6", "tile7"]);
-        const tileHeft = Turnstile.heft(tiles[0].part.width, tiles[0].part.height);
-        for (let i = 0; i < tiles.length; i++) {
-            const byOrder = Math.min(i, Geometry.sameHeftSteps) * Geometry.sameHeftStagger * Tokens.durationStagger;
-            fuzzyCompare(tiles[i].at, startOf(tileHeft) + byOrder, 1e-9);
-        }
-    }
-
-    function test_a_leaving_part_swings_sixty_degrees_toward_the_viewer_whole_for_its_first_forty_percent() {
-        turnToSecond();
+        for (const turn of turner.leavingTurns)
+            compare([turn.at, turn.duration, turn.fade], [0, 150, 150], turn.part.item.objectName);
         const tile = named("tile1");
-        const turn = turnOf(turner.leavingTurns, tile);
-        const rotation = rotationOf(tile);
-        compare(rotation.origin.x, -tile.parent.mapToItem(first, tile.x, tile.y).x, "around the place's leading edge");
-        compare(rotation.distanceToPlane, turn.perspective);
-        turner.elapsed = turn.at;
-        compare(rotation.angle, 0);
-        compare(tile.opacity, 1);
-        turner.elapsed = turn.at + Tokens.turnOutWhole * turn.duration;
-        verify(rotation.angle < 0, "toward the viewer");
-        compare(tile.opacity, 1);
-        verify(!tile.layer.enabled, "drawn as it is while whole");
-        turner.elapsed = turn.at + Tokens.turnOutWhole * turn.duration + 2;
-        verify(tile.opacity < 1);
-        // cubic-bezier(0.35, 0, 0.65, 0.6) is symmetric in time: halfway it has come 0.35 of its way, gathering speed.
-        turner.elapsed = turn.at + turn.duration / 2;
-        fuzzyCompare(rotation.angle, -0.35 * Tokens.turnstileOutAngle, 0.05);
-        verify(tile.opacity > 0 && tile.opacity < 1);
+        let before = [0, 1];
+        for (let time = 0; time < 150; time += frame) {
+            turner.elapsed = time;
+            const now = [translateOf(tile).x, tile.opacity];
+            const gone = Landing.at(time / 150, Tokens.easeOut);
+            fuzzyCompare(now[0], -32 * gone, 0.5, `${time} ms`);
+            fuzzyCompare(now[1], 1 - gone, 0.02, `${time} ms`);
+            verify(now[0] <= before[0] && now[1] <= before[1], `${time} ms: ${now} after ${before}`);
+            before = now;
+        }
+        compare(translateOf(tile).y, 0);
         verify(tile.layer.enabled, "fading as one");
-        // The fade runs the same curve over the rest of the time: halfway through it, it has come 0.35 of its way.
-        turner.elapsed = turn.at + (Tokens.turnOutWhole + (1 - Tokens.turnOutWhole) / 2) * turn.duration;
-        fuzzyCompare(tile.opacity, 1 - 0.35, 0.02);
-        turner.elapsed = turn.at + turn.duration;
-        verify(turner.elapsed < turner.handOverAt);
-        compare(rotation.angle, -Tokens.turnstileOutAngle);
-        compare(tile.opacity, 0);
     }
 
-    function test_an_arriving_part_swings_in_from_seventy_degrees_on_the_other_side_whole_after_its_first_share() {
+    function test_the_next_place_comes_32_px_from_the_right_in_600_ms_and_is_whole_after_250() {
         turnToSecond();
-        turner.elapsed = turner.handOverAt;
+        turner.elapsed = 150;
         const tile = named("summary");
         const turn = turnOf(turner.arrivingTurns, tile);
-        const rotation = rotationOf(tile);
-        turner.elapsed = turn.at;
-        compare(rotation.angle, Tokens.turnstileInAngle);
-        compare(tile.opacity, 0);
-        turner.elapsed = turn.at + 0.2 * turn.duration;
-        verify(tile.opacity > 0 && tile.opacity < 1);
-        verify(tile.layer.enabled, "fading as one");
-        // The fade runs the same curve over its share of the time: 0.83 of its way at 0.4325 of it.
-        turner.elapsed = turn.at + 0.4325 * Tokens.turnInWhole * turn.duration;
-        fuzzyCompare(tile.opacity, 0.83, 0.03);
-        // The animation clock counts whole milliseconds.
-        turner.elapsed = turn.at + Tokens.turnInWhole * turn.duration - 2;
-        verify(tile.opacity < 1);
-        turner.elapsed = turn.at + Tokens.turnInWhole * turn.duration + 1;
-        compare(tile.opacity, 1);
+        compare([turn.at, turn.duration, turn.fade], [150, 600, 250]);
+        let before = [32, 0];
+        for (let time = 0; time < 600; time += frame) {
+            turner.elapsed = 150 + time;
+            const now = [translateOf(tile).x, tile.opacity];
+            fuzzyCompare(now[0], 32 * (1 - landing(time / 600)), 0.4, `${time} ms`);
+            fuzzyCompare(now[1], landing(Math.min(1, time / 250)), 0.02, `${time} ms`);
+            verify(now[0] <= before[0] && now[1] >= before[1], `${time} ms: ${now} after ${before}`);
+            before = now;
+        }
         verify(!tile.layer.enabled, "drawn as it is once whole");
-        // cubic-bezier(0.22, 0.9, 0.6, 0.98) has come 0.83 of its way at 0.4325 of its time: quick at first.
-        turner.elapsed = turn.at + 0.4325 * turn.duration;
-        fuzzyCompare(rotation.angle, Tokens.turnstileInAngle * (1 - 0.83), 0.2);
-        turner.elapsed = turn.at + turn.duration;
-        compare(rotationOf(tile), null, "let go as it lands");
-        compare(tile.opacity, 1);
+        turner.elapsed = 750;
+        compare(translateOf(tile), null, "let go as it lands");
     }
 
-    function test_the_next_place_shows_when_the_last_leaving_part_is_three_quarters_through() {
+    function test_the_next_place_shows_when_the_last_part_has_gone() {
         turnToSecond();
-        const handOver = Math.max(...turner.leavingTurns.map(turn => turn.at + Tokens.turnOverlap * turn.duration));
-        compare(turner.handOverAt, handOver);
-        turner.elapsed = handOver - 1;
-        verify(first.visible);
-        verify(!second.visible);
-        turner.elapsed = handOver;
-        verify(!first.visible);
-        verify(second.visible);
+        turner.elapsed = 149;
+        verify(first.visible && !second.visible);
+        turner.elapsed = 150;
+        verify(!first.visible && second.visible);
         const tile = named("tile7");
-        compare(rotationOf(tile), null, "the parts of the place gone rest again, out of sight");
+        compare(translateOf(tile), null, "the parts of the place gone rest again, out of sight");
         compare(tile.opacity, 1);
-        for (const turn of turner.arrivingTurns)
-            verify(turn.at >= handOver);
         compare(named("summary").opacity, 0, "the next place's parts wait in their first pose");
+    }
+
+    function test_a_place_without_waves_comes_section_by_section_its_title_with_the_first_and_the_fourth_with_the_rest() {
+        const place = createTemporaryObject(sectionsComponent, scene);
+        turner.go(null, place);
+        turner.paused = true;
+        compare(turner.arrivingTurns.map(turn => [turn.part.item.text, turn.at]), [["builds", 0], ["group 0", 0], ["line 0", 0], ["group 1", 75], ["line 1", 75], ["group 2", 150], ["line 2", 150], ["group 3", 225], ["line 3", 225], ["group 4", 225], ["line 4", 225], ["group 5", 225], ["line 5", 225]]);
+        turner.finish();
+    }
+
+    function test_right_to_left_both_ways_are_mirrored_data() {
+        return [{ tag: "on", back: false, leaves: 32, arrives: -32 }, { tag: "back", back: true, leaves: -32, arrives: 32 }];
+    }
+
+    function test_right_to_left_both_ways_are_mirrored(data) {
+        turner.mirrored = true;
+        turnToSecond({ back: data.back });
+        turner.elapsed = 149.9;
+        fuzzyCompare(translateOf(named("tile0")).x, data.leaves, 0.5);
+        turner.elapsed = 150;
+        compare(translateOf(named("summary")).x, data.arrives);
     }
 
     function test_the_tiles_of_a_place_turned_in_arrive_turned_and_do_not_build_in_again() {
@@ -485,7 +405,7 @@ TestCase {
         compare(tile.arrival, "", "the place comes back as it was left");
     }
 
-    function test_the_pressed_tile_keeps_its_press_and_turns_last_from_its_pressed_pose() {
+    function test_the_pressed_tile_keeps_its_press_and_leaves_last_out_of_its_pressed_pose() {
         const tile = named("tile5");
         mousePress(tile, tile.width * 0.8, tile.height * 0.8);
         mouseRelease(tile, tile.width * 0.8, tile.height * 0.8);
@@ -493,22 +413,52 @@ TestCase {
             pressed: tile
         });
         const turn = turnOf(turner.leavingTurns, tile);
-        compare(turner.leavingTurns[turner.leavingTurns.length - 1], turn, "it goes last");
+        verify(turn.at >= 75 && turn.at <= 100, `a beat later, once it has sunk: ${turn.at}`);
         for (const other of turner.leavingTurns)
-            verify(other.at <= turn.at);
-        const reach = tile.parent.mapToItem(first, tile.x, tile.y).x + tile.width;
-        fuzzyCompare(turn.perspective, Tokens.turnstilePerspective + Tokens.turnstileReach * reach, 1e-9);
+            verify(other === turn || other.at === 0);
         verify(tile.pressX > 0 && tile.pressY > 0, "where it was pressed");
         wait(Tokens.durationPress + Tokens.durationShort + 50);
         compare(tile.sink, 1, "still pressed when the press alone would have let go");
+        turner.elapsed = turn.at;
+        compare([translateOf(tile).x, tile.opacity], [0, 1], "it stands while the others go");
+        verify(translateOf(named("tile0")).x < -10, "premise: they are on their way");
         turner.elapsed = turn.at + turn.duration / 2;
-        verify(tile.sink > 0 && tile.sink < 1, "the press lets go along the turn");
-        verify(rotationOf(tile).angle < 0);
+        verify(tile.sink > 0 && tile.sink < 1, "the press lets go on the way");
+        verify(translateOf(tile).x < 0);
+        verify(first.visible);
         turner.elapsed = turner.handOverAt;
         verify(!tile.pressed);
     }
 
-    function test_a_tile_opened_without_a_press_sinks_in_its_centre_before_it_turns() {
+    function test_a_tile_called_back_and_pressed_again_sinks_first_and_leaves_last_again_data() {
+        return [{ tag: "the same tile", again: "tile5" }, { tag: "another tile", again: "tile2" }];
+    }
+
+    function test_a_tile_called_back_and_pressed_again_sinks_first_and_leaves_last_again(data) {
+        const press = tile => {
+            mousePress(tile, tile.width / 2, tile.height / 2);
+            mouseRelease(tile, tile.width / 2, tile.height / 2);
+            turnToSecond({ pressed: tile, waves: () => [[first], [second]].map(wave => wave.filter(place => place.visible)) });
+        };
+        press(named("tile5"));
+        turner.elapsed = 60;
+        turner.go(second, first, { back: true });
+        turner.paused = true;
+        turner.elapsed = 60;
+        const tile = named(data.again);
+        const stood = poseOf(tile);
+        press(tile);
+        const own = turnOf(turner.leavingTurns, tile);
+        verify(own.at >= 75 && own.at <= 100, `${own.at} ms`);
+        verify(turner.leavingTurns.length > 5 && turner.leavingTurns.every(turn => turn === own || turn.at === 0));
+        turner.elapsed = own.at;
+        verifyPose(tile, stood, "it stays where it stood until it goes");
+        verify(tile.pressed);
+        const others = turner.leavingTurns.filter(turn => turn !== own).map(turn => turn.at + turn.duration);
+        verify(own.at + own.duration > Math.max(...others), "it is the last to have gone");
+    }
+
+    function test_a_tile_opened_without_a_press_sinks_in_its_centre_before_it_leaves() {
         first.visible = false;
         second.visible = true;
         const tile = named("summary");
@@ -539,9 +489,8 @@ TestCase {
         turner.paused = true;
         mouseRelease(tile, tile.width / 2, tile.height / 2);
         const turn = turnOf(turner.leavingTurns, tile);
-        const lastOther = Math.max(...turner.leavingTurns.filter(other => other !== turn).map(other => other.at));
-        verify(turn.at >= Math.max(lastOther, Tokens.durationPress - sunkAfter), `${turn.at} ms`);
-        verify(turn.at <= Math.max(lastOther, Tokens.durationPress - sunkBefore), `${turn.at} ms`);
+        verify(turn.at >= Math.max(75, Tokens.durationPress - sunkAfter), `${turn.at} ms`);
+        verify(turn.at <= Math.max(75, Tokens.durationPress - sunkBefore), `${turn.at} ms`);
     }
 
     function test_a_tile_taken_away_before_it_has_sunk_whole_is_not_pressed_once_the_place_has_gone() {
@@ -574,17 +523,13 @@ TestCase {
         turner.paused = true;
         for (const turn of turner.leavingTurns) {
             compare(turn.part.item.opacity, 1, turn.part.item.objectName);
-            compare(rotationOf(turn.part.item).angle, 0, turn.part.item.objectName);
+            compare(translateOf(turn.part.item).x, 0, turn.part.item.objectName);
         }
         verify(!summary.pressed, "going back, no tile opened the place");
-        const button = named("rerun");
-        const turn = turnOf(turner.leavingTurns, button);
-        turner.elapsed = turn.at + turn.duration;
-        compare(rotationOf(button).angle, Tokens.turnstileOutAngle, "away from the viewer");
-        turner.elapsed = turner.handOverAt;
-        const tile = named("tile0");
-        turner.elapsed = turnOf(turner.arrivingTurns, tile).at;
-        compare(rotationOf(tile).angle, -Tokens.turnstileInAngle);
+        turner.elapsed = 149.9;
+        fuzzyCompare(translateOf(named("rerun")).x, 32, 0.5, "to the right");
+        turner.elapsed = 150;
+        compare(translateOf(named("tile0")).x, -32, "from the left");
     }
 
     SignalSpy {
@@ -704,7 +649,7 @@ TestCase {
         verify(!turner.running);
         verify(!first.visible);
         verify(second.visible);
-        compare(rotationOf(named("summary")), null);
+        compare(translateOf(named("summary")), null);
     }
 
     function test_a_frame_that_comes_late_still_lets_every_part_go() {
@@ -713,7 +658,7 @@ TestCase {
         verify(!turner.running);
         compare(landedSpy.count, 1);
         verify(second.visible);
-        compare(rotationOf(named("summary")), null);
+        compare(translateOf(named("summary")), null);
         compare(named("summary").opacity, 1);
     }
 
@@ -721,12 +666,12 @@ TestCase {
         turnToSecond();
         turner.elapsed = turner.handOverAt / 2;
         const tile = named("tile0");
-        verify(rotationOf(tile) !== null);
+        verify(translateOf(tile) !== null);
         turner.go(second, third);
         turner.paused = true;
         compare(landedSpy.count, 1, "the first turn ended");
         verify(!first.visible);
-        compare(rotationOf(tile), null);
+        compare(translateOf(tile), null);
         compare(tile.opacity, 1);
         verify(second.visible);
         verify(turnOf(turner.leavingTurns, named("rerun")), "the place it went to leaves now");
@@ -734,14 +679,14 @@ TestCase {
         verify(!turner.running);
         verify(!second.visible);
         verify(third.visible);
-        compare(rotationOf(named("rerun")), null);
-        compare(rotationOf(named("logs")), null);
+        compare(translateOf(named("rerun")), null);
+        compare(translateOf(named("logs")), null);
     }
 
-    // The pose of an item as it is drawn: {angle, lift, fade}.
+    // The pose of an item as it is drawn: {aside, lift, fade}.
     function poseOf(item: Item): var {
         return {
-            angle: rotationOf(item)?.angle ?? 0,
+            aside: translateOf(item)?.x ?? 0,
             lift: translateOf(item)?.y ?? 0,
             fade: item.opacity
         };
@@ -749,7 +694,7 @@ TestCase {
 
     function verifyPose(item: Item, pose: var, what: string) {
         const now = poseOf(item);
-        for (const key of ["angle", "lift", "fade"])
+        for (const key of ["aside", "lift", "fade"])
             fuzzyCompare(now[key], pose[key], 1e-3, `${what}: ${item.objectName} ${key}`);
     }
 
@@ -758,7 +703,7 @@ TestCase {
         turner.elapsed = 0.7 * turner.handOverAt;
         const items = turner.leavingTurns.map(turn => turn.part.item);
         const stood = new Map(items.map(item => [item, poseOf(item)]));
-        verify(items.some(item => stood.get(item).angle !== 0 && stood.get(item).fade < 1), "premise: some are on their way");
+        verify(items.some(item => stood.get(item).aside < 0 && stood.get(item).fade < 1), "premise: some are on their way");
         turner.go(second, first, { back: true });
         turner.paused = true;
         verify(first.visible && !second.visible, "the place stays, the other never came");
@@ -769,21 +714,18 @@ TestCase {
             verifyPose(item, stood.get(item), "without a jump");
         for (const turn of turner.arrivingTurns) {
             const pose = stood.get(turn.part.item);
-            const whole = Tokens.durationModerate * Turnstile.heft(turn.part.width, turn.part.height);
-            const away = Math.max(1 - pose.fade, Math.abs(pose.angle) / Tokens.turnstileOutAngle);
+            const away = Math.max(1 - pose.fade, Math.abs(pose.aside) / 32);
             compare(turn.at, 0);
-            fuzzyCompare(turn.duration, Math.max(Tokens.durationPress, away * whole), 1e-6, turn.part.item.objectName);
+            fuzzyCompare(turn.duration, away * 600, 1e-6, turn.part.item.objectName);
         }
-        const faded = turner.arrivingTurns.filter(turn => stood.get(turn.part.item).fade < 1);
-        verify(faded.length > 0, "premise");
-        const soonest = faded.reduce((a, b) => a.duration <= b.duration ? a : b);
-        turner.elapsed = 0.3 * soonest.duration;
-        const from = stood.get(soonest.part.item).fade;
-        fuzzyCompare(soonest.part.item.opacity, from + (1 - from) * Landing.at(0.3, Tokens.easeTurnIn), 1e-3, "it comes back over all of its time, not a share");
+        const turn = turner.arrivingTurns[0];
+        turner.elapsed = 0.3 * turn.duration;
+        const from = stood.get(turn.part.item).aside;
+        fuzzyCompare(translateOf(turn.part.item).x, from * (1 - landing(0.3)), 0.4);
         turner.paused = false;
         tryVerify(() => !turner.running, 3000);
         for (const item of items)
-            verifyPose(item, { angle: 0, lift: 0, fade: 1 }, "at rest");
+            verifyPose(item, { aside: 0, lift: 0, fade: 1 }, "at rest");
     }
 
     function test_a_pressed_tile_called_back_as_it_turns_away_comes_up_from_where_the_turn_had_let_it() {
@@ -815,20 +757,20 @@ TestCase {
     function test_a_place_sent_away_as_it_arrives_turns_out_from_where_its_parts_stand() {
         turnToSecond();
         turner.elapsed = turner.handOverAt;
-        turner.elapsed = turner.handOverAt + 0.3 * Tokens.durationModerate;
+        turner.elapsed = turner.handOverAt + 40;
         const tile = named("summary");
         const pose = poseOf(tile);
-        verify(pose.angle !== 0, "premise: it is on its way in");
+        verify(pose.aside > 0 && pose.fade > 0 && pose.fade < 1, "premise: it is on its way in");
         turner.go(second, first, { back: true });
         turner.paused = true;
         turner.elapsed = 0;
         verifyPose(tile, pose, "without a jump");
         const turn = turnOf(turner.leavingTurns, tile);
         compare(turn.at, 0);
-        verify(turn.duration < Tokens.durationShort * Turnstile.heft(turn.part.width, turn.part.height), "in less than its whole time");
+        fuzzyCompare(turn.duration, Math.max(100, 150 * pose.fade), 1e-3, "in the share of its time that is left");
         for (let time = 0; time < turner.handOverAt; time += frame) {
             turner.elapsed = time;
-            verify(tile.opacity <= pose.fade + 1e-6, `at ${time} ms: it only fades`);
+            verify(tile.opacity <= pose.fade + 1e-6 && translateOf(tile).x >= pose.aside - 1e-3, `at ${time} ms: it goes on its way out`);
         }
         turner.paused = false;
         tryVerify(() => !turner.running, 3000);
@@ -843,7 +785,7 @@ TestCase {
         turner.elapsed = 0;
         verify(turner.leavingTurns.length > 0, "the place it went to leaves, whole");
         for (const turn of turner.leavingTurns)
-            verifyPose(turn.part.item, { angle: 0, lift: 0, fade: 1 }, "from rest");
+            verifyPose(turn.part.item, { aside: 0, lift: 0, fade: 1 }, "from rest");
     }
 
     function test_a_part_lands_on_the_pixels_it_rests_on() {
@@ -856,14 +798,14 @@ TestCase {
         turnToSecond();
         turner.elapsed = turner.handOverAt;
         const end = Math.max(...turner.arrivingTurns.map(turn => turn.at + turn.duration));
-        turner.elapsed = end - 1000 / 60;
-        const lastFrame = grabImage(scene);
+        turner.elapsed = turner.handOverAt + 200;
+        const onItsWay = grabImage(scene);
         turner.elapsed = end;
         verify(!turner.running, "every part let go as it landed");
         const landed = grabImage(scene);
         wait(100);
         const later = grabImage(scene);
-        verify(!lastFrame.equals(landed), "the frame before still moves");
+        verify(!onItsWay.equals(landed), "premise: on its way it stands elsewhere");
         verify(landed.equals(later), "nothing shifts, sharpens or settles after it lands");
         verify(landed.equals(atRest), "it lands on the pixels it rests on");
     }
@@ -879,7 +821,7 @@ TestCase {
         verify(second.visible);
         compare(landedSpy.count, 1);
         verify(!tile.pressed);
-        compare(rotationOf(named("summary")), null);
+        compare(translateOf(named("summary")), null);
         compare(named("summary").opacity, 1);
     }
 
@@ -903,13 +845,12 @@ TestCase {
         turner.paused = true;
     }
 
-    function test_a_place_called_up_comes_in_its_waves_75_ms_apart_and_no_part_turns() {
+    function test_a_place_called_up_comes_in_its_waves_75_ms_apart() {
         riseSecond();
         compare(turner.arrivingTurns.map(turn => [turn.part.item.objectName || "summary", turn.at, turn.duration, turn.fade]), [["heading", 0, 600, 250], ["result", 75, 600, 250], ["rerun", 150, 600, 250], ["logsButton", 150, 600, 250], ["summary", 225, 600, 250]]);
         for (const name of ["heading", "result", "rerun", "summary"]) {
             compare(translateOf(named(name)).y, 32, name);
             compare(named(name).opacity, 0, name);
-            compare(rotationOf(named(name)), null, name);
         }
     }
 
@@ -1032,8 +973,8 @@ TestCase {
         compare(landedSpy.count, 0);
         const first = turns[0];
         turner.elapsed = first.at + first.duration / 2;
-        const angle = rotationOf(first.part.item).angle;
-        verify(angle > 0 && angle < Tokens.turnstileInAngle, `${angle}`);
+        const aside = translateOf(first.part.item).x;
+        verify(aside > 0 && aside < 32, `${aside}`);
         turner.go(second, null);
         landedSpy.clear();
         verify(!turner.keepsLanded, "a new turn keeps nothing unless told");
@@ -1054,11 +995,11 @@ TestCase {
         compare(landedSpy.count, 0);
         turner.elapsed = 0;
         compare(tile.opacity, 1, "whole again before its fade");
-        compare(rotationOf(tile).angle, 0);
+        compare(translateOf(tile).x, 0);
         turner.drop();
         verify(!turner.running);
         verify(first.visible);
-        compare(rotationOf(tile), null, "let go");
+        compare(translateOf(tile), null, "let go");
         compare(tile.opacity, 1);
     }
 
@@ -1067,11 +1008,11 @@ TestCase {
         const tile = named("tile0");
         const turn = turnOf(turner.leavingTurns, tile);
         turner.elapsed = turn.at + turn.duration * 0.6;
-        const later = rotationOf(tile).angle;
+        const later = translateOf(tile).x;
         turner.elapsed = turn.at + turn.duration * 0.3;
-        verify(rotationOf(tile).angle > later, "back to a smaller swing");
+        verify(translateOf(tile).x > later, "back to a smaller shift");
         turner.elapsed = 0;
-        compare(rotationOf(tile).angle, 0);
+        compare(translateOf(tile).x, 0);
         compare(tile.opacity, 1);
         verify(first.visible);
     }

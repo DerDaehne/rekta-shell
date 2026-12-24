@@ -556,7 +556,7 @@ FocusScope {
         return null;
     }
 
-    // A place called up (motion.md, "Place called up"): the Start rises over the windows and sinks away again.
+    // A place called up (motion.md, "A place called up"): the Start rises over the windows and sinks away again.
     function turnIn() {
         turn(null, body, {
             waves: waves,
@@ -716,13 +716,9 @@ FocusScope {
 
     function goToPlace(index: int) {
         forgetTileFocus();
-        // To "alle apps" the start place goes towards the leading edge and the apps follow it; back, the mirror.
-        const forward = (index === 0 ? 1 : -1) * (start.LayoutMirroring.enabled ? -1 : 1);
         turn(index === 0 ? appsPlace : startPlace, index === 0 ? startPlace : appsPlace, {
             back: index === 0,
-            waves: waves,
-            leaves: Qt.vector2d(forward * Tokens.arriveDistance, 0),
-            arrives: Qt.vector2d(-forward * Tokens.arriveDistance, 0)
+            waves: waves
         });
     }
 
@@ -1992,6 +1988,7 @@ FocusScope {
         property bool going: false
 
         objectName: "turn"
+        mirrored: start.LayoutMirroring.enabled
 
         onLanded: {
             if (!going)

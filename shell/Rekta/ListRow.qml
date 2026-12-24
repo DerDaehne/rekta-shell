@@ -16,7 +16,7 @@ Item {
     readonly property alias sink: answer.sink
     readonly property real tilt: Tokens.reducedMotion ? 0 : sink * Tokens.rowTilt
     readonly property color ink: chosen ? Tokens.color.textOnAccent : Tokens.color.textPrimary
-    // A place change turns a row as one part (motion.md, "Place change").
+    // A place change moves a row as one part (motion.md, "Go").
     readonly property bool turnsWhole: true
 
     signal clicked

@@ -15,7 +15,7 @@ Row {
     readonly property color ink: inInkToast ? Tokens.color.bg : Tokens.color.textPrimary
     readonly property color mark: Status.mark(status, Tokens.color, Tokens.color.textContrastMedium)
 
-    // An inline mark and its word: a place change turns them as one part (motion.md, "Place change").
+    // An inline mark and its word: a place change moves them as one part (motion.md, "Go").
     readonly property bool turnsWhole: true
 
     spacing: Geometry.tagGap

@@ -352,6 +352,29 @@ TestCase {
         verify(turner.leavingTurns.every(turn => turn === own || turn.at === 0));
     }
 
+    function test_a_tile_pressed_after_the_leaving_start_was_called_back_sinks_first_and_goes_last_too_data() {
+        return [{ tag: "the same tile", tile: 1 }, { tag: "another tile", tile: 2 }];
+    }
+
+    function test_a_tile_pressed_after_the_leaving_start_was_called_back_sinks_first_and_goes_last_too(data) {
+        openNow();
+        mouseClick(pinnedTiles()[1]);
+        turner.paused = true;
+        turner.elapsed = 60;
+        start.toggle();
+        compare(start.phase, "opening", "premise: called back");
+        turner.paused = true;
+        turner.elapsed = 40;
+        const pressed = pinnedTiles()[data.tile];
+        mouseClick(pressed);
+        turner.paused = true;
+        const own = turner.leavingTurns.find(turn => turn.part.item === pressed);
+        verify(own?.at >= 75 && own.at <= 100, `a beat later, once it has sunk: ${own?.at}`);
+        verify(turner.leavingTurns.length > 5 && turner.leavingTurns.every(turn => turn === own || turn.at === 0));
+        verify(turner.leavingTurns.every(turn => turn === own || turn.at + turn.duration < own.at + own.duration));
+        verify(pressed.pressed);
+    }
+
     function test_a_press_while_the_start_comes_takes_every_part_down_from_where_it_shows() {
         openHeld();
         turner.elapsed = 125;

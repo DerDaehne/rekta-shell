@@ -54,7 +54,7 @@ Column {
     }
 
     Item {
-        // The bar is one element, track and fill: a place change turns it as one part (motion.md, "Place change").
+        // The bar is one element, track and fill: a place change moves it as one part (motion.md, "Go").
         readonly property bool turnsWhole: true
 
         objectName: "bar"

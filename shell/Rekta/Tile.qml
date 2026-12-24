@@ -28,7 +28,7 @@ Item {
     property TextRole peekPart: null
     // On a status fill only the primary text colour clears AA; Status.secondaryInk() reads this (rekta.css:93–95).
     readonly property bool statusFill: status !== ""
-    // A place turn keeps the tile that opened the next place pressed until it turns away (rekta.js turn.leave()).
+    // A place turn keeps the tile that opened the next place pressed until it leaves (rekta.js turn.leave()).
     property bool kept: false
     // Whether the pointer was over the tile when its press was kept: it keeps the tint while the place leaves (rekta.js:633).
     property bool hoverKept: false
@@ -83,7 +83,7 @@ Item {
         return count;
     }
 
-    // A place change turns a tile as one part (motion.md, "Place change").
+    // A place change moves a tile as one part (motion.md, "Go").
     readonly property bool turnsWhole: true
 
     signal activated
