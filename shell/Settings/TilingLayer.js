@@ -74,9 +74,14 @@ function entry(key, value, chosen) {
     return `${key}${chosen ? "[$i]" : ""}=${value}`;
 }
 
+// Whether a screen's name can stand in the file, where a comma, a colon or a line break starts something new.
+function isPlain(name) {
+    return /^[\w.-]+$/.test(name);
+}
+
 // The tall screens by name, then an entry without a name for every other screen, also one that comes later.
 function layoutsOf(screens, choices) {
-    const tall = screens.filter(isTall).map(screen => `${screen.name}:${layouts[choices.tall.value]}`);
+    const tall = screens.filter(screen => isTall(screen) && isPlain(screen.name)).map(screen => `${screen.name}:${layouts[choices.tall.value]}`);
     return [...tall, `:${layouts[choices.wide.value]}`].join(",");
 }
 

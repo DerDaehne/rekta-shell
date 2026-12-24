@@ -20,6 +20,8 @@ TestCase {
     property var asked: []
     property bool tiles: true
     property var services: []
+    // Runs when KWin is told to read its configuration.
+    property var onReconfigure: () => {}
 
     Counterpart {
         id: bus
@@ -31,6 +33,8 @@ TestCase {
         DBusConnection {
             handler: (path, interfaceName, member, args) => {
                 testCase.asked.push(member);
+                if (member === "reconfigure")
+                    testCase.onReconfigure();
                 return member === "isScriptLoaded" ? testCase.tiles && args[0] === "krohnkite" : undefined;
             }
         }
@@ -51,12 +55,15 @@ TestCase {
         QtObject {
             property string content: ""
             property int writes: 0
+            property int msToWrite: 0
 
             function text(): string {
                 return content;
             }
 
             function setText(text: string) {
+                if (msToWrite > 0)
+                    testCase.wait(msToWrite);
                 content = text;
                 writes++;
             }
@@ -81,6 +88,7 @@ TestCase {
     function init() {
         asked = [];
         tiles = true;
+        onReconfigure = () => {};
         failOnWarning(/TypeError|ReferenceError/);
         tryVerify(() => bus.nameOwner("org.kde.KWin") === "");
         const kwin = createTemporaryObject(kwinComponent, testCase);
@@ -177,6 +185,45 @@ TestCase {
         compare(reconfigured(), 2);
     }
 
+    function test_a_screen_that_comes_back_in_another_format_gets_the_arrangement_of_that_format() {
+        const service = tiling();
+        settle(service);
+        service.screens = [wide];
+        settle(service);
+        compare(service.file.writes, 1);
+        service.screens = [wide, { name: "TALL", width: 1920, height: 1080 }];
+        settle(service);
+        compare(service.file.writes, 2);
+        verify(service.file.content.includes("screenDefaultLayout=:tile\n"));
+        compare(reconfigured(), 2);
+    }
+
+    function test_a_broken_settings_file_keeps_the_last_choice_until_it_is_mended() {
+        ignoreWarning(/settings.json holds no JSON object/);
+        const service = tiling({}, { tiling: "off" });
+        settle(service);
+        service.settings.userText = '{"tiling":"off",';
+        settle(service);
+        compare(service.file.writes, 1);
+        compare(reconfigured(), 1);
+        verify(service.file.content.includes("krohnkiteEnabled[$i]=false\n"));
+        service.settings.userText = '{"tiling":"on"}';
+        settle(service);
+        compare(service.file.writes, 2);
+        verify(service.file.content.includes("krohnkiteEnabled[$i]=true\n"));
+    }
+
+    function test_kwin_is_told_to_read_the_file_only_once_it_is_written() {
+        const service = tiling();
+        service.file.msToWrite = 50;
+        let read = "";
+        onReconfigure = () => read = service.file.content;
+        settle(service);
+        settle(service);
+        verify(read !== "");
+        compare(read, service.wanted);
+    }
+
     function test_outside_the_rekta_session_nothing_is_written() {
         const service = tiling({ sessionDesktop: "KDE" });
         settle(service);
@@ -201,6 +248,8 @@ TestCase {
         service.switchArrangement();
         settle(service);
         compare(JSON.parse(service.settings.userText), { version: 1, [data.key]: data.first });
+        compare(service.file.writes, 3);
+        verify(service.file.content.includes("screenDefaultLayout[$i]=TALL:stacked,:tile\n"));
     }
 
     function test_the_shortcut_does_nothing_while_windows_float_or_do_not_tile_or_none_is_active_data() {

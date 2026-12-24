@@ -427,7 +427,7 @@ own, `~/.local/state/rekta-shell/kwin/kwinrc`, which only the rekta session read
 **Which value wins:** what you chose in `settings.json`, then `~/.config/kwinrc`, then the NixOS option
 `tiling.settings`, then `tiling.wide`, `tiling.tall` and `tiling.gap`, then the defaults above. The layouts of all
 screens are one key for KWin, so once you choose `tilingWide` or `tilingTall`, a `screenDefaultLayout` of your own no
-longer counts for either.
+longer counts for either. To have your own layouts back, remove both keys from `settings.json`.
 
 **Krohnkite's own settings** are the keys of the group
 `[Script-krohnkite]` in `kwinrc`, such as `screenGapBetween`, `screenGapLeft`, `screenGapRight`, `screenGapTop`,

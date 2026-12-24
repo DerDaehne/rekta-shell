@@ -27,7 +27,10 @@ QtObject {
     // The settings file cannot take the switch.
     signal refused
 
+    // A broken settings.json does not say that the person changed their mind: the last choice holds.
     function write() {
+        if (settings.fault === "broken")
+            return;
         const present = Array.from(screens);
         if (sessionDesktop !== "rekta" || TilingLayer.same(file.text(), wanted, present))
             return;
@@ -61,6 +64,8 @@ QtObject {
     }
 
     onWantedChanged: settling.restart()
+    // A tall screen that goes writes nothing; coming back wide, it leaves `wanted` as it is but not the file.
+    onScreensChanged: settling.restart()
     onChoicesChanged: Qt.callLater(write)
     onFaultsChanged: {
         if (faults !== "")

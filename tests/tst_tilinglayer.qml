@@ -130,6 +130,25 @@ TestCase {
         verify(!same([wide], [wide], { tiling: "off" }));
     }
 
+    function test_a_name_with_other_characters_stays_out_of_the_file_data() {
+        return [
+            { tag: "line break", name: "X\n[Plugins]\nkrohnkiteEnabled=false" },
+            { tag: "comma", name: "X,Y" },
+            { tag: "colon", name: "X:Y" },
+            { tag: "no name", name: "" }
+        ];
+    }
+
+    function test_a_name_with_other_characters_stays_out_of_the_file(data) {
+        const odd = { name: data.name, width: 1080, height: 1920 };
+        compare(lines([odd, tall]), lines([tall]));
+    }
+
+    function test_the_names_outputs_have_stand_in_the_file() {
+        for (const name of ["OUT-1", "OUT-A-1", "Virtual-out_1.a"])
+            verify(lines([{ name, width: 1080, height: 1920 }]).includes(`screenDefaultLayout=${name}:stacked,:tile`), name);
+    }
+
     function test_no_file_yet_is_never_the_same() {
         verify(!TilingLayer.same("", TilingLayer.textOf([wide], TilingLayer.choicesOf(settings()), gaps), [wide]));
     }
