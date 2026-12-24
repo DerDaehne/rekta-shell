@@ -242,6 +242,7 @@ TestCase {
         const service = tiling({ windows: on(data.screen) });
         settle(service);
         service.switchArrangement();
+        tryCompare(service.file, "writes", 2, service.settling.interval / 2, "a press does not wait for the screens to settle");
         settle(service);
         compare(JSON.parse(service.settings.userText), { version: 1, [data.key]: data.other });
         compare(service.file.writes, 2);
