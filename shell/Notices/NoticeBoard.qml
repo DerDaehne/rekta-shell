@@ -7,7 +7,7 @@ import State
 // another, so none follows one that has gone. A toast runs duration-toast, whatever timeout its app gives; a critical
 // one stays until it is pressed or sent away, and what arrives meanwhile, a critical one too, goes into the list only
 // (live.md:132–134). A low one goes to the list only, open and without a toast (live.md:132), and is never unseen; a
-// transient one toasts but stays out of the list, as Plasma's defaults have it. While `quiet` only critical ones toast;
+// fleeting one toasts but stays out of the list, as Plasma's defaults have it. While `quiet` only critical ones toast;
 // the others go into the list unseen, and none follows as a toast later. A toast that ran out unseen stays in the list
 // too, without its actions, as Plasma keeps an expired one in its history; one whose app gives it no timeout (0) never
 // expires, so it keeps its actions there, as one collected quietly or one whose toast another replaced does. N counts
@@ -16,7 +16,8 @@ import State
 // window has run out, as a closed notification cannot come back. A toast that takes the undo toast's place leaves the
 // window running, and Ctrl+Z still brings the rows back until it ends (states.md:69–71; live.md:165–166).
 // A notification here is the server's: appName, appIcon, summary, body, urgency, actions ({ identifier, text,
-// invoke() }), image, desktopEntry, transient, expireTimeout, lastGeneration, expire(), dismiss() and closed(reason).
+// invoke() }), image, desktopEntry, fleeting, expireTimeout, lastGeneration, expire(), dismiss() and closed(reason); one
+// kept over a restart also brings the time it arrived and whether it was unseen (Notice).
 // A job another program runs (JobNotice) comes the same way and stays in the list while it goes on; a press on it brings
 // its app forward, and one that fails says so in a toast of its own.
 QtObject {
@@ -42,6 +43,8 @@ QtObject {
     // Newest first: { notification (null once it has closed), order (by arrival), appName, desktopEntry, summary,
     // body, icon, sender, time, unseen, toast }. Every change hands out a new array.
     property var rows: []
+    // Beyond it the oldest row goes, dismissed.
+    property int most: 1000
     readonly property int unseen: rows.filter(row => row.unseen).length
     // The name an app goes by, from its desktop-entry hint and its app name; empty when none is known.
     property var senderOf: (desktopEntry, appName) => appName
@@ -72,7 +75,7 @@ QtObject {
     property var removeUndoLayer: null
     property int arrivals: 0
     // freespacenotifier's notice starts a state the system banner shows, so it is neither toast nor row. The notice's
-    // closing does not end it (Quickshell closes it after any action): only `storageChecked` does, once enough is free.
+    // closing does not end it (it closes after any action): only `storageChecked` does, once enough is free.
     // ponytail: one such notice at a time; a second one replaces the first. Once the notice has gone, the remedy has no
     // action to call until freespacenotifier warns again, and the banner's sentence keeps the notice's last figures.
     // Upgrade: remember the action and check the disk the notice names, so that the remedy opens the file manager.
@@ -100,8 +103,8 @@ QtObject {
             order: ++arrivals,
             appName: notification.appName,
             desktopEntry: notification.desktopEntry,
-            time: new Date(),
-            unseen: false,
+            time: notification.time ?? new Date(),
+            unseen: notification.unseen ?? false,
             toast: null
         };
         describe(record, notification);
@@ -112,7 +115,7 @@ QtObject {
         notification.progressed?.connect(() => refresh(record));
         notification.failed?.connect(() => fail(record));
         if (listed(notification))
-            rows = [record, ...rows];
+            list(record);
         if (!toasts(notification)) {
             // Neither toast nor row: nobody sees it.
             if (!listed(notification))
@@ -125,7 +128,13 @@ QtObject {
             show(record);
     }
 
-    // Carried over a reload of the shell, it toasted before; a low one never has a toast.
+    function list(record: var) {
+        const longer = [record, ...rows];
+        rows = longer.slice(0, most);
+        longer.slice(most).forEach(row => row.notification?.dismiss());
+    }
+
+    // Carried over a restart of the shell, it toasted before; a low one never has a toast.
     function toasts(notification: var): bool {
         return !notification.lastGeneration && notification.urgency !== NoticeBoard.Low;
     }
@@ -169,7 +178,7 @@ QtObject {
     }
 
     function listed(notification: var): bool {
-        return !notification.transient;
+        return !notification.fleeting;
     }
 
     // Some apps send their words as the body alone.

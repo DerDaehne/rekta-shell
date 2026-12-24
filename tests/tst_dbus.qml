@@ -429,6 +429,31 @@ TestCase {
         compare(echo(["still connected"], "s", bus).values, ["still connected"]);
     }
 
+    function test_an_array_of_bytes_arrives_as_bytes_also_in_a_struct_and_goes_out_again_as_it_came() {
+        const bus = connection();
+        const answer = echo([[7, [1, 2, 255]], [3, 4]], "(iay)ay", bus);
+        compare(answer.error, null);
+        const [[figure, inside], bytes] = answer.values;
+        compare(figure, 7);
+        compare(Array.from(new Uint8Array(inside)), [1, 2, 255]);
+        compare(Array.from(new Uint8Array(bytes)), [3, 4]);
+        const again = echo([{ inside }], "a{sv}", bus);
+        compare(again.error, null);
+        compare(counterpart.variantTypes, { inside: "QByteArray" });
+        compare(Array.from(new Uint8Array(again.values[0].inside)), [1, 2, 255]);
+    }
+
+    function test_a_message_of_more_values_than_any_needs_is_refused_and_the_connection_lives_on() {
+        const bus = connection();
+        // The array itself counts too.
+        const numbers = count => Array(count).fill(1);
+        compare(echo([numbers(99999)], "ai", bus).values[0].length, 99999);
+        const refused = echo([numbers(100000)], "ai", bus);
+        verify(refused.error?.includes("100000 values"), refused.error);
+        compare(refused.values, []);
+        compare(echo(["still connected"], "s", bus).values, ["still connected"]);
+    }
+
     function test_a_value_too_deep_inside_variants_is_refused_and_the_connection_lives_on() {
         const bus = connection();
         const refused = echo([inLists("bottom", 70)], "v", bus);

@@ -883,6 +883,23 @@ in
     touch $out
   '';
 
+  # Wiring no unit test can instantiate: the notifications come from the shell's own server and are kept in the session's
+  # runtime directory (tst_noticeserver.qml holds what the parts do); Quickshell's service would start its watcher again.
+  notices-wiring = pkgs.runCommand "rekta-shell-notices-wiring" { } ''
+    if grep -rnF --include='*.qml' 'Quickshell.Services.Notifications' ${../shell} ${../settings} ${../lockscreen} ${../splash}; then
+      echo "notifications come from NoticeServer, not from Quickshell's service" >&2
+      exit 1
+    fi
+    file=${../shell/services/Notifications.qml}
+    grep -qF 'readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") ?? ""' "$file"
+    grep -qF 'path: notifications.runtimeDir && `${"$"}{notifications.runtimeDir}/rekta-shell/notices`' "$file"
+    grep -qF 'sessionId: Quickshell.env("XDG_SESSION_ID") ?? ""' "$file"
+    [ "$(grep -cF 'sessionDesktop: notifications.sessionDesktop' "$file")" = 2 ]
+    grep -qF 'onArrived: notice => noticeBoard.arrive(notice)' "$file"
+    grep -qF 'Component.onCompleted: keeper.start()' "$file"
+    touch $out
+  '';
+
   # Wiring no unit test can instantiate: the session level's name comes from the environment's USER, which the nested
   # session leaves out of its allow-list, so it falls back to an empty name there.
   panel-user-name = pkgs.runCommand "rekta-shell-panel-user-name" { } ''

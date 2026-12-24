@@ -79,6 +79,18 @@ bool FileFixture::writePicture(const QString &relative, int width, int height, c
     return picture.save(file);
 }
 
+QStringList FileFixture::names(const QString &relative) const
+{
+    return QDir(path(relative)).entryList(QDir::AllEntries | QDir::NoDotAndDotDot);
+}
+
+QString FileFixture::mode(const QString &relative) const
+{
+    // The hex digits of Qt's flags: owner, user, group, others.
+    const int permissions = QFile::permissions(path(relative)).toInt();
+    return u"%1%2%3"_s.arg(permissions >> 12 & 7).arg(permissions >> 4 & 7).arg(permissions & 7);
+}
+
 QString FileFixture::text(const QUrl &file) const
 {
     QFile in(file.toLocalFile());

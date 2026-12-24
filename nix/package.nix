@@ -33,6 +33,8 @@ let
   sameQt = lib.all (qtLibrary: lib.elem (lib.getDev qtLibrary) quickshell.buildInputs) qtLibraries;
   defaultsFile = "${placeholder "out"}/share/rekta-shell/defaults.json";
   imageFormats = "${kdePackages.qtimageformats}/lib/qt-6/plugins";
+  # KWindowSystem's part for Wayland, which asks for the activation token a notification's action sends along.
+  windowSystem = "${kdePackages.kwindowsystem}/lib/qt-6/plugins";
   # KConfig reads a backslash as an escape and a line as one entry.
   krohnkiteSettings =
     settings:
@@ -66,6 +68,7 @@ stdenv.mkDerivation (finalAttrs: {
       ../plugins/apps
       ../plugins/clipboard
       ../plugins/dbus
+      ../plugins/notices
       ../plugins/pace
       ../plugins/picture
     ];
@@ -80,6 +83,7 @@ stdenv.mkDerivation (finalAttrs: {
   ];
   buildInputs = qtLibraries ++ [
     kdePackages.kwin
+    kdePackages.kwindowsystem
     wayland
     wayland-protocols
   ];
@@ -119,6 +123,7 @@ stdenv.mkDerivation (finalAttrs: {
     wrapProgram $out/bin/rekta-shell \
       --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml:${kdePackages.kpipewire}/lib/qt-6/qml" \
       --prefix QT_PLUGIN_PATH : ${imageFormats} \
+      --prefix QT_PLUGIN_PATH : ${windowSystem} \
       --prefix PATH : ${kdePackages.libkscreen}/bin:${libcanberra-gtk3}/bin:${coreutils}/bin:${gnugrep}/bin
     wrapProgram $out/bin/rekta-settings \
       --prefix QML_IMPORT_PATH : "$out/lib/qt-6/qml:${plasma-workspace}/lib/qt-6/qml" \

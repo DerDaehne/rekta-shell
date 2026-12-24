@@ -1,7 +1,7 @@
 import QtQml
 import Notices
 
-// Notifications as the server hands them over, in plain JS, as QML reserves "transient". `actions` are [identifier,
+// Notifications as the server hands them over, in plain JS. `actions` are [identifier,
 // text] pairs; invoking one tells the app and closes the notification, as the server does for one that is not
 // resident. The server closes a notification once; a second close is a mistake the calls show.
 QtObject {
@@ -28,7 +28,7 @@ QtObject {
             body: "lunch at noon?",
             urgency: NoticeBoard.Normal,
             expireTimeout: -1,
-            transient: false,
+            fleeting: false,
             desktopEntry: "org.example.chat",
             image: "",
             hints: {},

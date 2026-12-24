@@ -36,6 +36,9 @@ public:
     Q_INVOKABLE bool writePicture(const QString &relative, int width, int height, const QColor &fill, const QVariantList &marks);
     // Qt's limit for one decoded image, in megabytes (0: none); answers the one before, to put back.
     Q_INVOKABLE int setAllocationLimit(int megabytes);
+    // The names in a directory, in order, and the permissions of a file or directory in octal ("700").
+    Q_INVOKABLE QStringList names(const QString &relative) const;
+    Q_INVOKABLE QString mode(const QString &relative) const;
     // The text of a file the tests bring along, named by URL.
     Q_INVOKABLE QString text(const QUrl &file) const;
 

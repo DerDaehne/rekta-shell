@@ -1,16 +1,14 @@
 import QtQuick
 import Quickshell
-import Quickshell.Services.Notifications
 import RektaShell.Apps
+import RektaShell.Notices
 import Notices
 import Rekta
 
 // The session's notification server: it owns org.freedesktop.Notifications, and the board makes toasts and the list of
-// what it receives. Quickshell keeps no time; the board ends each notification. A press on a notification without a
-// default action, or on a row of the list that ran out, brings its app forward: its window, or else the app started
-// from its desktop entry. The jobs of programs (JobViews) come to the same board.
-// ponytail: no xdg-activation token goes with an action (Quickshell never sends ActivationToken), so an app on Wayland
-// may not raise itself on its default action; send one once the shell has a Wayland module of its own.
+// what it receives. The board ends each notification. A press on a notification with a default action tells its app,
+// which brings itself forward; without one, or on a row of the list that ran out, the shell does: its window, or else the
+// app started from its desktop entry. The jobs of programs (JobViews) come to the same board.
 Scope {
     id: notifications
 
@@ -18,6 +16,8 @@ Scope {
     required property Windows windows
     required property Launcher launcher
     property bool quiet: false
+    readonly property string sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") ?? ""
     readonly property NoticeBoard board: noticeBoard
 
     // A toast begins.
@@ -45,25 +45,41 @@ Scope {
             launcher.launch(entry);
     }
 
-    NotificationServer {
-        actionsSupported: true
-        imageSupported: true
-        keepOnReload: true
-
-        onNotification: notification => {
-            notification.tracked = true;
-            noticeBoard.arrive(notification);
-        }
+    function iconOf(desktopEntry: string, appName: string): string {
+        return Lookup.entry(AppEntries, desktopEntry, appName)?.icon ?? "";
     }
 
+    NoticeServer {
+        id: noticeServer
+
+        version: Quickshell.env("REKTA_VERSION") || "unknown"
+        iconOf: (desktopEntry, appName) => notifications.iconOf(desktopEntry, appName)
+        folder: NoticeFolder {
+            path: notifications.runtimeDir && `${notifications.runtimeDir}/rekta-shell/notices`
+        }
+
+        onArrived: notice => noticeBoard.arrive(notice)
+    }
+
+    NoticeKeeper {
+        id: keeper
+
+        sessionDesktop: notifications.sessionDesktop
+        sessionId: Quickshell.env("XDG_SESSION_ID") ?? ""
+        board: noticeBoard
+        server: noticeServer
+    }
+
+    Component.onCompleted: keeper.start()
+
     // File transfers and other jobs of programs come to the board as notifications do; one without an icon of its own
-    // takes its app's, as the server gives a notification.
+    // takes its app's, as a notification does.
     JobViews {
-        sessionDesktop: Quickshell.env("XDG_SESSION_DESKTOP") ?? ""
+        sessionDesktop: notifications.sessionDesktop
 
         onArrived: job => {
             if (!job.appIcon)
-                job.appIcon = Lookup.entry(AppEntries, job.desktopEntry, job.appName)?.icon ?? "";
+                job.appIcon = notifications.iconOf(job.desktopEntry, job.appName);
             noticeBoard.arrive(job);
         }
     }

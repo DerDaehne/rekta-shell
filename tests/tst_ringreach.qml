@@ -175,7 +175,7 @@ TestCase {
             body: "",
             urgency: NoticeBoard.Normal,
             expireTimeout: -1,
-            transient: false,
+            fleeting: false,
             desktopEntry: "org.example.chat",
             image: testCase.pinkIcon,
             hints: {},

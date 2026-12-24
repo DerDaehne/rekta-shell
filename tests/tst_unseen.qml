@@ -100,7 +100,7 @@ TestCase {
             summary: "anna",
             body: "lunch at noon?",
             urgency: NoticeBoard.Normal,
-            transient: false,
+            fleeting: false,
             image: "",
             actions: [],
             closed: none,

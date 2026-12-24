@@ -7,7 +7,7 @@
 #include <optional>
 
 // D-Bus values for QML: JavaScript values go out typed by a D-Bus signature; values that arrive come back as plain
-// lists, maps, strings and numbers.
+// lists, maps, strings and numbers, an array of bytes as an ArrayBuffer.
 namespace Marshalling
 {
 
@@ -23,7 +23,8 @@ struct Encoded {
 
 Encoded encode(const QVariantList &values, const QString &signature);
 
-// A map holding the key "__proto__", at any depth, is refused as a whole: `error` says so and `values` is empty.
+// A message with the key "__proto__" in a map, at any depth, or with more than 100,000 values is refused as a whole:
+// `error` says so and `values` is empty.
 struct Decoded {
     QVariantList values;
     QString error;

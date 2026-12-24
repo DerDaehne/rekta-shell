@@ -35,6 +35,8 @@ BuildRequires:  cmake(Qt6Qml)
 BuildRequires:  cmake(Qt6QuickPrivate)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(KWin)
+# The notices module asks KWindowSystem for activation tokens
+BuildRequires:  cmake(KF6WindowSystem) >= 6.19
 BuildRequires:  pkgconfig(epoxy)
 BuildRequires:  pkgconfig(libdrm)
 # The clipboard module: libwayland-client, wayland-scanner (in wayland-devel) and the protocol ext-data-control-v1, which

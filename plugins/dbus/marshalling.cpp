@@ -21,6 +21,8 @@ constexpr int maxArrayNesting = 32;
 constexpr int maxBracketNesting = 32;
 const QString basicTypes = u"ybnqiuxtdsog"_s;
 const QString forbiddenKey = u"__proto__"_s;
+// Many times what any message the shell reads needs; each one becomes a JavaScript value on the GUI thread.
+constexpr int maxDecodedValues = 100000;
 
 // The arrays and the brackets (structs and dictionary entries) around a type.
 struct Nesting {
@@ -118,6 +120,8 @@ QString naturalType(const QVariant &value)
         return u"s"_s;
     case QMetaType::QStringList:
         return u"as"_s;
+    case QMetaType::QByteArray:
+        return u"ay"_s;
     case QMetaType::QVariantList:
         return isWords(value.toList()) ? u"as"_s : u"av"_s;
     case QMetaType::QVariantMap:
@@ -213,6 +217,10 @@ private:
 
     void writeArray(QDBusArgument &out, const QVariant &value, const QString &elementType)
     {
+        if (elementType == u"y" && value.metaType().id() == QMetaType::QByteArray) {
+            out << value.toByteArray();
+            return;
+        }
         if (!value.canConvert<QVariantList>())
             fail(u"a%1 needs an array"_s.arg(elementType));
         ++m_containers;
@@ -278,78 +286,79 @@ private:
     }
 };
 
-QVariant decodeValue(const QVariant &value, bool &refused);
-
-QVariantList decodeElements(const QDBusArgument &argument, bool &refused)
+// Reads a message's values; a value it refuses sets the error and ends the reading.
+class Reader
 {
-    QVariantList elements;
-    while (!argument.atEnd())
-        elements.append(decodeValue(argument.asVariant(), refused));
-    return elements;
-}
+public:
+    QString error;
 
-// A map with the key "__proto__" is refused: JavaScript makes that key the prototype of the object it becomes, where Object.keys
-// cannot see it but every read of a name can.
-QVariantMap decodeMap(const QDBusArgument &argument, bool &refused)
-{
-    QVariantMap map;
-    argument.beginMap();
-    while (!argument.atEnd()) {
-        argument.beginMapEntry();
-        const QString key = decodeValue(argument.asVariant(), refused).toString();
-        refused = refused || key == forbiddenKey;
-        map.insert(key, decodeValue(argument.asVariant(), refused));
-        argument.endMapEntry();
+    QVariant read(const QVariant &value)
+    {
+        if (++m_values > maxDecodedValues)
+            error = u"a message must not hold more than %1 values"_s.arg(maxDecodedValues);
+        const QMetaType type = value.metaType();
+        if (type == QMetaType::fromType<QDBusArgument>())
+            return readArgument(value.value<QDBusArgument>());
+        if (type == QMetaType::fromType<QDBusVariant>())
+            return read(value.value<QDBusVariant>().variant());
+        if (type == QMetaType::fromType<QDBusObjectPath>())
+            return value.value<QDBusObjectPath>().path();
+        if (type == QMetaType::fromType<QDBusSignature>())
+            return value.value<QDBusSignature>().signature();
+        return value;
     }
-    argument.endMap();
-    return map;
-}
 
-QVariant decodeArgument(const QDBusArgument &argument, bool &refused)
-{
-    switch (argument.currentType()) {
-    case QDBusArgument::MapType:
-        return decodeMap(argument, refused);
-    case QDBusArgument::ArrayType: {
-        argument.beginArray();
-        const QVariantList elements = decodeElements(argument, refused);
-        argument.endArray();
+private:
+    int m_values = 0;
+
+    QVariantList readElements(const QDBusArgument &argument)
+    {
+        QVariantList elements;
+        while (error.isEmpty() && !argument.atEnd())
+            elements.append(read(argument.asVariant()));
         return elements;
     }
-    case QDBusArgument::StructureType: {
-        argument.beginStructure();
-        const QVariantList members = decodeElements(argument, refused);
-        argument.endStructure();
-        return members;
-    }
-    default:
-        return decodeValue(argument.asVariant(), refused);
-    }
-}
 
-QVariantList decodeBytes(const QByteArray &bytes)
-{
-    QVariantList numbers;
-    for (const char byte : bytes)
-        numbers.append(uchar(byte));
-    return numbers;
-}
+    // A map with the key "__proto__" is refused: JavaScript makes that key the prototype of the object it becomes, where
+    // Object.keys cannot see it but every read of a name can.
+    QVariantMap readMap(const QDBusArgument &argument)
+    {
+        QVariantMap map;
+        argument.beginMap();
+        while (error.isEmpty() && !argument.atEnd()) {
+            argument.beginMapEntry();
+            const QString key = read(argument.asVariant()).toString();
+            if (key == forbiddenKey)
+                error = u"a map must not have the key __proto__"_s;
+            map.insert(key, read(argument.asVariant()));
+            argument.endMapEntry();
+        }
+        argument.endMap();
+        return map;
+    }
 
-QVariant decodeValue(const QVariant &value, bool &refused)
-{
-    const QMetaType type = value.metaType();
-    if (type == QMetaType::fromType<QDBusArgument>())
-        return decodeArgument(value.value<QDBusArgument>(), refused);
-    if (type == QMetaType::fromType<QDBusVariant>())
-        return decodeValue(value.value<QDBusVariant>().variant(), refused);
-    if (type == QMetaType::fromType<QDBusObjectPath>())
-        return value.value<QDBusObjectPath>().path();
-    if (type == QMetaType::fromType<QDBusSignature>())
-        return value.value<QDBusSignature>().signature();
-    if (type == QMetaType::fromType<QByteArray>())
-        return decodeBytes(value.toByteArray());
-    return value;
-}
+    QVariant readArgument(const QDBusArgument &argument)
+    {
+        switch (argument.currentType()) {
+        case QDBusArgument::MapType:
+            return readMap(argument);
+        case QDBusArgument::ArrayType: {
+            argument.beginArray();
+            const QVariantList elements = readElements(argument);
+            argument.endArray();
+            return elements;
+        }
+        case QDBusArgument::StructureType: {
+            argument.beginStructure();
+            const QVariantList members = readElements(argument);
+            argument.endStructure();
+            return members;
+        }
+        default:
+            return read(argument.asVariant());
+        }
+    }
+};
 
 }
 
@@ -392,12 +401,12 @@ Encoded encode(const QVariantList &values, const QString &signature)
 
 Decoded decode(const QVariantList &arguments)
 {
+    Reader reader;
     QVariantList values;
-    bool refused = false;
     for (const QVariant &argument : arguments)
-        values.append(decodeValue(argument, refused));
-    if (refused)
-        return {{}, u"a map must not have the key __proto__"_s};
+        values.append(reader.read(argument));
+    if (!reader.error.isEmpty())
+        return {{}, reader.error};
     return {values, {}};
 }
 

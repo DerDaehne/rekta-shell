@@ -172,7 +172,7 @@ TestCase {
         notify({ summary: "dora" });
         verify(!board.rows[1].unseen, "replaced while the list is in sight, cleo is seen");
         board.listInSight = false;
-        notify({ summary: "transient", transient: true });
+        notify({ summary: "transient", fleeting: true });
         notify({ summary: "emil" });
         compare(calls, ["transient closed 1"], "a transient one nobody sees any more has expired");
     }
@@ -296,7 +296,7 @@ TestCase {
             const critical = toaster.open;
             const anna = notify({ summary: "anna" });
             notify({ summary: "disk failing", urgency: NoticeBoard.Critical });
-            notify({ summary: "transient", transient: true });
+            notify({ summary: "transient", fleeting: true });
             verify(toaster.open === critical, `quiet ${quiet}: it keeps its place`);
             compare(sounding.count, 1, `quiet ${quiet}: only the critical one sounded`);
             compare(rowNames(), ["disk failing", "anna", "battery low"], `quiet ${quiet}`);
@@ -362,7 +362,7 @@ TestCase {
     }
 
     function test_a_transient_notification_its_app_gives_no_timeout_expires_once_its_toast_has_gone() {
-        notify({ summary: "transient", transient: true, expireTimeout: 0 });
+        notify({ summary: "transient", fleeting: true, expireTimeout: 0 });
         verify(!toaster.open.stays);
         runOut();
         compare(calls, ["transient closed 1"]);
@@ -370,7 +370,7 @@ TestCase {
     }
 
     function test_transient_notifications_toast_but_stay_out_of_the_list_and_the_count() {
-        notify({ summary: "transient", transient: true });
+        notify({ summary: "transient", fleeting: true });
         compare(shownTitles(), "transient: lunch at noon?");
         runOut();
         compare(calls, ["transient closed 1"]);
@@ -379,7 +379,7 @@ TestCase {
     }
 
     function test_a_low_transient_notification_has_neither_toast_nor_row_and_expires_at_once() {
-        notify({ summary: "lt", urgency: NoticeBoard.Low, transient: true });
+        notify({ summary: "lt", urgency: NoticeBoard.Low, fleeting: true });
         compare(toaster.open, null);
         compare(board.rows.length, 0);
         compare(calls, ["lt closed 1"]);
@@ -419,7 +419,7 @@ TestCase {
         notify({ summary: "low", urgency: NoticeBoard.Low });
         compare(rowNames(), ["low", "anna"], "a low one stands in the list, as it does outside full screen");
         compare(board.unseen, 1, "it does not count");
-        notify({ summary: "transient", transient: true });
+        notify({ summary: "transient", fleeting: true });
         compare(toaster.open, null);
         compare(calls, ["transient closed 1"], "a transient one nobody sees has expired; the low one stays open");
         notify({ summary: "battery low", urgency: NoticeBoard.Critical });
@@ -490,7 +490,7 @@ TestCase {
     }
 
     function test_a_transient_notification_whose_toast_is_dismissed_closes_as_dismissed() {
-        const fake = notify({ summary: "transient", transient: true });
+        const fake = notify({ summary: "transient", fleeting: true });
         toaster.dismiss();
         compare(fake.closedWith, NoticeBoard.Dismissed);
         compare(board.rows.length, 0);
@@ -551,7 +551,7 @@ TestCase {
     }
 
     function test_a_transient_notification_carried_over_a_reload_has_neither_toast_nor_row_and_expires_at_once() {
-        notify({ summary: "carried", transient: true, lastGeneration: true });
+        notify({ summary: "carried", fleeting: true, lastGeneration: true });
         compare(toaster.open, null);
         compare(board.rows.length, 0);
         compare(calls, ["carried closed 1"]);

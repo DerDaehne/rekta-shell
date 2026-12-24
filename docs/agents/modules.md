@@ -7,7 +7,8 @@ The clipboard module, `plugins/clipboard/`, is described with its history and su
   signals, calls methods typed by a full D-Bus signature, owns names and sends signals. The root
   CMake project builds it; `nix/package.nix` builds that project from the same pkgs
   as Quickshell, and the package refuses a Quickshell with another Qt; the wrapper,
-  the nested session and `rekta-qmllint` put it on the import path.
+  the nested session and `rekta-qmllint` put it on the import path. An `ay` arrives as an ArrayBuffer, not as a list
+  of numbers, and a message of more than 100,000 values is refused.
   The QML tests run on a private bus (`dbus-run-session`) with `tests/counterpart/` (QtDBus
   alone) as the other end.
 - `plugins/apps/` is the module `RektaShell.Apps` (C++, QtCore and QtQml only), built and put on the
@@ -15,8 +16,14 @@ The clipboard module, `plugins/clipboard/`, is described with its history and su
   directories, read off the GUI thread and again only for files that changed, watched with inotify only
   in those directories and at the links on their way. Every place that lists, starts or names apps reads
   it, never Quickshell's `DesktopEntries`, whose watcher rescans on any file in a parent directory up to
-  `/` (`apps-come-from-app-entries` guards it). Quickshell's notification server still starts that
-  watcher of its own once a notification names a desktop entry and brings no icon.
+  `/` (`apps-come-from-app-entries` guards it).
+- `plugins/notices/` is the module `RektaShell.Notices` (C++, QtGui and KWindowSystem), what the notification server in
+  `shell/services/` cannot do in QML: `ActivationTokens` asks the compositor for the token an action sends along (KWin
+  grants it to the client that got the last press; KWindowSystem's Wayland plugin has to be on `QT_PLUGIN_PATH`), and
+  `NoticeFolder` keeps the session's notifications and the pictures sent as pixels in
+  `$XDG_RUNTIME_DIR/rekta-shell/notices`. `NoticeServer.qml` is the bus side, `shell/Notices/Received.js` bounds what a
+  program sends, `NoticeKeeper.qml` brings the notifications back after a restart. Nothing imports Quickshell's
+  notification service, whose `DesktopEntries` watcher would start again (`notices-wiring` guards it).
 - `plugins/picture/` is the module `RektaShell.Picture` (C++, QtGui, QtQuick and QtQml), built and put on the import
   path like the others: `GroundImages` is the image provider `image://ground/<n>` that reads the own picture, so Qt's log
   lines name a number and never its path; `PictureFile` reads a picture's header off the GUI thread (size, orientation, missing or
