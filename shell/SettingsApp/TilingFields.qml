@@ -84,7 +84,7 @@ Column {
 
     Notice {
         objectName: "notInRekta"
-        text: fields.facts.inRekta ? "" : "Du bist gerade nicht in rekta. Was du hier wählst, gilt ab der nächsten rekta-Sitzung."
+        text: fields.facts.inRekta || !fields.facts.installed ? "" : "Du bist gerade nicht in rekta. Was du hier wählst, gilt ab der nächsten rekta-Sitzung."
     }
 
     Setting {
@@ -112,8 +112,9 @@ Column {
     }
 
     Notice {
+        // Arrangements of the person's own say where they come from themselves.
         objectName: "ownTiling"
-        text: fields.ownTiling ? "Das kommt aus deiner kwinrc und gilt in Plasma und hier. Änderst du es hier, gilt das nur in rekta." : ""
+        text: fields.ownTiling && fields.layoutsFrom === "" ? "Das kommt aus deiner kwinrc und gilt in Plasma und hier. Änderst du es hier, gilt das nur in rekta." : ""
     }
 
     Notice {

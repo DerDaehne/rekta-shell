@@ -143,6 +143,9 @@ TestCase {
     function test_the_toggle_says_that_its_value_comes_from_the_persons_kwinrc_until_one_is_chosen() {
         fields.facts = facts({ kwinrc: optionOn });
         verify(said("ownTiling").includes("aus deiner kwinrc und gilt in Plasma und hier"), said("ownTiling"));
+        fields.facts = facts({ kwinrc: optionOn + ownLayouts });
+        compare([said("ownTiling"), said("ownLayouts") !== ""], ["", true], "where it comes from is said once");
+        fields.facts = facts({ kwinrc: optionOn });
         control("tiling").activate();
         compare(said("ownTiling"), "");
     }
@@ -225,7 +228,8 @@ TestCase {
     }
 
     function test_without_tiling_installed_every_field_is_locked_with_the_reason_and_the_way_for_both_systems() {
-        fields.facts = facts({ installed: false, option: "" });
+        fields.facts = facts({ installed: false, inRekta: false, option: "" });
+        compare(said("notInRekta"), "", "nothing chosen here counts before it is installed");
         for (const name of ["tiling", "tilingWide", "tilingTall", "tilingGap"])
             compare(control(name).disabledReason, "kacheln ist nicht installiert", name);
         verify(said("notInstalled").includes("programs.rekta-shell.tiling.enable"));
