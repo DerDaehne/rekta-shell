@@ -46,16 +46,16 @@ rpm -V rekta-shell
 qt_minor=$(rpm -q --qf '%{version}' qt6-qtbase | cut -d. -f2)
 rpm -q --qf '%{version}-%{release}\n' quickshell | grep -E "^0\.3\.2-1\.rekta\.qt6${qt_minor}\.fc[0-9]+\$"
 quickshell --version | grep -F 'Quickshell 0.3.2'
-# So was the shell, whose module RektaShell.Pace reaches into Qt Quick's render loop.
-for package in quickshell rekta-shell; do
-	rpm -q --requires "$package" | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
-	if rpm -q --requires "$package" | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
-done
+rpm -q --requires quickshell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
+if rpm -q --requires quickshell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
 # No third-party repository is in play.
 if dnf -q repolist --all | grep -i copr; then exit 1; fi
 # The release names the Qt and the KWin it was built for, which tells a rebuild from the build it replaces.
 kwin=$(rpm -q --qf '%{version}' kwin-libs)
 rpm -q --qf '%{release}\n' rekta-shell | grep -E "^1\.qt6${qt_minor}\.kwin$(echo "$kwin" | sed 's/\./\\./g')\.fc[0-9]+\$"
+# The shell was built against this Qt too: its module RektaShell.Pace reaches into Qt Quick's render loop.
+rpm -q --requires rekta-shell | grep -F "Qt_6.${qt_minor}_PRIVATE_API"
+if rpm -q --requires rekta-shell | grep -E 'Qt_6\.[0-9]+_PRIVATE_API' | grep -vF "Qt_6.${qt_minor}_PRIVATE_API"; then exit 1; fi
 # The effects load only in the KWin they were built against.
 rpm -q --requires rekta-shell | grep -Fx "kwin-libs(x86-64) = $(rpm -q --qf '%{version}' kwin-libs)"
 # The package is the spec's version, snapshot included.
