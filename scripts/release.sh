@@ -15,8 +15,9 @@
 # through the workflow, the public GitHub release notes. English, for users: a few bullets per
 # area, ticket ids only as "(#<id>)" like in commit subjects, no board internals. The file is scanned
 # for secrets and local paths before anything is written. rekta-update shows a person who updates the first
-# paragraph below the title, on a German system the paragraph under "## Auf Deutsch" instead, and the points
-# under "## Before you update on Fedora" when there are any. Both paragraphs are required. Template:
+# paragraph below the title and the points under "## Before you update on Fedora", on a German system the paragraph and
+# the points under "## Auf Deutsch" instead. Both paragraphs are required, and German points when there are English ones.
+# Template:
 #
 #   rekta-shell 0.1.5+20261122.1830.abc1234
 #
@@ -24,6 +25,8 @@
 #
 #   ## Auf Deutsch
 #   <the same in German, one paragraph>
+#
+#   - <the points of "Before you update on Fedora" in German, when there are any>
 #
 #   ## Shell
 #   - The Start folds in from the bottom (#<id>)
@@ -59,6 +62,8 @@ text_below() {
 check_summaries() {
 	[ -n "$(text_below "$1")" ] || die "the notes have no paragraph below the title line; rekta-update shows it as what is new"
 	[ -n "$(text_below "$1" "## Auf Deutsch")" ] || die "the notes have no German paragraph under '## Auf Deutsch'; rekta-update shows it on German systems"
+	! text_below "$1" "## Before you update on Fedora" | grep -q '^- ' || text_below "$1" "## Auf Deutsch" | grep -q '^- ' ||
+		die "the notes have no German points under '## Auf Deutsch' for those under '## Before you update on Fedora'"
 }
 
 check_clean_main() {

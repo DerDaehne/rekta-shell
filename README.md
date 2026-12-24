@@ -441,8 +441,9 @@ regular updates. It replaces Fedora's `quickshell` 0.2 if that is installed, so 
 get 0.3.2 as well. If you enabled the Quickshell COPR before, switch it off with `sudo dnf copr disable errornointernet/quickshell`.
 
 **With the script.** `rekta-update` installs every package (quickshell, rekta-shell, rekta-shell-backgrounds,
-rekta-shell-fonts, rekta-shell-plymouth and any the project adds later) of the newest release that was built for your Fedora
-version, pre-releases included, and later updates them. `rekta-shell-tiling-krohnkite` comes only with `--tiling`, see [Tiling](#tiling). Download it from the
+rekta-shell-fonts, rekta-shell-plymouth) of the newest release that was built for your Fedora
+version, pre-releases included, and later updates them. `rekta-shell-tiling-krohnkite` comes only with `--tiling`, see [Tiling](#tiling). `rekta-shell-plymouth` is
+optional too: `sudo dnf remove rekta-shell-plymouth`, and later updates leave it out. Download it from the
 [latest release](https://github.com/DerDaehne/rekta-shell/releases) (it is a file of
 every release), check it against that release's `SHA256SUMS` and run it:
 
@@ -466,7 +467,7 @@ on a German system and English everywhere else, and goes like this:
 
 When something goes wrong, it says what happened, whether anything was changed, and the command to go on with. If Fedora's KWin or
 Qt is newer than the one the release was built against, nothing is changed or downgraded; a daily job rebuilds the newest release
-for Fedora's regular KWin and Qt updates, so run it again a day later (a new KWin series, such as 6.9, needs a new release first).
+for Fedora's regular KWin and Qt updates, so run it again a day later. A new KWin series, such as 6.9, needs a new release first, and it says so.
 
 | Option | Does |
 | --- | --- |
@@ -487,8 +488,9 @@ result=available
 ```
 
 `result` is `current`, `newer` (yours is newer than the release), `available` (with `--check`), `installed`, `refused` (by `dnf`),
-`unanswered`, `stopped` or `failed`. Without a terminal to answer `dnf` in, it installs only with `--yes`. It ends with 0 when you are
-up to date or it installed, 1 when it did not work, 2 for a wrong call or when nobody is there to answer, 100 when `--check` found
+`unanswered`, `stopped` or `failed`. Without a terminal to answer `dnf` in, it installs only with `--yes`, and only where `sudo` needs no
+password; it never waits. It ends with 0 when you are
+up to date or it installed, 1 when it did not work, 2 for a wrong call or without a terminal for an answer, 100 when `--check` found
 something new, and 130 after Ctrl+C.
 
 When the release is newer than the installed package, it first downloads that release's own `rekta-update`, checks
@@ -643,7 +645,7 @@ Rekta's Figtree Regular (`figtree-400.ttf`, SIL OFL 1.1); it serves only the tex
 **On Fedora** install the package and choose a theme yourself:
 
 ```sh
-sudo dnf install rekta-shell-plymouth    # rekta-update installs it with the rest; it chooses nothing
+sudo dnf install rekta-shell-plymouth    # a first rekta-update installs it with the rest; it chooses nothing
 plymouth-set-default-theme               # your theme now: note it
 sudo plymouth-set-default-theme -R rekta # or rekta-light; -R rebuilds the initramfs
 ```

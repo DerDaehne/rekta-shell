@@ -1780,7 +1780,7 @@ in
         "-E %fedora") echo "''${FAKE_FEDORA:-45}" ;;
         -qf*) for last; do :; done
           if [ "$last" = "''${FAKE_OWNED:-}" ]; then echo rekta-shell; else echo "file $last is not owned by any package"; exit 1; fi ;;
-        "-q --qf %{version} rekta-shell") printf '%s' "''${FAKE_INSTALLED%-*}" ;;
+        -qa) echo "nothing changes" ;;
         -q*) for last; do :; done
           case $last in
           rekta-shell-extra) have=''${FAKE_INSTALLED_EXTRA:-''${FAKE_INSTALLED:-}} ;;
@@ -1875,6 +1875,11 @@ in
         tiling=$(sed -n "s/^%package \(tiling.*\)/rekta-shell-\1/p" ${../packaging/fedora/rekta-shell.spec})
         test "$tiling" = rekta-shell-tiling-krohnkite
         if echo "$tiling-1.0-1.fc45.noarch.rpm" | grep -E "^rekta-shell(-[a-z][a-z0-9]*)?-[0-9]"; then exit 1; fi
+        # The packages rekta-update lets somebody remove are exactly those of the spec that rekta-shell does not require.
+        for sub in $(sed -n "s/^%package //p" ${../packaging/fedora/rekta-shell.spec}); do
+          grep -qE "^Requires: +%\{name\}-$sub " ${../packaging/fedora/rekta-shell.spec} || echo "rekta-shell-$sub"
+        done | paste -sd' ' > optional
+        sed -n "s/^optional='\(.*\)'$/\1/p" $update | diff optional -
         # the package that switches tiling on comes only when asked for, and from then on with every update
         : > dnf.log
         sh $update --yes --tiling
@@ -1893,7 +1898,7 @@ in
         # an installed version newer than the release is left alone, also with --force
         for args in --yes "--yes --force"; do
           FAKE_INSTALLED=2.0-1 sh $update $args > out.log 2> error.log
-          test "$(tr -s ' \n' ' ' < error.log)" = "done Your rekta-shell 2.0-1.fc45 is newer than the version numbered 1.0. Nothing was changed. "
+          test "$(tr -s ' \n' ' ' < error.log)" = "done Your rekta-shell 2.0-1.fc45 is newer than version 1.0. Nothing was changed. "
           grep -x result=newer out.log
           if grep result=current out.log; then exit 1; fi
           test ! -s dnf.log
@@ -1901,7 +1906,7 @@ in
         # a newer sub-package stops the update as well, whatever the other packages are
         for main in 1.0-1 0.9-1; do
           FAKE_INSTALLED=$main FAKE_INSTALLED_EXTRA=2.0-1 sh $update --yes > out.log 2> error.log
-          tr -s ' \n' ' ' < error.log | grep -F "Your rekta-shell-extra 2.0-1.fc45 is newer than the version numbered 1.0."
+          tr -s ' \n' ' ' < error.log | grep -F "Your rekta-shell-extra 2.0-1.fc45 is newer than version 1.0."
           test ! -s dnf.log
         done
 
@@ -1943,7 +1948,7 @@ in
         done
         : > dnf.log
         if FAKE_DNF=declined sh $update --yes > out.log 2> error.log; then exit 1; fi
-        grep -F "dnf installed nothing. What it says about that stands above." error.log
+        grep -F "Nothing was installed. The reason is above." error.log
         grep -x result=failed out.log
         : > dnf.log
 
@@ -1969,16 +1974,16 @@ in
           if grep -F .rpm curl.log; then exit 1; fi
           test ! -s dnf.log
         }
-        FAKE_FEDORA=43 stops "The version numbered 1.0 is there for Fedora 44 and 45, not for your Fedora 43."
-        FAKE_ARCH=aarch64 stops "The version numbered 1.0 isn't there for your Fedora 45 on aarch64."
+        FAKE_FEDORA=43 stops "I can only find version 1.0 for Fedora 44 and 45, not for your Fedora 43."
+        FAKE_ARCH=aarch64 stops "I can't find version 1.0 for your Fedora 45 on aarch64."
         # the built versions come from the file names: sorted, each once, source and sub-packages not counted
         rel() { printf '{"tag_name":"v1.0","assets":['; for f; do printf '{"browser_download_url":"file:///x/%s"},' "$f"; done; printf '{}]}'; }
         rel rekta-shell-1.0-1.fc46.x86_64.rpm rekta-shell-1.0-1.fc44.x86_64.rpm rekta-shell-1.0-1.fc45.x86_64.rpm rekta-shell-1.0-1.fc45.src.rpm rekta-shell-1.0-1.fc45.aarch64.rpm rekta-shell-1.0-1.fc47.src.rpm rekta-shell-backgrounds-1.0-1.fc43.noarch.rpm > api3.json
-        FAKE_FEDORA=43 REKTA_UPDATE_API=file://$PWD/api3.json stops "The version numbered 1.0 is there for Fedora 44, 45 and 46, not for your Fedora 43."
+        FAKE_FEDORA=43 REKTA_UPDATE_API=file://$PWD/api3.json stops "I can only find version 1.0 for Fedora 44, 45 and 46, not for your Fedora 43."
         rel rekta-shell-1.0-1.fc45.x86_64.rpm > api1.json
-        FAKE_FEDORA=44 REKTA_UPDATE_API=file://$PWD/api1.json stops "The version numbered 1.0 is there for Fedora 45, not for your Fedora 44."
+        FAKE_FEDORA=44 REKTA_UPDATE_API=file://$PWD/api1.json stops "I can only find version 1.0 for Fedora 45, not for your Fedora 44."
         rel SHA256SUMS rekta-update > api0.json
-        REKTA_UPDATE_API=file://$PWD/api0.json stops "The version numbered 1.0 has no packages for Fedora."
+        REKTA_UPDATE_API=file://$PWD/api0.json stops "I can't find any packages for Fedora in version 1.0."
 
         # every downloaded file has its own tampered and its own missing-entry case, the unknown sub-package's too
         refuses() {
@@ -2893,6 +2898,10 @@ in
                 refused_notes "German paragraph"
                 sed '/What is new/d' "$TMPDIR/notes" > "$TMPDIR/incomplete"
                 refused_notes "paragraph below the title line"
+                { cat "$TMPDIR/notes"; printf '\n## Before you update on Fedora\n- Look here first\n'; } > "$TMPDIR/incomplete"
+                refused_notes "German points"
+                sed 's/^"Das ist neu."$/&\n\n- Sieh zuerst hier nach/' "$TMPDIR/incomplete" > "$TMPDIR/hinted"
+                release "$TMPDIR/hinted" --dry-run >/dev/null
 
                 base=$(version base)
                 RELEASE_STAMP=20261122.1830 release "$TMPDIR/notes" >/dev/null

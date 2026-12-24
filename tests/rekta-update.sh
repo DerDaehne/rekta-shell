@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs rekta-update with stand-ins and compares every word it says: rekta-update.sh <the script> [<shell>] [<file for all outputs>]
-# In the stand-in for curl, slow stops for FAKE_SECONDS, or until it is killed, after 2.1 MB.
+# In the stand-in for curl, slow stops for FAKE_SECONDS, or until it is killed, after 2.1 MB. A stand-in that stops names itself in
+# stuck.pid. No run may take longer than 40 seconds.
 # Needs curl, jq and util-linux's script, which gives a run a terminal. rpm keeps its packages in state/, dnf changes them there.
 set -eu
 update=$(realpath "$1")
@@ -55,14 +56,15 @@ cat >bin/rpm <<'STUB'
 for last; do :; done
 case "$*" in
 "-E %fedora") echo 45 ;;
--qf*) echo "file $last is not owned by any package"; exit 1 ;;
+-qf*)
+	case ${FAKE_OWNED:-}:$last in 1:bin/* | 1:"$WORLD"/bin/*) echo rekta-shell ;; *) echo "file $last is not owned by any package"; exit 1 ;; esac ;;
+-qa) grep -H . "$WORLD"/state/* ;;
 --eval*)
 	set -- $(echo "$2" | sed "s/.*vercmp('\([^']*\)', '\([^']*\)').*/\1 \2/")
 	if [ "$1" = "$2" ]; then echo 0; elif [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]; then echo 1; else echo -1; fi ;;
 -q*)
 	[ -f "$WORLD/state/$last" ] || { echo "package $last is not installed"; exit 1; }
-	have=$(cat "$WORLD/state/$last")
-	case "$*" in *release*) printf %s "$have" ;; *--qf*) printf %s "${have%-*}" ;; *) echo "$last-$have" ;; esac ;;
+	grep . "$WORLD/state/$last" ;;
 esac
 STUB
 cat >bin/dnf <<'STUB'
@@ -77,6 +79,11 @@ install() {
 echo "(dnf speaks)"
 case "${FAKE_DNF:-ok}" in
 ok) install "$@" ;;
+kwin-only) printf 6.8.6-1.fc45 >"$WORLD/state/kwin-libs"; exit 1 ;;
+kwin-only-INT) printf 6.8.6-1.fc45 >"$WORLD/state/kwin-libs"; kill -INT "$(cat "$WORLD/pid")"; exit 1 ;;
+ok-gone) install "$@"; kill "$(cat "$WORLD/reader.pid")" ;;
+ok-*) install "$@"; kill "-${FAKE_DNF#ok-}" "$(cat "$WORLD/pid")" ;;
+slow-answer) case "$*" in *--assumeno*) echo $$ >"$WORLD/stuck.pid"; exec sleep 60 ;; esac; exit 1 ;;
 partly) for last; do :; done; install "$last"; exit 1 ;;
 declined) case "$*" in *--assumeno*) ;; *) echo "Operation aborted by the user." >&2 ;; esac; exit 1 ;;
 interrupted) kill -INT "$(cat "$WORLD/pid")"; exit 1 ;;
@@ -89,6 +96,8 @@ esac
 STUB
 cat >bin/sudo <<'STUB'
 #!/bin/sh
+echo "$*" >>"$WORLD/sudo.log"
+case ${FAKE_SUDO:-}:$1 in locked:-n) echo "sudo: a password is required" >&2; exit 1 ;; esac
 [ "$1" != -n ] || shift
 exec "$@"
 STUB
@@ -97,13 +106,14 @@ cat >bin/curl <<'STUB'
 echo "$*" >>"$WORLD/curl.log"
 case "${FAKE_CURL:-ok}:$*" in
 net:*) echo "curl: (6) Could not resolve host: api.github.com" >&2; exit 6 ;;
-limit:*) echo "curl: (22) The requested URL returned error: 403" >&2; exit 22 ;;
+limit:*) echo "curl: (22) The requested URL returned error: ${FAKE_STATUS:-403}" >&2; exit 22 ;;
+full:*.rpm*) echo "curl: (23) Failure writing output to destination" >&2; exit 23 ;;
 broken:*) echo "curl: (22) The requested URL returned error: 502" >&2; exit 22 ;;
 lost:*.rpm*) printf 'curl: (28) Operation too slow\n%s\n' "$WORLD/tmp/x/rekta-shell-1.rpm" >&2; exit 28 ;;
 slow:*.rpm*)
 	for a; do case $a in /*.rpm) first=$a; break ;; esac; done
 	head -c 2100000 /dev/zero >"$first"
-	echo $$ >"$WORLD/curl.pid"
+	echo $$ >"$WORLD/stuck.pid"
 	[ -n "${FAKE_SECONDS:-}" ] || exec sleep 60
 	sleep "$FAKE_SECONDS" ;;
 esac
@@ -135,7 +145,8 @@ fail() { # <what is wrong>
 	exit 1
 }
 keep() { { printf "=== %s (%s, exit %s)\n" "$case_name" "$LANG" "$status"; cat "$@"; echo; } >>"$record"; }
-begin() { case_name=$1; shift; : >dnf.log; : >curl.log; rm -f curl.pid screen out err; }
+begin() { case_name=$1; shift; : >dnf.log; : >curl.log; : >sudo.log; rm -f stuck.pid screen out err; }
+in_time() { [ "$status" -ne 124 ] || fail "it hung"; }
 nothing_left() { [ -z "$(ls -A tmp)" ] || fail "files are left in the temporary directory"; }
 
 # Runs in a terminal of $columns columns and leaves in screen what stands there at the end; raw keeps every byte.
@@ -143,8 +154,9 @@ in_terminal() { # <case> <arguments...>
 	begin "$1"; shift
 	status=0
 	printf 'stty cols %s; echo $$ >"%s/pid"; exec %s "%s/bin/rekta-update" %s\n' "${columns:-80}" "$world" "$shell" "$world" "$*" >run
-	script -qec "sh $world/run" /dev/null <"${keys:-/dev/null}" >raw || status=$?
+	timeout 40 script -qec "sh $world/run" /dev/null <"${keys:-/dev/null}" >raw || status=$?
 	sed "s/$(printf '\r')\$//;s/.*$(printf '\r')$escape\[K//;s/$escape\[[0-9]*m//g" raw >screen
+	in_time
 	keep screen
 	nothing_left
 }
@@ -152,7 +164,25 @@ in_terminal() { # <case> <arguments...>
 in_pipe() { # <case> <arguments...>
 	begin "$1"; shift
 	status=0
-	$shell bin/rekta-update "$@" </dev/null >out 2>err || status=$?
+	timeout 40 "$shell" bin/rekta-update "$@" </dev/null >out 2>err || status=$?
+	in_time
+	keep out err
+	nothing_left
+}
+wait_until_stuck() { n=0; while [ ! -s stuck.pid ] && [ $n -lt 200 ]; do sleep 0.1; n=$((n + 1)); done; }
+# Like in_pipe, with a signal to the whole process group once a stand-in stops. As with timeout and a closing terminal, the
+# script gets it twice: with the group and from the timeout that started it.
+signal_group() { # <case> <signal> <arguments...>
+	begin "$1"
+	signal=$2
+	shift 2
+	status=0
+	setsid timeout --foreground 40 "$shell" bin/rekta-update "$@" </dev/null >out 2>err &
+	group=$!
+	wait_until_stuck
+	kill "-$signal" "-$group"
+	wait $group || status=$?
+	in_time
 	keep out err
 	nothing_left
 }
@@ -178,7 +208,7 @@ WANT
 no_package_was_fetched; dnf_was_not_called
 english; in_terminal "up to date"; ends_with 0
 says screen <<'WANT'
-■ done    rekta is up to date: the version of 24 December.
+■ done    rekta is up to date: the version from 24 December.
 WANT
 grep -F "${escape}[32m■${escape}[39m" raw >/dev/null || fail "the square has no colour"
 
@@ -216,8 +246,8 @@ WANT
 have "$old"
 english; in_terminal "an update"; ends_with 0
 says screen <<'WANT'
-There is a new rekta for you: the version of 24 December.
-You have the one of 22 December.
+There is a new rekta for you: the version from 24 December.
+You have the one from 22 December.
 
 What's new
   The Start rises in waves, everything moves at the pace of your screen, the
@@ -230,13 +260,13 @@ What happens next
   Then dnf takes over. It asks for your password and shows you a list. Nothing
   changes until you agree there.
 
-■ done    5 packages downloaded, every checksum is right.
+■ done    5 packages downloaded, all checksums match.
 
 Now dnf takes over. For that, sudo asks for your password.
 
 (dnf speaks)
 
-■ done    rekta is at the version of 24 December.
+■ done    rekta is now the version from 24 December.
 
 Use it right away, your windows stay open:
   systemctl --user restart rekta-shell
@@ -281,7 +311,7 @@ from_line "waiting" screen
 says tail_of <<'WANT'
 ■ waiting  This version doesn't fit your Fedora yet.
 It was built for KWin 6.8.4, Fedora already has 6.8.5.
-Nothing was changed, your rekta of 22 December keeps running.
+Nothing was changed, your rekta from 22 December keeps running.
 
 rekta is built again for the newest KWin every day. Try again tomorrow:
   rekta-update
@@ -304,14 +334,55 @@ have "$old"
 FAKE_DNF=declined in_terminal "a no to dnf"; ends_with 1
 from_line "fehlgeschlagen" screen
 says tail_of <<'WANT'
-■ fehlgeschlagen  dnf hat nichts installiert. Was es dazu sagt, steht darüber.
-Nichts wurde geändert, deine rekta vom 22. Dezember läuft weiter. Willst du es
-noch einmal versuchen:
+■ fehlgeschlagen  Es wurde nichts installiert. Der Grund steht darüber.
+Deine rekta vom 22. Dezember läuft weiter. Noch einmal:
   rekta-update
 WANT
-FAKE_DNF=partly in_terminal "dnf stops half way"; ends_with 1
+english; FAKE_DNF=declined in_terminal "a no to dnf"; ends_with 1
+from_line "failed" screen
+says tail_of <<'WANT'
+■ failed  Nothing was installed. The reason is above.
+Your rekta from 22 December keeps running. To try again:
+  rekta-update
+WANT
+! grep -e "--assumeno" sudo.log | grep -v "^-n " || fail "sudo may ask a second time"
+german; FAKE_DNF=partly in_terminal "dnf stops half way"; ends_with 1
 ! grep -F "Nichts wurde geändert" screen || fail "it says that nothing changed"
 grep -F "dnf ist nicht fertig geworden" screen >/dev/null || fail "it does not say that dnf stopped"
+have "$old"
+FAKE_DNF=kwin-only in_terminal "dnf renews only KWin and stops"; ends_with 1
+from_line "fehlgeschlagen" screen
+says tail_of <<'WANT'
+■ fehlgeschlagen  dnf ist nicht fertig geworden. Der Grund steht darüber.
+Ein Teil der Pakete ist schon neu. So geht es weiter:
+  rekta-update
+WANT
+have "$old"
+english; FAKE_DNF=kwin-only in_terminal "dnf renews only KWin and stops"; ends_with 1
+from_line "failed" screen
+says tail_of <<'WANT'
+■ failed  dnf didn't finish. The reason is above.
+Some of the packages are new already. To go on:
+  rekta-update
+WANT
+
+# --- a new KWin series needs a new version of rekta, the daily rebuild does not bring it
+have "$old"
+printf 6.9.0-1.fc45 >state/kwin-libs
+german; FAKE_DNF=kwin in_terminal "Fedora has a new KWin series"; ends_with 1
+from_line "^Nichts" screen
+says tail_of <<'WANT'
+Nichts wurde geändert, deine rekta vom 22. Dezember läuft weiter.
+
+Für KWin 6.9 braucht es eine neue Fassung von rekta. Sieh in ein paar Tagen
+wieder nach:
+  rekta-update
+
+Einzelheiten von dnf
+  nothing provides kwin-libs(x86-64) = 6.8.4 needed by rekta-shell
+WANT
+english; FAKE_DNF=kwin in_terminal "Fedora has a new KWin series"; ends_with 1
+grep -Fx "KWin 6.9 needs a new version of rekta. Check again in a few days:" screen >/dev/null || fail "the advice is wrong"
 
 # --- no network, GitHub's limit, a broken answer, a lost download
 have "$old"
@@ -336,8 +407,8 @@ Details
 WANT
 german; FAKE_CURL=limit in_terminal "GitHub's limit"; ends_with 1
 says screen <<'WANT'
-■ fehlgeschlagen  GitHub nimmt gerade keine Anfragen mehr an. In einer Stunde
-                  geht es wieder.
+■ fehlgeschlagen  GitHub nimmt gerade keine Anfragen mehr an. Spätestens in
+                  einer Stunde geht es wieder.
 Nichts wurde geändert. Versuch es dann noch einmal:
   rekta-update
 
@@ -346,14 +417,16 @@ Einzelheiten
 WANT
 english; FAKE_CURL=limit in_terminal "GitHub's limit"; ends_with 1
 says screen <<'WANT'
-■ failed  GitHub isn't taking any more requests right now. It works again in an
-          hour.
+■ failed  GitHub isn't taking any more requests right now. It works again within
+          an hour.
 Nothing was changed. Try again then:
   rekta-update
 
 Details
   curl: (22) The requested URL returned error: 403
 WANT
+FAKE_CURL=limit FAKE_STATUS=429 in_terminal "GitHub's limit as 429"; ends_with 1
+grep -F "GitHub isn't taking any more requests" screen >/dev/null || fail "the limit is not named"
 FAKE_CURL=broken in_terminal "an error at GitHub"; ends_with 1
 grep -F "GitHub answered with an error." screen >/dev/null || fail "the error is not named"
 FAKE_CURL=lost in_terminal "a lost download"; ends_with 1
@@ -364,6 +437,26 @@ Details
   rekta-shell-1.rpm
 WANT
 dnf_was_not_called
+
+# --- no room for the download, or no temporary directory at all
+german; FAKE_CURL=full in_terminal "no room for the download"; ends_with 1
+from_line "fehlgeschlagen" screen
+says tail_of <<WANT
+■ fehlgeschlagen  Ich kann das Geladene nicht speichern.
+$(echo "Nichts wurde geändert. Sieh nach, ob in $world/tmp noch Platz ist, dann noch einmal:" | fold -s -w 80 | sed 's/ $//')
+  rekta-update
+
+Einzelheiten
+  curl: (23) Failure writing output to destination
+WANT
+TMPDIR=/nonexistent in_pipe "no temporary directory" --yes; ends_with 1
+says err <<'WANT'
+fehlgeschlagen  Ich kann das Geladene nicht speichern.
+Nichts wurde geändert. Sieh nach, ob in /nonexistent noch Platz ist, dann noch
+einmal:
+  rekta-update
+WANT
+grep -x "result=failed" out >/dev/null || fail "no result"
 
 # --- a wrong checksum
 wrong_sum=$(printf tampered | sha256sum | cut -c1-64)
@@ -392,7 +485,7 @@ from_line "failed" screen
 says tail_of <<WANT
 ■ failed  A package didn't arrive the way it was published.
 I deleted everything I downloaded. Nothing was changed.
-Usually only the transfer was disturbed. Try again:
+Usually it was just a bad connection. Try again:
   rekta-update
 If it happens again, install nothing and report it:
   github.com/DerDaehne/rekta-shell/issues
@@ -403,40 +496,120 @@ Details
 WANT
 make_release
 
+# --- a checksum that is not there: the daily rebuild may be changing the release right now
+grep -v fonts release/SHA256SUMS >sums; mv sums release/SHA256SUMS
+german; in_terminal "no checksum for a package"; ends_with 1
+from_line "fehlgeschlagen" screen
+says tail_of <<WANT
+■ fehlgeschlagen  Zu einem Paket gibt es keine eindeutige Prüfsumme, also
+                  installiere ich nichts.
+Nichts wurde geändert. Versuch es in ein paar Minuten noch einmal:
+  rekta-update
+Passiert es wieder, melde es:
+  github.com/DerDaehne/rekta-shell/issues
+
+Einzelheiten
+  rekta-shell-fonts-$file_version.noarch.rpm
+WANT
+mv release/SHA256SUMS sums; publish "$english_notes$german_notes"
+english; in_pipe "a release without checksums" --yes; ends_with 1
+says err <<'WANT'
+There is a new rekta for you: the version from 24 December.
+failed  One package doesn't have exactly one checksum, so I'll install nothing.
+Nothing was changed. Try again in a few minutes:
+  rekta-update
+If it happens again, report it:
+  github.com/DerDaehne/rekta-shell/issues
+
+Details
+  SHA256SUMS
+WANT
+no_package_was_fetched; dnf_was_not_called
+rm sums; make_release; publish "$english_notes$german_notes"
+
 # --- Ctrl+C while it downloads: the word, 130, no curl and no file left
-interrupt() { # <the key, or the signal for the script alone>
-	rm -f curl.pid keyboard
+interrupt() { # <the key, or the signal for the script alone> <while what>
+	rm -f stuck.pid keyboard
 	mkfifo keyboard
 	(
 		exec 9>keyboard
-		n=0
-		while [ ! -s curl.pid ] && [ $n -lt 100 ]; do sleep 0.1; n=$((n + 1)); done
+		wait_until_stuck
 		if [ "$1" = Ctrl+C ]; then printf '\003' >&9; else kill "-$1" "$(cat pid)"; fi
 		sleep 1
 	) &
-	FAKE_CURL=slow keys=keyboard in_terminal "$1 while it downloads"
+	keys=keyboard in_terminal "$1 while $2"
 	wait $!
-	! kill -0 "$(cat curl.pid)" 2>/dev/null || fail "curl still runs"
+	! kill -0 "$(cat stuck.pid)" 2>/dev/null || fail "a stand-in still runs"
 	ends_with 130
-	dnf_was_not_called
 }
-german; interrupt Ctrl+C
+german; FAKE_CURL=slow interrupt Ctrl+C "it downloads"; dnf_was_not_called
 from_line "wartet" screen
 says tail_of <<'WANT'
 ■ wartet  Du hast abgebrochen. Nichts wurde geändert.
 Wenn du weitermachen willst:
   rekta-update
 WANT
-english; interrupt Ctrl+C
+english; FAKE_CURL=slow interrupt Ctrl+C "it downloads"; dnf_was_not_called
 from_line "waiting" screen
 says tail_of <<'WANT'
 ■ waiting  You stopped it. Nothing was changed.
 To go on:
   rekta-update
 WANT
-interrupt TERM
+stopped_once() { [ "$(grep -cE 'Du hast abgebrochen. Nichts wurde geändert.|You stopped it. Nothing was changed.' "$1")" -eq 1 ] || fail "it does not say once how things stand"; }
+for signal in TERM HUP; do FAKE_CURL=slow interrupt $signal "it downloads"; stopped_once screen; done
 german; FAKE_DNF=interrupted in_terminal "Ctrl+C while dnf asks"; ends_with 130
-grep -F "Du hast abgebrochen. Nichts wurde geändert." screen >/dev/null || fail "it does not say how things stand"
+stopped_once screen
+FAKE_DNF=slow-answer interrupt Ctrl+C "dnf is asked for its reason"
+stopped_once screen
+FAKE_DNF=kwin-only-INT in_terminal "Ctrl+C while dnf installs"; ends_with 130
+! grep -F "geändert" screen || fail "it says that nothing changed"
+grep -F "Ein Teil der Pakete ist schon neu." screen >/dev/null || fail "it does not say how things stand"
+for signal in INT TERM HUP; do
+	have "$old"
+	FAKE_DNF=ok-$signal in_terminal "$signal while dnf finishes"; ends_with 0
+	grep -Fx "■ fertig  rekta ist auf dem Stand vom 24. Dezember." screen >/dev/null || fail "no result"
+done
+
+# --- the terminal closes while dnf installs: the sentences cannot be written any more, the result still comes
+have "$old"
+begin "the terminal is gone after dnf"
+mkfifo closing
+cat closing >err &
+echo $! >reader.pid
+status=0
+# without SIGPIPE a write to the lost reader fails like one to a closed terminal
+(trap '' PIPE; FAKE_DNF=ok-gone exec timeout 40 "$shell" bin/rekta-update --yes </dev/null >out 2>closing) || status=$?
+in_time; ends_with 0
+grep -x "result=installed" out >/dev/null || fail "no result"
+
+# --- a signal to the whole group ends in one sentence and one result, also when the release's own script runs
+one_result() {
+	ends_with 130
+	says err <<'WANT'
+Für dich gibt es eine neue rekta: Fassung vom 24. Dezember.
+wartet  Du hast abgebrochen. Nichts wurde geändert.
+Wenn du weitermachen willst:
+  rekta-update
+WANT
+	says out <<WANT
+installed=$old
+available=$new
+result=stopped
+WANT
+}
+cp bin/rekta-update release/
+(cd release && sha256sum -- *.rpm rekta-update >SHA256SUMS)
+publish "$english_notes$german_notes"
+have "$old"
+for signal in TERM HUP; do
+	FAKE_CURL=slow signal_group "$signal to the group" "$signal" --yes; one_result
+	FAKE_OWNED=1 FAKE_CURL=slow signal_group "$signal to the group after the renewal" "$signal" --yes; one_result
+	[ "$(grep -c 'output [^ ]*/rekta-update ' curl.log)" -eq 1 ] || fail "the release's script was not fetched once"
+done
+FAKE_OWNED=1 FAKE_CURL=slow signal_group "TERM to the group with --json" TERM --yes --json; ends_with 130
+[ "$(jq -r .result out)" = stopped ] || fail "not one object"
+rm release/rekta-update; make_release; publish "$english_notes$german_notes"
 
 # --- without a terminal: values on standard output, finished lines on standard error
 have "$old"
@@ -488,16 +661,45 @@ grep '^{' screen | jq -e '.result == "available"' >/dev/null || fail "no object"
 in_pipe "nobody there to answer"; ends_with 2
 from_line "wartet" err
 says tail_of <<'WANT'
-wartet  Hier kann niemand dnf antworten. Nichts wurde geändert.
+wartet  dnf braucht eine Antwort, aber hier ist kein Terminal. Nichts wurde
+        geändert.
 Mit --yes stimmst du vorher zu:
   rekta-update --yes
 WANT
 grep -x "result=unanswered" out >/dev/null || fail "the result is wrong"
 no_package_was_fetched; dnf_was_not_called
 english; in_pipe "nobody there to answer"; ends_with 2
-grep -F "Nobody is here to answer dnf. Nothing was changed." err >/dev/null || fail "it does not say why"
+grep -F "dnf needs an answer, but there is no terminal here." err >/dev/null || fail "it does not say why"
+
+# --- --yes: sudo asks only in a terminal, and without one it never waits for a password
+have "$old"
+german; in_terminal "--yes in a terminal" --yes; ends_with 0
+grep -Fx "  Dann übernimmt dnf. Es fragt nur nach deinem Passwort, denn mit --yes hast du" screen >/dev/null || fail "the plan"
+! grep -e "^-n" sudo.log || fail "sudo may not ask"
+have "$old"
+FAKE_SUDO=locked in_pipe "--yes, no terminal and a password is needed" --yes; ends_with 2
+from_line "^sudo:" err
+says tail_of <<'WANT'
+sudo: a password is required
+
+wartet  sudo braucht dein Passwort, aber hier ist kein Terminal. Nichts wurde
+        geändert.
+Starte es in einem Terminal:
+  rekta-update
+WANT
+grep -x "result=unanswered" out >/dev/null || fail "the result is wrong"
+! grep -v -e "^-n" sudo.log || fail "sudo may wait for a password"
+english; FAKE_SUDO=locked in_pipe "--yes, no terminal and a password is needed" --yes; ends_with 2
+grep -F "sudo needs your password, but there is no terminal here." err >/dev/null || fail "it does not say why"
+
+# --- root needs no sudo and hears of no password
+german; FAKE_UID=0 in_terminal "as root"; ends_with 0
+[ ! -s sudo.log ] || fail "sudo was called"
+! grep -F "Passwort" screen || fail "it speaks of a password"
+grep -Fx "  Dann übernimmt dnf." screen >/dev/null || fail "the plan"
 
 # --- --check says what there is and fetches no package
+have "$old"
 german; in_terminal "--check" --check; ends_with 100
 [ "$(tail -n 2 screen)" = "So holst du sie:
   rekta-update" ] || fail "the last lines"
@@ -511,8 +713,15 @@ rm state/rekta-shell-fonts
 in_terminal "a package is missing" --check; ends_with 100
 [ "$(sed -n 1p screen)" = "Zu deiner rekta vom 24. Dezember kommt noch: rekta-shell-fonts." ] || fail "the first line"
 have "$new"
+in_terminal "--check with --force" --check --force; ends_with 100
+says screen <<'WANT'
+Deine rekta vom 24. Dezember ist aktuell. Mit --force kommt sie noch einmal.
+
+So holst du sie:
+  rekta-update --force
+WANT
 in_terminal "again with --force" --force; ends_with 0
-[ "$(sed -n 1p screen)" = "Ich installiere deine rekta vom 24. Dezember noch einmal." ] || fail "the first line"
+[ "$(sed -n 1p screen)" = "Deine rekta vom 24. Dezember ist aktuell. Mit --force kommt sie noch einmal." ] || fail "the first line"
 have "0.1.5^20261224.1034git307e07b-1.qt612.kwin6.8.3.fc45"
 in_terminal "built again" --check; ends_with 100
 [ "$(sed -n 1p screen)" = "Deine rekta vom 24. Dezember wurde für KWin 6.8.4 neu gebaut." ] || fail "the first line"
@@ -520,13 +729,29 @@ have "0.1.5^20261224.0800git082e33a-1.qt612.kwin6.8.4.fc45"
 in_terminal "two versions of one day" --check
 [ "$(sed -n 1,2p screen)" = "Für dich gibt es eine neue rekta: Fassung vom 24. Dezember, 10:34 UTC.
 Du hast die vom 24. Dezember, 08:00 UTC." ] || fail "the first lines"
-have "0.1.5^20251224.0800git082e33a-1.qt612.kwin6.8.4.fc45"
-english; in_terminal "versions of two years" --check
-[ "$(sed -n 1,2p screen)" = "There is a new rekta for you: the version of 24 December 2026.
-You have the one of 24 December 2025." ] || fail "the first lines"
+english
 have 0.1.4-1.fc45
 in_terminal "a version without a date" --check
-[ "$(sed -n 2p screen)" = "You have the one numbered 0.1.4." ] || fail "the second line"
+[ "$(sed -n 2p screen)" = "You have version 0.1.4." ] || fail "the second line"
+
+# --- a package somebody removed stays away, and an update leaves it out; a first install takes it, but never the tiling
+have "$new"; rm state/rekta-shell-plymouth
+in_terminal "without the boot splash" --check; ends_with 0
+have "$old"; rm state/rekta-shell-plymouth
+in_terminal "an update without the boot splash"; ends_with 0
+! grep -E "plymouth|krohnkite" curl.log dnf.log screen || fail "a removed package came back"
+[ -s state/rekta-shell-fonts ] || fail "a required package is missing"
+have none; in_terminal "the packages of a first install"
+grep plymouth dnf.log >/dev/null || fail "the boot splash is missing"
+! grep krohnkite dnf.log || fail "tiling was switched on"
+
+# --- a dnf that was broken off left two versions: the update goes on, whichever rpm names first
+for both in "$old $new" "$new $old"; do
+	have "$old"
+	printf '%s\n' "${both% *}" "${both#* }" >state/rekta-shell
+	in_pipe "two versions installed" --check; ends_with 100
+	grep -Fx "installed=$old" out >/dev/null || fail "the installed version is wrong"
+done
 
 # --- how it looks: 50 columns, --plain, NO_COLOR, a dumb terminal, no UTF-8
 have "$old"
@@ -555,7 +780,7 @@ have "$old"
 publish "$english_notes
 ## Before you update on Fedora
 - Turn the other source
-  off first
+  off first (#12) (#345)
 - Second
 
 ## Shell
@@ -565,10 +790,42 @@ german; in_terminal "notes without a German paragraph" --check
 grep -F "The Start rises in waves" screen >/dev/null || fail "the English paragraph is missing"
 grep -Fx "  - Turn the other source off first" screen >/dev/null || fail "the hint is missing"
 ! grep -F "Not shown" screen || fail "a section too many"
-publish "$(printf 'title\n\nA\033[31mred\033]0;t\007 \302\2332Jline "quoted" back\\slash\n')"
+publish "$english_notes$german_notes
+- Schalte zuerst die andere
+  Quelle ab (#12)
+
+## Before you update on Fedora
+- Turn the other source off first
+"
+in_terminal "the hint in German" --check
+from_line "^Neu darin" screen
+says tail_of <<'WANT'
+Neu darin
+  Der Start steigt in Wellen auf, alles bewegt sich im Takt deines Bildschirms,
+  rekta hat eigene Klänge, Meta+V holt Kopiertes zurück, und deine Fenster
+  können kacheln.
+  Mehr: github.com/DerDaehne/rekta-shell/releases
+
+Vor dem Update
+  - Schalte zuerst die andere Quelle ab
+
+So holst du sie:
+  rekta-update
+WANT
+english; in_terminal "the hint in English" --check
+grep -Fx "  - Turn the other source off first" screen >/dev/null || fail "the hint is missing"
+publish "$(printf 'title\n\nA\033[31mred\033]0;t\007 \302\2332J@1@2line "quoted" back\\slash\n')"
+# bytes that jq would repair, and that make a control character once the one between them is gone
+LC_ALL=C sed "s/@1/$(printf '\302\002\2333J')/;s/@2/$(printf '\302\302\233\2334J')/" api.json >raw.json
+mv raw.json api.json
 english; in_terminal "notes with control characters" --check --plain
 ! LC_ALL=C grep "$(printf '[\001-\010\013\014\016-\037\177\302]')" raw || fail "a control character"
 grep -F '"quoted" back\slash' screen >/dev/null || fail "the text is damaged"
+
+# --- a tag that is no version, in a release without packages
+printf '[{"tag_name": "nightly\033 x", "assets": [], "body": null}]' >api.json
+in_pipe "a tag that is no version" --yes; ends_with 1
+grep -Fx "failed  I can't find any packages for Fedora in version nightly x. Nothing was" err >/dev/null || fail "the release is not named"
 
 # --- a wrong call
 in_pipe "an unknown option" --frobnicate; ends_with 2

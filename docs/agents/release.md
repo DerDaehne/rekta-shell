@@ -29,7 +29,7 @@
   carries the next Qt, and Quickshell needs exactly the private-API symbols of the Qt it was built against. A Fedora
   Qt minor that comes after a release is not met by it: `rekta-update` then changes nothing
   until the release's RPMs are rebuilt against that Qt. Whether `dnf upgrade` holds Qt back until then is untried.
-- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` (`-tiling-krohnkite` only with `--tiling` or when installed) and `quickshell` RPM of
+- `rekta-update` picks, by `rpm -E %fedora` and the architecture, every binary `rekta-shell*` and `quickshell` RPM of
   the newest release built for this Fedora (no fixed list; debuginfo, debugsource and SRPMs never), checks each against
   `SHA256SUMS` and installs them in one `dnf --refresh` call: dnf's solver alone decides on KWin, Qt and Plasma, the
   script has no checks of its own for them and only explains a refusal afterwards (KWin is named only when the numbers say so); `allow_downgrade=False` keeps dnf from downgrading them. The installed script first
@@ -37,8 +37,13 @@
   anywhere else, a checkout's too, runs as it is and never hands over. For a Fedora the release has no RPMs for
   it says which it has, in one sentence, exit 1, before any RPM is downloaded. `rekta-update-checks-before-dnf`
   proves this with stubs (44, 45, 43, an invented sub-package, an older Quickshell, a system without Qt, a refusal by dnf).
+- The packages rekta-shell does not require stand in `optional` in `rekta-update`; `rekta-update-checks-before-dnf` holds that list
+  against the spec. Once rekta-shell is installed, an optional package is only updated where it is installed, so one that somebody
+  removed stays away and never makes `--check` answer 100. A first install takes them all but `-tiling-krohnkite` (only with
+  `--tiling`). A package that is new in a later version arrives with the update when rekta-shell requires it; a new optional one
+  goes into `optional`, and only first installs and those who install it themselves get it.
 - What is due, `rekta-update` reads from the RPMs' file names alone, so nothing is downloaded when all is current; a file name
-  has a dot for every special character (`ci-safe-names.sh`), and installed versions are compared in that spelling.
+  has a dot for every special character (`ci-safe-names.sh`), and installed versions are compared in that spelling. A version with `~` or an epoch would compare wrongly there; ours have neither.
 - `rekta-update` speaks German on a German system, otherwise English: every sentence stands once in `words_de` and once in
   `words_en`, with the same keys. In a terminal the sentences go to standard output; in a pipe, a file and with `--json`
   standard output holds only `installed`, `available` and `result` (names and values are an interface, listed in `--help`) and
@@ -63,7 +68,8 @@
   without `<base>`, a new base `x.y.z` with it, which must be above the current one), commits, scans and
   tags with the notes as message (format in the script's header); it never pushes, it prints the two pushes. The notes need a
   short paragraph below the title and a German one under `## Auf Deutsch`: `rekta-update` shows it as what is new (the English
-  one where the German is missing, as in older releases), and in full the points under `## Before you update on Fedora`.
+  one where the German is missing, as in older releases), and in full the points under `## Before you update on Fedora`, in German
+  those below the paragraph of `## Auf Deutsch`.
   Stable releases (`1.0.0` and later) are set by the maintainer only.
 - The `copr` job of `rpm.yml` is a second channel next to the GitHub release: after `release` on a `v*` tag,
   `packaging/fedora/ci-copr.sh build rpms <chroot>...` (CI only, not delivered) uploads the newest SRPM of Quickshell and then of

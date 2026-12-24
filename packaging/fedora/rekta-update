@@ -21,7 +21,7 @@ words_de() {
 	failed) echo "fehlgeschlagen" ;;
 	done) echo "fertig" ;;
 	month) set -- "$2" Januar Februar März April Mai Juni Juli August September Oktober November Dezember && shift "$1" && echo "$1" ;;
-	dated) echo "vom $2. $3${4:+ $4}${5:+, $5 UTC}" ;;
+	dated) echo "vom $2. $3${4:+, $4 UTC}" ;;
 	numbered) echo "$2" ;;
 	packages) if [ "$2" = 1 ]; then echo "1 Paket"; else echo "$2 Pakete"; fi ;;
 	amount) echo "$2 von $3 MB" ;;
@@ -35,14 +35,13 @@ words_de() {
 	you_have) echo "Du hast die $2." ;;
 	built_again) echo "Deine rekta $2 wurde${3:+ für KWin $3} neu gebaut." ;;
 	more_packages) echo "Zu deiner rekta $2 kommt noch: $3." ;;
-	same_again) echo "Ich installiere deine rekta $2 noch einmal." ;;
+	same_again) echo "Deine rekta $2 ist aktuell. Mit --force kommt sie noch einmal." ;;
 	news) printf '%s\n' "" "Neu darin" "  $2" "  Mehr: $project/releases" ;;
 	before_update) printf '%s\n' "" "Vor dem Update" ;;
 	plan) printf '%s\n' "" "So geht es weiter" "  Ich lade $2, $3 MB, und prüfe sie." ;;
 	plan_ask) echo "  Dann übernimmt dnf. Es fragt nach deinem Passwort und zeigt dir eine Liste. Erst wenn du dort zustimmst, ändert sich etwas." ;;
-	plan_ask_root) echo "  Dann übernimmt dnf und zeigt dir eine Liste. Erst wenn du dort zustimmst, ändert sich etwas." ;;
 	plan_yes) echo "  Dann übernimmt dnf. Es fragt nur nach deinem Passwort, denn mit --yes hast du schon zugestimmt." ;;
-	plan_yes_root) echo "  Dann übernimmt dnf. Mit --yes hast du schon zugestimmt." ;;
+	plan_dnf) echo "  Dann übernimmt dnf." ;;
 	get_it) printf '%s\n' "" "So holst du sie:" "  $2" ;;
 	downloaded) echo "$2 geladen, alle Prüfsummen stimmen." ;;
 	handover) echo "Jetzt übernimmt dnf. Dafür fragt sudo nach deinem Passwort." ;;
@@ -50,23 +49,24 @@ words_de() {
 	installed) echo "rekta ist auf dem Stand $2." ;;
 	restart) printf '%s\n' "" "Gleich übernehmen, deine Fenster bleiben offen:" "  systemctl --user restart rekta-shell" "Die Effekte der Fenster folgen, wenn du dich das nächste Mal anmeldest." ;;
 	log_in) printf '%s\n' "" 'Melde dich ab und wähle beim Anmelden „rekta“.' ;;
-	unchanged) echo "Nichts wurde geändert${2:+, deine rekta $2 läuft weiter}." ;;
-	refused) printf '%s\n' "Diese Fassung passt noch nicht zu deinem Fedora." ${3:+"Sie ist für KWin $3 gebaut, Fedora hat schon $4."} "$2" "" ;;
+	refused) printf '%s\n' "Diese Fassung passt noch nicht zu deinem Fedora." ${3:+"Sie ist für KWin $3 gebaut, Fedora hat schon $4."} "Nichts wurde geändert${2:+, deine rekta $2 läuft weiter}." "" ;;
 	refused_kwin) printf '%s\n' "Jeden Tag wird rekta für das neueste KWin neu gebaut. Versuch es morgen:" "  $2" ;;
-	refused_other) printf '%s\n' "Ändert sich etwas bei Fedora oder rekta, versuch es noch einmal:" "  $2" ;;
+	refused_series) printf '%s\n' "Für KWin $3 braucht es eine neue Fassung von rekta. Sieh in ein paar Tagen wieder nach:" "  $2" ;;
+	refused_other) printf '%s\n' "Versuch es in ein paar Tagen noch einmal:" "  $2" ;;
 	dnf_says) echo "Einzelheiten von dnf" ;;
-	dnf_failed) printf '%s\n' "dnf hat nichts installiert. Was es dazu sagt, steht darüber." "$2 Willst du es noch einmal versuchen:" "  $3" ;;
-	dnf_unfinished) printf '%s\n' "dnf ist nicht fertig geworden. Was es dazu sagt, steht darüber." "Ein Teil der Pakete ist schon neu. So geht es weiter:" "  $2" ;;
+	dnf_failed) printf '%s\n' "Es wurde nichts installiert. Der Grund steht darüber." "${2:+Deine rekta $2 läuft weiter. }Noch einmal:" "  $3" ;;
+	dnf_unfinished) printf '%s\n' "dnf ist nicht fertig geworden. Der Grund steht darüber." "Ein Teil der Pakete ist schon neu. So geht es weiter:" "  $2" ;;
+	no_password) printf '%s\n' "sudo braucht dein Passwort, aber hier ist kein Terminal. Nichts wurde geändert." "Starte es in einem Terminal:" "  $2" ;;
 	unreachable) printf '%s\n' "Ich erreiche github.com nicht." "Nichts wurde geändert. Sieh nach, ob du online bist, dann noch einmal:" "  $2" ;;
-	limit) printf '%s\n' "GitHub nimmt gerade keine Anfragen mehr an. In einer Stunde geht es wieder." "Nichts wurde geändert. Versuch es dann noch einmal:" "  $2" ;;
+	limit) printf '%s\n' "GitHub nimmt gerade keine Anfragen mehr an. Spätestens in einer Stunde geht es wieder." "Nichts wurde geändert. Versuch es dann noch einmal:" "  $2" ;;
 	github_error) printf '%s\n' "GitHub hat mit einem Fehler geantwortet." "Nichts wurde geändert. Versuch es später noch einmal:" "  $2" ;;
 	no_room) printf '%s\n' "Ich kann das Geladene nicht speichern." "Nichts wurde geändert. Sieh nach, ob in ${TMPDIR:-/tmp} noch Platz ist, dann noch einmal:" "  $2" ;;
 	details) echo "Einzelheiten" ;;
 	wrong_sum) printf '%s\n' "Ein Paket ist nicht so angekommen, wie es veröffentlicht wurde." "Ich habe alles Geladene gelöscht. Nichts wurde geändert." "Meist war nur die Übertragung gestört. Versuch es noch einmal:" "  $2" "Passiert es wieder, installier nichts und melde es:" "  $project/issues" ;;
 	sums) echo "erwartet $2  bekommen $3" ;;
-	no_sum) printf '%s\n' "Zu einem Paket gibt es keine eindeutige Prüfsumme, also installiere ich nichts." "Nichts wurde geändert. Melde es hier:" "  $project/issues" ;;
+	no_sum) printf '%s\n' "Zu einem Paket gibt es keine eindeutige Prüfsumme, also installiere ich nichts." "Nichts wurde geändert. Versuch es in ein paar Minuten noch einmal:" "  $2" "Passiert es wieder, melde es:" "  $project/issues" ;;
 	stopped) printf '%s\n' "Du hast abgebrochen. Nichts wurde geändert." "Wenn du weitermachen willst:" "  $2" ;;
-	unanswered) printf '%s\n' "Hier kann niemand dnf antworten. Nichts wurde geändert." "Mit --yes stimmst du vorher zu:" "  $2 --yes" ;;
+	unanswered) printf '%s\n' "dnf braucht eine Antwort, aber hier ist kein Terminal. Nichts wurde geändert." "Mit --yes stimmst du vorher zu:" "  $2 --yes" ;;
 	tool_missing) printf '%s\n' "Mir fehlt das Programm $2. Nichts wurde geändert." ;;
 	not_fedora) echo "Das hier ist kein Fedora, und ich installiere nur Pakete für Fedora. Nichts wurde geändert." ;;
 	no_release) printf '%s\n' "Ich finde gerade keine Fassung von rekta. Nichts wurde geändert. Sieh selbst nach:" "  $project/releases" ;;
@@ -74,7 +74,7 @@ words_de() {
 	other_arch) echo "Die Fassung $2 gibt es für dein Fedora $3 nicht auf $4. Nichts wurde geändert." ;;
 	other_fedora) echo "Die Fassung $2 gibt es für Fedora $(echo "$4" | sed 's/ \([0-9]*\)$/ und \1/;s/\([0-9]\) \([0-9]\)/\1, \2/g'), nicht für dein Fedora $3. Nichts wurde geändert." ;;
 	wrong_api) echo "REKTA_UPDATE_API nimmt nur Adressen mit https:// und file://." ;;
-	unknown_option) printf '%s\n' "Die Option $2 kenne ich nicht. Diese gibt es:" "  rekta-update --help" ;;
+	unknown_option) printf '%s\n' "Die Option $2 kenne ich nicht. Alle Optionen zeigt dir:" "  rekta-update --help" ;;
 	esac
 }
 
@@ -85,60 +85,60 @@ words_en() {
 	failed) echo "failed" ;;
 	done) echo "done" ;;
 	month) set -- "$2" January February March April May June July August September October November December && shift "$1" && echo "$1" ;;
-	dated) echo "of $2 $3${4:+ $4}${5:+, $5 UTC}" ;;
-	numbered) echo "numbered $2" ;;
+	dated) echo "the version from $2 $3${4:+, $4 UTC}" ;;
+	numbered) echo "version $2" ;;
 	packages) if [ "$2" = 1 ]; then echo "1 package"; else echo "$2 packages"; fi ;;
 	amount) echo "$2 of $3 MB" ;;
 	asking) echo "I'm asking GitHub." ;;
 	renewing) echo "I'm getting the new rekta-update first." ;;
-	current) echo "rekta is up to date: the version $2." ;;
-	newer) echo "Your $2 $3 is newer than the version $4. Nothing was changed." ;;
+	current) echo "rekta is up to date: $2." ;;
+	newer) echo "Your $2 $3 is newer than $4. Nothing was changed." ;;
 	kept) echo "Your quickshell $2 is newer than the one in this version. I'll leave it as it is." ;;
-	new_install) echo "There is a rekta for you: the version $2." ;;
-	new_version) echo "There is a new rekta for you: the version $2." ;;
-	you_have) echo "You have the one $2." ;;
-	built_again) echo "Your rekta $2 was built again${3:+ for KWin $3}." ;;
-	more_packages) echo "Your rekta $2 gets one more thing: $3." ;;
-	same_again) echo "I'll install your rekta $2 again." ;;
+	new_install) echo "There is a rekta for you: $2." ;;
+	new_version) echo "There is a new rekta for you: $2." ;;
+	you_have) echo "You have $(echo "$2" | sed 's/^the version/the one/')." ;;
+	built_again) echo "Your rekta ${2#the version } was built again${3:+ for KWin $3}." ;;
+	more_packages) echo "Your rekta ${2#the version } gets one more thing: $3." ;;
+	same_again) echo "Your rekta ${2#the version } is up to date. With --force it is installed again." ;;
 	news) printf '%s\n' "" "What's new" "  $2" "  More: $project/releases" ;;
 	before_update) printf '%s\n' "" "Before you update" ;;
 	plan) printf '%s\n' "" "What happens next" "  I'll download $2, $3 MB, and check them." ;;
 	plan_ask) echo "  Then dnf takes over. It asks for your password and shows you a list. Nothing changes until you agree there." ;;
-	plan_ask_root) echo "  Then dnf takes over and shows you a list. Nothing changes until you agree there." ;;
 	plan_yes) echo "  Then dnf takes over. It only asks for your password, as --yes has already agreed for you." ;;
-	plan_yes_root) echo "  Then dnf takes over. With --yes you have already agreed." ;;
+	plan_dnf) echo "  Then dnf takes over." ;;
 	get_it) printf '%s\n' "" "To get it:" "  $2" ;;
-	downloaded) echo "$2 downloaded, every checksum is right." ;;
+	downloaded) echo "$2 downloaded, all checksums match." ;;
 	handover) echo "Now dnf takes over. For that, sudo asks for your password." ;;
 	handover_short) echo "Now dnf takes over." ;;
-	installed) echo "rekta is at the version $2." ;;
+	installed) echo "rekta is now $2." ;;
 	restart) printf '%s\n' "" "Use it right away, your windows stay open:" "  systemctl --user restart rekta-shell" "The window effects follow the next time you log in." ;;
 	log_in) printf '%s\n' "" 'Log out and pick "rekta" when you log in.' ;;
-	unchanged) echo "Nothing was changed${2:+, your rekta $2 keeps running}." ;;
-	refused) printf '%s\n' "This version doesn't fit your Fedora yet." ${3:+"It was built for KWin $3, Fedora already has $4."} "$2" "" ;;
+	refused) printf '%s\n' "This version doesn't fit your Fedora yet." ${3:+"It was built for KWin $3, Fedora already has $4."} "Nothing was changed${2:+, your rekta ${2#the version } keeps running}." "" ;;
 	refused_kwin) printf '%s\n' "rekta is built again for the newest KWin every day. Try again tomorrow:" "  $2" ;;
-	refused_other) printf '%s\n' "Once something changes in Fedora or rekta, try again:" "  $2" ;;
+	refused_series) printf '%s\n' "KWin $3 needs a new version of rekta. Check again in a few days:" "  $2" ;;
+	refused_other) printf '%s\n' "Try again in a few days:" "  $2" ;;
 	dnf_says) echo "What dnf says" ;;
-	dnf_failed) printf '%s\n' "dnf installed nothing. What it says about that stands above." "$2 To try again:" "  $3" ;;
-	dnf_unfinished) printf '%s\n' "dnf didn't finish. What it says about that stands above." "Some of the packages are new already. To go on:" "  $2" ;;
+	dnf_failed) printf '%s\n' "Nothing was installed. The reason is above." "${2:+Your rekta ${2#the version } keeps running. }To try again:" "  $3" ;;
+	dnf_unfinished) printf '%s\n' "dnf didn't finish. The reason is above." "Some of the packages are new already. To go on:" "  $2" ;;
+	no_password) printf '%s\n' "sudo needs your password, but there is no terminal here. Nothing was changed." "Run it in a terminal:" "  $2" ;;
 	unreachable) printf '%s\n' "I can't reach github.com." "Nothing was changed. Check that you're online, then try again:" "  $2" ;;
-	limit) printf '%s\n' "GitHub isn't taking any more requests right now. It works again in an hour." "Nothing was changed. Try again then:" "  $2" ;;
+	limit) printf '%s\n' "GitHub isn't taking any more requests right now. It works again within an hour." "Nothing was changed. Try again then:" "  $2" ;;
 	github_error) printf '%s\n' "GitHub answered with an error." "Nothing was changed. Try again later:" "  $2" ;;
 	no_room) printf '%s\n' "I can't save what I download." "Nothing was changed. Check that there is room in ${TMPDIR:-/tmp}, then try again:" "  $2" ;;
 	details) echo "Details" ;;
-	wrong_sum) printf '%s\n' "A package didn't arrive the way it was published." "I deleted everything I downloaded. Nothing was changed." "Usually only the transfer was disturbed. Try again:" "  $2" "If it happens again, install nothing and report it:" "  $project/issues" ;;
+	wrong_sum) printf '%s\n' "A package didn't arrive the way it was published." "I deleted everything I downloaded. Nothing was changed." "Usually it was just a bad connection. Try again:" "  $2" "If it happens again, install nothing and report it:" "  $project/issues" ;;
 	sums) echo "expected $2  got $3" ;;
-	no_sum) printf '%s\n' "One package doesn't have exactly one checksum, so I'll install nothing." "Nothing was changed. Report it here:" "  $project/issues" ;;
+	no_sum) printf '%s\n' "One package doesn't have exactly one checksum, so I'll install nothing." "Nothing was changed. Try again in a few minutes:" "  $2" "If it happens again, report it:" "  $project/issues" ;;
 	stopped) printf '%s\n' "You stopped it. Nothing was changed." "To go on:" "  $2" ;;
-	unanswered) printf '%s\n' "Nobody is here to answer dnf. Nothing was changed." "With --yes you agree in advance:" "  $2 --yes" ;;
+	unanswered) printf '%s\n' "dnf needs an answer, but there is no terminal here. Nothing was changed." "With --yes you agree in advance:" "  $2 --yes" ;;
 	tool_missing) printf '%s\n' "I need the program $2 and can't find it. Nothing was changed." ;;
 	not_fedora) echo "This isn't Fedora, and I only install packages for Fedora. Nothing was changed." ;;
 	no_release) printf '%s\n' "I can't find a version of rekta right now. Nothing was changed. See for yourself:" "  $project/releases" ;;
-	no_packages) echo "The version $2 has no packages for Fedora. Nothing was changed." ;;
-	other_arch) echo "The version $2 isn't there for your Fedora $3 on $4. Nothing was changed." ;;
-	other_fedora) echo "The version $2 is there for Fedora $(echo "$4" | sed 's/ \([0-9]*\)$/ and \1/;s/\([0-9]\) \([0-9]\)/\1, \2/g'), not for your Fedora $3. Nothing was changed." ;;
+	no_packages) echo "I can't find any packages for Fedora in $2. Nothing was changed." ;;
+	other_arch) echo "I can't find $2 for your Fedora $3 on $4. Nothing was changed." ;;
+	other_fedora) echo "I can only find $2 for Fedora $(echo "$4" | sed 's/ \([0-9]*\)$/ and \1/;s/\([0-9]\) \([0-9]\)/\1, \2/g'), not for your Fedora $3. Nothing was changed." ;;
 	wrong_api) echo "REKTA_UPDATE_API accepts only https:// and file:// URLs." ;;
-	unknown_option) printf '%s\n' "I don't know the option $2. These exist:" "  rekta-update --help" ;;
+	unknown_option) printf '%s\n' "I don't know the option $2. To see all options:" "  rekta-update --help" ;;
 	esac
 }
 
@@ -146,6 +146,7 @@ usage_de() {
 	cat <<'HELP'
 Aufruf: rekta-update [--check] [--tiling] [--force] [--yes] [--plain] [--json]
 Holt rekta-shell und alles, was dazugehört, in der neuesten Fassung für dein Fedora.
+rekta-shell-plymouth, das Bild beim Hochfahren, kommt beim ersten Mal mit. Entfernst du es, bleibt es weg.
   --check   sagt nur, ob es etwas Neues gibt, lädt kein Paket und ändert nichts
   --tiling  nimmt rekta-shell-tiling-krohnkite dazu, das in rekta die Fenster kachelt; danach kommt es bei jedem Update mit
   --force   installiert die Fassung noch einmal, auch wenn du sie schon hast
@@ -155,7 +156,7 @@ Holt rekta-shell und alles, was dazugehört, in der neuesten Fassung für dein F
 In einer Pipe oder Datei stehen auf der Standardausgabe nur diese Zeilen, mit --json dieselben Namen in einem Objekt:
   installed=<Fassung>  available=<Fassung>
   result=current|newer|available|installed|refused|unanswered|stopped|failed
-Ende mit 0: aktuell oder installiert, 1: hat nicht geklappt, 2: falscher Aufruf oder niemand da, der dnf antwortet,
+Ende mit 0: aktuell oder installiert, 1: hat nicht geklappt, 2: falscher Aufruf oder kein Terminal für eine Antwort,
 100: mit --check, es gibt etwas Neues, 130: abgebrochen.
 REKTA_UPDATE_API ist nur für Tests.
 HELP
@@ -165,6 +166,7 @@ usage_en() {
 	cat <<'HELP'
 Usage: rekta-update [--check] [--tiling] [--force] [--yes] [--plain] [--json]
 Gets the newest version of rekta-shell, and of everything that belongs to it, for your Fedora.
+rekta-shell-plymouth, the picture while booting, comes with a first install. Once you remove it, it stays away.
   --check   only says whether there is something new, downloads no package and changes nothing
   --tiling  adds rekta-shell-tiling-krohnkite, which tiles the windows in rekta; from then on every update brings it along
   --force   installs the version again even when you have it
@@ -174,7 +176,7 @@ Gets the newest version of rekta-shell, and of everything that belongs to it, fo
 In a pipe or a file, standard output holds only these lines, and with --json the same names in one object:
   installed=<version>  available=<version>
   result=current|newer|available|installed|refused|unanswered|stopped|failed
-Ends with 0: up to date or installed, 1: it did not work, 2: a wrong call or nobody there to answer dnf,
+Ends with 0: up to date or installed, 1: it did not work, 2: a wrong call or no terminal for an answer,
 100: with --check, there is something new, 130: stopped.
 REKTA_UPDATE_API is for tests only.
 HELP
@@ -187,7 +189,10 @@ usage() { if [ "$language" = de ]; then usage_de; else usage_en; fi; }
 # German for a German system, but only where its letters can be shown.
 choose_language() {
 	charset=${LC_ALL:-${LC_CTYPE:-${LANG:-}}}
-	case $charset in *[Uu][Tt][Ff]8* | *[Uu][Tt][Ff]-8*) utf8=1 ;; *) utf8= ;; esac
+	case $charset in
+	*[Uu][Tt][Ff]8* | *[Uu][Tt][Ff]-8*) utf8=1 full='━' empty='─' dots=… ;;
+	*) utf8='' full='#' empty='-' dots=... ;;
+	esac
 	language=en decimal=.
 	case ${utf8:+${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}} in de | de[_.@]*) language=de decimal=, ;; esac
 }
@@ -247,7 +252,9 @@ choose_mark() {
 }
 
 # Usage: report <active|waiting|failed|done> <key> <values...>
+# Every report but that of the download ends the run, so from there on no signal may add a second one.
 report() {
+	[ "$2" = downloaded ] || trap '' INT TERM HUP
 	choose_mark "$1"
 	shift
 	clear_living_line
@@ -255,7 +262,8 @@ report() {
 }
 
 # Control characters, the 8-bit ones too, must never reach the terminal from a text that somebody else wrote.
-clean() { tr '\t' ' ' | LC_ALL=C sed 's/\xc2[\x80-\x9f]//g' | LC_ALL=C tr -d '\000-\010\013-\037\177'; }
+# The 8-bit ones go last and again and again, since removing a character can join two others to one.
+clean() { tr '\t' ' ' | LC_ALL=C tr -d '\000-\010\013-\037\177' | LC_ALL=C sed ':a;s/\xc2[\x80-\x9f]//g;ta'; }
 
 # Usage: details <key of the heading>, the foreign text on standard input
 details() {
@@ -266,6 +274,7 @@ details() {
 
 # Ends the run and tells a program its result.
 finish() { # <result> <exit status>
+	trap '' INT TERM HUP
 	if [ -n "$machine" ]; then print_result "$1"; fi
 	exit "$2"
 }
@@ -285,15 +294,14 @@ json_text() { if [ -n "$1" ]; then printf '"%s"' "$1"; else printf null; fi; }
 # ---- versions
 
 # Empty for a package that is not installed: rpm then answers with a sentence on stdout, which must not pass for a version.
+# A dnf that was broken off can leave two versions installed. The older one counts, so that the update stays due.
 installed_version() {
 	rpm -q "$1" >/dev/null 2>&1 || return 0
-	rpm -q --qf '%{version}-%{release}' "$1"
+	rpm -q --qf '%{version}-%{release}\n' "$1" | sort -V | head -n 1
 }
 
 # Prints 1, 0 or -1: the first version is newer than, the same as or older than the second.
-compare_versions() {
-	rpm --eval "%{lua: print(rpm.vercmp('$1', '$2'))}"
-}
+compare_versions() { rpm --eval "%{lua: print(rpm.vercmp('$1', '$2'))}"; }
 
 package_of() { printf '%s\n' "${1%%-[0-9]*}"; }
 
@@ -336,13 +344,12 @@ date_in_version() {
 	printf '%s\n' "$1" | sed -n 's/.*[.^]\(20[0-9][0-9]\)\([0-9][0-9]\)\([0-9][0-9]\)\.\([0-9][0-9]\)\([0-9][0-9]\)git.*/\1 \2 \3 \4:\5/p'
 }
 
-# Two versions of one day need their time to be told apart, those of two years the year.
+# Two versions of one day need their time to be told apart.
 choose_date_detail() { # <version> <version>
-	detail=
 	first=$(date_in_version "$1")
 	second=$(date_in_version "$2")
-	[ -n "$first" ] && [ -n "$second" ] && [ "$first" != "$second" ] || return 0
-	if [ "${first%% *}" != "${second%% *}" ]; then detail="year"; elif [ "${first% *}" = "${second% *}" ]; then detail="time"; fi
+	same_day=
+	[ "${first% *}" != "${second% *}" ] || [ "$first" = "$second" ] || same_day=1
 }
 
 # What a person calls a version: its day, or its number when it has none.
@@ -351,9 +358,7 @@ name_version() {
 	# shellcheck disable=SC2046 # four words
 	set -- $(date_in_version "$1")
 	if [ $# -ne 4 ]; then words numbered "$number"; return; fi
-	year='' time=''
-	case $detail in year) year=$1 ;; time) time=$4 ;; esac
-	words dated "${3#0}" "$(words month "${2#0}")" "$year" "$time"
+	words dated "${3#0}" "$(words month "${2#0}")" "${same_day:+$4}"
 }
 
 # ---- the release
@@ -362,9 +367,7 @@ asset_urls() {
 	printf '%s\n' "$release" | grep -oE '"browser_download_url": *"[^"]*"' | sed 's/.*"\(.*\)"$/\1/'
 }
 
-asset_names() {
-	asset_urls | sed 's|.*/||'
-}
+asset_names() { asset_urls | sed 's|.*/||'; }
 
 # The download URL of the newest release's file of that name.
 asset_url() {
@@ -382,43 +385,34 @@ bytes_of() {
 
 megabytes() { LC_ALL=C awk -v bytes="$1" 'BEGIN { printf "%.1f", bytes / 1000000 }' | tr . "$decimal"; }
 
-# The release's text out of the JSON. ponytail: \u escapes are left out; GitHub sends letters as they are.
+# The release's text out of the JSON, without the numbers of tickets. ponytail: \u escapes are left out; GitHub sends letters as
+# they are. An escaped backslash waits as \x01, which JSON never holds, until the other escapes are gone.
 notes() {
-	printf '%s\n' "$release" | grep -oE '"body": *"([^"\\]|\\.)*"' | head -n 1 | sed 's/^"body": *"//;s/"$//' | LC_ALL=C awk '
-		{
-			text = ""
-			for (i = 1; i <= length($0); i++) {
-				c = substr($0, i, 1)
-				if (c == "\\") {
-					c = substr($0, ++i, 1)
-					if (c == "u") i += 4
-					c = c == "n" ? "\n" : c == "t" ? " " : c ~ /[urbf]/ ? "" : c
-				}
-				text = text c
-			}
-			print text
-		}' | clean
+	printf '%s\n' "$release" | LC_ALL=C grep -aoE '"body": *"([^"\\]|\\.)*"' | head -n 1 | LC_ALL=C sed '
+		s/^"body": *"//;s/"$//
+		s/\\\\/\x01/g;s/\\n/\n/g;s/\\t/ /g;s/\\u....//g;s/\\[rbf]//g;s/\\//g;s/\x01/\\/g
+		s/ *(#[0-9]*)//g' | clean
 }
 
 section() { notes | awk -v heading="## $1" '$0 == heading { on = 1; next } /^## / { on = 0 } on'; }
 
 first_paragraph() { awk 'NF { text = text (text == "" ? "" : " ") $0; next } text != "" { exit } END { print text }'; }
 
-# What is new in a few sentences: the paragraph in the person's language, else the English one below the title.
-summary() {
-	paragraph=
-	[ "$language" != de ] || paragraph=$(section "Auf Deutsch" | first_paragraph)
-	[ -n "$paragraph" ] || paragraph=$(notes | sed 1d | sed '/^## /,$d' | first_paragraph)
-	printf '%s\n' "$paragraph"
-}
-
-# One line for each point of the release's hint for Fedora.
-hints() {
-	section "Before you update on Fedora" | awk '
+# One line for each point; what is no point is left out.
+points() {
+	awk '
 		/^- / { if (point != "") print point; point = $0; next }
-		NF { sub(/^ */, ""); point = point (point == "" ? "" : " ") $0 }
+		NF && point != "" { sub(/^ */, ""); point = point " " $0 }
 		END { if (point != "") print point }'
 }
+
+# What the filter given finds in the German part of the notes, for a person who reads German; fails when that is nothing.
+in_german() { [ "$language" = de ] && section "Auf Deutsch" | "$1" | grep .; }
+
+# What is new in a few sentences, in English the paragraph below the title.
+summary() { in_german first_paragraph || notes | sed '1d;/^## /,$d' | first_paragraph; }
+
+hints() { in_german points || section "Before you update on Fedora" | points; }
 
 # One Fedora version per line: those the release has a rekta-shell RPM for.
 built_fedoras() {
@@ -431,21 +425,36 @@ select_names() {
 		grep -vE -- '-debug(info|source)-[0-9]' | sort || true
 }
 
-# Leaves out rekta-shell-tiling-krohnkite, whose installation switches tiling on, unless it is asked for or installed.
-without_unasked_tiling() {
-	if [ -n "$tiling" ] || [ -n "$(installed_version rekta-shell-tiling-krohnkite)" ]; then cat; else sed '/^rekta-shell-tiling-krohnkite-/d'; fi
+# The packages rekta-shell does without; the check rekta-update-checks-before-dnf holds this list against the spec.
+optional='rekta-shell-plymouth rekta-shell-tiling-krohnkite'
+
+# An optional package that is not installed was removed or never wanted, so it stays away. A first install takes them all but the
+# tiling one, whose installation switches tiling on.
+is_wanted() { # <optional package>
+	[ -z "$(installed_version "$1")" ] || return 0
+	case $1 in
+	*-krohnkite) [ -n "$tiling" ] ;;
+	*) [ -z "$before" ] ;;
+	esac
+}
+
+without_unwanted() {
+	unwanted=
+	for package in $optional; do is_wanted "$package" || unwanted="$unwanted/^$package-[0-9]/d;"; done
+	sed "$unwanted"
 }
 
 # Sets names to the RPMs to install; stops before any download when the release has none for this system.
 choose_rpms() {
-	names=$(select_names | without_unasked_tiling)
+	names=$(select_names | without_unwanted)
 	shell_rpm=$(printf '%s\n' "$names" | sed -n '/^rekta-shell-[0-9]/{p;q;}')
 	if [ -n "$shell_rpm" ]; then
 		available=$(available_version "$shell_rpm")
 		return
 	fi
-	detail=
-	called=$(name_version "$(release_version)")
+	version=$(release_version)
+	called=$(words numbered "$(printf '%s\n' "$tag" | clean)")
+	[ -z "$version" ] || called=$(name_version "$version")
 	built=$(built_fedoras)
 	if [ -z "$built" ]; then
 		report failed no_packages "$called"
@@ -486,7 +495,7 @@ fetch_and_tell() { # <asking|renewing|amount> <curl's arguments...>
 	while kill -0 "$child" 2>/dev/null; do
 		tell_progress
 		turns=$((turns + 1))
-		sleep 0.2 || :
+		{ sleep 0.2; } 2>/dev/null || : # a shell tells of a sleep that a signal ended
 	done
 	fetched=0
 	wait "$child" || fetched=$?
@@ -511,9 +520,8 @@ progress() {
 
 bar() { # <done> <all>; none where the line would not fit
 	[ -n "$living" ] && [ "$columns" -ge 50 ] || return 0
-	cells=40 full='#' empty='-'
+	cells=40
 	[ "$columns" -ge 60 ] || cells=18
-	[ -z "$utf8" ] || full='━' empty='─'
 	awk -v part="$1" -v all="$2" -v cells="$cells" -v full="$full" -v empty="$empty" 'BEGIN {
 		filled = all > 0 && part < all ? int(cells * part / all + 0.5) : cells
 		printf "  "; for (i = 1; i <= cells; i++) printf "%s", i <= filled ? full : empty }'
@@ -554,11 +562,17 @@ verify_checksums() {
 	for name; do
 		expected=$(checksum_listed "$name")
 		case $expected in
-		'' | *[!0-9a-f]*) report failed no_sum; echo "$name" | details details; finish failed 1 ;;
+		'' | *[!0-9a-f]*) no_checksum "$name" ;;
 		esac
 		got=$(sha256sum "$work/$name" | cut -d' ' -f1)
 		[ "$got" = "$expected" ] || checksum_is_wrong
 	done
+}
+
+no_checksum() { # <file name>
+	report failed no_sum "$again"
+	echo "$1" | details details
+	finish failed 1
 }
 
 checksum_is_wrong() {
@@ -568,11 +582,7 @@ checksum_is_wrong() {
 	finish failed 1
 }
 
-shorten() {
-	dots=...
-	[ -z "$utf8" ] || dots=…
-	printf '%s\n' "$1" | sed "s/^\(....\).*\(..\)\$/\1$dots\2/"
-}
+shorten() { printf '%s\n' "$1" | sed "s/^\(....\).*\(..\)\$/\1$dots\2/"; }
 
 # ---- its own renewal
 
@@ -583,7 +593,7 @@ renewal_is_due() {
 	[ "$(rpm -qf --qf '%{name}' "$0" 2>/dev/null)" = rekta-shell ] || return 1
 	version=$(release_version)
 	[ -n "$version" ] || return 1
-	[ "$(compare_versions "$version" "$(rpm -q --qf '%{version}' rekta-shell)")" = 1 ]
+	[ "$(compare_versions "$version" "${before%-*}")" = 1 ]
 }
 
 # Runs the release's rekta-update in place of this one, with the same arguments, once its checksum is right.
@@ -595,7 +605,7 @@ renew() {
 	download_files renewing rekta-update
 	verify_checksums rekta-update
 	clear_living_line
-	trap : INT # the other script answers Ctrl+C
+	trap : INT TERM HUP # the other script answers them
 	status=0
 	sh "$work/rekta-update" "$@" || status=$?
 	exit "$status"
@@ -659,15 +669,18 @@ tell_plan() {
 	say plan "$packages" "$(megabytes "$total")"
 	plan=plan_ask
 	[ -z "$assume_yes" ] || plan=plan_yes
-	[ "$(id -u)" != 0 ] || plan=${plan}_root
+	[ "$sudo" = sudo ] || plan=plan_dnf
 	say "$plan"
 	echo >&3
 }
 
 # ---- dnf
 
-as_root() {
-	if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi
+# How dnf becomes root. Without a terminal at standard input sudo may not ask: it would wait at /dev/tty.
+choose_sudo() {
+	sudo=sudo
+	[ -t 0 ] || sudo="sudo -n"
+	[ "$(id -u)" != 0 ] || sudo=
 }
 
 # By default dnf also downgrades KWin, Qt or Plasma to fit a package in; a system that is ahead of the release stays as it is.
@@ -675,43 +688,50 @@ no_downgrade=--setopt=allow_downgrade=False
 
 hand_over() {
 	[ -n "$machine" ] || echo >&3
-	if [ -n "$machine" ] || [ "$(id -u)" = 0 ]; then say handover_short; else say handover; fi
+	if [ -z "$machine" ] && [ "$sudo" = sudo ]; then say handover; else say handover_short; fi
 	echo >&3
 }
 
-package_versions() { for name in $names; do installed_version "$(package_of "$name")"; echo; done; }
+everything_installed() { rpm -qa | sort; }
 
 # Takes the RPMs' file names, which lie in the work directory. One dnf call gets them all, so its solver sees the whole
 # release and may bring KWin, Qt and Plasma up with it; without --refresh it may not know the newest ones yet.
-# While dnf runs, Ctrl+C is dnf's; afterwards rpm says what is installed.
+# While dnf runs, signals are dnf's; afterwards rpm says whether anything changed. The terminal may be gone by then, and a
+# sentence that cannot be written must not end the run before its result: hence set +e.
 install_rpms() {
 	action=install
 	[ -n "$due" ] || action=reinstall
 	for name; do set -- "$@" "$work/$name"; shift; done
-	versions=$(package_versions)
+	installed_before=$(everything_installed)
 	interrupted=
-	trap 'interrupted=1' INT TERM
-	status=0
-	as_root dnf ${assume_yes:+-y} "$no_downgrade" --refresh "$action" "$@" >&3 3>&- || status=$?
-	trap 'exit 130' INT TERM
+	trap 'interrupted=1' INT TERM HUP
+	set +e
+	$sudo dnf ${assume_yes:+-y} "$no_downgrade" --refresh "$action" "$@" >&3 3>&-
+	status=$?
 	echo >&3
 	[ "$status" -ne 0 ] || return 0
-	if [ "$versions" != "$(package_versions)" ]; then report failed dnf_unfinished "$again"; finish failed 1; fi
+	[ "$installed_before" = "$(everything_installed)" ] || unfinished
+	trap stopped INT TERM HUP
 	[ -z "$interrupted" ] || stopped
 	explain_failure "$action" "$@"
 }
 
+unfinished() {
+	report failed dnf_unfinished "$again"
+	[ -z "$interrupted" ] || finish stopped 130
+	finish failed 1
+}
+
 # dnf ends with the same status for a solver problem, a "no" and a lost download: its solver is asked again, changing nothing
-# and never asking for the password a second time.
+# and never asking for the password a second time. Fedora's sudo hands LC_ALL on.
 explain_failure() {
-	unchanged=$(words unchanged "${before:+$(name_version "$before")}")
-	ask=
-	[ "$(id -u)" = 0 ] || ask="sudo -n"
-	answer=$($ask env LC_ALL=C dnf "$no_downgrade" --assumeno "$@" 2>&1 3>&- || :)
+	running=${before:+$(name_version "$before")}
+	answer=$(LC_ALL=C ${sudo:+sudo -n} dnf "$no_downgrade" --assumeno "$@" 2>&1 3>&-)
 	case $answer in
 	*"Failed to resolve the transaction"*) refused ;;
+	sudo*required*) [ "$sudo" = sudo ] || { report waiting no_password "$again"; finish unanswered 2; } ;;
 	esac
-	report failed dnf_failed "$unchanged" "$again"
+	report failed dnf_failed "$running" "$again"
 	finish failed 1
 }
 
@@ -730,10 +750,19 @@ newer_kwin() {
 	[ "$(compare_versions "$theirs" "$ours")" != 1 ] || printf '%s\n' "$theirs"
 }
 
+# The daily rebuild follows a KWin only within its series, as from 6.8.4 to 6.8.5 (ci-rebuild.sh).
+what_helps() {
+	case $fedora_kwin in
+	'') echo refused_other ;;
+	"$(built_kwin | sed 's/\.[0-9]*$//')".*) echo refused_kwin ;;
+	*) echo refused_series ;;
+	esac
+}
+
 refused() {
 	fedora_kwin=$(newer_kwin)
-	report waiting refused "$unchanged" "${fedora_kwin:+$(built_kwin)}" "$fedora_kwin"
-	if [ -n "$fedora_kwin" ]; then say refused_kwin "$again"; else say refused_other "$again"; fi
+	report waiting refused "$running" "${fedora_kwin:+$(built_kwin)}" "$fedora_kwin"
+	say "$(what_helps)" "$again" "${fedora_kwin%.*}"
 	reasons=$(printf '%s\n' "$answer" | sed '1,/Failed to resolve the transaction/d')
 	points=$(printf '%s\n' "$reasons" | sed -n 's/^ *- //p')
 	printf '%s\n' "${points:-$reasons}" | details dnf_says
@@ -783,7 +812,9 @@ check_platform() {
 	arch=$(uname -m)
 }
 
+# The terminal may be gone, see install_rpms.
 stopped() {
+	set +e
 	if [ -n "$child" ]; then
 		kill "$child" 2>/dev/null || :
 		wait "$child" 2>/dev/null || :
@@ -798,12 +829,13 @@ prepare() {
 	if [ -n "$help" ]; then usage; exit 0; fi
 	choose_channels
 	choose_command
-	available='' child='' detail='' work=''
+	choose_sudo
+	available='' child='' same_day='' work=''
 	if [ -n "$unknown" ]; then report failed unknown_option "$unknown"; exit 2; fi
-	check_platform
 	trap 'rm -rf "$work"' EXIT
 	trap stopped INT TERM HUP
-	work=$(mktemp -d)
+	check_platform
+	work=$(mktemp -d 2>/dev/null) || { report failed no_room "$again"; finish failed 1; }
 	choose_protocols
 }
 
@@ -827,10 +859,10 @@ stop_unless_due() {
 
 main() {
 	prepare "$@"
+	before=$(installed_version rekta-shell)
 	read_release
 	if renewal_is_due; then renew "$@"; fi
 	choose_rpms
-	before=$(installed_version rekta-shell)
 	choose_date_detail "$before" "$available"
 	# shellcheck disable=SC2086 # names hold file names without blanks, one per line
 	judge $names
@@ -838,6 +870,7 @@ main() {
 
 	# shellcheck disable=SC2086 # as above
 	set -- $names
+	[ -n "$(asset_url SHA256SUMS)" ] || no_checksum SHA256SUMS
 	total=$(bytes_of "$@")
 	packages=$(words packages "$#")
 	[ -n "$machine" ] || tell_plan
