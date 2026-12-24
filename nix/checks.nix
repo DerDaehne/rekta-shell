@@ -2591,6 +2591,91 @@ in
         touch $out
       '';
 
+  # CI keeps Quickshell's RPMs from run to run: ci-build.sh builds them when the cache holds none that fit, takes them when
+  # it does, and never uses one that was changed, that another Qt, Fedora or spec saved, or that is another version.
+  ci-build-takes-quickshell-from-the-cache-only-when-it-fits =
+    pkgs.runCommand "rekta-shell-ci-build-takes-quickshell-from-the-cache-only-when-it-fits"
+      { nativeBuildInputs = [ pkgs.git ]; }
+      ''
+        export HOME=$TMPDIR GIT_CONFIG_NOSYSTEM=1
+        mkdir -p repo/packaging/fedora bin && cd repo
+        cp ${../packaging/version.sh} packaging/version.sh
+        cp ${../packaging/fedora}/ci-build.sh ${../packaging/fedora}/ci-quickshell-cache.sh ${../packaging/fedora}/*.spec \
+          ${../packaging/fedora/rekta-shell.rpmlintrc} packaging/fedora/
+        chmod u+w packaging/fedora/quickshell.spec
+        git init -q && git add -A && git -c user.name=t -c user.email=t@example.invalid commit -qm base
+
+        stub() { printf '#!/bin/sh\n%s\n' "$2" > ../bin/$1 && chmod +x ../bin/$1; }
+        for program in dnf spectool rpmspec curl rpmlint; do stub $program 'echo noise'; done
+        stub rpmspec :
+        # a fake RPM file holds its name and version
+        stub rpm 'case $1 in
+          -E) echo $FEDORA ;;
+          -q) echo "_$QT" ;;
+          -qp) cat "$4" ;;
+        esac'
+        stub rpmbuild 'top=''${3#_topdir } name=$(basename $4 .spec)
+          echo $name >> $BUILT
+          version=$(sed -n "s/^Version: *//p" $4)
+          mkdir -p $top/RPMS/x86_64 $top/SRPMS
+          for n in $name $name-debuginfo; do echo "$n $version" > $top/RPMS/x86_64/$n-1.x86_64.rpm; done
+          echo "$name $version" > $top/SRPMS/$name-1.src.rpm'
+        export PATH=$TMPDIR/bin:$PATH BUILT=$TMPDIR/built FEDORA=45 QT=6.12.0
+
+        key() { sh packaging/fedora/ci-build.sh --cache-key; }
+        build() { rm -rf ../out "$BUILT"; sh packaging/fedora/ci-build.sh ../out "$@" >/dev/null 2>../log; }
+        built() { tr '\n' ' ' < "$BUILT"; }
+        files() { (cd ../out && ls | tr '\n' ' '); }
+        all="quickshell-1.src.rpm quickshell-1.x86_64.rpm rekta-shell-1.src.rpm rekta-shell-1.x86_64.rpm "
+
+        first=$(key)
+        test "$(echo "$first" | wc -l)" = 1
+        echo "$first" | grep -Ex 'key=quickshell-[0-9a-f]{64}-fc45-[a-z0-9_]+-qt_6\.12\.0'
+        test "$(QT=6.12.1 key)" != "$first"
+        test "$(FEDORA=44 key)" != "$first"
+
+        build
+        test "$(built)" = "quickshell rekta-shell " && test "$(files)" = "$all" && test ! -e ../cache
+        build ../cache
+        test "$(built)" = "quickshell rekta-shell " && test "$(files)" = "$all"
+        build ../cache
+        test "$(built)" = "rekta-shell " && test "$(files)" = "$all"
+        cp -r ../cache ../good
+
+        # each leaves the cache unfit: Quickshell is built, and the run ends with a fit cache again
+        rebuilds() {
+          rm -rf ../cache && cp -r ../good ../cache
+          (cd ../cache && eval "$1")
+          build ../cache
+          test "$(built)" = "quickshell rekta-shell " && test "$(files)" = "$all" || { echo "used the cache after: $1" >&2; exit 1; }
+          build ../cache
+          test "$(built)" = "rekta-shell "
+        }
+        resum='sha256sum -- *.rpm > SHA256SUMS'
+        rebuilds 'echo damaged >> quickshell-1.x86_64.rpm'
+        rebuilds 'rm quickshell-1.x86_64.rpm'
+        rebuilds 'rm SHA256SUMS'
+        rebuilds 'echo "quickshell 0.3.2" > quickshell-added-1.x86_64.rpm'
+        rebuilds "echo 'quickshell 0.0.1' > quickshell-1.x86_64.rpm; $resum"
+        rebuilds "echo 'other 0.3.2' > quickshell-1.x86_64.rpm; $resum"
+        rebuilds 'echo quickshell-other > key'
+
+        # another Qt, or another spec, is another key
+        cp -r ../good/. ../cache
+        QT=6.13.0 build ../cache
+        test "$(built)" = "quickshell rekta-shell "
+        rm -rf ../cache && cp -r ../good ../cache
+        echo '# changed' >> packaging/fedora/quickshell.spec
+        build ../cache
+        test "$(built)" = "quickshell rekta-shell "
+
+        # only a push to main writes the cache, and a tag or a rebuild of one does not read it
+        workflow=${../.github/workflows/rpm.yml}
+        grep -F "github.event_name == 'push' && github.ref == 'refs/heads/main' &&" $workflow
+        grep -F "if: \''${{ !startsWith(github.ref, 'refs/tags/') && !inputs.tag }}" $workflow
+        touch $out
+      '';
+
   # The Quickshell spec builds the pinned tarball and nothing else: a download that differs from the pinned sum ends the
   # build before it starts, and the build leaves out the crash handler (cpptrace is not in Fedora). The release names the
   # Qt minor of the build, so a rebuild against a newer Qt is a different package for dnf.

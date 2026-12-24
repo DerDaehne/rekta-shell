@@ -52,7 +52,28 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ inputs.tag }}
-      - run: sh packaging/fedora/ci-build.sh out
+      # A release and its rebuild stand on nothing from an earlier run.
+      - name: Name the Quickshell this build would take from the cache
+        id: quickshell
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.tag }}
+        run: sh packaging/fedora/ci-build.sh --cache-key >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: cache
+        if: steps.quickshell.outputs.key != ''
+        with:
+          path: quickshell-cache
+          key: ${{ steps.quickshell.outputs.key }}
+      - env:
+          CACHE: ${{ steps.quickshell.outputs.key != '' && 'quickshell-cache' || '' }}
+        run: sh packaging/fedora/ci-build.sh out "$CACHE"
+      # Only main writes the cache. An entry that does not fit is built over in the run but stays until GitHub drops it.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: >-
+          !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+          steps.cache.outputs.cache-hit != 'true' && hashFiles('quickshell-cache/SHA256SUMS') != ''
+        with:
+          path: quickshell-cache
+          key: ${{ steps.quickshell.outputs.key }}
       - name: Name the artifact
         id: name
         run: |

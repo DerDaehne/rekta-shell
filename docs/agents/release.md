@@ -14,6 +14,13 @@
   of each package, the SRPM of the newest Fedora. The steps live in `packaging/fedora/ci-*.sh`,
   so the Fedora VM runs the same commands: there, `ci-build.sh` runs in a `git init` copy of the VM's `src/` (a `git archive`
   without `.git`) after `dnf install git`, as the workflow does before the checkout.
+- Quickshell's RPMs and SRPM are kept in GitHub's own actions cache, so a run builds them only when something they stand
+  on changed. `ci-build.sh --cache-key` prepares the container and names the key: the sum of `quickshell.spec` (which pins
+  the tarball's sum), Fedora, the architecture and the exact `qt6-qtbase-devel` and `qt6-qtdeclarative-devel`.
+  `ci-quickshell-cache.sh` notes each file's checksum when saving and uses a restored entry only with that key, those
+  checksums, the name `quickshell*` and the spec's `Version`; otherwise the run builds Quickshell as without a cache.
+  Only a push to `main` writes it; a tag and the rebuild of a release neither read nor write it. An entry that does not
+  fit is never overwritten (cache keys are fixed): delete it with `gh cache delete <key>`.
 - The RPM uses Fedora's own KWin and requires exactly the `kwin-libs` version it was built against
   (`%{_kwin_version}` from `kwin-devel`): KWin 6.8 loads an effect only when its plugin IID names KWin's own
   `major.minor.patch` and skips it otherwise. A Fedora KWin update is therefore held back by `dnf` until an RPM
