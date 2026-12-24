@@ -104,14 +104,30 @@ QtObject {
     // Asks the host to write the user's file with the setting changed and every other key kept, also those this version
     // does not know. Refused behind a closed gate (for that key), over a file it cannot read as its own, and for a value that does not fit.
     function set(key: string, newValue: var): bool {
-        if (!(writable || writableKeys.includes(key)) || fault !== "" || !fits(key, newValue))
+        if (!mayWrite(key) || !fits(key, newValue))
             return false;
+        change(next => next[key] = newValue);
+        return true;
+    }
+
+    // Takes the user's own values of these settings out of the file, so that what lies below them holds again.
+    function forget(keys: var): bool {
+        if (!keys.every(mayWrite))
+            return false;
+        change(next => keys.forEach(key => delete next[key]));
+        return true;
+    }
+
+    function mayWrite(key: string): bool {
+        return (writable || writableKeys.includes(key)) && fault === "";
+    }
+
+    function change(edit: var) {
         // Through JSON, so that a "__proto__" key of the file stays data, where Object.assign would make it the prototype.
         const next = JSON.parse(JSON.stringify(userValues));
         next.version = version;
-        next[key] = newValue;
+        edit(next);
         writeRequested(JSON.stringify(next, null, 2) + "\n");
-        return true;
     }
 
     function reportFault() {

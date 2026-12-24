@@ -68,6 +68,7 @@ TestCase {
             property alias shellPicture: ownPicture
             property var runs: []
             property string kdeglobals: ""
+            property var tiling: testCase.tilingFacts({})
             // Plasma as it answers the tool: the system's scheme follows the theme asked for.
             property bool daemon: true
 
@@ -150,6 +151,7 @@ TestCase {
                 settings: appSettings
                 startFile: pins
                 kdeglobals: hostRoot.kdeglobals
+                tiling: hostRoot.tiling
                 onRun: command => {
                     hostRoot.runs.push(command);
                     if (hostRoot.daemon)
@@ -166,6 +168,17 @@ TestCase {
             label: "farbe"
             width: 200
         }
+    }
+
+    // What the machine says about tiling: installed, in the rekta session, and nothing in either kwinrc.
+    function tilingFacts(changes: var): var {
+        return Object.assign({
+            installed: true,
+            kwinrc: "",
+            option: "[Plugins]\nkrohnkiteEnabled=true\n",
+            shortcut: "Super+U",
+            inRekta: true
+        }, changes);
     }
 
     // Untyped: qmllint stops without a word on members an Item-typed value lacks.
@@ -226,7 +239,7 @@ TestCase {
             host.app.set("contrast", theme === "black-contrast" ? "more" : "normal");
             for (const columns of [2, 1]) {
                 host.width = columns === 2 ? 900 : Tokens.bpSidewaysScrollMin - 1;
-                for (let place = 0; place < 4; place++) {
+                for (let place = 0; place < view.places.length; place++) {
                     pivot().select(place);
                     tryVerify(() => page(place).visible && !turner().running);
                     repaintWhole();
@@ -236,15 +249,43 @@ TestCase {
         }
     }
 
-    function test_the_places_are_aussehen_start_steuerung_and_sitzung_in_a_nav_strip() {
-        compare(Array.from(pivot().titles), ["aussehen", "start", "steuerung", "sitzung"]);
+    // The place "fenster" at the window's smallest width and stacked, light and dark: nothing chosen, over a kwinrc of the
+    // person's own, chosen here over it, and not installed.
+    function test_contact_sheet_of_the_place_fenster() {
+        if (!ContactSheets.wanted)
+            skip("contact sheets are built on demand");
+        const kwinrc = "[Plugins]\nkrohnkiteEnabled=true\n[Script-krohnkite]\nscreenDefaultLayout=:btree\nscreenGapTop=4\n";
+        const states = {
+            plain: {},
+            own: { kwinrc: kwinrc },
+            chosen: { kwinrc: kwinrc },
+            missing: { installed: false, inRekta: false, option: "" }
+        };
+        view.parent.height = 860;
+        turnTo(3);
+        for (const theme of ["light", "dark"]) {
+            Prefs.systemColorScheme = theme === "light" ? Qt.ColorScheme.Light : Qt.ColorScheme.Dark;
+            for (const state in states) {
+                host.tiling = tilingFacts(states[state]);
+                host.app.userText = state === "chosen" ? '{"tilingWide":"columns","tilingGap":"narrow"}' : "";
+                for (const width of [view.minimumWidth, 400]) {
+                    host.width = width;
+                    repaintWhole();
+                    grabImage(view).save(`settingsapp-fenster-${theme}-${width}-${state}.png`);
+                }
+            }
+        }
+    }
+
+    function test_the_places_are_aussehen_start_steuerung_fenster_and_sitzung_in_a_nav_strip() {
+        compare(Array.from(pivot().titles), ["aussehen", "start", "steuerung", "fenster", "sitzung"]);
         compare(pivot().level, "nav");
         compare(pivot().currentIndex, 0);
     }
 
     function test_the_window_title_names_the_place_then_the_app() {
         compare(view.windowTitle, "aussehen · rekta einstellungen");
-        pivot().select(3);
+        pivot().select(4);
         compare(view.windowTitle, "sitzung · rekta einstellungen");
     }
 
@@ -352,9 +393,9 @@ TestCase {
         keyClick(Qt.Key_Right);
         compare(pivot().currentIndex, 1);
         keyClick(Qt.Key_End);
-        compare(pivot().currentIndex, 3);
+        compare(pivot().currentIndex, 4);
         keyClick(Qt.Key_Left);
-        compare(pivot().currentIndex, 2);
+        compare(pivot().currentIndex, 3);
         keyClick(Qt.Key_Home);
         compare(pivot().currentIndex, 0);
     }
@@ -413,6 +454,11 @@ TestCase {
                 width: 1000
             },
             {
+                tag: "fenster, sideways",
+                place: 3,
+                width: 1000
+            },
+            {
                 tag: "aussehen, stacked",
                 place: 0,
                 width: 500
@@ -420,6 +466,11 @@ TestCase {
             {
                 tag: "start, stacked",
                 place: 1,
+                width: 500
+            },
+            {
+                tag: "fenster, stacked",
+                place: 3,
                 width: 500
             }
         ];
@@ -469,6 +520,11 @@ TestCase {
                 width: 1000
             },
             {
+                tag: "fenster, sideways",
+                place: 3,
+                width: 1000
+            },
+            {
                 tag: "aussehen, stacked",
                 place: 0,
                 width: 500
@@ -476,6 +532,11 @@ TestCase {
             {
                 tag: "start, stacked",
                 place: 1,
+                width: 500
+            },
+            {
+                tag: "fenster, stacked",
+                place: 3,
                 width: 500
             }
         ];
@@ -1326,7 +1387,7 @@ TestCase {
     }
 
     function test_the_session_place_offers_the_sounds_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
-        pivot().select(3);
+        pivot().select(4);
         verify(groupAt("klänge"));
         verify(control("sounds").checked);
         control("sounds").activate();
@@ -1358,7 +1419,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_group_heading_once() {
-        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["klänge", "problem melden"]];
+        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["anordnung"], ["klänge", "problem melden"]];
         for (let place = 0; place < headings.length; place++) {
             turnTo(place);
             compare(spoken(page(place), Accessible.Heading), headings[place]);
@@ -1366,7 +1427,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_hint_once_and_no_hint_without_words() {
-        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["ein klang", "kommt"]];
+        const openings = [["dämmerung trägt", "jeder text", "was hinter", "glas wird", "wie viel platz"], ["was escape tut", "die zuletzt"], ["wie breit"], ["fenster ordnen", "wie sich", "wie sich", "Super+U wechselt", "zwischen den"], ["ein klang", "kommt"]];
         for (let place = 0; place < openings.length; place++) {
             turnTo(place);
             const hints = spoken(page(place), Accessible.StaticText);

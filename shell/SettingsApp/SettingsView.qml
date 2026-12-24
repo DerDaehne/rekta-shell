@@ -18,6 +18,8 @@ FocusScope {
     required property var startFile
     // The installed apps as the Start lists them, {id, name, icon}; null until they have been read.
     property var apps: null
+    // What the machine says about tiling (TilingFacts).
+    required property var tiling
     // The text of kdeglobals, which names Plasma's pair of light and dark global themes.
     property string kdeglobals
     readonly property alias toaster: toaster
@@ -38,6 +40,10 @@ FocusScope {
         {
             title: "steuerung",
             groups: ["kacheln"]
+        },
+        {
+            title: "fenster",
+            groups: ["anordnung"]
         },
         {
             title: "sitzung",
@@ -140,6 +146,7 @@ FocusScope {
             "suche": escapeField,
             "angeheftet": pinnedField,
             "kacheln": tilesField,
+            "anordnung": tilingFields,
             "zuletzt": recentField,
             "klänge": soundField
         })
@@ -704,6 +711,17 @@ FocusScope {
                 width: parent.width
                 settings: view.settings
             }
+        }
+    }
+
+    Component {
+        id: tilingFields
+
+        TilingFields {
+            settings: view.settings
+            facts: view.tiling
+            faultReason: view.disabledReason
+            problem: view.problem
         }
     }
 

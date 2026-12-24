@@ -1,0 +1,284 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtTest
+import Settings
+import SettingsApp
+
+TestCase {
+    id: testCase
+
+    name: "TilingFields"
+    visible: true
+    when: windowShown
+    width: 500
+    height: 900
+
+    readonly property string optionOn: "[Plugins]\nkrohnkiteEnabled=true\n"
+    readonly property string ownLayouts: "[Script-krohnkite]\nscreenDefaultLayout=:spiral\n"
+
+    property var fields: null
+    property int writes: 0
+
+    Component {
+        id: fieldsComponent
+
+        TilingFields {
+            id: inner
+
+            width: 388
+            settings: Layers {
+                writable: true
+                onWriteRequested: text => {
+                    testCase.writes++;
+                    inner.settings.userText = text;
+                }
+            }
+            facts: testCase.facts({})
+            faultReason: settings.faultWord
+        }
+    }
+
+    function facts(changes: var): var {
+        return Object.assign({ installed: true, kwinrc: "", option: optionOn, shortcut: "Super+U", inRekta: true }, changes);
+    }
+
+    function init() {
+        failOnWarning(/TypeError|ReferenceError|Binding loop/);
+        writes = 0;
+        fields = createTemporaryObject(fieldsComponent, testCase);
+    }
+
+    function control(name: string): var {
+        return findChild(fields, name);
+    }
+
+    function written(): var {
+        return JSON.parse(fields.settings.userText);
+    }
+
+    // The words of a notice, "" while it does not show.
+    function said(name: string): string {
+        const notice = control(name);
+        return notice.visible ? notice.text : "";
+    }
+
+    function hintOf(name: string): string {
+        let at = control(name);
+        while (at.presetWord === undefined)
+            at = at.parent;
+        return findChild(at, "hint").text;
+    }
+
+    function wordsOf(name: string): var {
+        return control(name).options.map(option => option.text);
+    }
+
+    function choose(name: string, word: string) {
+        control(name).choose(wordsOf(name).indexOf(word));
+    }
+
+    function test_without_a_choice_the_fields_show_what_the_shell_does_and_nothing_is_written() {
+        verify(control("tiling").checked);
+        compare(wordsOf("tilingWide"), ["eins groß links", "alle nebeneinander", "nicht kacheln"]);
+        compare(wordsOf("tilingTall"), ["eins groß oben", "immer halbieren", "nicht kacheln"]);
+        compare(control("tilingWide").currentText, "eins groß links");
+        compare(control("tilingTall").currentText, "eins groß oben");
+        compare(Array.from(control("tilingGap").options), ["kein", "schmal", "breit"]);
+        compare(control("tilingGap").currentIndex, 0);
+        for (const name of ["notInstalled", "notInRekta", "ownLayouts", "unknownLayouts"])
+            compare(said(name), "", name);
+        verify(!control("ownValues").visible);
+        compare(writes, 0);
+    }
+
+    function test_each_arrangement_writes_its_own_key_alone_data() {
+        return [
+            { tag: "columns", field: "tilingWide", word: "alle nebeneinander" },
+            { tag: "free", field: "tilingWide", word: "nicht kacheln" },
+            { tag: "halves", field: "tilingTall", word: "immer halbieren" },
+            { tag: "free", field: "tilingTall", word: "nicht kacheln" }
+        ];
+    }
+
+    function test_each_arrangement_writes_its_own_key_alone(data) {
+        choose(data.field, data.word);
+        compare(written(), { version: 1, [data.field]: data.tag });
+        compare(control(data.field).currentText, data.word);
+    }
+
+    function test_the_gap_and_the_toggle_write_their_keys() {
+        control("tilingGap").choose(2);
+        compare(written(), { version: 1, tilingGap: "wide" });
+        compare(control("tilingGap").currentIndex, 2);
+        control("tiling").activate();
+        compare(written().tiling, "off");
+        verify(!control("tiling").checked);
+        control("tiling").activate();
+        compare(written().tiling, "on");
+        verify(control("tiling").checked);
+    }
+
+    function test_a_switch_by_the_shortcut_shows_in_the_field() {
+        choose("tilingWide", "alle nebeneinander");
+        fields.settings.userText = '{"tilingWide":"left"}';
+        compare(control("tilingWide").currentText, "eins groß links");
+    }
+
+    function test_the_toggle_shows_whether_windows_tile_data() {
+        const off = "[Plugins]\nkrohnkiteEnabled=false\n";
+        return [
+            { tag: "option on", option: optionOn, kwinrc: "", user: "", on: true },
+            { tag: "no option", option: "", kwinrc: "", user: "", on: false },
+            { tag: "own off over the option", option: optionOn, kwinrc: off, user: "", on: false },
+            { tag: "own on alone", option: "", kwinrc: optionOn, user: "", on: true },
+            { tag: "chosen off over own on", option: "", kwinrc: optionOn, user: '{"tiling":"off"}', on: false },
+            { tag: "chosen on over own off", option: "", kwinrc: off, user: '{"tiling":"on"}', on: true }
+        ];
+    }
+
+    function test_the_toggle_shows_whether_windows_tile(data) {
+        fields.facts = facts({ option: data.option, kwinrc: data.kwinrc });
+        fields.settings.userText = data.user;
+        compare(control("tiling").checked, data.on);
+    }
+
+    function test_the_toggle_says_that_its_value_comes_from_the_persons_kwinrc_until_one_is_chosen() {
+        fields.facts = facts({ kwinrc: optionOn });
+        verify(hintOf("tiling").includes("aus deiner kwinrc und gilt in plasma und hier"), hintOf("tiling"));
+        control("tiling").activate();
+        verify(!hintOf("tiling").includes("kwinrc"), hintOf("tiling"));
+        verify(hintOf("tiling").includes("gilt nur in rekta"));
+    }
+
+    function test_own_arrangements_are_named_in_both_fields_and_what_a_choice_does_to_them_is_said_before_it() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        for (const name of ["tilingWide", "tilingTall"])
+            compare(control(name).currentText, "aus deiner kwinrc", name);
+        const hint = said("ownLayouts");
+        verify(hint.includes("in plasma und hier"), hint);
+        verify(hint.includes("oder drückst du Super+U"), hint);
+        verify(hint.includes("für beide formate"), hint);
+        control("tilingWide").choose(0);
+        compare(writes, 0, "to stay with the own ones chooses nothing");
+    }
+
+    function test_choosing_for_one_format_ends_the_own_arrangements_for_both_and_the_way_back_brings_them_again() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        choose("tilingTall", "immer halbieren");
+        compare(written(), { version: 1, tilingTall: "halves" });
+        compare(control("tilingTall").currentText, "immer halbieren");
+        compare(control("tilingWide").currentText, "eins groß links");
+        compare(wordsOf("tilingWide").length, 3, "the own ones are no option any more");
+        compare(said("ownLayouts"), "");
+        verify(control("ownValues").visible);
+        control("ownValues").clicked();
+        compare(written(), { version: 1 });
+        compare(control("tilingWide").currentText, "aus deiner kwinrc");
+        verify(!control("ownValues").visible);
+    }
+
+    function test_the_way_back_takes_every_choice_of_tiling_and_no_other_setting_and_keeps_the_focus() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        fields.settings.userText = '{"version":1,"density":"compact","tiling":"off","tilingWide":"free","tilingTall":"top","tilingGap":"wide","futureKey":[1]}';
+        control("ownValues").forceActiveFocus();
+        control("ownValues").clicked();
+        compare(written(), { version: 1, density: "compact", futureKey: [1] });
+        verify(control("tiling").activeFocus);
+    }
+
+    function test_without_own_values_there_is_no_way_back_to_them_and_the_nix_default_is_named() {
+        fields.settings.defaultsText = '{"tilingWide":"columns"}';
+        compare(control("tilingWide").currentText, "alle nebeneinander");
+        choose("tilingWide", "nicht kacheln");
+        verify(!control("ownValues").visible);
+        verify(hintOf("tilingWide").endsWith("vorgabe: alle nebeneinander."), hintOf("tilingWide"));
+    }
+
+    function test_arrangements_of_the_nix_configuration_are_named_as_such() {
+        fields.facts = facts({ option: optionOn + ownLayouts });
+        compare(control("tilingWide").currentText, "aus deiner nix-konfiguration");
+        verify(said("ownLayouts").startsWith("in deiner nix-konfiguration"));
+        verify(!said("ownLayouts").includes("plasma"));
+    }
+
+    function test_an_own_gap_leaves_the_segments_open_and_the_hint_names_where_it_comes_from() {
+        fields.facts = facts({ kwinrc: "[Script-krohnkite]\nscreenGapTop=9\n" });
+        compare(control("tilingGap").currentIndex, -1);
+        verify(hintOf("tilingGap").includes("aus deiner kwinrc"), hintOf("tilingGap"));
+        control("tilingGap").forceActiveFocus();
+        keyClick(Qt.Key_Right);
+        compare(written().tilingGap, "none");
+        verify(!hintOf("tilingGap").includes("kwinrc"));
+    }
+
+    function test_an_unknown_name_in_the_own_kwinrc_is_told_with_what_holds_instead_data() {
+        return [
+            { tag: "nothing else", line: ":btree", words: "„btree“ kennt das kacheln nicht, es gilt „eins groß links“." },
+            { tag: "another entry", line: "TALL:btree,:columns", words: "„btree“ kennt das kacheln nicht, es gilt „alle nebeneinander“." },
+            { tag: "one without a word", line: "TALL:btree,:spiral", words: "„btree“ kennt das kacheln nicht, der eintrag zählt nicht." }
+        ];
+    }
+
+    function test_an_unknown_name_in_the_own_kwinrc_is_told_with_what_holds_instead(data) {
+        fields.facts = facts({ kwinrc: `[Script-krohnkite]\nscreenDefaultLayout=${data.line}\n` });
+        compare(said("unknownLayouts"), data.words);
+        choose("tilingWide", "alle nebeneinander");
+        compare(said("unknownLayouts"), "", "once chosen here, the own line no longer counts");
+    }
+
+    function test_without_tiling_installed_every_field_is_locked_with_the_reason_and_the_way_for_both_systems() {
+        fields.facts = facts({ installed: false, option: "" });
+        for (const name of ["tiling", "tilingWide", "tilingTall", "tilingGap"])
+            compare(control(name).disabledReason, "kacheln ist nicht installiert", name);
+        verify(said("notInstalled").includes("programs.rekta-shell.tiling.enable"));
+        verify(said("notInstalled").includes("rekta-update --tiling"));
+        control("tiling").activate();
+        control("tilingGap").choose(1);
+        control("tilingWide").open();
+        verify(!control("tilingWide").expanded);
+        compare(writes, 0);
+    }
+
+    function test_a_file_that_cannot_be_written_locks_every_field_and_the_way_back() {
+        ignoreWarning(/settings.json holds no JSON object/);
+        fields.settings.userText = "{ not json";
+        for (const name of ["tiling", "tilingWide", "tilingTall", "tilingGap", "ownValues"])
+            compare(control(name).disabledReason, "datei nicht lesbar", name);
+        verify(!fields.settings.forget(["tiling"]));
+        compare(writes, 0);
+    }
+
+    function test_opened_in_plasma_it_says_when_a_choice_counts_and_still_takes_one() {
+        fields.facts = facts({ inRekta: false });
+        verify(said("notInRekta").includes("ab der nächsten rekta-sitzung"));
+        choose("tilingWide", "alle nebeneinander");
+        compare(written().tilingWide, "columns");
+    }
+
+    function test_the_shortcut_is_named_as_bound_and_an_unbound_one_as_missing() {
+        fields.facts = facts({ shortcut: "Ctrl+Alt+K" });
+        verify(said("shortcut").startsWith("Ctrl+Alt+K wechselt"), said("shortcut"));
+        fields.facts = facts({ shortcut: "", kwinrc: ownLayouts });
+        verify(said("shortcut").includes("keine taste gesetzt"), said("shortcut"));
+        verify(!said("ownLayouts").includes("drückst"), said("ownLayouts"));
+        verify(said("shortcut").includes("„kurzbefehle“"));
+    }
+
+    function test_the_keyboard_alone_reaches_and_changes_every_field_in_their_order() {
+        fields.facts = facts({ kwinrc: ownLayouts });
+        control("tiling").forceActiveFocus();
+        keyClick(Qt.Key_Space);
+        compare(written().tiling, "off");
+        for (const name of ["tilingWide", "tilingTall", "tilingGap"]) {
+            keyClick(Qt.Key_Tab);
+            verify(control(name).activeFocus, name);
+        }
+        keyClick(Qt.Key_Right);
+        compare(written().tilingGap, "narrow");
+        keyClick(Qt.Key_Tab);
+        verify(control("ownValues").activeFocus);
+        keyClick(Qt.Key_Space);
+        compare(written(), { version: 1 });
+    }
+}

@@ -49,6 +49,10 @@ ShellRoot {
         id: installed
     }
 
+    TilingFacts {
+        id: tilingFacts
+    }
+
     Binding {
         target: Prefs
         property: "contrast"
@@ -116,6 +120,7 @@ ShellRoot {
             settings: settingsFiles
             startFile: startJson
             apps: installed.list
+            tiling: tilingFacts
             kdeglobals: root.kdeglobalsText
             onRun: command => root.runCommand(command)
             onPictureWanted: pictureDialog.open()
@@ -129,6 +134,15 @@ ShellRoot {
             title: "bild wählen"
             nameFilters: [`bilder (${view.groundCheck.patterns.join(" ")})`]
             onAccepted: view.choosePicture(selectedFile)
+        }
+    }
+
+    Connections {
+        target: view.Window.window
+
+        function onActiveChanged() {
+            if (view.Window.active)
+                tilingFacts.readShortcut();
         }
     }
 

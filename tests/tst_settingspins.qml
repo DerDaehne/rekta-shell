@@ -92,6 +92,7 @@ TestCase {
                 anchors.fill: parent
                 settings: layers
                 startFile: pins
+                tiling: ({ installed: true, kwinrc: "", option: "", shortcut: "Super+U", inRekta: true })
                 apps: testCase.installed
             }
         }
@@ -139,6 +140,7 @@ TestCase {
                 height: 700
                 settings: layers
                 startFile: appPins
+                tiling: ({ installed: true, kwinrc: "", option: "", shortcut: "Super+U", inRekta: true })
                 apps: testCase.installed
             }
 

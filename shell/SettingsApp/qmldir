@@ -5,3 +5,5 @@ SettingsView 1.0 SettingsView.qml
 PinnedApps 1.0 PinnedApps.qml
 PinnedRow 1.0 PinnedRow.qml
 PanelTileSizes 1.0 PanelTileSizes.qml
+TilingFields 1.0 TilingFields.qml
+TilingFacts 1.0 TilingFacts.qml
