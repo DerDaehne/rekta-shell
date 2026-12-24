@@ -9,7 +9,6 @@
 
 #include <chrono>
 #include <optional>
-#include <vector>
 
 class QObject;
 
@@ -33,8 +32,11 @@ public:
     void aim(const RectF &target, const RectF &frame);
     // From where it shows, once it has been seen on its way, towards another target or back.
     void turn(const RectF &target, const RectF &frame);
-    // The window's frame changed to a size asked for, or to the one its program took instead.
+    // The program has answered all it was asked, and the window's frame is `frame`.
     void answer(const RectF &frame);
+    bool hasAnswer(const RectF &frame) const;
+    // The program has yet to answer, whatever it draws until then.
+    void await();
     void giveUp(const RectF &frame);
     // To the frame presented at `at`; `drawn` as the program's picture has the size of the window's frame.
     void advance(std::chrono::nanoseconds at, bool drawn);
@@ -79,8 +81,6 @@ private:
     qreal m_duration;
     std::optional<std::chrono::nanoseconds> m_setOffAt;
     std::chrono::nanoseconds m_now{0};
-    // Sizes asked for before the one it heads for and not answered, which the program may still draw.
-    std::vector<QSizeF> m_superseded;
     bool m_answered = true;
     std::optional<qreal> m_drawnAt;
     bool m_looked = false;

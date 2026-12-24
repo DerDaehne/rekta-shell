@@ -94,16 +94,9 @@ public:
 private:
     using Glides = std::unordered_map<EffectWindow *, Glide>;
 
-    struct Newcomer {
-        // It is asked for another size than the one it came with and has not drawn it yet.
-        bool resizes = false;
-        // Keeps the window off planes of its own, where it would show.
-        ItemEffect held;
-    };
-
     void watch(EffectWindow *w);
     void arrive(EffectWindow *w);
-    bool mayShow(EffectWindow *w, const Newcomer &newcomer) const;
+    bool mayShow(const EffectWindow *w) const;
     bool glidesOn(const LogicalOutput *screen) const;
     void showNewcomers();
     void show(EffectWindow *w);
@@ -112,7 +105,9 @@ private:
     void rearranged(EffectWindow *w);
     void setOff(EffectWindow *w, const RectF &target);
     void redirect(EffectWindow *w, Glide &glide, const RectF &target);
-    void frameChanged(EffectWindow *w, const RectF &old);
+    void head(EffectWindow *w, Glide &glide, const RectF &target);
+    void frameChanged(EffectWindow *w);
+    void heed(EffectWindow *w);
     void resize(EffectWindow *w, Glide &glide, const RectF &target);
     bool takePicture(EffectWindow *w, Glide &glide, const RectF &shown);
     Glides::iterator end(Glides::iterator it);
@@ -128,7 +123,8 @@ private:
     QObject *m_rules;
     BoxPainter m_painter;
     Glides m_glides;
-    std::unordered_map<EffectWindow *, Newcomer> m_newcomers;
+    // Each kept off planes of its own, where it would show.
+    std::unordered_map<EffectWindow *, ItemEffect> m_newcomers;
 };
 
 ReflowEffect::ReflowEffect()
@@ -165,9 +161,15 @@ void ReflowEffect::watch(EffectWindow *w)
     connect(w->window(), &Window::frameGeometryAboutToChange, this, [this, w] {
         rearranged(w);
     });
-    connect(w->window(), &Window::frameGeometryChanged, this, [this, w](const RectF &old) {
-        frameChanged(w, old);
+    connect(w->window(), &Window::frameGeometryChanged, this, [this, w] {
+        frameChanged(w);
     });
+    // A program that keeps the size it has changes no frame, so only its commit tells. KWin's window has heard it first.
+    if (const SurfaceInterface *surface = w->window()->surface()) {
+        connect(surface, &SurfaceInterface::committed, this, [this, w] {
+            heed(w);
+        });
+    }
 }
 
 // Every new window waits until KWin is about to draw it, and longer only while others make room or it is asked for another
@@ -177,7 +179,7 @@ void ReflowEffect::arrive(EffectWindow *w)
     if (!mayMove(w)) {
         return;
     }
-    m_newcomers.emplace(w, Newcomer{.held = ItemEffect(w->windowItem())});
+    m_newcomers.emplace(w, ItemEffect(w->windowItem()));
     w->setData(GlidingBoxRole, QRectF());
     const auto patience = std::chrono::milliseconds(m_rules->property("newcomerWait").toInt());
     QTimer::singleShot(patience, this, [this, w = QPointer(w)] {
@@ -185,9 +187,10 @@ void ReflowEffect::arrive(EffectWindow *w)
     });
 }
 
-bool ReflowEffect::mayShow(EffectWindow *w, const Newcomer &newcomer) const
+bool ReflowEffect::mayShow(const EffectWindow *w) const
 {
-    return !mayMove(w) || !(newcomer.resizes || !hasDrawnItsSize(w) || glidesOn(w->screen()));
+    const bool standsInItsSize = same(w->size(), w->window()->moveResizeGeometry().size()) && hasDrawnItsSize(w);
+    return !mayMove(w) || (standsInItsSize && !glidesOn(w->screen()));
 }
 
 bool ReflowEffect::glidesOn(const LogicalOutput *screen) const
@@ -200,8 +203,8 @@ bool ReflowEffect::glidesOn(const LogicalOutput *screen) const
 void ReflowEffect::showNewcomers()
 {
     std::vector<EffectWindow *> ready;
-    for (const auto &[w, newcomer] : m_newcomers) {
-        if (mayShow(w, newcomer)) {
+    for (const auto &[w, held] : m_newcomers) {
+        if (mayShow(w)) {
             ready.push_back(w);
         }
     }
@@ -241,15 +244,14 @@ bool ReflowEffect::mayGlide(const EffectWindow *w) const
 // KWin has set what it asks of the window and not yet changed its frame.
 void ReflowEffect::rearranged(EffectWindow *w)
 {
-    const RectF target = w->window()->moveResizeGeometry();
-    if (const auto it = m_newcomers.find(w); it != m_newcomers.end()) {
-        it->second.resizes = !same(w->size(), target.size());
+    if (m_newcomers.contains(w)) {
         return;
     }
     if (!mayGlide(w)) {
         drop(w);
         return;
     }
+    const RectF target = w->window()->moveResizeGeometry();
     const auto it = m_glides.find(w);
     if (it != m_glides.end()) {
         redirect(w, it->second, target);
@@ -287,6 +289,12 @@ void ReflowEffect::redirect(EffectWindow *w, Glide &glide, const RectF &target)
         drop(w);
         return;
     }
+    head(w, glide, target);
+}
+
+// From where the box shows, once it has been seen on its way.
+void ReflowEffect::head(EffectWindow *w, Glide &glide, const RectF &target)
+{
     if (glide.seen()) {
         glide.turn(target, w->frameGeometry());
     } else {
@@ -327,28 +335,52 @@ bool ReflowEffect::takePicture(EffectWindow *w, Glide &glide, const RectF &shown
     return taken;
 }
 
-void ReflowEffect::frameChanged(EffectWindow *w, const RectF &old)
+void ReflowEffect::frameChanged(EffectWindow *w)
 {
-    if (const auto newcomer = m_newcomers.find(w); newcomer != m_newcomers.end() && !same(w->size(), old.size())) {
-        newcomer->second.resizes = false;
+    const auto it = m_glides.find(w);
+    if (it != m_glides.end() && inHand(w)) {
+        end(it);
+        return;
+    }
+    if (it != m_glides.end()) {
+        repaint(w, it->second);
+    }
+    heed(w);
+}
+
+// KWin sets what it asks of the window to the frame the window has once its program has answered all it was asked, also
+// with a size of its own; until then the two differ. Only when the window is asked back to the frame it still has do they
+// agree too early: a size asked for in between may yet come, and the box then turns to it.
+void ReflowEffect::heed(EffectWindow *w)
+{
+    if (m_newcomers.contains(w)) {
+        effects->addRepaint(w->expandedGeometry());
+        return;
     }
     const auto it = m_glides.find(w);
     if (it == m_glides.end()) {
         return;
     }
-    if (inHand(w)) {
+    Glide &glide = it->second;
+    const RectF frame = w->frameGeometry();
+    const bool answered = same(frame, w->window()->moveResizeGeometry());
+    if (!answered && !glide.gaveUp) {
+        glide.await();
+        return;
+    }
+    if (glide.hasAnswer(frame)) {
+        return;
+    }
+    if (same(frame, glide.to) || !glide.resizes) {
+        glide.answer(frame);
+        repaint(w, glide);
+        return;
+    }
+    if (!glide.seen() && same(frame, glide.from)) {
         end(it);
         return;
     }
-    Glide &glide = it->second;
-    const RectF frame = w->frameGeometry();
-    const bool resized = !same(frame.size(), old.size());
-    if (resized && glide.gaveUp) {
-        glide.turn(frame, frame);
-    } else if (resized || same(frame, w->window()->moveResizeGeometry())) {
-        glide.answer(frame);
-    }
-    repaint(w, glide);
+    head(w, glide, frame);
 }
 
 // The textures go with the glide, which may end outside a frame, with no GL context current.

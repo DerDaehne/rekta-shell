@@ -10,6 +10,7 @@
 #include "effect/effect.h"
 #include "effect/effecthandler.h"
 #include "effect/effectwindow.h"
+#include "opengl/eglcontext.h"
 #include "opengl/glframebuffer.h"
 #include "opengl/glshader.h"
 #include "opengl/glshadermanager.h"
@@ -130,6 +131,10 @@ static void drawTexture(GLTexture *texture, const std::vector<GLVertex2D> &verti
 // Both shaders are built as the effect loads: the first frame of a glide would come late for it.
 BoxPainter::BoxPainter()
 {
+    if (!EglContext::currentContext()) {
+        qWarning("rekta-reflow: windows jump to their places: there is no GL context");
+        return;
+    }
     QFile source(QStringLiteral(":/rekta-reflow/shaders/edge.frag"));
     if (source.open(QIODevice::ReadOnly)) {
         m_edge = ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture, QByteArray(), source.readAll());

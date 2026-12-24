@@ -52,9 +52,6 @@ Glide::Glide(QObject *rules, const RectF &frame)
 
 void Glide::aim(const RectF &target, const RectF &frame)
 {
-    if (!m_answered && !same(to.size(), target.size())) {
-        m_superseded.push_back(to.size());
-    }
     to = target;
     m_answered = same(frame.size(), target.size());
     m_drawnAt.reset();
@@ -76,21 +73,25 @@ void Glide::turn(const RectF &target, const RectF &frame)
     aim(target, frame);
 }
 
-// A program answers what it was asked in order, late if it is slow: a size nearer to an earlier ask than to the latest
-// is not the new one yet.
 void Glide::answer(const RectF &frame)
 {
-    const qreal off = distance(frame.size(), to.size());
-    m_answered = std::ranges::none_of(m_superseded, [&frame, off](const QSizeF &earlier) {
-        return distance(frame.size(), earlier) < off;
-    });
+    m_answered = true;
+    to = frame;
+    settle();
+}
+
+bool Glide::hasAnswer(const RectF &frame) const
+{
+    return m_answered && to == frame;
+}
+
+void Glide::await()
+{
     if (!m_answered) {
-        m_drawnAt.reset();
-        settle();
         return;
     }
-    m_superseded.clear();
-    to = frame;
+    m_answered = false;
+    m_drawnAt.reset();
     settle();
 }
 

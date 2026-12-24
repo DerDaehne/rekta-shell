@@ -481,7 +481,8 @@ in
       '';
 
   # rekta-reflow takes a window's last picture and its new place as KWin announces a change of its frame: KWin must have
-  # set what it asks for by then, and not yet have changed the frame, neither of a Wayland window nor of an X11 one.
+  # set what it asks for by then, and not yet have changed the frame, neither of a Wayland window nor of an X11 one. What
+  # it asks for becomes the window's own frame only once the program has answered every size, and before the frame changes.
   reflow-hears-of-a-new-place-before-the-frame-changes =
     pkgs.runCommand "rekta-shell-reflow-hears-of-a-new-place-before-the-frame-changes" { }
       ''
@@ -498,6 +499,8 @@ in
         in_order window.cpp Window::moveResize 'setMoveResizeGeometry(rect);' 'moveResizeInternal(rect, MoveResizeMode::MoveResize);'
         in_order window.cpp Window::move 'setMoveResizeGeometry(' 'moveResizeInternal('
         in_order xdgshellwindow.cpp XdgSurfaceWindow::moveResizeInternal 'Q_EMIT frameGeometryAboutToChange();' 'const QSizeF requestedFrameSize'
+        in_order xdgshellwindow.cpp XdgToplevelWindow::handleRoleCommit '!m_configureTimer->isActive() && m_configureEvents.isEmpty()' 'setMoveResizeGeometry(frameGeometry);'
+        in_order xdgshellwindow.cpp XdgToplevelWindow::handleRoleCommit 'setMoveResizeGeometry(frameGeometry);' ' updateGeometry(frameGeometry);'
         in_order x11window.cpp X11Window::moveResizeInternal 'Q_EMIT frameGeometryAboutToChange();' 'm_frameGeometry = '
         for signal in frameGeometryAboutToChange frameGeometryChanged; do
           grep -qF "&Window::$signal," ${../kwin/reflow/reflow.cpp} || {
