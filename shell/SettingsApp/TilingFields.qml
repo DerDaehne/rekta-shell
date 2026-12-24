@@ -214,6 +214,12 @@ Column {
         spacing: Tokens.spaceXs
         visible: fields.hasOwnValues && fields.chosenHere
 
+        // First what the press takes back, then the button.
+        SpokenHint {
+            width: parent.width
+            text: `„wieder eigene werte“ nimmt zurück, was du hier gewählt hast. dann gilt wieder, was in ${fields.placeOf(fields.own.enabled !== undefined || fields.own.layouts !== undefined || fields.own.gap ? "kwinrc" : "nix")} steht.`
+        }
+
         Button {
             id: back
 
@@ -221,11 +227,6 @@ Column {
             text: "wieder eigene werte"
             disabledReason: fields.faultReason
             onClicked: fields.takeBack()
-        }
-
-        SpokenHint {
-            width: parent.width
-            text: `nimmt zurück, was du hier gewählt hast. dann gilt wieder, was in ${fields.placeOf(fields.own.enabled !== undefined || fields.own.layouts !== undefined || fields.own.gap ? "kwinrc" : "nix")} steht.`
         }
     }
 
@@ -264,9 +265,7 @@ Column {
             options: arrangement.options
             currentIndex: arrangement.shownIndex
             onActivated: index => {
-                const value = arrangement.options[index].value;
-                if (value !== "")
-                    fields.settings.set(arrangement.name, value);
+                fields.settings.set(arrangement.name, arrangement.options[index].value);
                 currentIndex = Qt.binding(() => arrangement.shownIndex);
             }
         }

@@ -171,6 +171,7 @@ TestCase {
         compare(control("tilingWide").currentText, "eins groß links");
         compare(wordsOf("tilingWide").length, 3, "the own ones are no option any more");
         compare(said("ownLayouts"), "");
+        verify(!hintOf("tilingTall").includes("vorgabe"), "the way back leads to the own ones, not to the default");
         verify(control("ownValues").visible);
         control("ownValues").clicked();
         compare(written(), { version: 1 });
