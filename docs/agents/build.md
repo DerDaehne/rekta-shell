@@ -10,6 +10,11 @@
   placeholders with `configure_file(@ONLY)`; other programs' paths are cache
   variables (`QUICKSHELL`, `KWIN_WAYLAND_WRAPPER`, …). The flake builds through it
   and adds only wrappers with store paths and `defaults.json`.
+- The C++ (modules and KWin effects) is built once, in `rekta-shell.passthru.modules` (`rekta-parts` in the store): the package with
+  `REKTA_MODULES_ONLY=ON`, which no option of the package changes. Every variant (defaults, tiling) takes those files over
+  through `REKTA_MODULES_DIR` and only configures and installs the rest. An override of the package (`override`,
+  `overrideAttrs`, patches, sources) reaches the modules build too; one that only changes `postInstall` or the defaults
+  does not. ponytail: a change of QML alone still rebuilds the modules once; narrow the modules' `src` if that costs.
 - `nixosModules.default` (`nix/nixos-module.nix`) registers the package as session
   and systemd package once `programs.rekta-shell.enable` is set (`plymouth.enable` works on its own, default off);
   `homeManagerModules.default` (`nix/home-module.nix`) is the per-user counterpart.

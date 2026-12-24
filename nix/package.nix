@@ -46,7 +46,7 @@ let
 in
 assert lib.assertMsg sameQt
   "rekta-shell's modules are built against another Qt than Quickshell ${quickshell.version}";
-stdenv.mkDerivation {
+stdenv.mkDerivation (finalAttrs: {
   pname = "rekta-shell";
   version = (import ./version.nix { inherit lib; }).tag;
 
@@ -95,9 +95,15 @@ stdenv.mkDerivation {
   ]
   ++ lib.optional (defaults != { }) "-DREKTA_DEFAULTS_FILE=${defaultsFile}";
 
+  # The compiled modules, built apart; empty compiles them in this build.
+  rektaModules = finalAttrs.passthru.modules;
+
   # The ECM hook sets the user units' directory under share, where NixOS does not look for units of systemd.packages.
   preConfigure = ''
     appendToVar cmakeFlags "-DKDE_INSTALL_SYSTEMDUSERUNITDIR=${placeholder "out"}/lib/systemd/user"
+    if [ -n "$rektaModules" ]; then
+      appendToVar cmakeFlags "-DREKTA_MODULES_DIR=$rektaModules"
+    fi
   '';
 
   postInstall = ''
@@ -122,6 +128,17 @@ stdenv.mkDerivation {
   passthru = {
     inherit quickshell;
     providedSessions = [ "rekta" ];
+    # The package without what its options change, so every variant takes the same build of the C++. An override of
+    # the package, patches and sources included, reaches it too.
+    modules = finalAttrs.finalPackage.overrideAttrs (old: {
+      # As long as "rekta-shell": patchelf overwrites the dropped RPATH of $out with filler, so the files stay the same.
+      pname = "rekta-parts";
+      rektaModules = "";
+      cmakeFlags = lib.filter (flag: !lib.hasPrefix "-DREKTA_DEFAULTS_FILE=" flag) old.cmakeFlags ++ [
+        "-DREKTA_MODULES_ONLY=ON"
+      ];
+      postInstall = "";
+    });
   };
 
   meta = {
@@ -131,4 +148,4 @@ stdenv.mkDerivation {
     mainProgram = "rekta-shell";
     platforms = lib.platforms.linux;
   };
-}
+})

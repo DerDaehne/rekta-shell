@@ -21,6 +21,8 @@ set(STARTPLASMA_WAYLAND ${KDE_INSTALL_FULL_BINDIR}/startplasma-wayland CACHE FIL
 set(PLASMA_DBUS_RUN_SESSION_IF_NEEDED ${KDE_INSTALL_FULL_LIBEXECDIR}/plasma-dbus-run-session-if-needed
     CACHE FILEPATH "Plasma's session bus starter")
 set(REKTA_DEFAULTS_FILE "" CACHE FILEPATH "Defaults for the shell's settings; empty leaves REKTA_DEFAULTS unset")
+option(REKTA_MODULES_ONLY "Build and install the compiled modules and effects alone" OFF)
+set(REKTA_MODULES_DIR "" CACHE PATH "An install of REKTA_MODULES_ONLY to take over; empty compiles the modules here")
 
 # The placeholders of session/ and of the two starters, named after what they stand for.
 set(REKTA_BIN_DIR ${KDE_INSTALL_FULL_BINDIR})
@@ -39,13 +41,22 @@ if(REKTA_DEFAULTS_FILE)
     set(REKTA_DEFAULTS_EXPORT "\nexport REKTA_DEFAULTS=\"${REKTA_DEFAULTS_FILE}\"")
 endif()
 
-add_subdirectory(plugins/apps)
-add_subdirectory(plugins/clipboard)
-add_subdirectory(plugins/dbus)
-add_subdirectory(plugins/pace)
-add_subdirectory(plugins/picture)
-add_subdirectory(kwin/fadeback)
-add_subdirectory(kwin/metahold)
+if(REKTA_MODULES_DIR)
+    # A store path is read-only; the directories stay writable for what is installed after them.
+    install(DIRECTORY ${REKTA_MODULES_DIR}/lib/ DESTINATION ${KDE_INSTALL_LIBDIR} USE_SOURCE_PERMISSIONS
+        DIRECTORY_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+else()
+    add_subdirectory(plugins/apps)
+    add_subdirectory(plugins/clipboard)
+    add_subdirectory(plugins/dbus)
+    add_subdirectory(plugins/pace)
+    add_subdirectory(plugins/picture)
+    add_subdirectory(kwin/fadeback)
+    add_subdirectory(kwin/metahold)
+endif()
+if(REKTA_MODULES_ONLY)
+    return()
+endif()
 
 set(generated ${CMAKE_CURRENT_BINARY_DIR}/generated)
 configure_file(session/rekta.desktop ${generated}/rekta.desktop @ONLY)
