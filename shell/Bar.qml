@@ -41,8 +41,8 @@ PanelWindow {
     required property bool arrived
     readonly property bool showsReadout: modelData === primaryScreen
     readonly property bool showsToasts: modelData === primaryScreen
-    // The active window, when it is on this screen.
-    readonly property var front: windows?.active?.isOn(modelData) ? windows.active : null
+    // The window in front here, which stays while a surface of the shell has the keyboard.
+    readonly property var front: windows?.frontOn(modelData) ?? null
     // The windows used last here, as the bar shows them.
     readonly property var recent: windows?.recentOn(modelData, Geometry.appBarRecentRuns) ?? []
     // The open Start does not move the bar: its surface lies over it, and the bar is reached by closing the Start.
@@ -143,7 +143,7 @@ PanelWindow {
         RunningControls {
             appBar: bar
             windows: panel.recent
-            front: panel.windows?.frontOn(panel.modelData) ?? null
+            front: panel.front
         }
 
         AppBarClock {
