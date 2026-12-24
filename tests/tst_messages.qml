@@ -288,11 +288,11 @@ TestCase {
         return Array.from(findChild(side, "picture").children).filter(child => child.objectName === "band" && child.height > 0);
     }
 
-    function test_as_the_panel_comes_in_its_heading_its_rows_and_its_button_rise_one_after_the_other() {
+    function test_as_the_panel_comes_in_its_rows_and_its_button_rise_one_after_the_other() {
         three();
         const bands = bandsAsItComes();
-        compare(bands.length, 4, "the title before them");
-        ["head", "rows", "clear"].forEach((name, k) => {
+        compare(bands.length, 3, "the title before them");
+        ["rows", "clear"].forEach((name, k) => {
             const top = named(name).mapToItem(side, 0, 0).y - Geometry.focusRingReach;
             fuzzyCompare(bands[k + 1].sourceRect.y, Math.max(findChild(side, "scroller").y, top), 1, name);
         });
@@ -514,7 +514,7 @@ TestCase {
         compare(empty.children.length, 1, "the sentence alone, no line above it");
         compare(empty.children[0].y, Tokens.spaceM, "where the rows would start");
         compare(empty.implicitHeight, 2 * Tokens.spaceM + empty.children[0].height);
-        verify(!named("head").visible);
+        verify(!named("rows").visible);
         verify(!named("clear").visible);
         verify(findChild(side, "pivot").activeFocus, "nothing to focus in the list");
     }
@@ -524,16 +524,12 @@ TestCase {
         return AccessibleNodes.under(item).filter(node => node.role === Accessible.StaticText).map(node => node.name);
     }
 
-    function test_a_screen_reader_finds_keine_meldungen_or_the_count_above_the_rows() {
+    function test_a_screen_reader_finds_keine_meldungen_only_without_rows() {
         openOnMessages();
         compare(spokenTexts(named("empty")), ["keine meldungen"]);
-        compare(spokenTexts(named("head")), []);
         notify({ summary: "anna" });
         waitForRendering(scene);
-        compare(spokenTexts(named("head")), ["1 meldung"]);
         compare(spokenTexts(named("empty")), []);
-        three();
-        compare(spokenTexts(named("head")), ["4 meldungen"]);
     }
 
     function test_the_bar_control_opens_the_panel_on_meldungen_and_that_sees_them_all() {
@@ -900,22 +896,11 @@ TestCase {
         compare(calls, ["anna invoked default", "anna closed 2"]);
     }
 
-    function test_the_head_above_the_rows_only_counts_them_at_a_controls_height() {
-        notify({ summary: "anna" });
-        openOnMessages();
-        compare(named("count").text, "1 meldung");
+    function test_the_rows_start_right_under_the_facet_s_title_without_a_line_that_counts_them() {
         three();
-        waitForRendering(scene);
-        compare(named("count").text, "4 meldungen");
-        const head = named("head");
-        verify(head.visible);
-        compare(head.height, Tokens.controlHeight);
-        const count = named("count");
-        compare(count.font.pixelSize, Tokens.fontSizeXs, "in the kicker's size");
-        compare(count.font.weight, Tokens.fontWeightSemibold);
-        compare(count.color, Tokens.color.textContrastHigh);
-        compare(rows()[0].mapToItem(head, 0, 0).y, head.height + Tokens.spaceM, "the rows space-m below it");
-        compare(findChild(head, "clear"), null, "nothing to press in it");
+        openOnMessages();
+        compare(findChild(side, "count"), null);
+        compare(rows()[0].mapToItem(named("rows").parent.parent, 0, 0).y, 0);
     }
 
     function test_a_press_on_a_row_runs_its_default_action_and_the_panel_goes() {
