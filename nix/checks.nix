@@ -2016,6 +2016,12 @@ in
         test "$(cat renewed.log)" = "<--yes><--force>"
         test "$(cat out.log)" = "Continuing with the rekta-update of release v1.0."
         test ! -s dnf.log
+        # it does so before it judges the release or downloads an RPM: what the release holds, and for which Fedora, is for the newer script to say
+        test "$(sed 's|.*/||' curl.log)" = "api-renew.json
+        SHA256SUMS
+        rekta-update"
+        FAKE_FEDORA=43 run_installed 0.9-1 --yes
+        test "$status" -eq 7
         # the real script as the release's hands over no further and does the update
         renewing_release v1.0 $update
         run_installed 0.9-1 --yes
