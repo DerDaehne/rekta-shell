@@ -28,10 +28,6 @@ QtObject {
         function onRowsChanged() {
             keeper.keepSoon();
         }
-
-        function onPendingChanged() {
-            keeper.keepSoon();
-        }
     }
 
     readonly property Connections serverChanges: Connections {
@@ -102,9 +98,6 @@ QtObject {
     }
 
     function bringBack(entry: var) {
-        const ranOut = entry.number === 0;
-        if (ranOut && entry.removed)
-            return;
         const notice = server.add(entry.number, entry.fields);
         if (entry.removed) {
             notice.dismiss();
@@ -114,7 +107,7 @@ QtObject {
         notice.time = new Date(entry.time ?? Date.now());
         notice.unseen = entry.unseen ?? false;
         board.arrive(notice);
-        if (ranOut)
+        if (entry.number === 0)
             notice.expire();
     }
 }

@@ -24,6 +24,8 @@ TestCase {
     property double time: 0
     // What the compositor would grant.
     property string token: "token-1"
+    // Whether the shell has read the desktop entries, which name the chat's program.
+    property bool entriesRead: true
     property Item shell
     property NoticeKeeper keeper
     property NoticeServer server
@@ -70,6 +72,7 @@ TestCase {
                 toaster: region
                 most: scene.most
                 iconUrl: name => `image://icon/${name}`
+                senderOf: (desktopEntry, appName) => testCase.entriesRead && desktopEntry === "org.example.chat" ? "Chat" : appName
             }
 
             NoticeServer {
@@ -106,6 +109,16 @@ TestCase {
     }
 
     Component {
+        id: jobComponent
+
+        JobNotice {
+            desktopEntry: "org.example.files"
+            appName: "files"
+            summary: "copying"
+        }
+    }
+
+    Component {
         id: imageComponent
 
         Image {
@@ -117,6 +130,7 @@ TestCase {
         failOnWarning(/TypeError|ReferenceError|Binding loop/);
         time = 0;
         token = "token-1";
+        entriesRead = true;
         heard = [];
         files.remove("notices");
         startShell({});
@@ -139,11 +153,15 @@ TestCase {
         toaster = findChild(shell, "toaster");
     }
 
-    // What waits to be kept is kept first, as it is a tenth of a second after the last change.
+    // The keeper writes a tenth of a second after the first change.
+    function letKeep() {
+        tryVerify(() => !keeper.hold.running);
+    }
+
     function stopShell() {
         if (!shell)
             return;
-        tryVerify(() => !keeper.hold.running);
+        letKeep();
         shell.destroy();
         shell = null;
         tryVerify(() => counterpart.nameOwner(service) === "");
@@ -211,6 +229,7 @@ TestCase {
         stopShell();
         files.remove("notices");
         startShell({ sessionDesktop: "KDE" });
+        board.seen();
         wait(200);
         compare(counterpart.nameOwner(service), "");
         verify(!files.names(".").includes("notices"));
@@ -230,6 +249,8 @@ TestCase {
         compare([notice.hints["sound-name"], notice.hints["suppress-sound"]], ["bell", false]);
         compare(notice.actions.map(action => [action.identifier, action.text]), [["default", "open"], ["reply", "reply"]]);
         compare(toaster.open.title, "anna");
+        notify({ icon: "own", hints: { "desktop-entry": "org.example.chat" } });
+        compare(board.rows[0].notification.appIcon, "own");
     }
 
     function test_an_urgency_that_does_not_exist_is_normal_and_a_flag_may_be_a_number() {
@@ -361,6 +382,16 @@ TestCase {
         compare(heard, [["NotificationClosed", numbers[0], 2]]);
     }
 
+    function test_beyond_the_most_one_without_a_row_goes_as_well() {
+        stopShell();
+        startShell({ most: 3 });
+        const warn = () => notify({ actions: ["1", "open"], hints: { "x-kde-appname": "freespacenotifier", "x-kde-eventId": "freespacenotif" } });
+        const numbers = [1, 2, 3, 4].map(warn);
+        settle();
+        compare(Object.keys(server.open).map(Number), numbers.slice(1));
+        compare(heard, [["NotificationClosed", numbers[0], 2]]);
+    }
+
     function test_rows_that_ran_out_count_towards_the_most_as_well() {
         stopShell();
         startShell({ most: 2 });
@@ -393,6 +424,13 @@ TestCase {
         compare([shot.pixel(0, 0), shot.pixel(1, 0), shot.pixel(0, 1), shot.pixel(1, 1)].map(String), ["#ff0000", "#00ff00", "#0000ff", "#090909"]);
     }
 
+    function test_a_picture_with_alpha_keeps_its_colours() {
+        notify({ hints: { "image-data": [1, 1, 4, true, 8, 4, new Uint8Array([255, 0, 0, 255]).buffer] } });
+        const image = createTemporaryObject(imageComponent, testCase, { source: board.rows[0].icon });
+        tryCompare(image, "status", Image.Ready);
+        compare(String(grabImage(image).pixel(0, 0)), "#ff0000");
+    }
+
     function test_pixels_that_are_not_what_they_say_give_no_picture_data() {
         const but = (index, value) => pixels(10, 10, 30).map((part, i) => i === index ? value : part);
         return [
@@ -402,6 +440,7 @@ TestCase {
             { tag: "no width", data: but(0, 0) },
             { tag: "a negative height", data: but(1, -10) },
             { tag: "alpha without its channel", data: but(3, true) },
+            { tag: "a channel for alpha it has not", data: but(5, 4) },
             { tag: "sixteen bits a sample", data: but(4, 16) },
             { tag: "wider than any picture", data: pixels(4097, 1, 12291) },
             { tag: "higher than any picture", data: pixels(1, 4097, 3) },
@@ -451,7 +490,7 @@ TestCase {
         compare(heard, [], "its program hears nothing of the restart");
         compare(toaster.open, null, "it toasted before");
         compare(board.rows.length, 1);
-        compare([board.rows[0].summary, board.rows[0].body, board.rows[0].sender, board.rows[0].icon], ["anna", "lunch at noon?", "chat", icon]);
+        compare([board.rows[0].summary, board.rows[0].body, board.rows[0].sender, board.rows[0].icon], ["anna", "lunch at noon?", "Chat", icon]);
         compare(board.rows[0].time.getTime(), arrived.getTime());
         compare(board.unseen, 1, "nobody has seen it");
         compare(pictures().length, 1);
@@ -460,10 +499,30 @@ TestCase {
         compare(heard[1], ["ActionInvoked", number, "default"]);
     }
 
+    function test_the_name_a_sender_had_holds_before_the_desktop_entries_are_read_again() {
+        notify({ hints: { "desktop-entry": "org.example.chat" } });
+        stopShell();
+        entriesRead = false;
+        startShell({});
+        compare(board.rows[0].sender, "Chat");
+    }
+
+    function test_a_job_is_not_kept() {
+        board.arrive(createTemporaryObject(jobComponent, testCase));
+        compare(board.rows.length, 1);
+        letKeep();
+        verify(!keptText().includes("copying"));
+        restartShell();
+        compare(board.rows, []);
+    }
+
     function test_a_seen_one_stays_seen_and_one_whose_toast_stood_is_unseen() {
         notify({ summary: "seen", timeout: 0 });
         letToastRunOut();
+        letKeep();
         board.seen();
+        restartShell();
+        compare(board.unseen, 0);
         notify({ summary: "standing" });
         restartShell();
         compare(board.rows.map(row => [row.summary, row.unseen]), [["standing", true], ["seen", false]]);

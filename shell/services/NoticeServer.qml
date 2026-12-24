@@ -18,7 +18,8 @@ QtObject {
     // The open ones by number; in order of arrival, as JavaScript sorts such keys.
     property var open: Object.create(null)
     property int lastNumber: 0
-    // Beyond it the oldest is dismissed, as in Plasma's server (abstractnotificationsmodel.cpp).
+    // Beyond it the oldest is dismissed, as in Plasma's server (abstractnotificationsmodel.cpp); the board shows no row
+    // for some, so its own limit does not reach them.
     property int most: 1000
 
     signal arrived(Notice notice)
