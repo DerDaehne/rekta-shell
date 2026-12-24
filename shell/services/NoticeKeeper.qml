@@ -1,6 +1,5 @@
 import QtQuick
 import Notices
-import RektaShell.Notices
 
 // Brings the notifications of the session back after a restart of the shell: the open ones, which their programs still
 // know by their numbers, and the rows of those that ran out. They lie in a folder of the session's runtime directory,
