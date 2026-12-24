@@ -536,6 +536,15 @@ TestCase {
         id: pressSpy
     }
 
+    Component {
+        id: edgeButtonComponent
+
+        Button {
+            y: 400
+            text: "at the edge"
+        }
+    }
+
     // A click on the middle of the item, counted by its own signal.
     function clicksOn(item: Item, signalName: string, button: int): int {
         pressSpy.target = item;
@@ -583,6 +592,36 @@ TestCase {
         finger.commit();
         finger.release(0, button, button.width / 2, button.height / 2);
         finger.commit();
+        compare(pressSpy.count, 0);
+    }
+
+    function test_a_part_gliding_beside_the_place_leaving_takes_no_press_and_no_hover_data() {
+        return [
+            { tag: "forward", back: false, mirrored: false, atRight: false },
+            { tag: "back", back: true, mirrored: false, atRight: true },
+            { tag: "forward, right to left", back: false, mirrored: true, atRight: true },
+            { tag: "back, right to left", back: true, mirrored: true, atRight: false }
+        ];
+    }
+
+    function test_a_part_gliding_beside_the_place_leaving_takes_no_press_and_no_hover(data) {
+        scene.x = 2 * Tokens.arriveDistance;
+        const button = createTemporaryObject(edgeButtonComponent, first);
+        button.x = data.atRight ? first.width - button.width : 0;
+        waitForRendering(scene);
+        turner.mirrored = data.mirrored;
+        turnToSecond({ back: data.back });
+        turner.elapsed = 100;
+        const beside = data.atRight ? first.width + 4 : -4;
+        const y = button.y + button.height / 2;
+        const inButton = button.mapFromItem(first, beside, y);
+        verify(button.contains(inButton), `premise: the button stands beside the place: ${inButton.x}`);
+        pressSpy.target = button;
+        pressSpy.signalName = "clicked";
+        pressSpy.clear();
+        mouseMove(first, beside, y);
+        verify(!button.hovered);
+        mouseClick(first, beside, y);
         compare(pressSpy.count, 0);
     }
 
@@ -739,7 +778,6 @@ TestCase {
         turner.paused = true;
         tryVerify(() => answer.sink === 1, 5000);
         const turn = turnOf(turner.leavingTurns, tile);
-        // The pressed tile turns last, partly after the next place has come: the call back lies before that.
         turner.elapsed = (turn.at + turner.handOverAt) / 2;
         const stood = answer.sink;
         verify(!turner.handedOver && stood > 0 && stood < 1, `premise: it is on its way up, at ${stood}`);

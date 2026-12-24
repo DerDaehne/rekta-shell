@@ -158,7 +158,7 @@ FocusScope {
             newer: "settings.json stammt von einer neueren rekta-version. aktualisiere rekta, um hier etwas zu ändern."
         })[settings.fault] ?? ""
 
-    // The place whose page shows (or turns in), and the places left behind it, newest last.
+    // The place whose page shows (or glides in), and the places left behind it, newest last.
     property int shownPlace: 0
     property var trail: []
     // The control that held the focus last: a window coming back hands it the focus again and, as in a browser, that

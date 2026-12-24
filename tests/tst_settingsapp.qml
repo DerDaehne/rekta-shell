@@ -221,7 +221,7 @@ TestCase {
         return findChild(view, `group-${name}`);
     }
 
-    // The software renderer repaints only what changed, so a part that swung out of a place can stay in the grab as stale
+    // The software renderer repaints only what changed, so a part that glided out of a place can stay in the grab as stale
     // pixels long after the turn; a resized window repaints whole.
     function repaintWhole() {
         host.width -= 1;
@@ -383,14 +383,35 @@ TestCase {
         compare([shiftOf(groupAt("farben")), groupAt("farben").opacity], [0, 1]);
     }
 
-    function test_no_group_is_cut_beside_the_page_on_its_way_out() {
-        changeHeld(1);
+    function test_no_group_is_cut_beside_the_page_on_its_way_out_data() {
+        return [{ tag: "forward, to the left", back: false }, { tag: "back, to the right", back: true }];
+    }
+
+    function test_no_group_is_cut_beside_the_page_on_its_way_out(data) {
+        if (data.back) {
+            pivot().select(1);
+            turner().finish();
+        }
+        changeHeld(data.back ? 0 : 1);
         turner().elapsed = 149;
-        const scroller = findChild(page(0), "scroll-0");
-        const group = groupAt("farben");
+        const shown = data.back ? 1 : 0;
+        const group = groupAt(data.back ? "angeheftet" : "farben");
+        const scroller = findChild(page(shown), `scroll-${shown}`);
+        const beside = group.mapToItem(page(shown), 0, 0).x;
         const at = group.mapToItem(scroller, 0, 0).x;
-        verify(group.mapToItem(page(0), 0, 0).x < -25, "premise: it stands beside the page");
-        verify(at >= 0, `it stands within the box that clips it: ${at}`);
+        verify(data.back ? beside + group.width > page(shown).width + 25 : beside < -25, `premise: it stands beside the page: ${beside}`);
+        verify(at >= 0 && at + group.width <= scroller.width, `it stands within the box that clips it: ${at}`);
+    }
+
+    function test_a_press_beside_the_page_during_a_place_change_changes_no_setting() {
+        host.width = 560;
+        waitForRendering(view);
+        const before = host.app.userText;
+        changeHeld(1);
+        turner().elapsed = 100;
+        for (let y = page(0).y; y < view.height; y += 4)
+            mouseClick(view, view.inset - 4, y);
+        compare(host.app.userText, before);
     }
 
     function test_a_page_come_back_to_scrolled_down_starts_with_the_group_in_sight() {

@@ -175,11 +175,14 @@ QtObject {
     // rekta.css gives them `pointer-events: none` (:1517), the parts not yet started too. A handler that grabs on press
     // stops the press for touch and mouse alike, a blocking HoverHandler the hover and the hand cursor; keys, the wheel
     // and the mouse's back and forward buttons pass. The pressed tile keeps its tint itself (Tile.keepPressed, rekta.js:570).
+    // It reaches as far beside the place as its parts glide, to both sides: parts turned round stand on the other one.
     // ponytail: a press that began before the turn still acts on release during it; upgrade: cancel the presses on the
     // parts when their turn starts, keeping the Start's swipe grabs.
     property Component pressBlocker: Component {
         Item {
             anchors.fill: parent
+            anchors.leftMargin: -Math.abs(turner.leaves.x)
+            anchors.rightMargin: -Math.abs(turner.leaves.x)
 
             TapHandler {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
