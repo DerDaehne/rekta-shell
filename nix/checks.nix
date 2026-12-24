@@ -971,7 +971,7 @@ in
     if grep -nE '\bMiddle\.(barLine|windowParts)\(' $bar >&2 ||
       ! grep -qF 'readonly property var middleLine: lineOfMiddle.line' $bar ||
       ! grep -qF 'parts: panel.middleLine.parts' $bar ||
-      ! grep -qF 'front: panel.front' $bar; then
+      ! grep -qxF '        front: panel.front' $bar; then
       echo "Bar.qml: the middle must show MiddleLine's line for this screen's window, or its title follows unthrottled" >&2
       exit 1
     fi
