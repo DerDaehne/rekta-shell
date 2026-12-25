@@ -278,8 +278,8 @@ TestCase {
         }
     }
 
-    function test_the_places_are_aussehen_start_steuerung_fenster_and_sitzung_in_a_nav_strip() {
-        compare(Array.from(pivot().titles), ["aussehen", "start", "steuerung", "fenster", "sitzung"]);
+    function test_the_places_are_aussehen_start_steuerung_fenster_and_klaenge_in_a_nav_strip() {
+        compare(Array.from(pivot().titles), ["aussehen", "start", "steuerung", "fenster", "klänge"]);
         compare(pivot().level, "nav");
         compare(pivot().currentIndex, 0);
     }
@@ -287,7 +287,7 @@ TestCase {
     function test_the_window_title_names_the_place_then_the_app() {
         compare(view.windowTitle, "aussehen · rekta einstellungen");
         pivot().select(4);
-        compare(view.windowTitle, "sitzung · rekta einstellungen");
+        compare(view.windowTitle, "klänge · rekta einstellungen");
     }
 
     function test_choosing_a_place_turns_to_its_page_and_hides_the_one_before() {
@@ -544,10 +544,9 @@ TestCase {
         compare(pivot().currentIndex, 0);
     }
 
-    function test_a_group_without_fields_says_that_they_are_still_to_come() {
-        const group = groupAt("problem melden");
-        verify(group);
-        compare(group.children[1].item.text, "Kommt noch.");
+    function test_the_place_klaenge_starts_with_its_switch_where_other_places_start_with_a_heading() {
+        turnTo(4);
+        compare(control("sounds").mapToItem(page(4), 0, 0).y, Tokens.spaceXl);
     }
 
     function test_groups_stand_under_each_other_on_a_wide_window_too_beside_the_stage() {
@@ -597,7 +596,7 @@ TestCase {
     function switchesIn(item: Item): var {
         if (!item.visible)
             return [];
-        if (item.onWord !== undefined)
+        if (item as Toggle)
             return [item];
         return Array.from(item.children).reduce((found, child) => found.concat(switchesIn(child)), []);
     }
@@ -1568,9 +1567,10 @@ TestCase {
         verify(hintOf("showRecent").endsWith("Vorgabe: aus."));
     }
 
-    function test_the_session_place_offers_the_sounds_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
+    function test_the_place_klaenge_offers_the_sounds_as_a_toggle_that_is_on_by_default_and_the_shell_follows_it() {
         pivot().select(4);
         verify(groupAt("klänge"));
+        compare(control("sounds").Accessible.name, "klänge abspielen");
         verify(control("sounds").checked);
         control("sounds").activate();
         compare(written().sounds, false);
@@ -1601,7 +1601,7 @@ TestCase {
     }
 
     function test_a_screen_reader_finds_each_group_heading_once() {
-        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["anordnung"], ["klänge", "problem melden"]];
+        const headings = [["farben", "hintergrund", "abstände"], ["suche", "angeheftet", "zuletzt"], ["kacheln"], ["anordnung"], []];
         for (let place = 0; place < headings.length; place++) {
             turnTo(place);
             compare(spoken(page(place), Accessible.Heading), headings[place]);
@@ -1623,8 +1623,8 @@ TestCase {
         compare(control("theme").Accessible.description, "datei nicht lesbar. Heller Grund, dunkle Schrift.", "the cause comes first");
     }
 
-    function test_a_page_shows_no_explanation_only_what_is_missing_or_to_come() {
-        const shown = [[], [], [], [], ["Kommt noch."]];
+    function test_a_page_shows_no_explanation_only_what_is_missing() {
+        const shown = [[], [], [], [], []];
         for (let place = 0; place < shown.length; place++) {
             turnTo(place);
             const sentences = spoken(page(place), Accessible.StaticText);

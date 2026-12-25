@@ -47,8 +47,8 @@ FocusScope {
             groups: ["anordnung"]
         },
         {
-            title: "sitzung",
-            groups: ["klänge", "problem melden"]
+            title: "klänge",
+            groups: ["klänge"]
         }
     ]
     readonly property int place: pivot.currentIndex
@@ -146,7 +146,7 @@ FocusScope {
                 view.sayGround(view.adviceOn(answer));
         }
     }
-    // The fields of the groups that have any, by group; a group without one says its fields are still to come.
+    // The fields, by group.
     readonly property var contents: ({
             "farben": colourFields,
             "hintergrund": surfaceFields,
@@ -773,14 +773,6 @@ FocusScope {
         }
     }
 
-    Component {
-        id: comingSoon
-
-        SpokenHint {
-            text: "Kommt noch."
-        }
-    }
-
     // Reads the picture once, off the GUI thread, and keeps a single pixel of it.
     Image {
         id: skyProbe
@@ -917,6 +909,8 @@ FocusScope {
                             spacing: Tokens.spaceL
 
                             GroupHeading {
+                                // A group named like its place is already named by the strip above.
+                                visible: group.modelData !== page.modelData.title
                                 width: group.width
                                 placeWidth: view.width
                                 text: group.modelData
@@ -925,7 +919,7 @@ FocusScope {
                             }
                             Loader {
                                 width: group.width
-                                sourceComponent: view.contents[group.modelData] ?? comingSoon
+                                sourceComponent: view.contents[group.modelData]
                             }
                         }
                     }
