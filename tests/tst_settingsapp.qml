@@ -593,6 +593,34 @@ TestCase {
         compare(findChild(view, "stage").x, page(0).x + page(0).width + Tokens.spaceXl);
     }
 
+    // The switches in sight below `item`, however a page nests them.
+    function switchesIn(item: Item): var {
+        if (!item.visible)
+            return [];
+        if (item.onWord !== undefined)
+            return [item];
+        return Array.from(item.children).reduce((found, child) => found.concat(switchesIn(child)), []);
+    }
+
+    function test_every_switch_row_ends_with_its_word_at_the_columns_right_edge_at_every_place_data() {
+        return [{ tag: "wide", width: 1000 }, { tag: "narrow", width: 500 }];
+    }
+
+    function test_every_switch_row_ends_with_its_word_at_the_columns_right_edge_at_every_place(data) {
+        view.parent.width = data.width;
+        const perPlace = [2, 1, 0, 1, 1];
+        for (let place = 0; place < view.places.length; place++) {
+            pivot().select(place);
+            tryVerify(() => page(place).visible && !turner().running);
+            tryVerify(() => switchesIn(page(place)).length === perPlace[place], 5000, `switches at place ${place}`);
+            for (const each of switchesIn(page(place))) {
+                const word = findChild(each, "word");
+                const end = () => word.mapToItem(page(place), word.width, 0).x;
+                tryVerify(() => Math.abs(end() - page(place).width) < 0.5, 1000, `${each.objectName} ends at the edge`);
+            }
+        }
+    }
+
     // The controls of a page stand flush with its edges, so a ring standing outside them needs the page's scroller to reach past.
     function test_every_focus_ring_on_a_page_is_whole_at_its_leading_and_trailing_edges_data() {
         return [

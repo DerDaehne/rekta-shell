@@ -342,6 +342,15 @@ TestCase {
         verify(!findChild(row("Dolphin"), "name").truncated);
     }
 
+    function test_anheften_shows_why_beside_it_unless_the_broken_files_sentence_already_says_it() {
+        const why = () => findChild(pinButton(), "why");
+        verify(why().visible);
+        compare(why().text, "wähle eine app");
+        make("{ not json");
+        verify(findChild(group(), "fault").visible, "premise: the list says why, above its rows");
+        verify(!why().visible);
+    }
+
     function test_a_broken_file_stays_byte_identical_whatever_is_tried() {
         const broken = "{ not json";
         make(broken);
