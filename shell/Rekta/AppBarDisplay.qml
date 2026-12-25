@@ -45,7 +45,8 @@ Item {
     // Where the change found what leaves in it.
     property var foundControls: new Map()
     property var foundDisplay: ({ standing: 1, lift: 0 })
-    // The phase at which each control sets out in the wave back; one that joins later goes with the next one behind it.
+    // The phase at which each control sets out in the wave back; one that joins later goes with the next one behind it,
+    // kept only once it shows: at first it is still unseen and not yet in its place.
     property var starts: new Map()
     readonly property real stepLength: Tokens.durationModerate > 0 ? Tokens.durationGreet / Tokens.durationModerate : 0
 
@@ -132,9 +133,10 @@ Item {
     }
 
     function comingBack(control: AppBarButton, wavePhase: real): var {
-        if (!starts.has(control))
-            starts.set(control, startOfNext(control));
-        return rising(wavePhase - starts.get(control));
+        const start = starts.get(control) ?? startOfNext(control);
+        if (control.visible)
+            starts.set(control, start);
+        return rising(wavePhase - start);
     }
 
     function startOfNext(control: AppBarButton): real {

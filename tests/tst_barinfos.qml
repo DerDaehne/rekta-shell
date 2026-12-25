@@ -510,6 +510,18 @@ TestCase {
         compare(clock.standing, 1);
     }
 
+    function test_a_window_that_comes_in_front_in_the_wave_goes_with_the_next_one_behind_it() {
+        makeScene([konsole, dolphin]);
+        showStanding();
+        runOutHold();
+        stopAt(0.2);
+        const comer = open(firefox);
+        stopAt(0.7);
+        const next = Array.from(bar.unitItems).find(part => part.text === "Konsole");
+        verify(next.standing > 0, "premise: the next one is on its way");
+        compare(comer.standing, next.standing);
+    }
+
     function test_a_window_that_comes_in_the_wave_goes_and_comes_without_a_jump_as_keys_turn_it_round() {
         makeScene([konsole, dolphin]);
         showStanding();
